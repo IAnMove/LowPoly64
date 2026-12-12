@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { glbArtifact } from './glb-artifact.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { state } from '../shared/state.js';
 import { pushAction } from '../shared/undo.js';
 import { buildGroupFromDefinition } from '../viewport/templates.js';
 import { characterModelToPieces } from '../viewport/character-model.js';
 import { serializeGroupAsImportJSON } from '../viewport/persistence.js';
-import { prepareObjectForGlbExport } from '../viewport/export.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
 import { createAvatarPreviewRuntime } from '../avatar/avatar-preview-runtime.js';
 import { AVATAR_HERO_PRESETS } from '../../data/avatar/catalog/forge-hero-presets.js';
@@ -427,13 +426,6 @@ async function renderViews(group, size) {
   }
 }
 
-function base64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  const parts = [];
-  for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
-  return btoa(parts.join(''));
-}
-
 export function createCharacterCommandHandlers({ syncUi, selectObject, deselectAll }) {
   const success = (name, data, ids = []) => makeSuccessResult(name, data, { changedIds: ids });
   return {
@@ -530,19 +522,7 @@ export function createCharacterCommandHandlers({ syncUi, selectObject, deselectA
         const definition = args.format === 'recipe' ? resolved.recipe : serializeGroupAsImportJSON(resolved.group);
         return success('export_character_asset', { id: args.id, draftId: args.draft_id, revision: resolved.revision, format: args.format, filename: `${label}${args.format === 'recipe' ? '.recipe' : ''}.json`, mimeType: 'application/json', definition });
       }
-      const prepared = prepareObjectForGlbExport(resolved.group);
-      try {
-        const buffer = await new GLTFExporter().parseAsync(prepared.object, { binary: true, animations: prepared.clips });
-        return success('export_character_asset', { id: args.id, draftId: args.draft_id, revision: resolved.revision, format: 'glb', filename: `${label}.glb`, mimeType: 'model/gltf-binary', data: base64(buffer) });
-      } finally {
-        const sourceGeometries = new Set();
-        resolved.group.traverse(node => { if (node.geometry) sourceGeometries.add(node.geometry); });
-        prepared.object.traverse(node => {
-          if (node.geometry && !sourceGeometries.has(node.geometry)) node.geometry.dispose();
-          const materials = Array.isArray(node.material) ? node.material : [node.material];
-          materials.filter(Boolean).forEach(material => material.dispose());
-        });
-      }
+      return success('export_character_asset', { id: args.id, draftId: args.draft_id, revision: resolved.revision, ...await glbArtifact(resolved.group, label) });
     },
   };
 }

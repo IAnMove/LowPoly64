@@ -27,10 +27,12 @@ test('starts from a volumetric reef-fish example and keeps depth proportional wh
   await page.locator('#png-model-target-size').evaluate((input) => {
     input.value = '10';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  // Let the first preview complete before committing the proportional depth.
+  await expect(page.locator('#png-model-confirm')).toBeEnabled({ timeout: 30000 });
+  await page.locator('#png-model-target-size').dispatchEvent('change');
   await expect(page.locator('#png-model-thickness')).toHaveValue('3');
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
     const diagnostics = getPngModelWorkbenchDiagnostics();
     return (
@@ -39,7 +41,7 @@ test('starts from a volumetric reef-fish example and keeps depth proportional wh
       && diagnostics.settings.targetSize === 10
       && diagnostics.settings.thickness === 3
     );
-  }, null, { timeout: 30000 });
+  }), { timeout: 30000 }).toBe(true);
   const resized = await page.evaluate(async () => {
     const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
     return getPngModelWorkbenchDiagnostics();
@@ -100,11 +102,11 @@ test('loads, paints, inserts, reopens, persists, exports, and undo/redoes a PNG 
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await page.waitForFunction(async (previousTriangles) => {
+  await expect.poll(() => page.evaluate(async (previousTriangles) => {
     const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
     const diagnostics = getPngModelWorkbenchDiagnostics();
     return diagnostics.density === 52 && diagnostics.topology?.triangleCount > previousTriangles;
-  }, initialTopology.triangleCount, { timeout: 20000 });
+  }, initialTopology.triangleCount), { timeout: 20000 }).toBe(true);
   await expect(page.locator('#png-model-density-value')).toHaveText('52');
   await expect(page.locator('#png-model-topology-summary')).toContainText('vertices');
   await expect(page.locator('#png-model-topology-summary')).toContainText('triangles');
@@ -181,17 +183,17 @@ test('loads, paints, inserts, reopens, persists, exports, and undo/redoes a PNG 
   await expect(page.locator('#png-model-density')).toHaveValue('52');
   await expect(page.locator('#png-model-show-wireframe')).toBeChecked();
   await expect(page.locator('#png-model-show-vertices')).toBeChecked();
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
     const diagnostics = getPngModelWorkbenchDiagnostics();
-    return diagnostics.loaded && !diagnostics.loading && !diagnostics.pending && diagnostics.topology;
-  }, null, { timeout: 30000 });
+    return diagnostics.loaded && !diagnostics.loading && !diagnostics.pending && !!diagnostics.topology;
+  }), { timeout: 30000 }).toBe(true);
   await page.locator('#png-model-thickness').evaluate((input) => {
     input.value = '1.6';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
     const diagnostics = getPngModelWorkbenchDiagnostics();
     return (
@@ -199,8 +201,8 @@ test('loads, paints, inserts, reopens, persists, exports, and undo/redoes a PNG 
       && diagnostics.topology
       && diagnostics.settings.thickness === 1.6
     );
-  }, null, { timeout: 20000 });
-  await page.locator('#png-model-confirm').evaluate((button) => button.click());
+  }), { timeout: 20000 }).toBe(true);
+  await page.locator('#png-model-confirm').click();
   await expect(page.locator('#png-model-modal')).toBeHidden({ timeout: 30000 });
 
   const roundtrip = await page.evaluate(async (originalUuid) => {

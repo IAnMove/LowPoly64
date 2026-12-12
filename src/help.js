@@ -1,3 +1,5 @@
+import { objectPrompt } from './modules/objects/object-examples.js';
+
 const STORAGE_KEY = 'lowpoly64-lang';
 
 const templateFileExample = `{
@@ -79,26 +81,6 @@ const animationExample = `{
     }
   ]
 }`;
-
-const objectPromptLight = `You generate importable LowPoly64 object JSON in PS1/N64 retro style.
-
-Return ONLY valid JSON. No markdown. No explanations.
-
-Create a low-poly retro object with:
-- root format: { "name": string, "pieces": [...] }
-- 10 to 40 pieces (more pieces = more detail, use 30-80 for characters)
-- unique piece names (BODY, HEAD, ARM_L, LEG_R, etc.)
-- geometry types: cube, sphere, cylinder, cone, plane, capsule, torus, wedge, pyramid, custom
-- low segments (4-8 radial, 3-6 sphere) for authentic PS1 look
-- use "faceColors" for per-face coloring: ["#hex", ...] array (one color per triangle, distributed evenly)
-- use "vertexColors" for gradients: { "top": "#hex", "bottom": "#hex" } on large surfaces for PS1 volume shading
-- use "opacity" (0-1) for glass, ghosts, energy effects
-- use "pivot" for joints/hinges, "parent" for hierarchy (limbs parented to body)
-- use wedge for roofs, ramps, angular shapes; pyramid for spikes, gems
-- strong color blocking: distinct saturated colors per functional part
-- prefer flat hex colors; only use a tiny texture card on a dedicated plane/cube piece when the request explicitly needs a mascot or cover-style face
-
-Description:`;
 
 const objectPromptFull = `You generate production-ready LowPoly64 JSON for PS1/N64-style retro game assets.
 
@@ -478,7 +460,7 @@ const content = {
     ],
     animationExampleTitle: 'Animation example',
     promptsTitle: 'Prompt packs for LLMs',
-    promptsLead: 'Use the light prompts for fast drafts. Use the full prompts for production assets, reusable templates and any character or gameplay object where motion quality matters. The SVG head prompt is for the SVG workbench inflated-head flow.',
+    promptsLead: 'Use the light object prompt with ChatGPT or another model. Paste the recipe into AI OBJECTS to review three views, edit colors and check gaps. Use the full prompts for reusable templates and animation. The SVG head prompt works with the SVG workbench.',
     objectPromptLightTitle: 'Light object prompt',
     objectPromptFullTitle: 'Full object prompt',
     svgHeadPromptTitle: 'SVG head prompt',
@@ -737,7 +719,7 @@ const content = {
     ],
     animationExampleTitle: 'Ejemplo de animacion',
     promptsTitle: 'Prompts para LLMs',
-    promptsLead: 'Usa los prompts ligeros para borradores rapidos. Usa los completos para assets de produccion, templates reutilizables y cualquier personaje u objeto jugable donde la calidad del movimiento importe. El prompt SVG sirve para el flujo inflated-head del SVG workbench.',
+    promptsLead: 'Envía el prompt ligero de objeto a ChatGPT u otro modelo. Pega la receta en OBJETOS CON IA para revisar tres vistas, ajustar colores y buscar huecos. Usa los prompts completos para plantillas y animaciones. El prompt SVG sirve para el taller de SVG.',
     svgHeadPromptTitle: 'Prompt SVG para cabezas',
     objectPromptLightTitle: 'Prompt ligero de objeto',
     objectPromptFullTitle: 'Prompt completo de objeto',
@@ -860,7 +842,7 @@ function render(lang) {
   document.getElementById('template-file-example').textContent = templateFileExample;
   document.getElementById('object-json-example').textContent = objectExample;
   document.getElementById('animation-json-example').textContent = animationExample;
-  document.getElementById('object-prompt-light').textContent = objectPromptLight;
+  document.getElementById('object-prompt-light').textContent = objectPrompt(lang === 'es' ? '[Describe el objeto]' : '[Describe the object]', lang);
   document.getElementById('object-prompt-full').textContent = objectPromptFull;
   document.getElementById('svg-head-prompt').textContent = svgHeadPrompt;
   document.getElementById('animation-prompt-light').textContent = animationPromptLight;

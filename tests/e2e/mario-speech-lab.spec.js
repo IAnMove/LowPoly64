@@ -2,6 +2,9 @@ import fs from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { bootstrapApp, assertNoPageErrors } from './helpers/app.js';
 test.describe.configure({ timeout: 180000 });
+test.beforeAll(async () => {
+  await fs.mkdir('artifacts/mario64-speech-lab', { recursive: true });
+});
 
 const pageDiagnostics = new WeakMap();
 const isModuleRequest = (url) => {

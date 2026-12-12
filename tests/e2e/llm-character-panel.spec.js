@@ -41,3 +41,40 @@ test('agent panel previews full images, downloads complete JSON and identifies t
   expect(JSON.parse(await fs.readFile(saved, 'utf8'))).toEqual(definition);
   expect(submitted.sessionId).toBe(await page.evaluate(() => sessionStorage.getItem('retrovisor-agent-session')));
 });
+
+test('agent remembers the current object across preview, placement and follow-up edits', async ({ page }) => {
+  const previewId = 'preview_35924517-3c33-423d-8dd5-9005d1d3414e';
+  const id = 'rv_8866554433221100';
+  const requests = [];
+  const results = [
+    { name: 'preview_object', result: { data: { previewId, pieces: 34, triangles: 616, issues: [] } } },
+    { name: 'commit_object', result: { changedIds: [id], data: { totalParts: 34 } } },
+  ];
+  await page.route('**/agent/config', route => route.fulfill({ json: { assistantUrl: 'http://127.0.0.1:47899/assistant', webSocketUrl: 'ws://127.0.0.1:47899/unavailable' } }));
+  await page.route('**/assistant/status', route => route.fulfill({ json: { providers: { openai: { configured: true, defaultModel: 'gpt-6.2-astra' } } } }));
+  await page.route('**/assistant/chat', async route => {
+    requests.push(route.request().postDataJSON().messages);
+    const operation = results.shift();
+    const events = operation ? [{ type: 'tool_completed', ok: true, ...operation }] : [];
+    events.push({ type: 'completed', text: 'Listo.' });
+    await route.fulfill({ contentType: 'application/x-ndjson', body: events.map(line => JSON.stringify(line)).join('\n') });
+  });
+  await bootstrapApp(page, '/', { requireEditorModals: false });
+  await page.getByRole('button', { name: 'AGENT', exact: true }).click();
+  const request = async text => {
+    await page.locator('.rv-agent-input').fill(text);
+    await page.locator('.rv-agent-send').click();
+    await expect(page.locator('.rv-agent-assistant').last()).toHaveText('Listo.');
+    await expect(page.locator('.rv-agent-send')).toBeEnabled();
+  };
+  await request('Muéstrame una radio');
+  await expect(page.locator('.rv-agent-messages')).toContainText('34 piezas · 616 triángulos');
+  await request('Añádela');
+  expect(requests[1].at(-2).content).toContain(previewId);
+  await request('Cambia los botones');
+  expect(requests[2].at(-2).content).toContain(id);
+  expect(JSON.stringify(requests[2])).not.toContain(previewId);
+  await page.getByRole('button', { name: 'LIMPIAR', exact: true }).click();
+  await request('Otra idea');
+  expect(requests[3]).toEqual([{ role: 'user', content: 'Otra idea' }]);
+});

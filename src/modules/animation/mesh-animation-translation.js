@@ -432,18 +432,26 @@ export function resolveSkeletonPositionScale(skeleton, group, boneToTarget) {
 
 export function translateAnimForMesh(animDef, group, boneToTarget, { positionScale = 1 } = {}) {
   const tracks = [];
+  // A shared skeleton can bind optional bones that a partial rig never built.
+  // Resolve in one traversal so a missing pivot cannot leak into a rotation
+  // or scale track, even when its slot still exists in the source model.
+  const targets = new Map();
+  group.traverse((node) => {
+    for (const name of [node.name, node.userData?.name]) {
+      if (name && !targets.has(name)) targets.set(name, node);
+    }
+  });
 
   for (const track of animDef?.tracks || []) {
     const targetName = boneToTarget?.[track.target];
     if (!targetName) continue;
+    const targetNode = targets.get(targetName);
+    if (!targetNode) continue;
 
     if (track.property !== 'position') {
       tracks.push({ ...track, target: targetName });
       continue;
     }
-
-    const targetNode = findTargetNode(group, targetName);
-    if (!targetNode) continue;
 
     const rest = track.keyframes?.[0]?.value || [0, 0, 0];
     const base = targetNode.position;

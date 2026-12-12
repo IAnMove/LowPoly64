@@ -7,7 +7,7 @@ import { onMouseDown, onDoubleClick } from './modules/viewport/selection.js';
 import { onKeyDown } from './modules/viewport/shortcuts.js';
 import { setupTextureDragDrop } from './modules/shared/textures.js';
 import { updateColorFromPanel, updateExportButtonText } from './modules/viewport/ui.js';
-import { getAnimationProgress } from './modules/animation/animation.js';
+import { getAnimationProgress, seekAnimation } from './modules/animation/animation.js';
 import { state } from './modules/shared/state.js';
 import { initEditorWorkspaces } from './modules/shared/editor-workspaces.js';
 import { initI18n, onLangChange } from './modules/shared/i18n.js';
@@ -41,15 +41,13 @@ document.addEventListener('DOMContentLoaded', () => {
   window.__LOWPOLY64_STATE__ = state;
   window.__LOWPOLY64_READY__ = true;
   window.dispatchEvent(new CustomEvent('lowpoly64:ready'));
-  void Promise.all([
-    import('./modules/agent/browser-bridge.js'),
-    import('./modules/agent/assistant-panel.js'),
-  ])
-    .then(([{ startAgentBrowserBridge }, { initAssistantPanel }]) => {
-      startAgentBrowserBridge();
-      initAssistantPanel();
-    })
-    .catch(() => {});
+  // Guided design also works when the scene bridge is unavailable.
+  void import('./modules/agent/browser-bridge.js')
+    .then(({ startAgentBrowserBridge }) => startAgentBrowserBridge())
+    .catch(error => console.warn('Retrovisor scene bridge', error));
+  void import('./modules/agent/assistant-panel.js')
+    .then(({ initAssistantPanel }) => initAssistantPanel())
+    .catch(error => console.warn('Retrovisor assistant panel', error));
   initI18n();
   initEditorWorkspaces();
   if (new URLSearchParams(window.location.search).get('studio') === 'speech') {
@@ -96,6 +94,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Animation timeline update loop
+  const timelineGroup = () => state.animationMode ? state.animationModeObject : state.selectedMesh;
+  const timelineIndex = () => Number(document.getElementById('anim-select')?.value || 0);
+  document.getElementById('anim-progress')?.addEventListener('input', event => {
+    const group = timelineGroup();
+    const index = timelineIndex();
+    const duration = group?.userData?.animationClips?.[index]?.duration;
+    if (!duration) return;
+    const time = Number(event.target.value) * duration;
+    if (state.animationMode) void window.animModeEditorJump(time);
+    else seekAnimation(group, index, time);
+  });
   function updateTimelineUI() {
     requestAnimationFrame(updateTimelineUI);
     const timeline = document.getElementById('animation-timeline');
@@ -107,14 +116,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnPlay = document.getElementById('btn-play');
     const btnStop = document.getElementById('btn-stop');
 
-    if (bar && progress.duration > 0) {
-      bar.style.width = `${(progress.time / progress.duration) * 100}%`;
-    }
+    const duration = progress.duration || timelineGroup()?.userData?.animationClips?.[timelineIndex()]?.duration || 0;
+    if (bar) bar.value = String(duration ? progress.time / duration : 0);
     if (timeEl) {
-      timeEl.textContent = `${progress.time.toFixed(1)} / ${progress.duration.toFixed(1)}`;
+      timeEl.textContent = `${progress.time.toFixed(1)} / ${duration.toFixed(1)}`;
     }
     if (btnPlay) {
       const playing = state.animationPlaying;
+      const label = playing ? 'PAUSE' : 'PLAY';
+      if (btnPlay.textContent !== label) btnPlay.textContent = label;
       btnPlay.classList.toggle('bg-[#ffcc00]', !playing);
       btnPlay.classList.toggle('text-black', !playing);
       btnPlay.classList.toggle('bg-green-600', playing);

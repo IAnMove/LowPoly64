@@ -3,7 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
 import { t } from '../shared/i18n.js';
-import { stopAnimation, playAnimation, compileAnimation } from './animation.js';
+import { stopAnimation, playAnimation, togglePlayPause, seekAnimation, compileAnimation } from './animation.js';
+import { nativeClipAt, nativeFrameTimes, readNativeFrame, writeNativeFrame } from './native-clip-editor.js';
 import { importAnimationToGroup } from './animation-import.js';
 import {
   convertAnimationDefinitionToFastPoserAsset,
@@ -65,6 +66,7 @@ import { resolveImportEligibility } from './motion-ripper-target-config.js';
 import { selectMesh } from '../viewport/selection.js';
 import { centerCameraOnSelected } from '../viewport/actions.js';
 
+const hiddenDuringEdit = new Map();
 const rigPreview = {
   renderer: null,
   scene: null,
@@ -179,6 +181,7 @@ function upsertLibraryClip(group, animationDef, clip) {
 const animEditorState = {
   trackKey: '',
   keyframeIndex: 0,
+  cursor: null,
 };
 
 const framePointGizmo = {
@@ -493,6 +496,13 @@ function getAnimEditorDom() {
 function getEditablePointEntries(group = state.animationModeObject) {
   if (!group?.isGroup) return [];
 
+  if (group.userData.nativeGltf) {
+    const named = [];
+    group.traverse(node => {
+      if (node.name && node !== group) named.push({ boneName: node.name, targetName: node.name, label: node.name });
+    });
+    if (named.length) return named;
+  }
   const entries = [];
   const seenTargets = new Set();
   const sourceEntries = rigPreview.group === group && rigPreview.boneEntries.length
@@ -515,7 +525,7 @@ function getEditablePointEntries(group = state.animationModeObject) {
   }
 
   const nodeLookup = buildNamedNodeLookup(group);
-  return Array.from(nodeLookup.keys()).map((targetName) => ({
+  return Array.from(nodeLookup.keys()).filter(key => nodeLookup.get(key) !== group).map((targetName) => ({
     boneName: targetName,
     targetName,
     label: targetName,
@@ -539,7 +549,7 @@ function findAnimationTargetNode(group, targetName) {
   group.traverse((child) => {
     if (node) return;
     const name = String(child?.userData?.name || child?.name || '').trim();
-    if (name === targetName) {
+    if (name === targetName || child.name === targetName) {
       node = child;
     }
   });
@@ -549,25 +559,12 @@ function findAnimationTargetNode(group, targetName) {
 function applyAnimationDefinitionAtTime(group, animationDef, time) {
   if (!group || !animationDef) return;
 
-  restoreGroupLocalPoseSnapshot(group);
-
-  (animationDef.tracks || []).forEach((track) => {
-    const node = findAnimationTargetNode(group, track.target);
-    if (!node) return;
-
-    const value = sampleTrackValue(track, time);
-    if (!Array.isArray(value)) return;
-
-    if (track.property === 'position' && value.length >= 3) {
-      node.position.set(value[0] ?? 0, value[1] ?? 0, value[2] ?? 0);
-    } else if (track.property === 'rotation' && value.length >= 3) {
-      node.rotation.set(value[0] ?? 0, value[1] ?? 0, value[2] ?? 0);
-    } else if (track.property === 'scale' && value.length >= 3) {
-      node.scale.set(value[0] ?? 1, value[1] ?? 1, value[2] ?? 1);
-    }
-  });
-
-  group.updateWorldMatrix(true, true);
+  const index = group.userData.animations.indexOf(animationDef);
+  if (state.animationMixer?.getRoot() !== group || state.animationAction?.getClip() !== group.userData.animationClips?.[index]) {
+    stopAnimation();
+    restoreGroupLocalPoseSnapshot(group);
+  }
+  seekAnimation(group, index, time);
 }
 
 function getCurrentAnimationEditorContext() {
@@ -588,7 +585,16 @@ function getCurrentAnimationEditorContext() {
       selectedValue: [0, 0, 0],
     };
   }
-  const frameTimes = collectAnimationFrameTimes(animationDef);
+  const nativeClip = nativeClipAt(object, animationIndex);
+  const frameTimes = nativeClip ? nativeFrameTimes(nativeClip) : collectAnimationFrameTimes(animationDef);
+  if (animEditorState.cursor?.clip === animationDef) {
+    const time = animEditorState.cursor.time;
+    if (!frameTimes.some(t => Math.abs(t - time) < 1e-6)) {
+      frameTimes.push(time);
+      frameTimes.sort((a,b) => a-b);
+    }
+  }
+  const channel = document.getElementById('anim-mode-channel')?.value || 'position';
   animEditorState.keyframeIndex = THREE.MathUtils.clamp(
     animEditorState.keyframeIndex,
     0,
@@ -596,7 +602,8 @@ function getCurrentAnimationEditorContext() {
   );
   const selectedTime = frameTimes[animEditorState.keyframeIndex] ?? 0;
   const pointEntries = getEditablePointEntries(object);
-  const preferredPointEntry = pointEntries.find((entry) => ['CHEST', 'TORSO', 'HEAD', 'NECK', 'PELVIS'].includes(entry.targetName))
+  const preferredPointEntry = pointEntries.find(entry => entry.targetName === animationDef.tracks?.[0]?.target)
+    || pointEntries.find((entry) => ['CHEST', 'TORSO', 'HEAD', 'NECK', 'PELVIS'].includes(entry.targetName))
     || pointEntries[0]
     || null;
   const selectedPointEntry = pointEntries.find((entry) => entry.targetName === animEditorState.trackKey)
@@ -611,14 +618,14 @@ function getCurrentAnimationEditorContext() {
   }
 
   const selectedPointNode = selectedPointEntry ? findAnimationTargetNode(object, selectedPointEntry.targetName) : null;
-  const selectedPositionTrack = selectedPointEntry
-    ? (animationDef.tracks || []).find((track) => track.target === selectedPointEntry.targetName && track.property === 'position') || null
-    : null;
-  const sampledValue = Array.isArray(sampleTrackValue(selectedPositionTrack, selectedTime))
-    ? sampleTrackValue(selectedPositionTrack, selectedTime)
-    : null;
-  const selectedValue = sampledValue
-    || (selectedPointNode ? selectedPointNode.position.toArray() : [0, 0, 0]);
+  const rest = ensureAnimModeRestPoseSnapshot(object).get(selectedPointEntry?.targetName);
+  const track = animationDef.tracks?.find(t => t.target === selectedPointEntry?.targetName && t.property === channel);
+  const restValue = channel === 'rotation' && rest?.quaternion
+    ? new THREE.Euler().setFromQuaternion(rest.quaternion).toArray().slice(0, 3)
+    : rest?.[channel]?.toArray() || selectedPointNode?.[channel]?.toArray().slice(0, 3) || [0, 0, 0];
+  const selectedValue = nativeClip && selectedPointNode
+    ? readNativeFrame(nativeClip, selectedPointNode, channel, selectedTime, rest)
+    : sampleTrackValue(track, selectedTime) || restValue;
 
   return {
     object,
@@ -629,7 +636,7 @@ function getCurrentAnimationEditorContext() {
     pointEntries,
     selectedPointEntry,
     selectedPointNode,
-    selectedPositionTrack,
+    channel, nativeClip, restValue,
     selectedValue,
   };
 }
@@ -686,7 +693,8 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
 
   [dom.xInput, dom.yInput, dom.zInput].forEach((input, index) => {
     if (!input) return;
-    input.value = String(selectedValue[index] ?? 0);
+    const value = selectedValue[index] ?? 0;
+    input.value = String(+(context.channel === 'rotation' ? THREE.MathUtils.radToDeg(value) : value).toFixed(6));
     input.disabled = !selectedPointEntry;
   });
 
@@ -703,9 +711,9 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
   }
 
   if (previewFrame) {
-    stopAnimation();
     applyAnimationDefinitionAtTime(object, animationDef, selectedTime);
-    refreshRigPreview(object);
+    updateRigPreviewPose();
+    syncFramePointProxyToSelection();
   }
 
   setAnimEditorStatus(`Editing point ${selectedPointEntry.targetName} at ${selectedTime.toFixed(2)}s.`);
@@ -820,7 +828,7 @@ function commitAnimationEditorClip(successMessage = '') {
   const { object, animationIndex, animationDef, selectedTime } = context;
   if (!object || !animationDef) return false;
 
-  const clip = compileAnimation(animationDef, object);
+  const clip = context.nativeClip || compileAnimation(animationDef, object);
   if (!clip) {
     setAnimEditorStatus('Could not rebuild the clip after editing this frame.', 'error');
     return false;
@@ -830,6 +838,7 @@ function commitAnimationEditorClip(successMessage = '') {
     object.userData.animationClips = [];
   }
   object.userData.animationClips[animationIndex] = clip;
+  if (object.userData.nativeGltf) (object.userData.gltfAnimations ||= [])[animationIndex] = THREE.AnimationClip.toJSON(clip);
   stopAnimation();
   applyAnimationDefinitionAtTime(object, animationDef, selectedTime);
   refreshRigPreview(object);
@@ -842,7 +851,7 @@ function commitAnimationEditorClip(successMessage = '') {
   return true;
 }
 
-function applyPointPositionToCurrentFrame(targetName, nextValue, { compile = true, statusMessage = '' } = {}) {
+function applyPointPositionToCurrentFrame(targetName, nextValue, { compile = true, statusMessage = '', channel = 'position' } = {}) {
   const context = getCurrentAnimationEditorContext();
   const { object, animationDef, selectedTime } = context;
   if (!object || !animationDef || !targetName || !Array.isArray(nextValue)) {
@@ -850,16 +859,22 @@ function applyPointPositionToCurrentFrame(targetName, nextValue, { compile = tru
   }
 
   const restSnapshot = ensureAnimModeRestPoseSnapshot(object);
-  const restPosition = restSnapshot.get(targetName)?.position?.toArray?.() || [0, 0, 0];
-  upsertVectorTrackKeyframe(animationDef, targetName, 'position', selectedTime, nextValue, restPosition);
-
+  const rest = restSnapshot.get(targetName);
   const targetNode = findAnimationTargetNode(object, targetName);
-  if (targetNode) {
-    targetNode.position.set(nextValue[0] ?? 0, nextValue[1] ?? 0, nextValue[2] ?? 0);
-    object.updateWorldMatrix(true, true);
+  if (!targetNode) return false;
+  if (context.nativeClip) {
+    try {
+      writeNativeFrame(context.nativeClip, targetNode, channel, selectedTime, nextValue, rest);
+    } catch (error) {
+      setAnimEditorStatus(error.message, 'error');
+      return false;
+    }
   } else {
-    applyAnimationDefinitionAtTime(object, animationDef, selectedTime);
+    const initial = channel === 'position' ? rest?.position?.toArray() : context.restValue;
+    upsertVectorTrackKeyframe(animationDef, targetName, channel, selectedTime, nextValue, initial);
   }
+  targetNode[channel].set(...nextValue);
+  object.updateWorldMatrix(true, true);
 
   if (!compile) {
     updateRigPreviewPose();
@@ -922,7 +937,12 @@ function refreshRigPreview(group = state.animationModeObject) {
   }
 
   const skeletonId = group.userData?.skeletonId || null;
-  const skeleton = skeletonId ? getSkeletonById(skeletonId) : null;
+  let skeleton = skeletonId ? getSkeletonById(skeletonId) : null;
+  const bones = [];
+  if (group.userData.nativeGltf) group.traverse(node => {
+    if (node.isBone && node.name) bones.push({ name: node.name, parent: node.parent?.isBone ? node.parent.name : null });
+  });
+  if (bones.length) skeleton = { bones };
   if (!skeleton?.bones?.length) {
     setRigPreviewMessage('This group has no skeleton assigned.', 'error');
     return;
@@ -935,7 +955,9 @@ function refreshRigPreview(group = state.animationModeObject) {
 
   rigPreview.group = group;
   rigPreview.skeleton = skeleton;
-  rigPreview.targetMap = buildBoneToTargetMap(group, slotMap, slotBindings);
+  rigPreview.targetMap = bones.length
+    ? Object.fromEntries(bones.map(bone => [bone.name, bone.name]))
+    : buildBoneToTargetMap(group, slotMap, slotBindings);
   rigPreview.nodeLookup = buildNamedNodeLookup(group);
   rigPreview.helperGroup = helperGroup;
   rigPreview.boneEntries = boneEntries.map((entry) => ({
@@ -1000,6 +1022,7 @@ export function getAnimModeRigPreviewDiagnostics() {
 }
 
 export function showTimelineForGroup(group) {
+  if (state.animationMixer && state.animationMixer.getRoot() !== group) stopAnimation();
   const timeline = document.getElementById('animation-timeline');
   if (!timeline) return;
   if (!group || !group.userData?.animationClips?.length) {
@@ -1037,19 +1060,31 @@ export function getAnimSelectIdx() {
 export function playAnim() {
   const group = getAnimGroup();
   if (!group || !group.userData?.animationClips?.length) return;
-  stopAnimation();
-  playAnimation(group, getAnimSelectIdx());
+  togglePlayPause(group, getAnimSelectIdx());
+  if (state.animationMode && !state.animationPlaying && state.animationAction) {
+    animModeEditorJump(state.animationAction.time);
+  }
 }
 
 export function stopAnim() {
   stopAnimation();
+  if (state.animationMode) {
+    animEditorState.cursor = null;
+    animEditorState.keyframeIndex = 0;
+    restoreGroupLocalPoseSnapshot(state.animationModeObject);
+    refreshAnimModeEditor({ previewFrame: false });
+    updateRigPreviewPose();
+    syncFramePointProxyToSelection();
+  }
 }
 
 export function onAnimSelectChange() {
   const group = getAnimGroup();
   if (!group || !group.userData?.animationClips?.length) return;
-  if (state.animationPlaying) {
-    stopAnimation();
+  animEditorState.keyframeIndex = 0;
+  const playing = state.animationPlaying;
+  stopAnimation();
+  if (playing) {
     playAnimation(group, getAnimSelectIdx());
     refreshAnimModeEditor({ previewFrame: false });
     refreshAnimationList();
@@ -1060,6 +1095,7 @@ export function onAnimSelectChange() {
 }
 
 export function enterAnimationMode() {
+  if (state.animationMode) return;
   const object = state.selectedMesh;
   if (!object || !object.isGroup) {
     showToast(t('selectGroupForAnimMode'));
@@ -1074,6 +1110,7 @@ export function enterAnimationMode() {
   object.userData.animModeRestPoseSnapshot = captureGroupLocalPoseSnapshot(object);
 
   state.userObjects.children.forEach((child) => {
+    hiddenDuringEdit.set(child, child.visible);
     if (child !== object) child.visible = false;
   });
 
@@ -1121,9 +1158,9 @@ export function exitAnimationMode() {
   pauseReferenceVideo();
   restoreGroupLocalPoseSnapshot(state.animationModeObject);
 
-  state.userObjects.children.forEach((child) => {
-    child.visible = true;
-  });
+  for (const [child, visible] of hiddenDuringEdit) child.visible = visible;
+  hiddenDuringEdit.clear();
+  delete state.animationModeObject.userData.animModeRestPoseSnapshot;
 
   state.animationMode = false;
   state.animationModeObject = null;
@@ -1147,6 +1184,7 @@ export function exitAnimationMode() {
   disposeRigPreviewRuntime();
   animEditorState.trackKey = '';
   animEditorState.keyframeIndex = 0;
+  animEditorState.cursor = null;
 
   if (state.selectedMesh) {
     document.getElementById('properties-panel')?.classList.remove('hidden');
@@ -1203,7 +1241,7 @@ export function refreshAnimationList() {
 
     const tracks = document.createElement('span');
     tracks.className = 'text-[10px] text-zinc-500';
-    tracks.textContent = anim.tracks ? `${anim.tracks.length}t` : '';
+    tracks.textContent = String(nativeClipAt(object, index)?.tracks.length ?? anim.tracks?.length ?? 0) + 't';
 
     const playButton = document.createElement('button');
     playButton.className = 'retro-button bg-[#ffcc00] text-black px-2 py-0.5 text-[10px] font-bold';
@@ -1313,6 +1351,49 @@ export function animModeApplyLibraryClip() {
   showToast(message);
 }
 
+export function animModeNewClip() {
+  const object = state.animationModeObject;
+  if (!object) return;
+  const entries = getEditablePointEntries(object);
+  const entry = entries.find(item => item.targetName === animEditorState.trackKey)
+    || entries.find(item => findAnimationTargetNode(object, item.targetName) !== object);
+  const node = entry && findAnimationTargetNode(object, entry.targetName);
+  if (!node) return setAnimEditorStatus('Selecciona un grupo con piezas animables.', 'error');
+  stopAnimation();
+  restoreGroupLocalPoseSnapshot(object);
+  const list = object.userData.animations || [];
+  let n = list.length + 1;
+  while (list.some(anim => anim.name === 'Clip ' + n)) n++;
+  const definition = { name: 'Clip ' + n, duration: 2, loop: true, tracks: [{
+    target: entry.targetName, property: 'position', interpolation: 'linear',
+    keyframes: [0, 1, 2].map(time => ({ time, value: node.position.toArray() })),
+  }] };
+  const clip = compileAnimation(definition, object);
+  if (!clip) return setAnimEditorStatus('No se pudo crear la pista.', 'error');
+  const index = upsertLibraryClip(object, definition, clip);
+  if (object.userData.nativeGltf) {
+    object.userData.animations[index] = { ...definition, tracks: [] };
+    (object.userData.gltfAnimations ||= [])[index] = THREE.AnimationClip.toJSON(clip);
+  }
+  animEditorState.trackKey = entry.targetName;
+  animEditorState.keyframeIndex = 1;
+  showTimelineForGroup(object);
+  document.getElementById('anim-select').value = String(index);
+  animEditorState.keyframeIndex = 1;
+  refreshAnimModeEditor();
+  refreshAnimationList();
+  setAnimEditorStatus('Edita la pose central y pulsa SAVE FRAME. La pieza volverá a la pose inicial.', 'success');
+}
+
+export function animModeEditorJump(time) {
+  const { animationDef } = getCurrentAnimationEditorContext();
+  if (!animationDef || !Number.isFinite(time)) return;
+  animEditorState.cursor = { clip: animationDef, time: THREE.MathUtils.clamp(time, 0, animationDef.duration) };
+  const { frameTimes } = getCurrentAnimationEditorContext();
+  animEditorState.keyframeIndex = frameTimes.findIndex(t => Math.abs(t - animEditorState.cursor.time) < 1e-6);
+  refreshAnimModeEditor();
+}
+
 export function animModeEditorChangeTrack() {
   const { trackSelect } = getAnimEditorDom();
   animEditorState.trackKey = String(trackSelect?.value || '');
@@ -1414,6 +1495,8 @@ export function animModePlayClip(index) {
   if (!object || !object.userData?.animationClips?.[index]) return;
   const select = document.getElementById('anim-select');
   if (select) select.value = index;
+  animEditorState.keyframeIndex = 0;
+  refreshAnimModeEditor({ previewFrame: false });
   stopAnimation();
   playAnimation(object, index);
   refreshAnimationList();
@@ -1425,6 +1508,7 @@ export function animModeDeleteClip(index) {
   stopAnimation();
   if (object.userData.animations) object.userData.animations.splice(index, 1);
   if (object.userData.animationClips) object.userData.animationClips.splice(index, 1);
+  object.userData.gltfAnimations?.splice(index, 1);
   refreshAnimationList();
   showTimelineForGroup(object);
   refreshRigPreview(object);
@@ -1485,15 +1569,14 @@ export function animModeEditorApply() {
     return;
   }
 
-  const nextValue = [
-    Number.parseFloat(dom.xInput?.value || '0') || 0,
-    Number.parseFloat(dom.yInput?.value || '0') || 0,
-    Number.parseFloat(dom.zInput?.value || '0') || 0,
-  ];
-
+  const nextValue = [dom.xInput, dom.yInput, dom.zInput].map(input => input.valueAsNumber);
+  if (!nextValue.every(Number.isFinite)) {
+    setAnimEditorStatus('Introduce valores válidos para X, Y y Z.', 'error');
+    return;
+  }
   applyPointPositionToCurrentFrame(
     selectedPointEntry.targetName,
-    nextValue,
-    { compile: true, statusMessage: `Saved ${selectedPointEntry.targetName} at frame ${animEditorState.keyframeIndex + 1}.` }
+    context.channel === 'rotation' ? nextValue.map(THREE.MathUtils.degToRad) : nextValue,
+    { channel: context.channel, compile: true, statusMessage: `Saved ${selectedPointEntry.targetName} at frame ${animEditorState.keyframeIndex + 1}.` }
   );
 }

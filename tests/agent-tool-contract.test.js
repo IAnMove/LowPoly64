@@ -36,8 +36,8 @@ function assertStrictProviderSchema(schema, path = '$') {
 }
 
 test('agent catalog preserves scene tools and exposes the character workflow', () => {
-  assert.equal(TOOL_CATALOG.length, 31);
-  assert.equal(new Set(TOOL_NAMES).size, 31);
+  assert.equal(TOOL_CATALOG.length, 35);
+  assert.equal(new Set(TOOL_NAMES).size, 35);
   assert.deepEqual(TOOL_NAMES, [
     'get_application_status',
     'get_scene_summary',
@@ -46,7 +46,11 @@ test('agent catalog preserves scene tools and exposes the character workflow', (
     'get_selection',
     'select_objects',
     'add_primitive',
+    'search_templates',
     'add_template',
+    'get_object_capabilities',
+    'preview_object',
+    'commit_object',
     'import_object_definition',
     'update_object_transform',
     'update_object_appearance',

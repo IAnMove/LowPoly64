@@ -1,4 +1,7 @@
 import { state } from '../shared/state.js';
+import { isObjectRecipe } from '../objects/object-design.js';
+import { buildObject, frameFirstObject } from '../objects/object-review.js';
+import { findTemplateSpawnPosition } from './template-spawn.js';
 import { parseGlbGroup, deserializeNativeGltfGroup, MAX_GLB_BYTES } from './native-gltf.js';
 import { t } from '../shared/i18n.js';
 import { buildGroupFromDefinition } from './templates.js';
@@ -725,16 +728,37 @@ async function importPngModelDefinition(data) {
   }
 }
 
+export function insertObjectRecipe(data, position) {
+  const group = buildObject(data);
+  if (position) group.position.fromArray(position);
+  else group.position.copy(findTemplateSpawnPosition(group, state.userObjects.children));
+  registerImportedGroup(group, group.name);
+  if (state.userObjects.children.length === 1 && !state.animationMode) {
+    frameFirstObject(group, state.camera, state.orbitControls);
+  }
+  return group;
+}
+
+export function parseModelJSON(text) {
+  const trimmed = text.trim();
+  const fenced = /^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i.exec(trimmed);
+  return JSON.parse(fenced ? fenced[1] : trimmed);
+}
+
 export async function importObjectFromJSON(jsonString) {
   let data;
   try {
-    data = JSON.parse(jsonString);
+    data = parseModelJSON(jsonString);
   } catch (e) {
     return { success: false, error: t('jsonInvalid') + e.message };
   }
 
   try {
-    if (data.format === 'retrovisor-character-design') {
+    if (isObjectRecipe(data)) {
+      insertObjectRecipe(data);
+      return { success: true };
+    }
+    if (data?.format === 'retrovisor-character-design') {
       const { buildCharacterDesignGroup } = await import('../agent/character-commands.js');
       const group = buildCharacterDesignGroup(data);
       return registerImportedGroup(group, group.userData.name);
@@ -811,7 +835,7 @@ export async function handleImportSubmit() {
 
   let data;
   try {
-    data = JSON.parse(text);
+    data = parseModelJSON(text);
   } catch (e) {
     errorEl.textContent = t('jsonInvalid') + e.message;
     return { success: false, error: t('jsonInvalid') + e.message };
@@ -819,15 +843,8 @@ export async function handleImportSubmit() {
 
   const format = detectFormat(data);
 
-  if (data.format === 'retrovisor-character-design' || ['character-model', 'native-gltf', 'retro-character', 'avatar-recipe'].includes(format)) {
-    const result = await importObjectFromJSON(text);
-    if (result.success) {
-      closeImportModal();
-    } else {
-      errorEl.textContent = result.error;
-    }
-    return result;
-  } else if (format === 'legacy') {
+  if (isObjectRecipe(data) || data?.format === 'retrovisor-character-design'
+    || ['legacy', 'character-model', 'native-gltf', 'retro-character', 'avatar-recipe'].includes(format)) {
     const result = await importObjectFromJSON(text);
     if (result.success) {
       closeImportModal();
@@ -836,7 +853,7 @@ export async function handleImportSubmit() {
     }
     return result;
   } else if (format === 'animation') {
-    return importAnimToSelected(text, errorEl);
+    return importAnimToSelected(JSON.stringify(data), errorEl);
   } else if (format === 'skeleton') {
     const success = registerSkeleton(data);
     if (success) {

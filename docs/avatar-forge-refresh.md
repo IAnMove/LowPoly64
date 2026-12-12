@@ -42,7 +42,7 @@ En `artifacts/avatar-forge-refresh/` hay recetas, JSON completos editables, GLB 
 ## Límites concretos
 
 - El perfil corresponde al esqueleto de 24 huesos del GLB analizado. Un archivo distinto puede necesitar otro mapeo; la marca Meshy por sí sola no garantiza compatibilidad.
-- Crear animaciones nuevas sobre ese esqueleto es viable, por ejemplo en Blender. El editor visual de animaciones de la app todavía necesita una adaptación para editar los clips nativos por cuaterniones. Reproducirlos, conservarlos y exportarlos sí funciona.
+- El editor admite [crear clips y editar claves de posición, giro y escala](objects.md#animar-una-pieza) en huesos de un GLB compatible. Convierte los giros en grados a cuaterniones y mantiene las demás pistas. Las pistas con tangentes cúbicas quedan fuera de la edición de claves.
 - La acción actual convierte cuerpos editables. Todavía no aplica nuestros clips a un Meshy importado manteniendo su malla y sus pesos originales. Los GLB exportados sí se reutilizan como donantes en nuestros cuerpos compatibles.
 - La adopción cubre los seis moldes de Forge y el creador retro. Otros proveedores de humanoides, rigs faciales, dedos, contacto de pies y correcciones automáticas de intersecciones requieren trabajo adicional.
 - Los rasgos de la cara permanecen rígidos y unidos a la cabeza; este cambio no añade huesos para expresiones ni mandíbula.

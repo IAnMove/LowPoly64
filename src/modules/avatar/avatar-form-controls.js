@@ -91,6 +91,9 @@ export function sortCatalogEntriesByTargetOrder(type, entries) {
 
   const targetOrder = new Map(targetEntries.map((entry, index) => [entry.id, index]));
   return sourceEntries.sort((a, b) => {
+    // Keep an explicit empty choice last even when new styles are outside the targets.
+    const empty = entry => entry.id === 'none' || entry.id === 'none_01';
+    if (empty(a) !== empty(b)) return empty(a) ? 1 : -1;
     const indexA = targetOrder.has(a.id) ? targetOrder.get(a.id) : Number.MAX_SAFE_INTEGER;
     const indexB = targetOrder.has(b.id) ? targetOrder.get(b.id) : Number.MAX_SAFE_INTEGER;
     if (indexA !== indexB) return indexA - indexB;

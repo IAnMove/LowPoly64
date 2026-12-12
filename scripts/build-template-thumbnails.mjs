@@ -21,7 +21,7 @@ const DEFAULT_WIDTH = 144;
 const DEFAULT_HEIGHT = 112;
 const DEFAULT_OUTPUT = path.resolve('public/template-thumbnails');
 const MANIFEST_NAME = 'manifest.json';
-const GENERATOR_VERSION = 3;
+const GENERATOR_VERSION = 4;
 
 function usage(message) {
   if (message) console.error(`Error: ${message}\n`);
@@ -126,11 +126,11 @@ async function installCaptureRuntime(page, options) {
     renderer.setSize(width, height, false);
     renderer.setClearColor(0x182231, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMapping = THREE.NoToneMapping;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, width / height, 0.01, 10000);
+    const aspect = width / height;
+    const camera = new THREE.OrthographicCamera(-aspect, aspect, 1, -1, 0.01, 10000);
     const key = new THREE.DirectionalLight(0xffffff, 2.3);
     key.position.set(-4, 7, 8);
     scene.add(key);
@@ -170,6 +170,10 @@ async function installCaptureRuntime(page, options) {
     }
 
     function frontSignFor(object) {
+      // The chick's short beak pivots from the head, behind its tip.
+      if (object.userData.templateId === 'n64_fenix_chick_cm') {
+        return Math.sign(new THREE.Vector3(0, 0, -1).transformDirection(object.matrixWorld).z) || -1;
+      }
       let headMin = Infinity;
       let headMax = -Infinity;
       let faceMin = Infinity;
@@ -184,7 +188,7 @@ async function installCaptureRuntime(page, options) {
         const parentName = String(node.parent?.userData?.name || node.parent?.name || '').toUpperCase();
         const nodeName = String(node.userData?.name || node.name || '').toUpperCase();
         const isHead = parentName === 'HEAD' || nodeName === 'HEAD';
-        const isFace = /FACE|EYE|BROW|MOUTH/.test(parentName) || /FACE|EYE|BROW|MOUTH/.test(nodeName);
+        const isFace = /FACE|EYE|BROW|MOUTH|VISOR|BEAK/.test(parentName + ' ' + nodeName);
         const corners = [
           new THREE.Vector3(box.min.x, box.min.y, box.min.z), new THREE.Vector3(box.min.x, box.min.y, box.max.z),
           new THREE.Vector3(box.min.x, box.max.y, box.min.z), new THREE.Vector3(box.min.x, box.max.y, box.max.z),
@@ -213,16 +217,40 @@ async function installCaptureRuntime(page, options) {
       const span = Math.max(size.x, size.y, size.z, 0.001);
       let hasHead = false;
       object.traverse(node => { if (/(^|[_\s])head($|[_\s])/i.test(node.name)) hasHead = true; });
-      const frontSign = frontSignFor(object);
-      const distance = span * 2.05;
+      const id = object.userData.templateId;
+      const frontSign = id === 'car_cm' ? -1 : frontSignFor(object);
+      // Keep the key light on the visible side of legacy negative-Z models.
+      key.position.set(-4 * frontSign, 7, 8 * frontSign);
+      fill.position.set(5 * frontSign, 4, 2 * frontSign);
+      const distance = span * 3;
+      const overhead = /controller|^road_|^river_|^pizza_|^floor_tile|^watermelon|^pancake|^burger|^ramen/.test(id);
+      const faceOn = /handheld|game_boy|psp_|_disc|cartridge|_vmu|_door|^coin|^signpost|_remote/.test(id);
+      const side = id === 'chair' ? 1.2 : faceOn || hasHead ? .39 : .69;
       camera.position.set(
-        center.x - frontSign * distance * 0.72,
-        center.y + distance * (hasHead ? 0.09 : 0.48),
-        center.z + frontSign * distance * 0.92,
+        center.x + frontSign * distance * side,
+        center.y + distance * (overhead ? 1.12 : hasHead || faceOn ? .19 : .54),
+        center.z + frontSign * distance,
       );
       camera.near = Math.max(0.00001, span / 1000);
       camera.far = Math.max(100, distance * 8);
       camera.lookAt(center);
+      camera.updateMatrixWorld();
+      // Fit the projected silhouette, including rotated rigs and asymmetric props.
+      const view = new THREE.Box3();
+      const v = new THREE.Vector3();
+      const localToView = new THREE.Matrix4();
+      object.traverse(node => {
+        if (!node.isMesh || !node.visible) return;
+        const attr = node.geometry.getAttribute('position');
+        localToView.multiplyMatrices(camera.matrixWorldInverse, node.matrixWorld);
+        for (let i = 0; i < attr.count; i++) view.expandByPoint(v.fromBufferAttribute(attr,i).applyMatrix4(localToView));
+      });
+      if (view.isEmpty()) return null;
+      const offset = view.getCenter(new THREE.Vector3());
+      camera.translateX(offset.x);
+      camera.translateY(offset.y);
+      const extent = view.getSize(new THREE.Vector3());
+      camera.zoom = 1.76 / Math.max(extent.x / aspect, extent.y, .0001);
       camera.updateProjectionMatrix();
       return { center: center.toArray(), size: size.toArray(), frontSign, distance };
     }
@@ -321,7 +349,7 @@ async function main() {
   const vite = await createServer({
     root: process.cwd(),
     logLevel: 'warn',
-    server: { host: HOST, port: options.port, strictPort: true },
+    server: { host: HOST, port: options.port, strictPort: true, hmr: false, watch: null },
   });
   let browser = null;
   const startedAt = Date.now();

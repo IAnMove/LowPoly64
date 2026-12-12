@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { stopAnimation, compileAnimation } from './animation.js';
+import { writeNativeFrame } from './native-clip-editor.js';
 import {
   FAST_POSER_OUTPUT_JOINTS,
   buildFastPoserPoseEntryFromGroup,
@@ -220,12 +221,12 @@ export function previewPose({ refreshRigPreview }) {
     return;
   }
 
+  stopAnimation();
   if (!applyPoseLibraryEntryToGroup(object, poseEntry)) {
     setPoseLibraryStatus('Could not preview the selected pose on this character.', 'error');
     return;
   }
 
-  stopAnimation();
   refreshRigPreview(object);
   setPoseLibraryStatus(`Previewing pose "${poseEntry.name}".`, 'success');
 }
@@ -250,6 +251,9 @@ export function applyPoseToFrame({
 
   const restSnapshot = ensureAnimModeRestPoseSnapshot(object);
   const resolvedTargets = resolveFastPoserTargetsForGroup(object);
+  const native = context.nativeClip?.clone();
+  let applied = 0;
+  let failed;
 
   FAST_POSER_OUTPUT_JOINTS.forEach((outputJointName) => {
     if (!hasFastPoserPoseOutputJoint(poseEntry.pose, outputJointName)) return;
@@ -258,6 +262,20 @@ export function applyPoseToFrame({
     const restTransform = targetName ? restSnapshot.get(targetName) : null;
     const absoluteQuaternion = getFastPoserPoseQuaternion(poseEntry.pose, outputJointName);
     if (!targetName || !restTransform?.quaternion || !absoluteQuaternion) return;
+
+    if (native) {
+      const node = object.getObjectByName(targetName);
+      if (!node) return;
+      const rotation = new THREE.Euler().setFromQuaternion(absoluteQuaternion, node.rotation.order);
+      try {
+        writeNativeFrame(native, node, 'rotation', selectedTime, rotation.toArray().slice(0, 3), restTransform);
+      } catch (error) {
+        failed = error;
+        return;
+      }
+      applied++;
+      return;
+    }
 
     const deltaQuaternion = restTransform.quaternion.clone().invert().multiply(absoluteQuaternion).normalize();
     const euler = new THREE.Euler().setFromQuaternion(deltaQuaternion, 'XYZ');
@@ -271,7 +289,15 @@ export function applyPoseToFrame({
     );
   });
 
-  const clip = compileAnimation(animationDef, object);
+  if (failed) {
+    setPoseLibraryStatus(failed.message, 'error');
+    return;
+  }
+  if (native && !applied) {
+    setPoseLibraryStatus('No compatible joints in this pose. The original clip has been preserved.', 'error');
+    return;
+  }
+  const clip = native || compileAnimation(animationDef, object);
   if (!clip) {
     setPoseLibraryStatus('Could not rebuild the clip after applying the pose.', 'error');
     return;
@@ -281,6 +307,7 @@ export function applyPoseToFrame({
     object.userData.animationClips = [];
   }
   object.userData.animationClips[animationIndex] = clip;
+  if (native) (object.userData.gltfAnimations ||= [])[animationIndex] = THREE.AnimationClip.toJSON(clip);
   stopAnimation();
   applyAnimationDefinitionAtTime(object, animationDef, selectedTime);
   refreshRigPreview(object);

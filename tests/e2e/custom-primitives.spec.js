@@ -364,7 +364,9 @@ test('imports, persists, re-exports, and GLB-exports a lathe mushroom', async ({
   const cap = diagnostics.meshes.find((entry) => entry.name === 'MUSHROOM_CAP_LATHE');
   expect(cap?.geometryParams).toMatchObject(LATHE_MUSHROOM_FIXTURE.pieces[0].geometry.params);
   expect(cap?.positionCount).toBe(40);
-  expect(cap?.indexCount).toBe(192);
+  // Two regular strips (2 triangles each) and two pole fans (1 each)
+  // per segment. The original vertex slots still carry the saved colors.
+  expect(cap?.indexCount).toBe(8 * (2 + 2 + 1 + 1) * 3);
   expect(cap?.hasVertexColorAttribute).toBe(true);
 
   expect(diagnostics.glbFilename).toBe('lowpoly64-scene.glb');

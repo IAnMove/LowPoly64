@@ -1,16 +1,30 @@
 
 # Proveedores del asistente
 
-El compañero local mantiene las URL y credenciales en el proceso servidor. El panel solo recibe los proveedores disponibles, el modelo predeterminado y el resultado de una comprobación; nunca recibe claves API.
+El proceso local de Retrovisor se comunica con el proveedor. Las claves de API se quedan en ese proceso. Puedes elegir la dirección de Ollama y el modelo en el panel.
+
+## Conectar con Ollama en otro equipo
+
+1. Ejecuta `npm run agent:dev` en la carpeta de Retrovisor y abre [el editor local](http://127.0.0.1:5176/).
+2. Abre **AGENT** y selecciona **Ollama · local**. En **IP o URL de Ollama** escribe la dirección del equipo que ejecuta Ollama. Por ejemplo, `192.168.1.50` usa el puerto 11434. También puedes indicar `192.168.1.50:12000` o `https://192.168.1.50:8443`. Las URL completas sin puerto usan el puerto estándar de HTTP o HTTPS.
+3. Pulsa **MODELOS** o Intro en el campo de dirección. Elige el modelo en el desplegable o escribe el nombre completo. Esta consulta solo pide la lista de modelos instalados.
+4. Para [diseñar un objeto](objects.md), pulsa **Crear objeto 3D** y describe el modelo. La primera generación correcta guarda la conexión. Esta vía admite modelos sin herramientas ni visión. Ollama debe aceptar respuestas JSON con esquema.
+5. Para editar la escena por chat, pulsa **COMPROBAR**. Si aparece **tools ✓**, el chat está disponible y el navegador recuerda la dirección y el modelo. Si aparece **visión ✗**, revisa tú las imágenes. Al recargar el editor vuelve a pulsar **COMPROBAR** antes de chatear.
+
+**Restablecer** borra la conexión guardada. Si el campo está vacío se usa el servidor predeterminado que se muestra como ayuda. Cambiar de servidor inicia un historial separado y conserva la escena. La configuración se guarda en el navegador para la dirección desde la que abriste Retrovisor.
+
+El panel acepta IP privadas, direcciones locales, direcciones de VPN en `100.64.0.0/10` e IPv6 locales entre corchetes. Usa la dirección raíz, sin rutas, credenciales ni parámetros. Si **MODELOS** falla, comprueba que Ollama acepte conexiones desde el equipo de Retrovisor y que el puerto sea accesible en tu red. El editor y el servicio de Retrovisor siguen en el equipo local.
 
 ## Proveedores y variables
 
 | Proveedor | Transporte | URL predeterminada | Modelo |
 | --- | --- | --- | --- |
-| OpenAI | Responses API con SSE | https://api.openai.com/v1 | RETROVISOR_OPENAI_MODEL o gpt-5.6-terra |
+| OpenAI | Responses API con SSE | https://api.openai.com/v1 | RETROVISOR_OPENAI_MODEL o gpt-6.2-astra |
 | xAI | Responses API con SSE | https://api.x.ai/v1 | RETROVISOR_XAI_MODEL o grok-4.5 |
-| Ollama | POST /api/chat con NDJSON | http://127.0.0.1:11434 | RETROVISOR_OLLAMA_MODEL (si se omite, COMPROBAR propone el primer modelo disponible) |
+| Ollama | POST /api/chat y /api/generate para diseños con DeepSeek R1 | http://127.0.0.1:11434 | RETROVISOR_OLLAMA_MODEL (si se omite, COMPROBAR propone el primer modelo disponible) |
 | LM Studio | OpenAI-compatible /v1/chat/completions | http://127.0.0.1:1234/v1 | RETROVISOR_LMSTUDIO_MODEL (si se omite, COMPROBAR propone el primer modelo disponible) |
+
+Con [GPT-6.2 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra) se usa razonamiento medio, un mensaje inicial de desarrollador y `store: false`. El servidor reenvía los elementos cifrados de la respuesta en el mismo turno de herramientas. Puedes cambiar el modelo en el panel o en el entorno. El servidor de Retrovisor necesita una clave de API para este modo. Para usar tu sesión de ChatGPT por separado, abre **OBJETOS CON IA** y copia el prompt.
 
 Las URL se pueden cambiar en el entorno del companion:
 
@@ -35,7 +49,7 @@ Una cancelación aborta la petición actual y se propaga como ASSISTANT_CANCELLE
 
 ## Comprobación de un modelo
 
-POST /assistant/probe acepta provider, model, checks opcional y timeoutMs opcional. La comprobación no llama al editor ni modifica la escena. Ejecuta, contra el proveedor elegido:
+POST /assistant/probe acepta provider, model, checks opcional y timeoutMs opcional. Para Ollama, tanto /assistant/probe como /assistant/chat aceptan el mismo campo opcional `baseUrl`. La dirección se aplica a esa petición y la comprobación se guarda por proveedor, dirección y modelo. Con `checks: ["connection"]` se consulta la lista sin reemplazar una comprobación completa. La comprobación no modifica la escena. La prueba completa incluye estos pasos.
 
 1. conexión y lista de modelos (/api/tags para Ollama, /v1/models para LM Studio);
 2. una llamada a retrovisor_probe_echo, una herramienta inocua cuyo resultado se valida;

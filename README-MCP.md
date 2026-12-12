@@ -4,6 +4,10 @@ Esta guía explica cómo conectar Retrovisor con Codex, Grok Build, Kimi Code u
 otro cliente MCP local, qué información recibe el modelo, qué puede hacer hoy y
 cómo medir sus limitaciones.
 
+Para objetos, empieza por [la guía de recetas y revisión 3D](docs/objects.md).
+El modelo puede explorar plantillas, generar tres vistas, corregir piezas por nombre
+y colocar la versión elegida en una sola acción. También puede devolver un GLB.
+
 ## Respuesta corta: ¿funciona sin claves API?
 
 Sí, con un matiz importante:
@@ -11,7 +15,9 @@ Sí, con un matiz importante:
 | Modo | Clave de proveedor en Retrovisor | Dónde se ejecuta el modelo |
 |---|---:|---|
 | Codex/Grok/Kimi conectado por MCP | No | En el servicio del cliente, usando su login, suscripción o clave |
-| Panel `AGENT` dentro de Retrovisor | Sí: `OPENAI_API_KEY` o `XAI_API_KEY` | OpenAI o xAI Responses API |
+| Panel `AGENT` con proveedor remoto | `OPENAI_API_KEY` o `XAI_API_KEY` | OpenAI (GPT-6.2 Astra por defecto) o xAI |
+| Panel `AGENT` con Ollama o LM Studio | No | Con Ollama puedes indicar la IP de otro equipo y pulsar MODELOS. Selecciona un modelo y pulsa COMPROBAR |
+| `OBJETOS CON IA` | No | Pega la respuesta de ChatGPT u otro LLM. La geometría se genera en el navegador |
 | Cliente MCP con modelo local | No | En el equipo local; el cliente local no está incluido en este repositorio |
 
 El servidor MCP y el puente navegador ↔ Node son locales y no llaman a un
@@ -20,9 +26,7 @@ Si se inicia sesión con una suscripción, no hay que poner una clave API en
 Retrovisor, pero sigue habiendo comunicación con el servicio del proveedor y
 se consumen los límites o créditos de esa suscripción.
 
-Si se necesita funcionamiento totalmente offline, hace falta conectar este MCP
-a un agente compatible respaldado por un modelo local. Retrovisor todavía no
-incluye ni configura ese agente.
+También puedes conectar un modelo local compatible. Consulta [los proveedores del asistente](docs/agent-providers.md).
 
 Referencias oficiales:
 
@@ -193,7 +197,7 @@ Kimi Code admite STDIO y HTTP. Para Retrovisor se recomienda HTTP local porque
 
 4. En el primer inicio, escribe `/login`, elige `Kimi Code (OAuth)` y completa
    el flujo de código de dispositivo. Después escribe `/mcp`: debe aparecer
-   `retrovisor` conectado y con 20 herramientas. `/mcp-config` permite editar
+   `retrovisor` conectado y con 35 herramientas. `/mcp-config` permite editar
    la configuración.
 
 Las llamadas que no coincidan con una regla de permisos pueden solicitar
@@ -201,25 +205,25 @@ aprobación del usuario.
 
 ## Opción D: panel `AGENT` de Retrovisor
 
-El panel interno no utiliza la sesión de Codex, Grok o Kimi. Llama directamente
-a OpenAI o xAI desde el servicio compañero:
+El panel interno funciona con un proveedor configurado en el servicio compañero.
+Para usar Astra con OpenAI:
 
 ```powershell
 $env:RETROVISOR_AGENT_TOKEN = "<TOKEN_LOCAL>"
-$env:OPENAI_API_KEY = "<CLAVE_OPENAI>" # opcional
-$env:XAI_API_KEY = "<CLAVE_XAI>"       # opcional
+$env:OPENAI_API_KEY = "<CLAVE_OPENAI>"
+$env:RETROVISOR_OPENAI_MODEL = "gpt-6.2-astra" # valor predeterminado
 npm run agent:dev
 ```
 
 Las claves permanecen en el proceso Node: no llegan al bundle, al navegador ni
-a `localStorage`. Sin claves, Retrovisor y MCP siguen funcionando y el panel
-muestra `SIN CREDENCIALES`.
+a `localStorage`. Sin claves, Retrovisor, MCP y los modelos locales siguen disponibles.
 
 ## Qué puede hacer actualmente
 
 Herramientas de lectura:
 
 - `get_application_status`
+- `get_object_capabilities`, `search_templates`, `preview_object`
 - `get_scene_summary`
 - `list_objects`
 - `get_object`
@@ -232,6 +236,7 @@ Operaciones normales y reversibles:
 
 - seleccionar objetos por ID estable;
 - añadir primitivas o templates;
+- colocar una vista previa con `commit_object` y editar sus piezas;
 - importar una definición JSON de objeto;
 - cambiar en una sola llamada posición, rotación y escala de un objeto;
 - cambiar nombre, color, material y opacidad;

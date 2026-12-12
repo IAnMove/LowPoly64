@@ -45,6 +45,8 @@ async function startVite() {
     server: {
       host: HOST,
       port: PORT,
+      hmr: false,
+      watch: null,
       strictPort: true,
     },
   });

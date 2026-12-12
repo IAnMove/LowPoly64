@@ -1,14 +1,35 @@
 # Templates
 
-Cada asset reutilizable vive en su propio JSON dentro de esta carpeta.
+El catálogo incluye 299 plantillas JSON y seis moldes generados. El editor agrupa los 305 modelos en 11 categorías.
 
-Estructura actual:
+## Acabados del catálogo
+
+Al cargar una plantilla, `template-registry.js` copia los datos, convierte los slots de los personajes y aplica los acabados de [finishes](finishes/index.js). Las piezas resultantes se pueden seleccionar, guardar y exportar desde el editor. Los archivos JSON de origen, los objetos importados y las escenas ya guardadas se conservan.
+
+- Para editar las proporciones, los detalles y los materiales, consulta el archivo de la familia en `finishes/`. Las consolas y mandos incluidos tienen carcasas creadas en `gaming.js`.
+- Las plantillas nuevas conservan su propio diseño. Solo se aplican acabados a los identificadores y categorías de [catalog.js](finishes/catalog.js). Para desactivarlos en una de esas plantillas, añade `"finish": false` en la raíz del JSON.
+- Si mueves una pieza animada, comprueba los valores absolutos de sus pistas y los pivotes de sus hijos. El primer fotograma de un efecto de aparición puede ser invisible. Su miniatura usa una pose intermedia.
+
+Regenera las vistas de 144 × 112 y comprueba el catálogo con Chromium de Playwright instalado.
+
+```sh
+node scripts/build-template-thumbnails.mjs
+npm run test:e2e -- tests/e2e/template-collection.spec.js tests/e2e/template-thumbnails.spec.js
+```
+
+La prueba crea cada modelo y revisa sus enlaces, transformaciones, mallas, pistas de animación y exportación GLB. El informe `template-audit.json` incluye el número de mallas, triángulos, bytes y animaciones de cada modelo.
+
+## Directorios
 
 - `src/data/templates/furniture/*.json`
 - `src/data/templates/nature/*.json`
 - `src/data/templates/architecture/*.json`
 - `src/data/templates/props/*.json`
+- `src/data/templates/food/*.json`
+- `src/data/templates/gaming/*.json`
+- `src/data/templates/effects/*.json`
 - `src/data/templates/characters/*.json`
+- `src/data/templates/monsters/*.json`
 
 ## Dos formatos distintos
 

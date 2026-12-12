@@ -28,6 +28,8 @@ const vite = await createServer({
   server: {
     host: HOST,
     port: PORT,
+    hmr: false,
+    watch: null,
     strictPort: true,
   },
 });

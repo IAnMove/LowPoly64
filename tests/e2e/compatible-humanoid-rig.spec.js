@@ -6,13 +6,32 @@ import { bootstrapApp, assertNoPageErrors } from './helpers/app.js';
 // Set this to a locally supplied donor file; no third-party character is bundled.
 const sourcePath = process.env.MESHY_TEST_GLB;
 test.describe.configure({ timeout: 240000 });
-test.skip(!sourcePath, 'Set MESHY_TEST_GLB to the analyzed Meshy donor GLB.');
+const profile = sourcePath ? 'Meshy' : 'synthetic 24-bone GLB';
+const expectedNames = sourcePath ? ['Hip_Hop_Dance_3', 'Running', 'Walking'] : ['Dance', 'Stride', 'Walking'];
+
+// Exercise the real exporter, loader, skinned copy and UI in CI too. Keep
+// fixture results separate from validation of a supplied artist asset.
+async function donorBytes(page) {
+  if (sourcePath) return fs.readFile(sourcePath);
+  return Buffer.from(await page.evaluate(async () => {
+    const { createSyntheticCompatibleSource } = await import('/tests/fixtures/compatible-humanoid-source.js');
+    const { GLTFExporter } = await import('/node_modules/three/examples/jsm/exporters/GLTFExporter.js');
+    const source = createSyntheticCompatibleSource();
+    const [pose, walk, dance] = source.userData.animationClips;
+    const stride = walk.clone();
+    stride.name = 'Stride';
+    stride.tracks.find(t => t.name === 'Hips.position').values.set([0,1,0, .2,1.1,.36]);
+    source.userData = {};
+    const bytes = await new GLTFExporter().parseAsync(source, { binary:true, animations:[pose, stride, walk, dance] });
+    return [...new Uint8Array(bytes)];
+  }));
+}
 
 for (const style of ['n64', 'psx']) {
-  test(`${style} uses Meshy motion with real skinning and survives JSON, GLB and scene persistence`, async ({ page }) => {
-    const bytes = await fs.readFile(sourcePath);
-    await page.route('**/__meshy_source.glb', route => route.fulfill({ contentType: 'model/gltf-binary', body: bytes }));
+  test(`${style} uses ${profile} motion with real skinning and survives JSON, GLB and scene persistence`, async ({ page }) => {
     await bootstrapApp(page, '/', { requireEditorModals: false });
+    const bytes = await donorBytes(page);
+    await page.route('**/__meshy_source.glb', route => route.fulfill({ contentType: 'model/gltf-binary', body: bytes }));
     const result = await page.evaluate(async (style) => {
       const THREE = await import('/node_modules/three/build/three.module.js');
       const { buildRetroCharacterGroup } = await import('/src/modules/character-studio/character-studio.js');
@@ -93,10 +112,10 @@ for (const style of ['n64', 'psx']) {
       expect(report.meshes, key).toBeGreaterThan(0); expect(report.bones, key).toBe(24);
       expect(report.triangles, key).toBeLessThanOrEqual(1200);
       expect(report.weightError, key).toBeLessThan(0.00001); expect(report.invalidJoints, key).toBe(0);
-      expect(report.moving.map(c => c.name).sort()).toEqual(['Hip_Hop_Dance_3', 'Running', 'Walking']);
+      expect(report.moving.map(c => c.name).sort()).toEqual(expectedNames);
       for (const motion of report.moving) { expect(motion.moves, `${key}/${motion.name}`).toBe(true); expect(motion.finite).toBe(true); expect(motion.lengthError).toBeLessThan(0.0001); }
     }
-    const out = path.join(process.cwd(), 'artifacts', 'meshy-rig-analysis');
+    const out = path.join(process.cwd(), 'artifacts', sourcePath ? 'meshy-rig-analysis' : 'synthetic-rig-analysis');
     await fs.mkdir(out, { recursive: true });
     const { json, buffer, ...validation } = result;
     await fs.writeFile(path.join(out, `${style}-validation.json`), JSON.stringify(validation, null, 2));
@@ -113,14 +132,36 @@ test('GLB animation file action creates a reversible copy and reports a corrupt 
     insertRetroCharacter({ style: 'n64' });
   });
   await page.locator('#btn-compatible-animation').click();
-  await page.locator('#compatible-animation-file').setInputFiles(sourcePath);
+  await page.locator('#compatible-animation-file').setInputFiles(sourcePath || {
+    name: 'synthetic.glb', mimeType:'model/gltf-binary', buffer: await donorBytes(page),
+  });
   await expect(page.locator('#compatible-animation-modal')).toHaveCount(0, { timeout: 120000 });
   const count = () => page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.length);
   expect(await count()).toBe(2);
   await expect(page.locator('#anim-select')).toHaveValue('1');
   await page.locator('#anim-select').selectOption('2');
-  await expect.poll(() => page.evaluate(() => window.__LOWPOLY64_STATE__.animationAction.getClip().name)).toBe('Hip_Hop_Dance_3');
+  await expect.poll(() => page.evaluate(() => window.__LOWPOLY64_STATE__.animationAction.getClip().name)).toBe(expectedNames[0]);
   expect(await page.evaluate(() => window.__LOWPOLY64_STATE__.selectedMesh.userData.animationClips.length)).toBe(3);
+  const edit = await page.evaluate(async () => {
+    const state = window.__LOWPOLY64_STATE__;
+    const originalClip = JSON.stringify(state.selectedMesh.userData.animationClips[1].tracks);
+    await window.enterAnimationMode();
+    const target = document.getElementById('anim-mode-track-select');
+    target.value = 'RightArm';
+    document.getElementById('anim-mode-channel').value = 'rotation';
+    await window.animModeEditorChangeTrack();
+    await window.animModeEditorJump(.25);
+    for (const [axis, value] of Object.entries({ x:0, y:0, z:26 }))
+      document.getElementById('anim-mode-keyframe-' + axis).value = String(value);
+    await window.animModeEditorApply();
+    const angle = state.animationModeObject.getObjectByName('RightArm').rotation.z;
+    const { mappedBoneCount } = await window.getAnimModeRigPreviewDiagnostics();
+    await window.exitAnimationMode();
+    return { angle, mappedBoneCount, unchanged:originalClip === JSON.stringify(state.selectedMesh.userData.animationClips[1].tracks) };
+  });
+  expect(edit.mappedBoneCount).toBe(24);
+  expect(edit.angle).toBeCloseTo(26*Math.PI/180, 4);
+  expect(edit.unchanged).toBe(true);
   await page.evaluate(async () => (await import('/src/modules/shared/undo.js')).undo());
   expect(await count()).toBe(1);
   await page.evaluate(async () => (await import('/src/modules/shared/undo.js')).redo());

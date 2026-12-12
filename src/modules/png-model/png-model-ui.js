@@ -723,6 +723,7 @@ function initialize() {
   const targetSize = element('png-model-target-size');
   targetSize.addEventListener('change', () => {
     const nextSize = normalizePngModelSettings({ targetSize: targetSize.value }).targetSize;
+    const changed = nextSize !== uiState.lastTargetSize;
     targetSize.value = String(nextSize);
     if (element('png-model-lock-depth-ratio').checked && uiState.lastTargetSize > 0) {
       const thickness = element('png-model-thickness');
@@ -731,6 +732,9 @@ function initialize() {
       thickness.value = String(Math.round(bounded * 1000) / 1000);
     }
     uiState.lastTargetSize = nextSize;
+    // A user can pause before committing the size. The input debounce may
+    // already have built the mesh with the old thickness by then.
+    if (changed && uiState.loaded && !uiState.loading) queueGeometryChange(0);
   });
 
   GEOMETRY_CONTROL_IDS.forEach((id) => {

@@ -17,6 +17,7 @@ export function injectAnimationHTML() {
                 <button onclick="closePromptModal()" class="text-zinc-400 hover:text-white text-sm px-2">\u2715</button>
             </div>
             <div class="flex border-b-2 border-[#ff00ff]/30 shrink-0">
+                <button onclick="closePromptModal(); openObjectStudio()" class="px-4 py-2 text-[9px] tracking-widest border-r border-[#ff00ff]/20 text-[#ffcc00]" data-i18n="objectStudio">AI OBJECTS</button>
                 <button id="prompt-tab-btn-model" onclick="switchPromptTab('model')" class="px-4 py-2 text-[9px] tracking-widest border-r border-[#ff00ff]/20 bg-[#ff00ff] text-black" data-i18n="promptTabModel">MODELO (CM)</button>
                 <button id="prompt-tab-btn-skeleton" onclick="switchPromptTab('skeleton')" class="px-4 py-2 text-[9px] tracking-widest text-zinc-400 hover:text-white" data-i18n="promptTabSkeleton">ESQUELETO / RIG</button>
             </div>

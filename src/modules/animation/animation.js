@@ -9,7 +9,7 @@ export function compileAnimation(animDef, group) {
     // Find node by userData.name in group
     let targetNode = null;
     group.traverse((child) => {
-      if (child.userData.name === targetName || child.name === targetName) {
+      if (!targetNode && (child.userData.name === targetName || child.name === targetName)) {
         targetNode = child;
       }
     });
@@ -72,6 +72,9 @@ export function playAnimation(group, clipIndex = 0) {
   const action = mixer.clipAction(clip);
   action.setLoop(clip.userData?.loop !== false ? THREE.LoopRepeat : THREE.LoopOnce);
   action.clampWhenFinished = true;
+  mixer.addEventListener('finished', ({ action: finished }) => {
+    if (finished === state.animationAction) state.animationPlaying = false;
+  });
   action.play();
 
   state.animationMixer = mixer;
@@ -104,17 +107,28 @@ export function stopAnimation() {
 }
 
 export function togglePlayPause(group, clipIndex = 0) {
-  // If a different clip is requested, stop current and play the new one
-  if (state.animationPlaying && state.animationClipIndex !== clipIndex) {
-    stopAnimation();
+  const action = state.animationAction;
+  if (!action || state.animationMixer?.getRoot() !== group || action.getClip() !== group.userData.animationClips?.[clipIndex]) {
     playAnimation(group, clipIndex);
   } else if (state.animationPlaying) {
     pauseAnimation();
-  } else if (state.animationAction && state.animationAction.paused && state.animationClipIndex === clipIndex) {
+  } else if (action.paused && action.time < action.getClip().duration) {
     resumeAnimation();
   } else {
     playAnimation(group, clipIndex);
   }
+}
+
+export function seekAnimation(group, clipIndex, time) {
+  const clip = group?.userData?.animationClips?.[clipIndex];
+  if (!clip || !Number.isFinite(time)) return;
+  if (state.animationMixer?.getRoot() !== group || state.animationAction?.getClip() !== clip) {
+    playAnimation(group, clipIndex);
+  }
+  pauseAnimation();
+  state.animationAction.time = THREE.MathUtils.clamp(time, 0, clip.duration);
+  state.animationMixer.update(0);
+  group.updateMatrixWorld(true);
 }
 
 export function getAnimationProgress() {

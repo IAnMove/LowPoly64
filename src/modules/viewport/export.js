@@ -389,20 +389,31 @@ function buildQuaternionTrackForExport(exportGroup, group) {
   const yValues = group.y ?? new Array(times.length).fill(baseRotation.y);
   const zValues = group.z ?? new Array(times.length).fill(baseRotation.z);
   const values = [];
-
+  const samples = [];
+  const euler = new THREE.Euler();
+  const quaternion = new THREE.Quaternion();
   for (let index = 0; index < times.length; index += 1) {
-    const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-      xValues[index] ?? baseRotation.x,
-      yValues[index] ?? baseRotation.y,
-      zValues[index] ?? baseRotation.z,
-      'XYZ'
-    ));
-    values.push(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    // glTF interpolates the shortest arc between quaternions. A complete
+    // turn needs intermediate keys or the endpoints describe a static pose.
+    const prev = Math.max(0, index - 1);
+    const dx = xValues[index] - xValues[prev];
+    const dy = yValues[index] - yValues[prev];
+    const dz = zValues[index] - zValues[prev];
+    const travel = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+    const steps = group.interpolation === THREE.InterpolateDiscrete
+      ? 1 : Math.min(256, Math.max(1, Math.ceil(travel / (Math.PI / 2))));
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      euler.set(xValues[prev] + t * dx, yValues[prev] + t * dy, zValues[prev] + t * dz);
+      quaternion.setFromEuler(euler);
+      samples.push(times[prev] + t * (times[index] - times[prev]));
+      values.push(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    }
   }
 
   return new THREE.QuaternionKeyframeTrack(
     `${group.targetName}.quaternion`,
-    times,
+    samples,
     values,
     group.interpolation === THREE.InterpolateDiscrete
       ? THREE.InterpolateDiscrete
@@ -411,11 +422,35 @@ function buildQuaternionTrackForExport(exportGroup, group) {
 }
 
 function sanitizeClipsForExport(exportGroup, clips = []) {
+  const visibilityGates = new Map();
   return clips.map((clip) => {
     const passthroughTracks = [];
     const rotationGroups = new Map();
 
     for (const track of clip.tracks || []) {
+      if (track.name.endsWith('.visible')) {
+        const name = track.name.slice(0, -'.visible'.length);
+        const node = findNodeByName(exportGroup, name);
+        if (node?.parent) {
+          // glTF has no core visibility channel. A separate transform keeps
+          // step visibility independent of position, scale and other clips.
+          if (!visibilityGates.has(node)) {
+            const gate = new THREE.Group();
+            gate.name = name + '_VISIBILITY';
+            gate.scale.setScalar(node.visible ? 1 : 0);
+            node.visible = true;
+            node.parent.add(gate);
+            gate.add(node);
+            visibilityGates.set(node, gate);
+          }
+          const gate = visibilityGates.get(node);
+          const values = Array.from(track.values).flatMap((v) => v ? [1, 1, 1] : [0, 0, 0]);
+          passthroughTracks.push(new THREE.VectorKeyframeTrack(
+            gate.uuid + '.scale', track.times, values, THREE.InterpolateDiscrete
+          ));
+          continue;
+        }
+      }
       const match = /^(.*)\.rotation\[(x|y|z)\]$/.exec(track.name);
       if (!match) {
         passthroughTracks.push(track.clone());

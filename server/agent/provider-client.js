@@ -1,4 +1,6 @@
 import { LOCAL_CHAT_TOOLS } from './local-tool-schema.js';
+import { normalizeOllamaEndpoint } from '../../src/modules/agent/ollama-endpoint.js';
+import { constrainPlan, planInstructions, validatePlan } from '../../src/modules/objects/design-plan.js';
 
 import { PROVIDER_TOOLS } from '../../src/modules/agent/tool-catalog.js';
 
@@ -34,7 +36,7 @@ const PROVIDERS = Object.freeze({
     keyEnv: 'OPENAI_API_KEY',
     baseUrl: 'https://api.openai.com/v1',
     baseUrlEnv: 'RETROVISOR_OPENAI_URL',
-    defaultModel: 'gpt-5.6-terra',
+    defaultModel: 'gpt-6.2-astra',
     protocol: 'responses',
     modelsPath: '/models',
   },
@@ -73,7 +75,6 @@ function getOllamaContext() {
 }
 
 const capabilityCache = new Map();
-const latestCapabilityCache = new Map();
 
 function makeError(code, message, status) {
   const error = new Error(message);
@@ -114,8 +115,8 @@ function providerEnvName(provider, suffix) {
   return 'RETROVISOR_' + provider.toUpperCase() + '_' + suffix;
 }
 
-function capabilityKey(provider, model) {
-  return provider + ':' + (model || '');
+function capabilityKey(provider, model, baseUrl) {
+  return JSON.stringify([provider, baseUrl, model || '']);
 }
 
 function unknownCapabilities() {
@@ -131,18 +132,13 @@ function cloneCapabilities(capabilities) {
   return { ...unknownCapabilities(), ...(capabilities || {}) };
 }
 
-function getCachedCapabilities(provider, model, allowLatest = true) {
-  return cloneCapabilities(
-    capabilityCache.get(capabilityKey(provider, model))
-      || (allowLatest ? latestCapabilityCache.get(provider) : null)
-      || null,
-  );
+function getCachedCapabilities(provider, model, baseUrl) {
+  return cloneCapabilities(capabilityCache.get(capabilityKey(provider, model, baseUrl)));
 }
 
-function rememberCapabilities(provider, model, capabilities) {
+function rememberCapabilities(config, model, capabilities) {
   const value = cloneCapabilities({ ...capabilities, checkedAt: new Date().toISOString() });
-  capabilityCache.set(capabilityKey(provider, model), value);
-  latestCapabilityCache.set(provider, value);
+  capabilityCache.set(capabilityKey(config.provider, model, config.baseUrl), value);
   return value;
 }
 
@@ -150,7 +146,11 @@ function configuredModel(provider, definition) {
   return process.env[providerEnvName(provider, 'MODEL')] || definition.defaultModel || '';
 }
 
-function configuredBaseUrl(provider, definition) {
+function configuredBaseUrl(provider, definition, baseUrl) {
+  if (baseUrl != null) {
+    if (provider !== 'ollama') throw makeError('INVALID_PROVIDER_URL', 'Solo Ollama admite una dirección desde el panel.');
+    return normalizeOllamaEndpoint(baseUrl);
+  }
   return normalizeBaseUrl(
     provider,
     process.env[definition.baseUrlEnv] || definition.baseUrl,
@@ -160,25 +160,29 @@ function configuredBaseUrl(provider, definition) {
 export function getProviderStatus() {
   return Object.fromEntries(Object.entries(PROVIDERS).map(([id, definition]) => {
     const model = configuredModel(id, definition);
+    const baseUrl = configuredBaseUrl(id, definition);
     return [id, {
       kind: definition.kind,
       local: definition.kind === 'local',
       configured: definition.kind === 'local' || Boolean(process.env[definition.keyEnv]),
       defaultModel: model || null,
-      baseUrl: publicUrl(configuredBaseUrl(id, definition)),
-      capabilities: model ? getCachedCapabilities(id, model, false) : unknownCapabilities(),
+      baseUrl: publicUrl(baseUrl),
+      capabilities: model ? getCachedCapabilities(id, model, baseUrl) : unknownCapabilities(),
     }];
   }));
 }
 
-export function getProviderCapabilities(provider, model = null) {
-  if (!PROVIDERS[provider]) return null;
-  return model ? getCachedCapabilities(provider, model, false) : getCachedCapabilities(provider, configuredModel(provider, PROVIDERS[provider]), false);
+export function getProviderCapabilities(provider, model = null, baseUrl) {
+  if (!Object.hasOwn(PROVIDERS, provider)) return null;
+  const definition = PROVIDERS[provider];
+  const selectedModel = model || (baseUrl == null ? configuredModel(provider, definition) : null);
+  return getCachedCapabilities(provider, selectedModel, configuredBaseUrl(provider, definition, baseUrl));
 }
 
-export function getProviderConfig(provider, model) {
+export function getProviderConfig(provider, model, baseUrl) {
   const definition = PROVIDERS[provider];
-  if (!definition) throw makeError('PROVIDER_NOT_SUPPORTED', 'Unsupported provider: ' + provider);
+  if (!Object.hasOwn(PROVIDERS, provider)) throw makeError('PROVIDER_NOT_SUPPORTED', 'Unsupported provider: ' + provider);
+  const endpoint = configuredBaseUrl(provider, definition, baseUrl);
 
   const apiKey = definition.keyEnv ? process.env[definition.keyEnv] : null;
   if (definition.kind === 'api' && !apiKey) {
@@ -192,8 +196,8 @@ export function getProviderConfig(provider, model) {
     ...definition,
     provider,
     apiKey,
-    baseUrl: configuredBaseUrl(provider, definition),
-    model: model || configuredModel(provider, definition) || null,
+    baseUrl: endpoint,
+    model: model || (baseUrl == null ? configuredModel(provider, definition) : null) || null,
   };
 }
 
@@ -530,17 +534,7 @@ function inputToChatMessages(input, protocol) {
 }
 async function resolveLocalModel(config, signal) {
   if (config.model) return config.model;
-  const response = await fetchWithDeadline(
-    config.baseUrl + config.modelsPath,
-    { headers: { ...authorizationHeaders(config) } },
-    signal,
-    timeoutMsFromEnv(),
-  );
-  await ensureResponseOk(response, config.provider);
-  const body = await readResponseBody(response);
-  const models = config.protocol === 'ollama-chat' ? body?.models : body?.data;
-  const first = Array.isArray(models) ? models.find((entry) => entry?.name || entry?.id) : null;
-  const model = first?.name || first?.id || null;
+  const [model] = await listModels(config, signal);
   if (!model) throw makeError('PROVIDER_MODEL_REQUIRED', config.provider + ' has no loaded model. Select or load a model first.');
   return model;
 }
@@ -548,11 +542,55 @@ async function resolveLocalModel(config, signal) {
 async function requestOllama(config, model, messages, options, signal) {
   const response = await fetch(config.baseUrl + '/api/chat', {
     method: 'POST',
+    redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model, messages, ...options }),
     signal,
   });
   return ensureResponseOk(response, config.provider);
+}
+
+// This path has no tool catalogue, scene history, credentials or editor access.
+export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
+  if (typeof model !== 'string' || !model.trim() || model.length > 300
+      || typeof brief !== 'string' || !brief.trim() || brief.length > 4000) {
+    throw makeError('INVALID_DESIGN_INPUT', 'Selecciona un modelo de Ollama y describe el objeto (máximo 4000 caracteres).');
+  }
+  const config = getProviderConfig('ollama', model.trim(), baseUrl);
+  const deadline = signalWithTimeout(signal, timeoutMsFromEnv());
+  try {
+    const messages = [
+      { role: 'system', content: planInstructions },
+      { role: 'user', content: brief.trim() },
+    ];
+    const { schema, fixed } = constrainPlan(brief);
+    const params = {
+      format: schema, stream: false, think: false,
+      options: { num_ctx: 2048, num_predict: 180, temperature: 0.15, seed: 42 },
+    };
+    // R1 distills can spend their entire output allowance before returning
+    // JSON via /api/chat. Constrain generation from the first answer token.
+    const r1 = /^deepseek-r1(?::|$)/i.test(config.model);
+    const response = r1
+      ? await fetch(config.baseUrl + '/api/generate', {
+          method: 'POST', redirect: 'error', signal: deadline.signal,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...params, model: config.model, raw: true,
+            prompt: '<｜begin▁of▁sentence｜>' + planInstructions + '<｜User｜>' + brief.trim() + '<｜Assistant｜><think>\n\n</think>\n\n' }),
+        })
+      : await requestOllama(config, config.model, messages, params, deadline.signal);
+    await ensureResponseOk(response, config.provider);
+    const body = await readResponseBody(response);
+    const plan = validatePlan(JSON.parse((r1 ? body.response : body.message?.content) || 'null'));
+    return { plan: { ...plan, ...fixed }, fixed: Object.keys(fixed), model: config.model,
+      inputTokens: body.prompt_eval_count, outputTokens: body.eval_count };
+  } catch (error) {
+    if (deadline.timedOut()) throw makeError('PROVIDER_TIMEOUT', 'Ollama tardó demasiado. Revisa la conexión o prueba otro modelo.');
+    if (error instanceof SyntaxError) throw makeError('INVALID_DESIGN', 'El modelo no entregó JSON válido. Prueba otra descripción.');
+    throw error;
+  } finally {
+    deadline.dispose();
+  }
 }
 
 async function requestChatCompletions(config, model, messages, options, signal) {
@@ -636,12 +674,17 @@ async function* streamLmStudio(config, input, signal) {
 }
 
 async function* streamResponses(config, input, signal) {
+  const astra = config.provider === 'openai' && /^gpt-6\.2-astra(?:-|$)/.test(config.model);
   const response = await fetch(config.baseUrl + '/responses', {
     method: 'POST',
     headers: { ...authorizationHeaders(config), 'content-type': 'application/json' },
     body: JSON.stringify({
       model: config.model,
-      input,
+      input: astra && input[0]?.role === 'system'
+        ? [{ ...input[0], role: 'developer' }, ...input.slice(1)]
+        : input,
+      // Stateless tool turns replay the previous output items in order.
+      ...(astra ? { reasoning: { effort: 'medium' }, include: ['reasoning.encrypted_content'] } : {}),
       tools: PROVIDER_TOOLS,
       tool_choice: 'auto',
       parallel_tool_calls: false,
@@ -659,8 +702,8 @@ async function* streamResponses(config, input, signal) {
   for await (const event of readSseJson(response)) yield event;
 }
 
-export async function* streamProviderResponse(provider, model, input, signal) {
-  let config = getProviderConfig(provider, model);
+export async function* streamProviderResponse(provider, model, input, signal, baseUrl) {
+  let config = getProviderConfig(provider, model, baseUrl);
   if (config.kind === 'local' && !config.model) {
     config = { ...config, model: await resolveLocalModel(config, signal) };
   }
@@ -678,15 +721,18 @@ export async function* streamProviderResponse(provider, model, input, signal) {
 async function listModels(config, signal) {
   const response = await fetchWithDeadline(
     config.baseUrl + config.modelsPath,
-    { headers: { ...authorizationHeaders(config) } },
+    { headers: authorizationHeaders(config), redirect: 'error' },
     signal,
     timeoutMsFromEnv(),
   );
   await ensureResponseOk(response, config.provider);
   const body = await readResponseBody(response);
   const values = config.protocol === 'ollama-chat' ? body?.models : body?.data;
+  if (config.provider === 'ollama' && !Array.isArray(values)) {
+    throw makeError('INVALID_OLLAMA_RESPONSE', 'El servidor no devolvió una lista de modelos de Ollama. Revisa la IP y el puerto.');
+  }
   return Array.isArray(values)
-    ? values.map((entry) => entry?.name || entry?.id).filter(Boolean)
+    ? values.map((entry) => entry?.name || entry?.id).filter(name => typeof name === 'string' && name && name.length <= 300)
     : [];
 }
 
@@ -854,7 +900,7 @@ function publicError(error) {
 }
 
 export async function probeProvider(provider, requestedModel = null, options = {}) {
-  const config = getProviderConfig(provider, requestedModel);
+  const config = getProviderConfig(provider, requestedModel, options.baseUrl);
   const timeout = Number.isFinite(Number(options.timeoutMs))
     ? Math.min(Math.max(Number(options.timeoutMs), 250), 60_000)
     : PROBE_TIMEOUT_MS;
@@ -863,6 +909,11 @@ export async function probeProvider(provider, requestedModel = null, options = {
   let model = config.model;
   const checkResults = {};
   const capabilities = unknownCapabilities();
+  // Listing models should never clear the last full test for the same model.
+  const requiresModel = checks.some(check => check !== 'connection');
+  const record = () => requiresModel
+    ? rememberCapabilities(config, model, capabilities)
+    : getCachedCapabilities(provider, model, config.baseUrl);
   try {
     if (checks.includes('connection')) {
       const result = config.kind === 'local'
@@ -871,7 +922,6 @@ export async function probeProvider(provider, requestedModel = null, options = {
       checkResults.connection = result;
       if (config.kind === 'local' && !model && result.models?.length) model = result.models[0];
     }
-    const requiresModel = checks.some((check) => check !== 'connection');
     if (requiresModel && !model) throw makeError('PROVIDER_MODEL_REQUIRED', provider + ' has no selected model. Load a model and choose it in the assistant panel.');
 
     if (checks.includes('tools')) {
@@ -905,7 +955,7 @@ export async function probeProvider(provider, requestedModel = null, options = {
     const checksOk = Object.entries(checkResults)
       .filter(([name]) => name !== 'connection')
       .every(([, result]) => result?.ok === true);
-    const remembered = rememberCapabilities(provider, model, capabilities);
+    const remembered = record();
     return {
       ok: connectionOk && checksOk,
       provider,
@@ -923,7 +973,7 @@ export async function probeProvider(provider, requestedModel = null, options = {
       model: model || null,
       local: config.kind === 'local',
       endpoint: publicUrl(config.baseUrl),
-      capabilities: rememberCapabilities(provider, model, capabilities),
+      capabilities: record(),
       checks: checkResults,
       error: publicError(error),
       manualReviewRequired: capabilities.vision === false,

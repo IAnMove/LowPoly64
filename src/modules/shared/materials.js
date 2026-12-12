@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 import { collectEditableMeshes, getEditableMeshes } from './ui-helpers.js';
 
 export function createMaterial(type, options = {}) {
-  const color = options.color || 0xffcc00;
+  const color = options.color ?? 0xffcc00;
   const flat = options.flatShading !== undefined ? options.flatShading : state.flatShadingEnabled;
   const wire = options.wireframe !== undefined ? options.wireframe : state.wireframeEnabled;
   const map = options.map || null;

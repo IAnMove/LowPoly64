@@ -1,5 +1,5 @@
 
-import { getProviderStatus, probeProvider } from './provider-client.js';
+import { getProviderStatus, probeProvider, requestObjectPlan } from './provider-client.js';
 import { runAssistantTurn } from './assistant-runner.js';
 import { companionErrorBody, readJsonBody, sendJson } from './http-utils.js';
 import { isAllowedOrigin } from './config.js';
@@ -25,6 +25,7 @@ function boundedProbeInput(body) {
   return {
     provider: provider || 'openai',
     model: model || null,
+    baseUrl: body?.baseUrl,
     checks,
     timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : undefined,
   };
@@ -43,8 +44,23 @@ export function createAssistantHttpHandler({ config, registry, approvals }) {
         ok: true,
         connectedEditors: registry.sessions.size,
         providers: getProviderStatus(),
-        instructions: 'Set OPENAI_API_KEY and/or XAI_API_KEY in the companion environment. Local Ollama defaults to 127.0.0.1:11434 and LM Studio to 127.0.0.1:1234/v1; run Comprobar before using a local model.',
+        instructions: 'Para Ollama indica la IP, pulsa MODELOS y elige uno. Usa Crear objeto 3D para diseñar o COMPROBAR para habilitar el chat. Para OpenAI o xAI configura OPENAI_API_KEY o XAI_API_KEY en el servidor.',
       }, assistantCors(origin));
+      return true;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/assistant/design') {
+      const abort = new AbortController();
+      response.once('close', () => { if (!response.writableEnded) abort.abort(); });
+      try {
+        const body = await readJsonBody(request, 24_000);
+        const result = await requestObjectPlan(body, abort.signal);
+        if (!response.destroyed) sendJson(response, 200, result, assistantCors(origin));
+      } catch (error) {
+        const status = error?.code === 'PAYLOAD_TOO_LARGE' ? 413
+          : error instanceof SyntaxError || error?.code?.startsWith('INVALID_') ? 400 : 502;
+        if (!response.destroyed) sendJson(response, status, companionErrorBody(error), assistantCors(origin));
+      }
       return true;
     }
 
@@ -58,6 +74,7 @@ export function createAssistantHttpHandler({ config, registry, approvals }) {
       });
       try {
         const result = await probeProvider(probeInput.provider, probeInput.model, {
+          baseUrl: probeInput.baseUrl,
           checks: probeInput.checks,
           timeoutMs: probeInput.timeoutMs,
           signal: abortController.signal,
@@ -65,6 +82,7 @@ export function createAssistantHttpHandler({ config, registry, approvals }) {
         if (!response.destroyed) sendJson(response, 200, result, assistantCors(origin));
       } catch (error) {
         const status = error?.code === 'PROVIDER_NOT_SUPPORTED'
+          || error?.code === 'INVALID_PROVIDER_URL'
           || error?.code === 'PROVIDER_NOT_CONFIGURED'
           || error?.code === 'PROVIDER_MODEL_REQUIRED'
           ? 400
@@ -102,6 +120,7 @@ export function createAssistantHttpHandler({ config, registry, approvals }) {
       try {
         const events = runAssistantTurn({
           provider: body.provider || 'openai',
+          baseUrl: body.baseUrl,
           model: body.model || null,
           messages: body.messages,
           approvals,

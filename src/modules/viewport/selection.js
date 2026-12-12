@@ -4,6 +4,7 @@ import { updatePropertiesPanel, clearPropertiesPanel, showMultiSelectionPanel, u
 import { raycastBones } from './scene.js';
 import { t } from '../shared/i18n.js';
 import { emit, on } from '../../event-bus.js';
+import { stopAnimation } from '../animation/animation.js';
 
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
@@ -272,6 +273,7 @@ export function deselectAll() {
   updateExportButtonText();
   // Hide timeline (but keep it in animation mode)
   if (!state.animationMode) {
+    stopAnimation();
     const timeline = document.getElementById('animation-timeline');
     if (timeline) timeline.classList.add('hidden');
   }

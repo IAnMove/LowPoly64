@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { bootstrapApp, assertNoPageErrors } from './helpers/app.js';
 
-test.describe.configure({ timeout: 120000 });
+// Decoding the entire catalog can take longer on software-rendered CI hosts.
+test.describe.configure({ timeout: 360_000 });
 
 test('every default model has a valid thumbnail and clicking its row still creates that model', async ({ page }) => {
   await bootstrapApp(page, '/', { requireEditorModals: false });

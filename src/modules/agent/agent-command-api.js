@@ -39,6 +39,8 @@ import {
 } from './agent-scene-query.js';
 
 import { createCharacterCommandHandlers } from './character-commands.js';
+import { createObjectCommandHandlers } from './object-commands.js';
+import { glbArtifact } from './glb-artifact.js';
 
 function requireReady() {
   if (!state.scene || !state.camera || !state.renderer || !state.userObjects) {
@@ -226,6 +228,7 @@ async function captureViewport(args) {
 }
 
 const handlers = {
+  ...createObjectCommandHandlers({ syncUi }),
   ...createCharacterCommandHandlers({ syncUi, selectObject: selectMesh, deselectAll }),
   get_application_status: async () => {
     const { getCategories } = await import('../viewport/templates.js');
@@ -247,18 +250,23 @@ const handlers = {
     });
   },
 
-  get_scene_summary: (args) => makeSceneResult('get_scene_summary', getSceneSummary(args)),
+  get_scene_summary: (args) => makeSceneResult('get_scene_summary', getSceneSummary({ includeBounds: args.include_bounds })),
 
   list_objects: (args) => {
     let objects = getAddressableObjects(state.userObjects);
-    if (!args.include_children) objects = objects.filter((object) => object.parent === state.userObjects);
+    if (args.parent_id) {
+      const parent = requireObject(args.parent_id);
+      objects = objects.filter(object => object.parent === parent);
+    } else if (!args.include_children) objects = objects.filter((object) => object.parent === state.userObjects);
     const total = objects.length;
-    objects = objects.slice(0, args.limit);
+    objects = objects.slice(args.offset, args.offset + args.limit);
+    const end = args.offset + objects.length;
     return makeSceneResult('list_objects', {
       objects: objects.map((object) => summarizeObject(object, args.detail)),
       total,
       returned: objects.length,
-      truncated: objects.length < total,
+      truncated: end < total,
+      nextOffset: end < total ? end : null,
     });
   },
 
@@ -292,8 +300,7 @@ const handlers = {
 
   add_template: async (args) => {
     const { addTemplate } = await import('../viewport/templates.js');
-    addTemplate(args.template_id);
-    const object = state.selectedMesh;
+    const object = addTemplate(args.template_id);
     if (!object) throw new AgentCommandError('TEMPLATE_NOT_FOUND', `Template ${args.template_id} was not found.`);
     applyOptionalCreationFields(object, args);
     const id = ensureAgentId(object);
@@ -448,15 +455,20 @@ const handlers = {
 
   export_selected_object: async (args) => {
     const { serializeGroupAsImportJSON } = await import('../viewport/persistence.js');
-    const selected = state.selectedMesh
-      || (state.selectedMeshes?.size === 1 ? [...state.selectedMeshes][0] : null);
+    const selected = state.selectedMeshes?.size === 1 ? [...state.selectedMeshes][0]
+      : state.selectedMeshes?.size ? null : state.selectedMesh;
     if (!selected) {
       throw new AgentCommandError('SELECTION_REQUIRED', 'Select exactly one object before exporting it.');
+    }
+    const label = String(selected.userData.name || selected.name || 'object').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 80);
+    if (args.format === 'glb') {
+      return makeSceneResult('export_selected_object', { id: ensureAgentId(selected), ...await glbArtifact(selected, label) });
     }
     const exported = serializeGroupAsImportJSON(selected, { format: args.format });
     if (!exported) throw new AgentCommandError('EXPORT_FAILED', 'The selected object cannot be exported.');
     return makeSceneResult('export_selected_object', {
       id: ensureAgentId(selected),
+      filename: label + '.json',
       format: args.format,
       definition: exported,
     });

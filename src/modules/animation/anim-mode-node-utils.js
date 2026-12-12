@@ -17,11 +17,12 @@ export function captureGroupLocalPoseSnapshot(group) {
   const snapshot = new Map();
   group?.traverse?.((node) => {
     const name = getPoseSnapshotName(node);
-    if (!name) return;
+    if (!name || snapshot.has(name)) return;
     snapshot.set(name, {
       position: node.position?.clone?.(),
       quaternion: node.quaternion?.clone?.(),
       scale: node.scale?.clone?.(),
+      visible: node.visible,
     });
   });
   return snapshot;
@@ -40,9 +41,11 @@ export function restoreGroupLocalPoseSnapshot(group, snapshot = ensureAnimModeRe
     const name = getPoseSnapshotName(node);
     const transform = name ? snapshot.get(name) : null;
     if (!transform) return;
+    if (getPoseSnapshotName(node.parent) === name && node.parent?.userData?.isPivot) return;
     if (transform.position) node.position.copy(transform.position);
     if (transform.quaternion) node.quaternion.copy(transform.quaternion);
     if (transform.scale) node.scale.copy(transform.scale);
+    if (typeof transform.visible === 'boolean') node.visible = transform.visible;
   });
   group?.updateMatrixWorld?.(true);
 }

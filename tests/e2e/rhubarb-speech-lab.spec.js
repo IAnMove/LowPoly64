@@ -77,6 +77,7 @@ test('automatic gestures keep the same audio/time, analyze an uploaded recording
   await expect(page.locator('#status')).toContainText('Permission denied');
   expect(await page.evaluate(() => window.__SPEECH_LAB__.driver)).toBe('phonetic');
   expect(errors).toEqual([]);
+  await fs.mkdir('artifacts/mario64-speech-lab', { recursive: true });
   await fs.writeFile('artifacts/mario64-speech-lab/phonetic-verification.json', JSON.stringify({ comparison, installed, ...report, errors }, null, 2));
 });
 

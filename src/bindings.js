@@ -54,14 +54,17 @@ window.openCompatibleAnimationImport = async () => (await import('./modules/anim
 
 // ── Event bus listeners ──────────────────────────────────────────
 on('animation:show-timeline', (mesh) => {
-  void loadAnimationModeTools().then(({ showTimelineForGroup }) => showTimelineForGroup(mesh));
+  // Entering animation mode already builds the timeline synchronously.
+  // A late selection event must not overwrite the user's first bone choice.
+  void loadAnimationModeTools().then(({ showTimelineForGroup }) => {
+    if (!state.animationMode && mesh === state.selectedMesh) showTimelineForGroup(mesh);
+  });
 });
 on('animation:play-pause', () => {
-  void loadAnimationModeTools().then(({ getAnimGroup, playAnim, stopAnim }) => {
+  void loadAnimationModeTools().then(({ getAnimGroup, playAnim }) => {
     const group = getAnimGroup();
     if (!group || !group.userData?.animationClips?.length) return;
-    if (state.animationPlaying) stopAnim();
-    else playAnim();
+    playAnim();
   });
 });
 on('animation:exit-mode', () => {
@@ -274,6 +277,7 @@ window.openImportModal = async () => {
   const { openImportModal } = await loadJsonImportTools();
   openImportModal();
 };
+window.openObjectStudio = async () => (await import('./modules/objects/object-studio.js')).openObjectStudio();
 window.closeImportModal = async () => {
   const { closeImportModal } = await loadJsonImportTools();
   closeImportModal();
@@ -456,6 +460,8 @@ window.animModeExportFastPoserClip = async (...args) => (await loadAnimationMode
 window.animModeApplyLibraryClip = async () => (await loadAnimationModeTools()).animModeApplyLibraryClip();
 window.animModeImportAnim = async () => (await loadAnimationModeTools()).animModeImportAnim();
 window.animModeEditorChangeTrack = async () => (await loadAnimationModeTools()).animModeEditorChangeTrack();
+window.animModeNewClip = async () => (await loadAnimationModeTools()).animModeNewClip();
+window.animModeEditorJump = async time => (await loadAnimationModeTools()).animModeEditorJump(time);
 window.animModeEditorScrubFrame = async () => (await loadAnimationModeTools()).animModeEditorScrubFrame();
 window.animModeEditorPrevFrame = async () => (await loadAnimationModeTools()).animModeEditorPrevFrame();
 window.animModeEditorNextFrame = async () => (await loadAnimationModeTools()).animModeEditorNextFrame();

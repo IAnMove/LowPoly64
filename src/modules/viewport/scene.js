@@ -401,8 +401,8 @@ function animate(timestamp) {
   requestAnimationFrame(animate);
   clock.update(timestamp);
   const delta = clock.getDelta();
-  // The native speech stage owns the visible render while this editor is covered.
-  if (document.body.dataset.workspace === 'speech') return;
+  // Avoid drawing the editor behind an independent stage or object preview.
+  if (document.body.dataset.workspace === 'speech' || document.getElementById('object-studio')?.open) return;
   state.orbitControls.update();
   updateAnimationMixer(delta);
   updateBones();

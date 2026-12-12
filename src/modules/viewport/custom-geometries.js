@@ -381,7 +381,10 @@ export function createLatheGeometry({
       const b = current + ((segment + 1) % safeSegments);
       const c = next + ((segment + 1) % safeSegments);
       const d = next + segment;
-      indices.push(a, d, b, b, d, c);
+      // A zero-radius ring is a pole. Keep the vertex layout for saved
+      // per-vertex colors but skip the collapsed half of each quad.
+      if (safePoints[ring][0] > 0) indices.push(a, d, b);
+      if (safePoints[ring + 1][0] > 0) indices.push(b, d, c);
     }
   }
 

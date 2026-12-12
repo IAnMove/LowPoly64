@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { OBJECT_EXAMPLES } from '../src/modules/objects/object-examples.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.RENDER_PORT) || 41735;
@@ -28,6 +29,7 @@ function usage(message) {
   console.error('Usage:');
   console.error('  npm run render -- <model.json> [--out DIR] [--views v1,v2] [--size WxH] [--json]');
   console.error('  npm run render -- --template <template-id> [--out DIR] [--views v1,v2] [--size WxH] [--json]');
+  console.error('  npm run render -- --example ' + Object.keys(OBJECT_EXAMPLES).join('|') + ' [--glb] [--out DIR] [--json]');
   console.error(`Views: ${KNOWN_VIEWS.join(', ')} (default: ${DEFAULT_VIEWS.join(', ')})`);
   process.exit(2);
 }
@@ -36,6 +38,8 @@ function parseArgs(argv) {
   const options = {
     inputPath: null,
     templateId: null,
+    example: null,
+    glb: false,
     out: null,
     views: [...DEFAULT_VIEWS],
     width: 960,
@@ -46,11 +50,16 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--template') {
       options.templateId = argv[++i] || usage('--template needs an id.');
+    } else if (arg === '--example') {
+      options.example = argv[++i];
+      if (!Object.hasOwn(OBJECT_EXAMPLES, options.example)) usage('Unknown example.');
+    } else if (arg === '--glb') {
+      options.glb = true;
     } else if (arg === '--out') {
       options.out = argv[++i] || usage('--out needs a directory.');
     } else if (arg === '--views') {
       const raw = argv[++i] || usage('--views needs a comma-separated list.');
-      options.views = raw.split(',').map((view) => view.trim()).filter(Boolean);
+      options.views = [...new Set(raw.split(',').map((view) => view.trim()).filter(Boolean))];
       const unknown = options.views.filter((view) => !KNOWN_VIEWS.includes(view));
       if (unknown.length) usage(`Unknown views: ${unknown.join(', ')}`);
       if (!options.views.length) usage('--views needs at least one view.');
@@ -59,6 +68,9 @@ function parseArgs(argv) {
       if (!match) usage('--size must look like 960x720.');
       options.width = Number(match[1]);
       options.height = Number(match[2]);
+      if ([options.width, options.height].some(side => side < 16 || side > 4096)) {
+        usage('--size requires dimensions between 16 and 4096 pixels.');
+      }
     } else if (arg === '--json') {
       options.jsonOnly = true;
     } else if (arg.startsWith('--')) {
@@ -69,8 +81,9 @@ function parseArgs(argv) {
       usage(`Unexpected argument: ${arg}`);
     }
   }
-  if (!options.inputPath && !options.templateId) usage('Pass a JSON file or --template <id>.');
-  if (options.inputPath && options.templateId) usage('Pass either a JSON file or --template, not both.');
+  if ([options.inputPath, options.templateId, options.example].filter(Boolean).length !== 1) {
+    usage('Choose one JSON file, --template or --example.');
+  }
   return options;
 }
 
@@ -132,7 +145,9 @@ async function importIntoScene(page, { payloadText, templateId }) {
       }
       group = state.selectedMesh;
       try {
-        format = detectFormat(JSON.parse(text));
+        const { isObjectRecipe } = await import('/src/modules/objects/object-design.js');
+        const parsed = importer.parseModelJSON(text);
+        format = isObjectRecipe(parsed) ? 'retrovisor-object' : detectFormat(parsed);
       } catch {
         format = 'unknown';
       }
@@ -210,6 +225,9 @@ async function importIntoScene(page, { payloadText, templateId }) {
     }
 
     const style = evaluateStyleBudget(group);
+    const review = format === 'retrovisor-object'
+      ? (await import('/src/modules/objects/object-review.js')).inspectObject(group)
+      : undefined;
     window.__RENDER_CLI__ = { center, size, frontSign };
 
     // Keep editor chrome out of the canvas captures: only the canvas
@@ -233,6 +251,7 @@ async function importIntoScene(page, { payloadText, templateId }) {
       bounds: { min, max, center, size },
       frontSign,
       style,
+      review,
     };
   }, { payloadText, templateId });
 }
@@ -275,16 +294,10 @@ async function main() {
     ? (...parts) => console.error(...parts)
     : (...parts) => console.log(...parts);
 
-  let payloadText = null;
+  let payloadText = options.example ? JSON.stringify(OBJECT_EXAMPLES[options.example], null, 2) : null;
   if (options.inputPath) {
     if (!fs.existsSync(options.inputPath)) usage(`File not found: ${options.inputPath}`);
     payloadText = fs.readFileSync(options.inputPath, 'utf8');
-    try {
-      JSON.parse(payloadText);
-    } catch (error) {
-      console.error(`Invalid JSON in ${options.inputPath}: ${error.message}`);
-      process.exit(1);
-    }
   }
 
   const startedAt = Date.now();
@@ -293,6 +306,8 @@ async function main() {
     server: {
       host: HOST,
       port: PORT,
+      hmr: false,
+      watch: null,
       strictPort: true,
     },
   });
@@ -304,13 +319,14 @@ async function main() {
     log('[render] Launching Chromium...');
     browser = await chromium.launch({
       headless: true,
+      executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
       args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
     });
     const page = await browser.newPage({ viewport: { width: options.width, height: options.height } });
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 45000 });
     await page.waitForFunction(() => window.__LOWPOLY64_READY__ === true, null, { timeout: 45000 });
 
-    log(`[render] Importing ${options.templateId ? `template ${options.templateId}` : options.inputPath}...`);
+    log(`[render] Importing ${options.example || options.templateId || options.inputPath}...`);
     const imported = await importIntoScene(page, {
       payloadText,
       templateId: options.templateId,
@@ -321,23 +337,50 @@ async function main() {
       return;
     }
 
-    const slug = slugify(options.templateId || path.basename(options.inputPath, path.extname(options.inputPath)));
+    const slug = slugify(options.example || options.templateId || path.basename(options.inputPath, path.extname(options.inputPath)));
     const outDir = options.out || path.join('.tmp-render', slug);
     fs.mkdirSync(outDir, { recursive: true });
 
     const canvas = page.locator('#canvas');
     const captures = [];
-    for (const view of options.views) {
-      await frameView(page, view);
-      await page.waitForTimeout(120);
-      const capturePath = path.join(outDir, `${slug}_${view}.png`);
-      await canvas.screenshot({ path: capturePath, animations: 'disabled' });
-      captures.push({ view, path: capturePath });
-      log(`[render] Captured ${view} -> ${capturePath}`);
+    if (imported.review) {
+      const images = await page.evaluate(async ({ width, height, views }) => {
+        const { renderObjectViews } = await import('/src/modules/objects/object-review.js');
+        const { state } = await import('/src/modules/shared/state.js');
+        return renderObjectViews(state.userObjects.children[0].clone(), width, height, views);
+      }, options);
+      for (const { view, data } of images) {
+        const capturePath = path.join(outDir, `${slug}_${view}.png`);
+        fs.writeFileSync(capturePath, Buffer.from(data, 'base64'));
+        captures.push({ view, path: capturePath });
+      }
+    } else {
+      for (const view of options.views) {
+        await frameView(page, view);
+        await page.waitForTimeout(120);
+        const capturePath = path.join(outDir, `${slug}_${view}.png`);
+        await canvas.screenshot({ path: capturePath, animations: 'disabled' });
+        captures.push({ view, path: capturePath });
+        log(`[render] Captured ${view} -> ${capturePath}`);
+      }
+    }
+    if (options.example) fs.writeFileSync(path.join(outDir, slug + '.json'), payloadText);
+    let glb;
+    if (options.glb) {
+      const data = await page.evaluate(async () => {
+        const { glbArtifact } = await import('/src/modules/agent/glb-artifact.js');
+        const { state } = await import('/src/modules/shared/state.js');
+        return (await glbArtifact(state.userObjects.children[0], 'export')).data;
+      });
+      glb = path.join(outDir, slug + '.glb');
+      fs.writeFileSync(glb, Buffer.from(data, 'base64'));
     }
 
     const report = {
-      input: options.templateId ? { templateId: options.templateId } : { file: options.inputPath },
+      input: options.example ? { example: options.example }
+        : options.templateId ? { templateId: options.templateId } : { file: options.inputPath },
+      glb,
+      review: imported.review,
       name: imported.name,
       format: imported.format,
       pieceCount: imported.pieceCount,
@@ -359,6 +402,10 @@ async function main() {
         + `max texture ${style.metrics.maxTextureSize}px.`);
       for (const warning of style.warnings) {
         log(`  [budget] ${warning.id}: ${warning.value} > ${warning.limit}`);
+      }
+      if (glb) log('GLB: ' + glb);
+      for (const issue of imported.review?.issues || []) {
+        if (!issue.metric) log('[review] ' + JSON.stringify(issue));
       }
       log(`Report: ${reportPath}`);
     }

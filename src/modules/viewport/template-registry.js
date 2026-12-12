@@ -1,5 +1,6 @@
 import { characterModelToPieces } from './character-model.js';
 import { GENERATED_CHARACTER_MOLDS } from '../../data/templates/generated-character-molds.js';
+import { finishTemplate } from '../../data/templates/finishes/index.js';
 
 const CATEGORY_ORDER = ['Mobiliario', 'Naturaleza', 'Arquitectura', 'Props', 'Comida', 'Videojuegos', 'Efectos', 'Personajes', 'PSX', 'N64', 'Monstruos'];
 const CATEGORY_BY_FOLDER = {
@@ -119,6 +120,7 @@ function normalizeTemplateDefinition(rawTemplate, sourcePath) {
     }
   }
 
+  finishTemplate(template);
   if (!template._archetypeMeta && Array.isArray(template.pieces) && template.pieces.length > 0) {
     const explicitArchetype = typeof template.archetype === 'string' && template.archetype.trim()
       ? template.archetype.trim()

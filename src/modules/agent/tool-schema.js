@@ -1,4 +1,5 @@
 import { CHARACTER_TOOL_SCHEMAS } from './character-tool-schema.js';
+import { OBJECT_TOOL_SCHEMAS } from '../objects/object-schema.js';
 
 export const AGENT_ID_PATTERN = '^rv_[A-Za-z0-9_-]{8,80}$';
 export const MAX_COMMAND_BYTES = 1_000_000;
@@ -57,11 +58,14 @@ export const OPTIONAL_TRANSFORM_SCHEMA = nullable(TRANSFORM_SCHEMA);
 
 export const TOOL_INPUT_SCHEMAS = Object.freeze({
   ...CHARACTER_TOOL_SCHEMAS,
+  ...OBJECT_TOOL_SCHEMAS,
   get_application_status: EMPTY_INPUT_SCHEMA,
   get_scene_summary: object({
     include_bounds: { type: 'boolean', default: true },
   }),
   list_objects: object({
+    offset: { type: 'integer', minimum: 0, default: 0 },
+    parent_id: { ...AGENT_ID_SCHEMA, description: 'Optional direct parent ID, e.g. the group returned by commit_object.' },
     limit: { type: 'integer', minimum: 1, maximum: MAX_LIST_ITEMS, default: 50 },
     detail: { type: 'string', enum: ['compact', 'full'], default: 'compact' },
     include_children: { type: 'boolean', default: true },
@@ -143,7 +147,7 @@ export const TOOL_INPUT_SCHEMAS = Object.freeze({
     detail: { type: 'string', enum: ['summary', 'full'], default: 'full' },
   }),
   export_selected_object: object({
-    format: { type: 'string', enum: ['legacy', 'character-model'], default: 'legacy' },
+    format: { type: 'string', enum: ['legacy', 'character-model', 'glb'], default: 'legacy' },
   }),
 });
 
@@ -153,16 +157,24 @@ export function makeStrictProviderSchema(schema) {
 
   const cloned = {};
   Object.entries(schema).forEach(([key, value]) => {
-    if (key === 'default') return;
+    // Keep uniqueness enforcement in the local validator, outside the provider subset.
+    if (['default', 'uniqueItems', '$schema', 'title'].includes(key)) return;
     cloned[key] = makeStrictProviderSchema(value);
   });
 
+  if (Object.hasOwn(cloned, 'const')) {
+    cloned.enum = [cloned.const];
+    delete cloned.const;
+  }
+  if (cloned.enum?.length && !cloned.type) {
+    cloned.type = Number.isInteger(cloned.enum[0]) ? 'integer' : typeof cloned.enum[0];
+  }
   if (cloned.type === 'object' && cloned.properties) {
     cloned.required = Object.keys(cloned.properties);
     cloned.additionalProperties = false;
     Object.entries(cloned.properties).forEach(([key, property]) => {
       const wasRequired = Array.isArray(schema.required) && schema.required.includes(key);
-      if (!wasRequired && !property.anyOf) {
+      if (!wasRequired && !property.anyOf?.some(option => option.type === 'null')) {
         cloned.properties[key] = { anyOf: [property, { type: 'null' }] };
       }
     });

@@ -2,12 +2,13 @@
 
 Esta guía explica cómo usar LLMs externos (ChatGPT, Claude, Grok, etc.) para crear contenido para Retrovisor 3D.
 
-Hay tres tipos de JSON que la app puede importar:
+Para crear objetos sin rig, abre **OBJETOS CON IA**. Puedes elegir un ejemplo, añadir módulos desde **Piezas base** y marcar **Partir de la receta actual**. Describe el encargo y copia el prompt. Pega la respuesta de Astra u otro modelo en la receta. Revisa las cuatro vistas y añade el grupo a la escena. La [guía de objetos](docs/objects.md) incluye ejemplos y herramientas MCP.
 
 Para personajes, vehiculos y criaturas con animaciones reutilizables, el formato preferido es **CharacterModel (CM)**. Usa el formato legacy solo para props sueltos, prototipos rapidos o modelos que no van a colgar de un skeleton.
 
 | Tipo | Descripción | Importar por |
 |---|---|---|
+| **retrovisor-object** | Módulos reutilizables, anclajes, curvas, contornos con huecos y volúmenes por secciones | OBJETOS CON IA o IMPORT JSON |
 | **Objeto (legacy)** | Modelo libre con piezas y animaciones propias | IMPORT JSON → textarea principal |
 | **CharacterModel (CM)** | Modelo vinculado a un rig/esqueleto | IMPORT JSON → textarea principal |
 | **Skeleton** | Esqueleto con bones y animaciones | IMPORT JSON → sección inferior |

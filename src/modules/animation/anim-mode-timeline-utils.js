@@ -75,10 +75,10 @@ export function upsertVectorTrackKeyframe(animationDef, targetName, property, ti
     };
 
     pushKeyframe(0, restValue);
-    pushKeyframe(time, value);
     if (duration > 0) {
       pushKeyframe(duration, restValue);
     }
+    pushKeyframe(time, value);
 
     track = {
       target: targetName,

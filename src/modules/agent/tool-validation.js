@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import { recipeErrors } from '../objects/object-schema.js';
 import {
   MAX_COMMAND_BYTES,
   MAX_TOOL_OUTPUT_BYTES,
@@ -65,7 +66,7 @@ export function validateToolArguments(name, args = {}) {
     throw new AgentCommandError(
       'VALIDATION_ERROR',
       `Invalid arguments for ${name}.`,
-      formatAjvErrors(validate.errors),
+      formatAjvErrors(name==='preview_object' ? recipeErrors(validate.errors,cloned) : validate.errors),
     );
   }
   if (definition.requiresConfirmation && cloned.confirm !== true) {
@@ -246,7 +247,7 @@ function inferArtifactCandidates(command, data, options = {}) {
       data: data.definition,
     }];
   }
-  if (command === 'export_character_asset' && data && typeof data.data === 'string' && data.mimeType) {
+  if ((command === 'export_character_asset' || command === 'export_selected_object') && data && typeof data.data === 'string' && data.mimeType) {
     return [{
       id: 'export-asset',
       kind: data.format === 'json' ? 'json' : 'binary',
