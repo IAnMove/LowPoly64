@@ -7,6 +7,25 @@ import { requestObjectPlan } from '../server/agent/provider-client.js';
 
 const plan = { base: 'robot', paint: 'blue', trim: 'gold', front: 'auto', top: 'auto', sides: 'auto', stand: 'auto' };
 
+test('guided workshop sends only missing choices to Ollama and validates the returned assembly',async t=>{
+  const brief = 'Molino de cuatro aspas con eje frontal y ventana a la derecha';
+  let answer = {cap:'cone',paint:'white',trim:'blue',finish:'classic'};
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    const body=JSON.parse(options.body);
+    assert.deepEqual(body.format.required,['cap','paint','trim','finish']);
+    const content=JSON.stringify(answer);
+    return Response.json({response:content,message:{content}});
+  });
+  for (const model of ['deepseek-r1:1.5b','qwen3:4b']) {
+    const {plan,fixed}=await requestObjectPlan({model,brief});
+    assert.deepEqual(plan,{...answer,base:'windmill',shaft:'front',glazing:'right',blades:'4'});
+    assert.deepEqual(fixed,['base','shaft','glazing','blades']);
+    assert.equal(assemblePlan(plan).motion.target,'aspas');
+  }
+  answer.cap='unknown';
+  await assert.rejects(requestObjectPlan({model:'qwen3:4b',brief}),/incompleto/);
+});
+
 test('Spanish details constrain only specified slots without polluting later requests', () => {
   const { fixed, schema } = constrainPlan('Vehículo azul y dorado con dos faros, sin brazos y con hélice');
   assert.deepEqual(fixed, { base: 'rover', paint: 'blue', trim: 'gold', front: 'lights', sides: 'none', top: 'rotor' });

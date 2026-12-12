@@ -29,7 +29,57 @@ const leaf = [
   [-0.72, -0.44],
 ];
 
+const polar = (angle, r) => [r * Math.cos(angle), r * Math.sin(angle)];
+const teeth = Array.from({ length: 8 }, (_, i) =>
+  [-0.31, -0.15, 0.15, 0.31].map((t) => polar(((i + t) * Math.PI) / 4, Math.abs(t) > 0.2 ? 0.76 : 1)),
+).flat();
+const bore = Array.from({ length: 8 }, (_, i) => polar((i * Math.PI) / 4, 0.22));
+
 export const COMPONENTS = {
+  axle: kit('Eje', 'Axle', [
+    disk('shaft', 0.2, 1.1, 0, 'shadow', 'hex'),
+    disk('collar', 0.38, 0.12, -0.46, 'trim'),
+    disk('end', 0.28, 0.07, 0.52, 'accent', 'hex'),
+  ]),
+  gear: kit('Engranaje', 'Gear', [
+    form('teeth', [1.6, 1.6, 0.18], teeth, [0, 0, 0], 'body', { holes: [bore] }),
+    box('mark', [0.09, 0.27, 0.026], [0, 0.407, 0.098], 'trim'),
+  ]),
+  hinge: kit('Bisagra', 'Hinge', [
+    piece('pin', 'hex', [0.18, 1, 0.18], [0, 0, 0], 'trim'),
+    piece('barrel', 'cylinder', [0.246, 0.29, 0.246], [0, -0.33, 0], 'shadow', row(2, 0, 0.66, 0)),
+    piece('knuckle', 'cylinder', [0.247, 0.33, 0.247], [0, 0, 0], 'body'),
+  ]),
+  strut: kit('Suspensión', 'Suspension', [
+    piece('rod', 'hex', [0.17, 1.5, 0.17], [0, 0, 0], 'trim'),
+    piece('damper', 'cylinder', [0.32, 0.68, 0.32], [0, -0.37, 0], 'shadow'),
+    piece('rib', 'hex', [0.43, 0.08, 0.43], [0, -0.61, 0], 'body', row(4, 0, 0.16, 0)),
+    box('cap', [0.32, 0.16, 0.32], [0, 0.67, 0], 'accent'),
+  ]),
+  piston: kit('Pistón', 'Piston', [
+    piece('shaft', 'hex', [0.14, 0.9, 0.14], [0, -0.33, 0], 'trim'),
+    piece('head', 'cylinder', [0.52, 0.41, 0.52], [0, 0.3, 0], 'body'),
+    piece('seal', 'hex', [0.56, 0.06, 0.56], [0, 0.225, 0], 'shadow', row(2, 0, 0.16, 0)),
+  ]),
+  sail: kit('Vela de molino', 'Windmill sail', [
+    box('spar', [0.105, 2.62, 0.115], [0, 1.31, 0], 'trim'),
+    box('canvas', [0.495, 1.68, 0.042], [0.261, 1.73, 0]),
+    box('edge', [0.052, 1.78, 0.07], [0.498, 1.735, 0], 'trim'),
+    box('batten', [0.62, 0.052, 0.065], [0.243, 0.92, 0.043], 'trim', row(3, 0, 0.817, 0)),
+    box('stripe', [0.433, 0.135, 0.049], [0.26, 2.324, 0.008], 'accent'),
+  ]),
+  chimney: kit('Chimenea', 'Chimney', [
+    piece('shaft', 'taper', [0.57, 1.8, 0.57], [0, 0, 0]),
+    box('belt', [0.47, 0.1, 0.47], [0, 0.54, 0], 'trim'),
+    box('lip', [0.54, 0.15, 0.54], [0, 0.89, 0], 'shadow'),
+    box('opening', [0.37, 0.02, 0.37], [0, 0.966, 0], 'accent'),
+  ]),
+  balcony: kit('Balcón', 'Balcony', [
+    box('floor', [1.62, 0.14, 0.64], [0, 0, 0], 'trim'),
+    box('rail', [1.62, 0.078, 0.091], [0, 0.63, 0.27], 'shadow'),
+    box('post', [0.064, 0.58, 0.065], [-0.75, 0.33, 0.27], 'body', row(6, 0.3, 0, 0)),
+    box('return', [0.078, 0.078, 0.56], [0.75, 0.63, -0.05], 'shadow', both),
+  ]),
   wheel: kit('Rueda', 'Wheel', [
     disk('tire', 1, 0.28, 0, 'shadow'),
     disk('rim', 0.66, 0.074, 0.159, 'trim', 'hex'),

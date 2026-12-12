@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, OrthographicCamera, Raycaster, Vector2 } from 'three';
+import { AnimationMixer, Box3, OrthographicCamera, Raycaster, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   aimPreview,
@@ -43,6 +43,7 @@ export function setupStage(dialog, lang) {
     index = i;
     aiming = true;
     controls.target.copy(aimPreview(camera, bounds, names[i], group));
+    if (mixer) fitPlayback();
     controls.minZoom = camera.zoom * 0.5;
     controls.maxZoom = camera.zoom * 6;
     controls.update();
@@ -64,6 +65,7 @@ export function setupStage(dialog, lang) {
   function focus(name) {
     if (!group) return;
     picker.value = name;
+    picker.dispatchEvent(new Event('partfocus'));
     const item = layout.find((part) => part.name === name);
     info.textContent = item
       ? item.size.map((n) => +n.toFixed(2)).join(' × ') + ' · ' + item.triangles + ' △'
@@ -112,11 +114,62 @@ export function setupStage(dialog, lang) {
       draw();
     };
   }
-  let mixer, frameId;
+  let mixer, frameId, beforePlayback;
+  function fitPlayback() {
+    const clip = group.userData.animationClips[0];
+    const time = mixer.time;
+    const center = controls.target.clone();
+    const envelope = new Box3();
+    const relative = new Vector3();
+    // Project the full trajectory onto the two screen axes. An open lid
+    // can extend far beyond the height of the initial pose.
+    const view = camera.quaternion.clone().invert();
+    const poses = Math.max(16, ...clip.tracks.map((t) => t.times.length - 1));
+    const stride = Math.max(1, Math.ceil(poses / 48));
+    for (let i = 0; i < poses; i += stride) {
+      mixer.setTime((clip.duration * i) / poses);
+      group.updateMatrixWorld(true);
+      group.traverse((node) => {
+        if (!node.isMesh) return;
+        const pos = node.geometry.attributes.position;
+        for (let j = 0; j < pos.count; j++)
+          envelope.expandByPoint(
+            relative
+              .fromBufferAttribute(pos, j)
+              .applyMatrix4(node.matrixWorld)
+              .sub(center)
+              .applyQuaternion(view),
+          );
+      });
+    }
+    mixer.setTime(time);
+    const offset = envelope.getCenter(new Vector3()).applyQuaternion(camera.quaternion);
+    const span = envelope.getSize(new Vector3());
+    const radius = Math.max(span.x, span.y, span.z) * 0.57;
+    controls.target.add(offset);
+    camera.position
+      .copy(controls.target)
+      .add(new Vector3(0, 0, radius * 3).applyQuaternion(camera.quaternion));
+    camera.zoom = 2 / (Math.max(span.x, span.y) * 1.12);
+    camera.near = 0.01 * radius;
+    camera.far = radius * 6;
+    camera.updateProjectionMatrix();
+    controls.minZoom = camera.zoom * 0.5;
+    controls.maxZoom = camera.zoom * 6;
+    controls.update();
+  }
   function stopMotion() {
     cancelAnimationFrame(frameId);
     mixer?.stopAllAction();
     mixer = null;
+    if (beforePlayback) {
+      camera.copy(beforePlayback.camera);
+      controls.target.copy(beforePlayback.target);
+      controls.minZoom = beforePlayback.min;
+      controls.maxZoom = beforePlayback.max;
+      controls.update();
+      beforePlayback = null;
+    }
     draw();
   }
   function clear() {
@@ -139,12 +192,19 @@ export function setupStage(dialog, lang) {
         stopMotion();
         return false;
       }
+      beforePlayback = {
+        camera: camera.clone(),
+        target: controls.target.clone(),
+        min: controls.minZoom,
+        max: controls.maxZoom,
+      };
       mixer = new AnimationMixer(group);
       mixer.clipAction(clip).play();
+      fitPlayback();
       let last = performance.now();
-      const animate = time => {
+      const animate = (time) => {
         if (!mixer) return;
-        mixer.update(Math.min(.1, (time - last) / 1000));
+        mixer.update(Math.min(0.1, (time - last) / 1000));
         last = time;
         draw();
         frameId = requestAnimationFrame(animate);

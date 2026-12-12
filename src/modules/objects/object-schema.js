@@ -54,7 +54,7 @@ export const EXAMPLE_IDS = [
   'camera',
 ];
 export const FACES = ['top', 'bottom', 'left', 'right', 'front', 'back'];
-export const FORM_SHAPES = ['extrude', 'loft'];
+export const FORM_SHAPES = ['extrude', 'loft', 'solid'];
 const anchor = record(
   {
     to: partName,
@@ -97,7 +97,11 @@ const definitions = {
     'step',
   ]),
   radial: record(
-    { count: { type: 'integer', minimum: 2, maximum: 32 }, axis: { type: 'string', enum: ['x', 'y', 'z'] } },
+    {
+      count: { type: 'integer', minimum: 2, maximum: 32 },
+      axis: { type: 'string', enum: ['x', 'y', 'z'] },
+      pivot: partName,
+    },
     ['count', 'axis'],
   ),
 };
@@ -213,7 +217,41 @@ const loft = record(
   },
   ['name', 'shape', 'size', 'sections'],
 );
-const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft] } };
+const solid = record(
+  {
+    ...placement,
+    shape: { type: 'string', enum: ['solid'] },
+    color,
+    ops: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 8,
+      items: record(
+        {
+          op: { type: 'string', enum: ['cut', 'add', 'intersect'] },
+          size: vector(0.01, 100),
+          at: vector(-100, 100),
+        },
+        ['op', 'size', 'at'],
+      ),
+    },
+  },
+  ['name', 'shape', 'size', 'ops'],
+);
+const drive = {
+  target: { ...partName, description: 'Root part or module to move as one rigid assembly.' },
+  pivot: { ...partName, description: 'Optional root part defining the center of rotation.' },
+  independent: { type: 'boolean', description: 'Rotate each copy around its own center. Omit pivot.' },
+  kind: { type: 'string', enum: ['spin', 'swing', 'lift', 'hinge', 'orbit'] },
+  axis: { type: 'string', enum: ['x', 'y', 'z'] },
+  amount: {
+    type: 'number',
+    minimum: -360,
+    maximum: 360,
+    description: 'Swing or hinge degrees, lift distance, or negative for reverse spin.',
+  },
+};
+const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid] } };
 const parts = { type: 'array', minItems: 1, maxItems: MAX_PARTS, items: { $ref: '#/$defs/part' } };
 
 const fields = {
@@ -221,15 +259,25 @@ const fields = {
   version: { type: 'integer', enum: [1] },
   name: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
   palette: record(Object.fromEntries(Object.keys(DEFAULT_PALETTE).map((key) => [key, hex]))),
-  motion: record({
-    target: { ...partName, description: 'Root part or module to move as one rigid assembly.' },
-    pivot: { ...partName, description: 'Optional root part defining the center of rotation.' },
-    independent: { type: 'boolean', description: 'Spin or swing each repeated or mirrored copy around its own center. Omit pivot.' },
-    kind: { type: 'string', enum: ['spin', 'swing', 'lift'] },
-    axis: { type: 'string', enum: ['x', 'y', 'z'] },
-    seconds: { type: 'number', minimum: 0.25, maximum: 60 },
-    amount: { type: 'number', minimum: -360, maximum: 360, description: 'Swing degrees, lift distance, or a negative sign for reverse spin.' },
-  }, ['target', 'kind']),
+  motion: record(
+    {
+      ...drive,
+      seconds: { type: 'number', minimum: 0.25, maximum: 60 },
+      followers: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 7,
+        items: record(
+          {
+            ...drive,
+            cycles: { type: 'integer', minimum: 1, maximum: 6 },
+          },
+          ['target', 'kind'],
+        ),
+      },
+    },
+    ['target', 'kind'],
+  ),
   parts,
   modules: {
     type: 'array',
@@ -245,11 +293,19 @@ const variantByShape = new Map([
   ['sweep', 3],
   ['extrude', 4],
   ['loft', 5],
+  ['solid', 6],
 ]);
 // Keep diagnostics focused on the branch that the author actually used.
 // Both the UI and agent need actionable paths for the next revision.
 export function recipeErrors(errors, input) {
   const relevant = errors.filter((error) => {
+    if (
+      error.instancePath === '/recipe' &&
+      error.keyword === 'type' &&
+      (typeof input.recipe === 'string' ||
+        (input.recipe && typeof input.recipe === 'object' && !Array.isArray(input.recipe)))
+    )
+      return false;
     const match = error.schemaPath.match(
       /^(?:#|#\/\$defs\/part)\/anyOf\/(\d+)\/(?:properties\/|required|additionalProperties|type)/,
     );
@@ -289,7 +345,17 @@ export const OBJECT_TOOL_SCHEMAS = {
   preview_object: {
     ...record(
       {
-        recipe: record(fields),
+        recipe: {
+          anyOf: [
+            record(fields),
+            {
+              type: 'string',
+              minLength: 1,
+              maxLength: 16000,
+              description: 'Workshop statements, one per line. See get_object_capabilities.',
+            },
+          ],
+        },
         base: {
           type: 'string',
           pattern: '^(?:' + EXAMPLE_IDS.join('|') + '|preview_[a-zA-Z0-9_-]{8,80})$',

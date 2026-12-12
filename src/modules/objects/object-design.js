@@ -3,6 +3,7 @@ import { assemble, invalid } from './object-assembly.js';
 import { COMPONENTS } from './object-components.js';
 import { extrude, loft } from './object-forms.js';
 import { bevel } from '../viewport/bevel.js';
+import { rectangularSolid } from './solid.js';
 import { OBJECT_SCHEMA, recipeErrors } from './object-schema.js';
 
 const validate = new Ajv({ allErrors: true }).compile(OBJECT_SCHEMA);
@@ -51,6 +52,8 @@ function geometryFor(part, path) {
   if (part.profile && part.shape !== 'lathe') invalid(path + '/profile', 'Only lathe uses a profile.');
   const shape = (type, params, scale) => ({ geometry: { type, params }, ...(scale ? { scale } : {}) });
   switch (part.shape) {
+    case 'solid':
+      return { geometry: rectangularSolid(part, path, invalid), asymmetric: true };
     case 'extrude':
       return { geometry: extrude(part, path, invalid), asymmetric: true };
     case 'loft':
@@ -142,15 +145,31 @@ export function compileObject(recipe) {
   }
   const assembled = assemble(recipe, geometryFor);
   if (recipe.motion) {
-    const { target, pivot, kind, amount } = recipe.motion;
-    const row = assembled.layout.find(item => item.name === target);
-    if (!row) invalid('/motion/target', 'Choose an existing root part.');
-    if (pivot && !assembled.layout.some(item => item.name === pivot))
-      invalid('/motion/pivot', 'Choose an existing root part.');
-    if (pivot && recipe.motion.independent) invalid('/motion/pivot', 'Use a shared pivot or independent centers.');
-    if (row.pieces > (kind === 'lift' ? 64 : 32)) invalid('/motion/target', 'Choose a smaller assembly (64 tracks maximum).');
-    if (amount === 0 || (kind === 'lift' && Math.abs(amount) > 100))
-      invalid('/motion/amount', 'Use a nonzero amount. Maximum travel is 100.');
+    const drives = [recipe.motion, ...(recipe.motion.followers || [])];
+    const targets = new Set(drives.map((d) => d.target));
+    if (targets.size !== drives.length)
+      invalid('/motion/followers', 'Each moving assembly needs a unique target.');
+    let cost = 0;
+    drives.forEach(({ target, pivot, kind, amount, independent }, index) => {
+      const path = index ? '/motion/followers/' + (index - 1) : '/motion';
+      const row = assembled.layout.find((item) => item.name === target);
+      if (!row) invalid(path + '/target', 'Choose an existing root part.');
+      if (pivot && !assembled.layout.some((item) => item.name === pivot))
+        invalid(path + '/pivot', 'Choose an existing root part.');
+      if (pivot && (independent || (pivot !== target && targets.has(pivot))))
+        invalid(path + '/pivot', 'Use a stationary pivot or independent centers.');
+      if (kind === 'orbit' && (!pivot || pivot === target))
+        invalid(path + '/pivot', 'Orbit needs a separate pivot.');
+      if (kind === 'orbit') {
+        const anchor = assembled.layout.find((item) => item.name === pivot);
+        if (row.center.every((v, i) => 'xyz'[i] === (drives[index].axis || 'y') || v === anchor.center[i]))
+          invalid(path + '/pivot', 'Choose a pivot off the orbit axis.');
+      }
+      cost += row.pieces * (kind === 'lift' || kind === 'orbit' ? 1 : 2);
+      if (cost > 64) invalid(path + '/target', 'Choose a smaller assembly (64 tracks maximum).');
+      if (amount === 0 || (kind === 'lift' && Math.abs(amount) > 100))
+        invalid(path + '/amount', 'Use a nonzero amount. Maximum travel is 100.');
+    });
   }
   return assembled;
 }

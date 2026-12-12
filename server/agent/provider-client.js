@@ -1,6 +1,7 @@
 import { LOCAL_CHAT_TOOLS } from './local-tool-schema.js';
 import { normalizeOllamaEndpoint } from '../../src/modules/agent/ollama-endpoint.js';
 import { constrainPlan, planInstructions, validatePlan } from '../../src/modules/objects/design-plan.js';
+import { constrainMachine, validateMachine } from '../../src/modules/objects/mechanism-plan.js';
 
 import { PROVIDER_TOOLS } from '../../src/modules/agent/tool-catalog.js';
 
@@ -559,11 +560,13 @@ export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
   const config = getProviderConfig('ollama', model.trim(), baseUrl);
   const deadline = signalWithTimeout(signal, timeoutMsFromEnv());
   try {
+    const machine = constrainMachine(brief);
+    const instructions = machine?.instructions || planInstructions;
     const messages = [
-      { role: 'system', content: planInstructions },
+      { role: 'system', content: instructions },
       { role: 'user', content: brief.trim() },
     ];
-    const { schema, fixed } = constrainPlan(brief);
+    const { schema, fixed } = machine || constrainPlan(brief);
     const params = {
       format: schema, stream: false, think: false,
       options: { num_ctx: 2048, num_predict: 180, temperature: 0.15, seed: 42 },
@@ -576,12 +579,13 @@ export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
           method: 'POST', redirect: 'error', signal: deadline.signal,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ ...params, model: config.model, raw: true,
-            prompt: '<｜begin▁of▁sentence｜>' + planInstructions + '<｜User｜>' + brief.trim() + '<｜Assistant｜><think>\n\n</think>\n\n' }),
+            prompt: '<｜begin▁of▁sentence｜>' + instructions + '<｜User｜>' + brief.trim() + '<｜Assistant｜><think>\n\n</think>\n\n' }),
         })
       : await requestOllama(config, config.model, messages, params, deadline.signal);
     await ensureResponseOk(response, config.provider);
     const body = await readResponseBody(response);
-    const plan = validatePlan(JSON.parse((r1 ? body.response : body.message?.content) || 'null'));
+    const raw = JSON.parse((r1 ? body.response : body.message?.content) || 'null');
+    const plan = machine ? validateMachine({ ...raw, ...fixed }) : validatePlan(raw);
     return { plan: { ...plan, ...fixed }, fixed: Object.keys(fixed), model: config.model,
       inputTokens: body.prompt_eval_count, outputTokens: body.eval_count };
   } catch (error) {

@@ -7,7 +7,11 @@ import { OBJECT_EXAMPLES, objectPrompt } from './object-examples.js';
 import { setupLibrary } from './object-library.js';
 import { setupStage } from './object-stage.js';
 import { setupGenerator } from './studio-generator.js';
-import { reviseObject } from './object-design.js';
+import { compileObject, reviseObject } from './object-design.js';
+import { compileWorkshop, workshopPrompt, workshopSamples } from './workshop.js';
+import { repairObject } from './workshop-repair.js';
+import { workshopDrawing } from './workshop-drawing.js';
+import { isMachine } from './mechanism-plan.js';
 import { validateToolArguments } from '../agent/tool-validation.js';
 import { buildObject, disposeObject, inspectObject } from './object-review.js';
 
@@ -15,6 +19,7 @@ let draftText = '';
 let draftPlan;
 let lastEdit = '';
 let briefText = '';
+let workshopText = workshopSamples.rotor.join('\n');
 let revision;
 const compactText = (recipe) =>
   JSON.stringify(recipe, null, 2).replace(/\[\s*-?[\d.]+(?:,\s*-?[\d.]+){1,3}\s*\]/g, (values) =>
@@ -39,11 +44,23 @@ export function openObjectStudio(options = {}) {
         <button data-generate>${lang('Crear con Ollama', 'Create with Ollama')}</button>
         <p data-generation role="status"></p>
         <div data-starters>
-          <p>${lang('Cinco bases combinables y once modelos para recolorear. Prueba una base sin usar IA.', 'Five modular bases and eleven models to recolor. Try a base offline.')}</p>
+          <p>${lang('Empieza con una base editable, incluso sin conexión.', 'Start with an editable base, even offline.')}</p>
         </div>
         <div data-plan hidden></div>
         <div class="os-actions"><button data-library>⊞ ${lang('Piezas base', 'Components')}</button>
-          <button data-undo hidden>${lang('Deshacer cambio', 'Undo change')}</button></div>
+          <button data-undo hidden>${lang('Deshacer', 'Undo')}</button>
+          <button data-redo hidden>${lang('Rehacer', 'Redo')}</button></div>
+        <details data-workshop><summary>${lang('Taller · Construir por instrucciones', 'Workshop · Build with commands')}</summary>
+          <p>${lang('Una línea por pieza. Prueba un ejemplo o pega las instrucciones de un modelo.', 'One part per line. Try an example or paste model instructions.')}</p>
+          <div class="os-samples" data-scripts></div>
+          <textarea id="os-script" rows="8" maxlength="16000" aria-label="${lang('Instrucciones de montaje', 'Assembly commands')}" spellcheck="false"></textarea>
+          <label class="os-include"><input type="checkbox" data-extend> ${lang('Aplicar sobre el objeto actual', 'Apply to the current object')}</label>
+          <div class="os-actions">
+            <button data-run>${lang('Construir en 3D', 'Build in 3D')}</button>
+            <button data-script-prompt>${lang('Copiar prompt corto', 'Copy short prompt')}</button>
+          </div>
+          <p data-script-status role="status"></p>
+        </details>
         <details data-advanced><summary>${lang('Receta JSON, ejemplos y otros modelos', 'JSON recipe, examples and other models')}</summary>
         <label class="os-include"><input type="checkbox" data-include> ${lang('Partir de la receta actual', 'Start from the current recipe')}</label>
         <button data-prompt>${lang('Copiar prompt para ChatGPT', 'Copy prompt for ChatGPT')}</button>
@@ -91,13 +108,30 @@ export function openObjectStudio(options = {}) {
             <option value="spin">${lang('Girar', 'Spin')}</option>
             <option value="swing">${lang('Oscilar', 'Swing')}</option>
             <option value="lift">${lang('Subir y bajar', 'Lift')}</option>
+            <option value="hinge">${lang('Abrir y cerrar', 'Open and close')}</option>
+            <option value="orbit">${lang('Órbita', 'Orbit')}</option>
           </select>
           <select data-axis aria-label="${lang('Eje', 'Axis')}"><option>Y</option><option>X</option><option>Z</option></select>
           <button data-play-motion disabled>▶ ${lang('Probar', 'Play')}</button>
         </div>
+        <details data-timing hidden>
+          <summary data-timing-summary></summary>
+          <div class="os-drive">
+            <label>${lang('Duración (s)', 'Duration (s)')}<input type="number" data-seconds min=".25" max="60" step=".25"></label>
+            <label>${lang('Pivote', 'Pivot')}<select data-pivot></select></label>
+            <label><span data-units></span><input type="number" data-amount min="-360" max="360" step="any"></label>
+            <label hidden>${lang('Sentido', 'Direction')}<select data-direction>
+              <option value="360">${lang('Directo', 'Forward')}</option>
+              <option value="-360">${lang('Inverso', 'Reverse')}</option>
+            </select></label>
+          </div>
+          <p>${lang('Elige otra pieza y asígnale movimiento para sincronizarla.', 'Select another part and give it motion to synchronize it.')}</p>
+        </details>
         <div class="os-specs"><span data-stats></span><div data-swatches></div></div>
         <p data-issues role="status"></p>
+        <button data-repair hidden></button>
         <div class="os-actions" data-export><button data-add disabled>＋ ${lang('Añadir a la escena', 'Add to scene')}</button>
+        <button data-svg disabled>↓ ${lang('Plano SVG', 'SVG plan')}</button>
         <button data-glb disabled>↓ GLB</button></div>
       </section>
     </div>`;
@@ -113,11 +147,25 @@ export function openObjectStudio(options = {}) {
   const restore = find('[data-restore]');
   const include = find('[data-include]');
   const undo = find('[data-undo]');
+  const redo = find('[data-redo]');
+  const svg = find('[data-svg]');
+  const repair = find('[data-repair]');
+  const script = find('#os-script');
+  const status = find('[data-script-status]');
+  const timing = find('[data-timing]');
+  const seconds = find('[data-seconds]');
+  const amount = find('[data-amount]');
+  const direction = find('[data-direction]');
+  const pivot = find('[data-pivot]');
   const library = find('.os-library');
   const edits = [];
+  const future = [];
   let activePlan;
   let verified = '';
   function remember(text, plan = activePlan) {
+    future.length = 0;
+    redo.hidden = true;
+    if (edits.at(-1)?.text === text) return;
     edits.push({ text, plan });
     if (edits.length > 12) edits.shift();
     undo.hidden = false;
@@ -128,19 +176,32 @@ export function openObjectStudio(options = {}) {
   let timer;
   input.value = draftText || compactText(OBJECT_EXAMPLES.radio);
   brief.value = options.brief || briefText;
-  const motion = find('[data-motion]'), axis = find('[data-axis]'), play = find('[data-play-motion]');
+  const motion = find('[data-motion]'),
+    axis = find('[data-axis]'),
+    play = find('[data-play-motion]');
   const generator = setupGenerator(dialog, options.connection, lang, (design, plan, field) => {
     if (recipe && activePlan && field && field !== 'base') {
       // Local swatches and hand-authored motion survive unrelated variant edits.
-      const updated = field === 'paint' ? ['body','accent'] : field === 'trim' ? ['trim'] : [];
+      const updated =
+        field === 'paint'
+          ? ['body', 'accent']
+          : field === 'trim'
+            ? ['trim']
+            : field === 'finish'
+              ? ['accent', 'shadow', 'light']
+              : [];
       for (const [slot, color] of Object.entries(recipe.palette || {})) {
         if (!updated.includes(slot)) design.palette[slot] = color;
       }
       const motion = recipe.motion;
-      const has = name => design.parts.some(part => part.name === name);
-      const replaceMotion = field === 'top' && design.motion && design.motion.target !== motion?.target;
-      if (!replaceMotion && motion && has(motion.target) && (!motion.pivot || has(motion.pivot))) design.motion = motion;
-      else if (!motion && field !== 'top') delete design.motion;
+      const has = (name) => design.parts.some((part) => part.name === name);
+      const replaceMotion =
+        (field === 'top' && design.motion && design.motion.target !== motion?.target) ||
+        (isMachine(plan) && !['paint', 'trim', 'finish'].includes(field));
+      if (replaceMotion && motion && design.motion && motion.seconds) design.motion.seconds = motion.seconds;
+      if (!replaceMotion && motion && has(motion.target) && (!motion.pivot || has(motion.pivot)))
+        design.motion = motion;
+      else if (!motion && field !== 'top' && !replaceMotion) delete design.motion;
     }
     remember(input.value);
     lastEdit = input.value = compactText(design);
@@ -152,7 +213,9 @@ export function openObjectStudio(options = {}) {
     recipe = null;
     feedback = '';
     include.disabled = true;
-    add.disabled = glb.disabled = save.disabled = true;
+    add.disabled = glb.disabled = save.disabled = svg.disabled = true;
+    repair.hidden = timing.hidden = true;
+    repair.onclick = null;
     correction.hidden = true;
     stage.clear();
     generator.reset();
@@ -178,7 +241,11 @@ export function openObjectStudio(options = {}) {
             ),
           );
         const args = validateToolArguments('preview_object', parsed);
-        parsed = reviseObject(parseModelJSON(verified), args.recipe, args.remove);
+        const base = parseModelJSON(verified);
+        parsed =
+          typeof args.recipe === 'string'
+            ? compileWorkshop(args.recipe, base, args.remove)
+            : reviseObject(base, args.recipe, args.remove);
       }
       group = buildObject(parsed);
       const review = inspectObject(group);
@@ -258,13 +325,27 @@ export function openObjectStudio(options = {}) {
       recipe = parsed;
       activePlan = plan;
       if (plan) generator.showChoices(plan);
-      motion.disabled = false;
-      motion.value = parsed.motion?.kind || '';
-      axis.value = (parsed.motion?.axis || 'y').toUpperCase();
-      axis.disabled = play.disabled = !parsed.motion;
       if (parsed.motion) stage.focus(parsed.motion.target);
+      updateMotion();
+      if (
+        review.triangles > 800 ||
+        review.issues.some((i) => ['disconnected', 'coincident'].includes(i.id))
+      ) {
+        const suggestion = repairObject(parsed, review);
+        if (suggestion) {
+          repair.hidden = false;
+          repair.textContent =
+            lang('Corregir', 'Repair') +
+            ' · ' +
+            suggestion.changes.join(', ') +
+            (review.triangles !== suggestion.triangles
+              ? ' · ' + review.triangles + ' → ' + suggestion.triangles + ' △'
+              : '');
+          repair.onclick = () => applyChecked(suggestion.recipe, null);
+        }
+      }
       include.disabled = false;
-      add.disabled = save.disabled = false;
+      add.disabled = save.disabled = svg.disabled = false;
       glb.disabled = exporting;
     } catch (problem) {
       const detail = problem.details?.[0];
@@ -367,9 +448,19 @@ export function openObjectStudio(options = {}) {
     }
   };
   undo.onclick = () => {
+    future.push({ text: input.value, plan: activePlan });
+    redo.hidden = false;
     const { text, plan } = edits.pop();
     lastEdit = input.value = text;
     undo.hidden = !edits.length;
+    preview(null, plan);
+  };
+  redo.onclick = () => {
+    edits.push({ text: input.value, plan: activePlan });
+    const { text, plan } = future.pop();
+    lastEdit = input.value = text;
+    undo.hidden = false;
+    redo.hidden = !future.length;
     preview(null, plan);
   };
   dialog.oncancel = (event) => {
@@ -380,15 +471,15 @@ export function openObjectStudio(options = {}) {
   };
   dialog.querySelectorAll('[data-example]').forEach((button) => {
     button.onclick = () => {
-      edits.length = 0;
-      undo.hidden = true;
+      remember(input.value);
       input.value = compactText(OBJECT_EXAMPLES[button.dataset.example]);
       preview();
     };
   });
   input.oninput = () => {
-    edits.length = 0;
-    undo.hidden = true;
+    if (recipe) remember(verified);
+    future.length = 0;
+    redo.hidden = true;
     if (input.value.trim()) lastEdit = input.value;
     invalidate();
     if (input.value.trim()) timer = setTimeout(preview, 550);
@@ -398,28 +489,183 @@ export function openObjectStudio(options = {}) {
     preview();
   };
   find('[data-preview]').onclick = () => preview(null, activePlan);
-  motion.onchange = axis.onchange = () => {
-    if (!recipe) return;
-    const target = stage.selected() || recipe.motion?.target;
-    if (motion.value && !target) {
-      error.textContent = lang('Selecciona una pieza en el modelo antes de animarla.', 'Pick a part on the model first.');
-      motion.value = '';
-      return;
+  // Validate the complete replacement first. A failed program or motion edit
+  // must leave the previous preview and the undo stack intact.
+  function applyChecked(next, plan, focus) {
+    let candidate;
+    try {
+      candidate = buildObject(next);
+    } finally {
+      if (candidate) disposeObject(candidate);
     }
-    const next = structuredClone(recipe);
-    if (motion.value) {
-      const part = recipe.parts.find(item => item.name === target);
-      const wheel = ['wheel','rallyWheel'].includes(part?.use);
-      const previous = recipe.motion?.target === target ? recipe.motion : null;
-      if (wheel && !previous) axis.value = 'X';
-      next.motion = { ...(previous || (wheel ? { independent:true } : {})),
-        target, kind: motion.value, axis: axis.value.toLowerCase() };
-      if (previous?.kind !== motion.value) delete next.motion.amount;
-    } else delete next.motion;
     remember(input.value);
     lastEdit = input.value = compactText(next);
-    preview(null, activePlan);
+    preview(null, plan);
+    if (focus) stage.focus(focus);
+  }
+  script.value = workshopText;
+  const extend = find('[data-extend]');
+  const titles = {
+    mill: lang('Molino', 'Windmill'),
+    rotor: 'Rotor',
+    case: lang('Caja', 'Case'),
+    plate: lang('Placa', 'Plate'),
+    bridge: lang('Puente', 'Bridge'),
   };
+  for (const [id, lines] of Object.entries(workshopSamples)) {
+    const button = document.createElement('button');
+    button.dataset.sample = id;
+    button.textContent = titles[id];
+    button.onclick = () => {
+      script.value = lines.join('\n');
+      extend.checked = false;
+      status.textContent = '';
+    };
+    find('[data-scripts]').append(button);
+  }
+  find('[data-run]').onclick = () => {
+    try {
+      if (extend.checked && !recipe)
+        throw new Error(lang('Primero carga un objeto válido.', 'Load a valid object first.'));
+      const next = compileWorkshop(script.value, extend.checked ? recipe : null);
+      applyChecked(next, null);
+      status.textContent = lang(
+        'Construido. Puedes deshacer o editar la receta.',
+        'Built. Undo or edit the recipe.',
+      );
+    } catch (e) {
+      status.textContent = e.message.replace(/^\/program\/(\d+)/, lang('Línea $1 ·', 'Line $1 ·'));
+    }
+  };
+  find('[data-script-prompt]').onclick = async () => {
+    const prompt = workshopPrompt(brief.value || lang('[Tu objeto]', '[Your object]'));
+    try {
+      await navigator.clipboard.writeText(prompt);
+      status.textContent = lang(
+        'Pega el prompt en tu modelo y trae las instrucciones aquí.',
+        'Paste into your model and bring the commands back here.',
+      );
+    } catch {
+      find('[data-advanced]').open = true;
+      const fallback = find('[data-fallback]');
+      fallback.hidden = false;
+      fallback.value = prompt;
+      fallback.select();
+    }
+  };
+  const drivesOf = (m) => (m ? [m, ...(m.followers || [])] : []);
+  const defaults = { spin: 360, orbit: 360, hinge: 90, swing: 35, lift: 0.3 };
+  function updateMotion() {
+    if (!recipe) return;
+    const drives = drivesOf(recipe.motion);
+    const current = drives.find((d) => d.target === stage.selected());
+    motion.disabled = false;
+    motion.value = current?.kind || '';
+    axis.value = (current?.axis || 'y').toUpperCase();
+    axis.disabled = !current;
+    play.disabled = !drives.length;
+    timing.hidden = !drives.length;
+    find('[data-timing-summary]').textContent =
+      drives.length +
+      lang(
+        drives.length === 1 ? ' movimiento' : ' movimientos',
+        drives.length === 1 ? ' motion' : ' motions',
+      ) +
+      ' · ' +
+      (recipe.motion?.seconds ?? 2) +
+      ' s';
+    seconds.value = recipe.motion?.seconds ?? 2;
+    pivot.replaceChildren(
+      new Option(lang('Centro', 'Center'), ''),
+      new Option(lang('Cada copia', 'Each copy'), '@each'),
+    );
+    for (const part of recipe.parts)
+      if (!drives.some((d) => d.target === part.name)) pivot.add(new Option(part.name, part.name));
+    pivot.value = current?.independent
+      ? '@each'
+      : current?.pivot === current?.target
+        ? ''
+        : current?.pivot || '';
+    pivot.disabled = !current || current.kind === 'lift';
+    const rotating = ['spin', 'orbit'].includes(current?.kind);
+    amount.parentElement.hidden = rotating;
+    direction.parentElement.hidden = !rotating;
+    direction.value = current?.amount < 0 ? '-360' : '360';
+    find('[data-units]').textContent =
+      current?.kind === 'lift' ? lang('Distancia', 'Distance') : lang('Ángulo (°)', 'Angle (°)');
+    amount.disabled = !current;
+    amount.value = current ? (current.amount ?? defaults[current.kind]) : '';
+  }
+  find('[data-pick]').addEventListener('partfocus', updateMotion);
+  function changeMotion(event) {
+    if (!recipe) return;
+    const target = stage.selected();
+    const next = structuredClone(recipe);
+    const drives = drivesOf(next.motion);
+    const previous = drives.find((d) => d.target === target);
+    try {
+      if (event.target === seconds) next.motion.seconds = seconds.valueAsNumber;
+      else if (!target)
+        throw new Error(
+          lang('Selecciona una pieza en el modelo antes de animarla.', 'Pick a part on the model first.'),
+        );
+      else if (!motion.value) {
+        const remaining = drives.filter((d) => d.target !== target);
+        if (!remaining.length) delete next.motion;
+        else {
+          const [master, ...followers] = remaining;
+          // Preserve the common time base if a follower becomes the master.
+          if ((master.cycles || 1) !== 1)
+            throw new Error(
+              lang('Quita primero los movimientos con varios ciclos.', 'Remove multi-cycle followers first.'),
+            );
+          delete master.cycles;
+          delete master.followers;
+          next.motion = {
+            ...master,
+            seconds: recipe.motion.seconds ?? 2,
+            ...(followers.length ? { followers } : {}),
+          };
+        }
+      } else {
+        const part = recipe.parts.find((item) => item.name === target);
+        const wheel = ['wheel', 'rallyWheel'].includes(part?.use);
+        const drive = previous || { target };
+        if (!previous && wheel) {
+          axis.value = 'X';
+          drive.independent = true;
+        }
+        if (drive.kind !== motion.value) delete drive.amount;
+        Object.assign(drive, { kind: motion.value, axis: axis.value.toLowerCase() });
+        if (event.target === amount) drive.amount = amount.valueAsNumber;
+        if (event.target === direction) drive.amount = Number(direction.value);
+        if (event.target === pivot || drive.kind === 'lift') {
+          delete drive.independent;
+          delete drive.pivot;
+          if (drive.kind !== 'lift' && pivot.value === '@each') drive.independent = true;
+          else if (drive.kind !== 'lift' && pivot.value) drive.pivot = pivot.value;
+        }
+        if (drive.kind === 'orbit' && !drive.pivot && event.target !== pivot) {
+          const layout = compileObject(recipe).layout;
+          const row = layout.find((p) => p.name === target);
+          const anchor = layout.find(
+            (p) =>
+              p.name !== target &&
+              !drives.some((d) => d.target === p.name) &&
+              p.center.some((v, i) => 'xyz'[i] !== drive.axis && v !== row.center[i]),
+          );
+          if (anchor) drive.pivot = anchor.name;
+        }
+        if (!next.motion) next.motion = drive;
+        else if (!previous) (next.motion.followers ||= []).push(drive);
+      }
+      applyChecked(next, activePlan, target);
+    } catch (problem) {
+      error.textContent = problem.message;
+      updateMotion();
+    }
+  }
+  for (const field of [motion, axis, seconds, amount, pivot, direction]) field.onchange = changeMotion;
   play.onclick = () => {
     play.textContent = stage.toggleMotion() ? '■ ' + lang('Parar', 'Stop') : '▶ ' + lang('Probar', 'Play');
   };
@@ -432,6 +678,17 @@ export function openObjectStudio(options = {}) {
   }
   save.onclick = () =>
     download(new Blob([compactText(recipe)], { type: 'application/json' }), 'retrovisor-object.json');
+  svg.onclick = () => {
+    let group;
+    try {
+      group = buildObject(recipe);
+      download(new Blob([workshopDrawing(group, es)], { type: 'image/svg+xml' }), 'retrovisor.svg');
+    } catch (e) {
+      error.textContent = e.message;
+    } finally {
+      if (group) disposeObject(group);
+    }
+  };
   glb.onclick = async () => {
     const snapshot = recipe;
     let group;
@@ -461,6 +718,7 @@ export function openObjectStudio(options = {}) {
     clearTimeout(timer);
     stage.dispose();
     draftText = input.value;
+    workshopText = script.value;
     draftPlan = library.hidden ? activePlan : libraryPlan;
     briefText = brief.value;
     dialog.remove();

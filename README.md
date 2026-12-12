@@ -4,7 +4,11 @@ Browser-based 3D editor for N64/PS1 objects and articulated characters, with edi
 
 ## Design an object with ChatGPT
 
-Open **AI OBJECTS** in the sidebar. Try the toucan, guitar, seaplane or instant camera. Drag to orbit, zoom with the wheel and click any part to see its dimensions and triangle count. Open **Components** to try 32 reusable designs or your own modules. Attach to a specific copy, fit a piece to a slope, connect two named anchors or create a shaped body with a real cutout.
+Open **AI OBJECTS** in the sidebar. Try the windmill, steam locomotive, gear factory, hinged chest or walker. Drag to orbit, zoom with the wheel and click any part to see its dimensions and triangle count. Open **Components** to try 40 reusable designs or your own modules. Attach to a specific copy, fit a piece to a slope, connect two named anchors or create a shaped body with a real cutout.
+
+Under **Workshop**, enter `build(windmill,shaft=right,glazing=front,blades=6)` and select **Build in 3D**. Add a line like `tejado | paint(#b43825)` to edit the roof. The workshop accepts a bounded construction language and converts it to editable JSON. Play synchronized motion, undo changes and export an animated GLB or a dimensioned SVG.
+
+For guided generation run `npm run agent:dev`, open [Retrovisor](http://127.0.0.1:5176/), choose **AGENT → Ollama**, enter the server address, list models and select one. The guided request sends a brief and a constrained choice list. Retrovisor computes the geometry and motion locally. Try “Windmill with a left axle, six rotating blades and a front window” or prefix a request with “Free build” for a modular invention.
 
 Describe your object, optionally check **Start from the current recipe**, copy the prompt into ChatGPT and paste its JSON reply over the example. When starting from a recipe, the prompt also names the selected part. Save JSON to keep module definitions or download a GLB straight from the preview. **Add to scene** inserts one undoable group with independently editable parts. This workflow runs locally without a provider key. The regular JSON importer accepts the same recipes.
 

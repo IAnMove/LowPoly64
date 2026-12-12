@@ -6,13 +6,54 @@
 2. Pulsa **Crear objeto 3D**. Prueba con «Robot naranja con ojos, ruedas, brazos y una hélice arriba. Detalles blancos». Pulsa **Crear con Ollama**.
 3. Cambia el frente, los laterales, el apoyo o los colores y pulsa **Probar**. Las variantes se reconstruyen en tu navegador. **Añadir a la escena** coloca el grupo editable. **↓ GLB** descarga una copia limpia con su animación.
 
-También puedes abrir **OBJETOS CON IA** y elegir una base sin conectar un modelo. Las cinco familias combinables son robot, vehículo, recreativa, torre y quiosco. Otros once modelos de la biblioteca admiten cambios de paleta. Para formas propias, abre **Receta JSON, ejemplos y otros modelos** o monta una receta desde **Piezas base**.
+También puedes abrir **OBJETOS CON IA** y elegir una base sin conectar un modelo. Prueba el molino, la locomotora, la fábrica, el cofre, el caminante o **Montaje libre**. Siguen disponibles el robot, el vehículo, la recreativa, la torre y el quiosco, además de once ejemplos. **Piezas base** ofrece 40 componentes que se pueden combinar con módulos propios.
 
-En la creación guiada el modelo propone siete elecciones cortas. El editor fija las opciones que reconoce en el encargo, calcula los tamaños y anclajes y ajusta los detalles al presupuesto de 800 triángulos. La selección de la base es aproximada si el encargo queda fuera de la biblioteca. Puedes cambiarla en el desplegable. El chat con herramientas sigue disponible para trabajar sobre una escena.
+En la creación guiada Retrovisor reconoce opciones explícitas en español o inglés. Para las seis bases nuevas, Ollama solo completa los campos pendientes. El editor calcula tamaños, anclajes y movimientos, y adapta el detalle al presupuesto de 800 triángulos. Si el encargo queda fuera de la biblioteca la selección es aproximada. Puedes cambiarla en el desplegable. El chat con herramientas sigue disponible para trabajar sobre una escena.
+
+Prueba «La ventana va delante. Coloca el eje a la izquierda de la torre. Monta seis aspas en él y hazlas girar». Cambia **Eje**, **Ventana** o **Aspas** para explorar otras variantes sin volver a consultar al modelo. Para combinar volúmenes, apoyos, accesorios laterales y remates, empieza el encargo por «Montaje libre». Por ejemplo, «Montaje libre. Una estación meteorológica turquesa con hélice en la punta e indicador frontal».
+
+## Taller de instrucciones
+
+Abre **Taller · Construir por instrucciones**. Elige un ejemplo y pulsa **Construir en 3D**. También puedes usar **Copiar prompt corto** para pedir a otro modelo una construcción. Una instrucción errónea indica la línea y conserva la última vista válida. **Aplicar sobre el objeto actual** interpreta los nombres de las piezas existentes. Desactivado, crea una receta nueva.
+
+```text
+build(windmill,shaft=right,glazing=front,blades=6)
+tejado | paint(#ae3b29)
+```
+
+La primera línea admite `windmill`, `locomotive`, `factory`, `chest`, `walker` o `invention`. Cada base tiene [opciones propias](../src/modules/objects/mechanism-plan.js). Al construir obtienes una receta JSON editable con piezas y módulos. Para crear algo desde cero omite `build`.
+
+```text
+foot = bevel(2,.3,1.3) | paint(shadow)
+tower = taper(.8,2.5,.7) | on(foot)
+axle = axle() | front(tower,0,.7)
+wing = blade(.45,1.6,.1) | mount(axle) | radial(5,z,axle)
+hub = bolt() | front(axle)
+wing | spin(4s,z,axle)
+```
+
+El primer nombre identifica la pieza dentro del montaje. Un componente con paréntesis vacíos usa sus dimensiones nativas. Los números de un volumen indican ancho, alto y fondo. El eje Y apunta arriba y +Z hacia delante. Cada línea puede encadenar varias operaciones con `|`. Los nombres comienzan con una letra latina sin acento. Se admiten comentarios con `//`, 192 líneas, 512 caracteres por línea y 16 000 caracteres en total.
+
+| Operación | Ejemplo y efecto |
+|---|---|
+| Colocación | `on(base)`, `under(base)`, `left(base)`, `right(base)`, `front(base,0,.5)`, `back(base)`. Los dos valores opcionales ajustan la alineación entre −1 y 1. Añade `surface()` para buscar la cara real. |
+| Transformación | `at(0,1,0)` desplaza, `rotate(0,90,0)` gira en grados, `paint(trim)` cambia el color y `paint(#d57223,trim)` sustituye ese canal de un módulo. |
+| Reutilización | Agrupa líneas entre `module pier` y `end`. Luego usa `p = pier() \| at(2,0,0) \| mirror(x)`. El ejemplo Puente incluye dos apoyos y barandillas. |
+| Conexiones | `bar = beam(a,top,b,bottom,.1)` une dos caras con una viga cuadrada. `rod` usa sección circular. |
+| Copias | `repeat(4,1,0,0)` repite en X. `radial(5,z,axle)` gira alrededor del eje Z que pasa por el centro de una pieza anterior. |
+| Vaciado | `case = box(3,1.6,2) \| shell(top,.16)` deja una caja abierta arriba con paredes de 0,16. |
+| Operaciones entre cajas | `cut(box(.6,.5,2),0,.7,0)` resta una caja desplazada. `add` une e `intersect` conserva la intersección. Usa hasta ocho operaciones, en coordenadas locales y con los ejes de las cajas paralelos. |
+| Perfiles | `plate = box(3,2,.4) \| bevel(top,.25) \| drill(front,.8,-.75,0)` achaflana las esquinas superiores y perfora la placa. `bevel(vertical,.2)` achaflana las cuatro esquinas en planta. |
+
+Las operaciones entre cajas generan una malla cerrada y rechazan resultados vacíos y contactos por un único vértice o arista. En JSON usa `shape:"solid"` con `ops:[{op:"cut",size:[1,1,3],at:[0,0,0]}]`. Las perforaciones circulares son pasantes y de doce lados. Se generan como perfiles extruidos, con hasta cuatro huecos en el mismo eje. Para combinar una placa perforada y una caja vacía utiliza dos piezas. El taller interpreta datos acotados, sin ejecutar código del modelo.
+
+**Corregir** aparece si el editor puede eliminar duplicados independientes, cerrar una separación pequeña entre cajas estáticas o reducir biseles hasta acercarse al presupuesto. Antes de ofrecer el cambio comprueba que mejore el diagnóstico sin introducir nuevos avisos. **Deshacer** y **Rehacer** conservan hasta doce cambios durante la sesión del diálogo.
+
+**Plano SVG** exporta alzado, perfil derecho y planta con las dimensiones globales en unidades de escena. Se mide la pose inicial, con un límite de 3200 triángulos. El dibujo es una referencia visual para el diseño.
 
 ## Animar una pieza
 
-Selecciona la pieza en la vista o el desplegable. Elige **Girar**, **Oscilar** o **Subir y bajar**, cambia el eje y pulsa **Probar**. Hay un movimiento por receta. Una hélice, la señal del faro, el ventilador y las ruedas del vehículo ya llevan movimiento en sus diseños predeterminados cuando corresponde.
+Selecciona la pieza en el visor o el desplegable. Elige **Girar**, **Oscilar**, **Subir y bajar**, **Abrir y cerrar** u **Órbita**. Cambia el eje y pulsa **Probar**. Abre el resumen de movimientos para ajustar duración, pivote y recorrido. Selecciona otra pieza y asígnale un movimiento para sincronizarla. **Sin movimiento** retira la animación de la pieza elegida.
 
 Para montar un giro alrededor de otra pieza, incluye este campo junto a `parts` en una receta que contenga `rotor` y `hub`.
 
@@ -22,13 +63,26 @@ Para montar un giro alrededor de otra pieza, incluye este campo junto a `parts` 
 
 En `spin` el signo de `amount` indica el sentido de una vuelta. En `swing` indica grados y en `lift` indica distancia. Con `independent: true` cada copia gira sobre su centro, como las ruedas. Omite `pivot` en ese caso.
 
+`hinge` abre hasta el ángulo especificado y vuelve al inicio. `orbit` traslada sin girar, como las bielas del tren. El movimiento principal puede incluir hasta siete entradas en `followers`, cada una con un objetivo diferente y un campo opcional `cycles` de 1 a 6. El pivote externo debe permanecer inmóvil. El límite total es de 64 pistas. En el taller puedes escribir `a | spin(4s,z)` y en otra línea `b | spin(2s,z,self,-360)` para que el segundo gire dos veces en sentido inverso.
+
 Para editar más pistas, añade el objeto, selecciónalo y entra en el modo de animación. **+ CLIP** crea un bucle de dos segundos con una pose central. Mueve la barra al instante deseado, elige la pieza o hueso, cambia posición, giro en grados o escala y pulsa **SAVE FRAME**. **PLAY** y la barra espaciadora alternan reproducción y pausa. Los cambios sobre clips GLB conservan las demás pistas. El editor rechaza los cambios de claves con tangentes cúbicas.
 
 ## Repetir las pruebas
 
 Con el editor y Ollama en marcha y Chromium de Playwright instalado, ejecuta `node scripts/verify-object-assistant-local.mjs`. Por defecto usa `deepseek-r1:1.5b`. Puedes indicar otro modelo como argumento. Guarda las recetas, vistas PNG, GLB reimportados y resultados en `artifacts/deepseek`. En `report.json`, `fixed` indica qué campos impuso el editor. El último encargo deja las siete decisiones libres. Revisa las imágenes para valorar el parecido con lo pedido.
 
-Con `node scripts/verify-guided-combinations.mjs` puedes comprobar la geometría y el presupuesto de todas las combinaciones de opciones, sin arrancar el editor ni Ollama. El recuento incluye los valores automáticos y excluye los cambios de color.
+Con `node scripts/verify-guided-combinations.mjs` puedes comprobar la geometría y el presupuesto de las 8400 combinaciones de las cinco bases iniciales. El recuento incluye valores automáticos y excluye los cambios de color. `node --test tests/agent-workshop.test.js` comprueba, entre otros casos, las 200 variantes geométricas del molino.
+
+Para repetir la comparación de ocho encargos y crear una galería sin conexión, usa los dos modelos indicados con Ollama. Con el servidor de Retrovisor iniciado ejecuta los comandos siguientes.
+
+```sh
+node scripts/verify-object-assistant-local.mjs deepseek-r1:1.5b --workshop
+node scripts/verify-object-assistant-local.mjs qwen3:4b-instruct-2507-q4_K_M --workshop
+node scripts/workshop-gallery/build.mjs
+node scripts/workshop-gallery/verify.mjs
+```
+
+Abre `artifacts/Retrovisor-Taller.html`. El archivo `artifacts/Retrovisor-Taller.zip` reúne la galería y los dos lotes de recetas, PNG, planos, GLB e informes con los tokens y las opciones fijadas por el editor. Las pruebas miden el conjunto formado por el modelo y la construcción guiada. No evalúan la capacidad del modelo para calcular geometría por sí solo.
 
 ## Desde ChatGPT
 
@@ -41,7 +95,7 @@ El navegador procesa la receta localmente. El botón de copiar prepara texto par
 
 ## Construir por piezas
 
-Prueba **Furgoneta → Piezas base → Asa**. En **Unir a** elige `pack` y en **Cara** elige **Arriba**. Verás el asa sobre la maleta antes de añadirla. **Volver** descarta la prueba y **Deshacer cambio** recupera la receta anterior tras aceptar. Elige **Nueva receta** en **Unir a** para abrir una pieza por separado y editar sus formas.
+Prueba **Furgoneta → Piezas base → Asa**. En **Unir a** elige `pack` y en **Cara** elige **Arriba**. Verás el asa sobre la maleta antes de añadirla. **Volver** descarta la prueba y **Deshacer** recupera la receta anterior tras aceptar. Elige **Nueva receta** en **Unir a** para abrir una pieza por separado y editar sus formas.
 
 Las piezas marcadas con ◆ son módulos de tu receta. Si seleccionas el equipaje antes de abrir la biblioteca, ya aparecerá como destino. Puedes elegir copia, escala y alineación. **Orientar hacia fuera** gira el frente local +Z hacia la cara elegida. **Tocar superficie** busca la primera intersección real en la dirección de esa cara. Si apunta a un agujero, cambia la alineación.
 
@@ -49,8 +103,8 @@ Para un encargo propio, define primero las proporciones. Reutiliza una estructur
 
 | Familia | Identificadores para `use` |
 | --- | --- |
-| Mecanismos y detalles | `wheel`, `dial`, `lamp`, `handle`, `vent`, `panel`, `drawer`, `blade`, `elbow`, `hook`, `bolt`, `dialGauge` |
-| Construcción y muebles | `window`, `awning`, `column`, `stairs`, `roof`, `truss`, `arch`, `frame`, `bracket`, `shade`, `cushion` |
+| Mecanismos y detalles | `wheel`, `dial`, `lamp`, `handle`, `vent`, `panel`, `drawer`, `blade`, `elbow`, `hook`, `bolt`, `dialGauge`, `axle`, `gear`, `hinge`, `strut`, `piston`, `sail` |
+| Construcción y muebles | `window`, `awning`, `column`, `stairs`, `roof`, `truss`, `arch`, `frame`, `bracket`, `shade`, `cushion`, `chimney`, `balcony` |
 | Naturaleza | `planter`, `sprig`, `canopy`, `eye`, `leaf`, `petal` |
 | Transporte | `wing`, `float`, `propeller` |
 
@@ -125,7 +179,7 @@ El eje Y apunta arriba y el frente mira a +Z. `at` es el centro y `size` son las
 | `profile` | Solo para `lathe`. Entre 3 y 12 pares [radio, altura] de 0 a 1. La altura crece estrictamente de 0 a 1. Usa radio máximo 1, radios interiores positivos y radio 0 en los extremos para cerrar. |
 | `color` | Hexadecimal o una clave de la paleta. Se admiten `body` (por defecto), `trim`, `accent`, `shadow` y `light`. |
 | `repeat` | `{"count": 6, "step": [0,0.14,0]}` genera seis piezas en total, con un desplazamiento de 0,14 en Y entre centros. Admite de 2 a 32 piezas. |
-| `radial` | `{"count":5,"axis":"z"}` reparte cinco copias, incluida la original, en un círculo alrededor del origen local. Sitúa el centro fuera del eje `x`, `y` o `z`. Admite de 2 a 32 piezas y excluye `repeat`. |
+| `radial` | `{"count":5,"axis":"z","pivot":"eje"}` reparte cinco copias, incluida la original, alrededor del centro de la pieza anterior llamada `eje`. Sin `pivot` usa el origen local. Sitúa el centro fuera del eje `x`, `y` o `z`. Admite de 2 a 32 piezas y excluye `repeat`. |
 | `mirror` | `x`, `z` o `xz` refleja las piezas después de repetirlas. Mantén los centros fuera del plano de simetría. |
 
 Se admiten 16 módulos propios, hasta 6 niveles de referencias sin ciclos, 96 piezas declaradas entre todos los niveles y 240 expandidas. El nombre final de cada pieza admite 80 caracteres con los prefijos y sufijos incluidos. El [esquema](../src/modules/objects/object-schema.js) incluye los límites numéricos. Los errores señalan el campo. Por ejemplo, `/parts/2/size` corresponde al tamaño de la tercera pieza.

@@ -8,6 +8,8 @@ Para objetos, empieza por [la guía de recetas y revisión 3D](docs/objects.md).
 El modelo puede explorar plantillas, generar tres vistas, corregir piezas por nombre
 y colocar la versión elegida en una sola acción. También puede devolver un GLB.
 
+Para ahorrar tokens llama a `get_object_capabilities` y consulta `workshop`. El argumento `recipe` de `preview_object` acepta tanto JSON estructurado como un texto de montaje. Prueba `{"recipe":"build(windmill,shaft=right,glazing=front,blades=6)"}`. Para cambiar el color del tejado en una vista posterior, envía `{"base":"<previewId>","recipe":"tejado | paint(#ae3b29)"}`. Comprueba las imágenes y las advertencias antes de usar `commit_object`.
+
 ## Respuesta corta: ¿funciona sin claves API?
 
 Sí, con un matiz importante:

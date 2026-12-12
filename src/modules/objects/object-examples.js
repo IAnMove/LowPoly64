@@ -8,6 +8,7 @@ import {
   MAX_DEPTH,
 } from './object-schema.js';
 import { MODULAR_EXAMPLES } from './modular-examples.js';
+import { workshopGuide, workshopSamples } from './workshop.js';
 import { SHAPE_EXAMPLES } from './shape-examples.js';
 import { COMPONENTS } from './object-components.js';
 import { getComponentList } from './object-design.js';
@@ -148,7 +149,9 @@ export function objectCapabilities(example = 'stool', component) {
       ? { module: { name: 'my_' + component, parts: COMPONENTS[component].parts } }
       : {}),
     assemblyExample: moduleExample,
-    motion: 'Optional {target, kind:spin|swing|lift, axis:x|y|z, seconds, pivot?, amount?, independent?}. Target and pivot are root part names. Swing amount is degrees and lift amount is distance. Spin makes one revolution. Use independent:true instead of pivot for wheels that turn in place. Max 32 moving pieces (64 for lift).',
+    workshop:{ guide:workshopGuide, example:{recipe:workshopSamples.rotor.join('\n')} },
+    solids:'shape solid starts as a box. ops is an ordered list of 1..8 {op:cut|add|intersect,size:[w,h,d],at:[x,y,z]} in local coordinates. Use extrude with holes for drilled plates.',
+    motion: 'Optional {target, kind:spin|swing|lift|hinge|orbit, axis:x|y|z, seconds, pivot?, amount?, independent?, followers?}. Swing and hinge use degrees, lift distance. Spin turns once. Orbit translates around a stationary pivot without rotating. Use independent:true for wheels. Up to 7 followers have the same fields except seconds and followers, with optional cycles:1..6. Max 64 tracks.',
     assembly:
       'Use {name,use,at?,size?,rotation?,palette?} for a component or your own named module. Fit size before rotation, preserve native proportions where possible. Omit size for native dimensions. Override palette slots with hex or parent keys. Define reusable modules once as {name,parts}. Ask get_object_capabilities({component:"wheel"}) for editable source.',
     connections:
@@ -171,12 +174,12 @@ export function objectPrompt(description, language = 'es', current = null, base 
         'shape con size — ' +
           shapes +
           '. Aros XY. lathe sobre Y con profile de 3–12 [radio,altura], radio máx 1, altura creciente 0 a 1.',
-        'También con size, extrude usa outline de 3–48 puntos [x,y] ordenados y holes opcional (lista de contornos interiores). loft usa sections de 2–8 [altura,ancho,fondo] con dx,dz opcionales al final. Alturas crecientes 0 a 1, anchos y fondos positivos hasta 1.',
+        'extrude con size, outline de 3–48 puntos XY y holes opcional (contornos). loft con size y 2–8 sections [altura,ancho,fondo,dx?,dz?]. Altura sube de 0 a 1. Ancho y fondo >0 hasta 1.',
         'Módulos {name,parts} locales. Usa use en vez de shape, size opcional y palette local. Bases (triángulos) — ' +
           catalog,
         'attach {to,face} a pieza anterior. front/back XY, top/bottom XZ, left/right ZY. Opcionales align [u,v] de -1 a 1 (0 centro), copy desde 1, surface true para tocar la malla. at desplaza.',
         'Sin size ni at — shape beam o rod con width y extremos from/to (XYZ o anclaje como attach). sweep con path de 2–16 [x,y,z,diámetro].',
-        'mirror x/z/xz. repeat {count,step:XYZ} o radial {count,axis:x/y/z} alrededor del origen local. Centros fuera del eje. 2–32 copias incluido el original. 16 módulos, 6 niveles, 96 piezas, 240 expandidas.',
+        'mirror x/z/xz. repeat {count,step:XYZ} o radial {count,axis,pivot?} fuera del eje. 2–32 copias. Máx 16 módulos, 6 niveles, 96 piezas, 240 expandidas.',
       ]
     : [
         'Return only Retrovisor JSON {name,parts,palette?,modules?}. Original low-poly silhouette, solid supports, 3–5 tones, functional details, avoid coincident faces. Aim for 800 triangles.',
@@ -184,7 +187,7 @@ export function objectPrompt(description, language = 'es', current = null, base 
         'shape with size — ' +
           shapes +
           '. Rings in XY. lathe around Y with profile of 3–12 [radius,height], max radius 1, height increasing from 0 to 1.',
-        'Also with size use extrude with outline of 3–48 ordered [x,y] points and optional holes (array of inner contours), or loft with 2–8 sections [height,width,depth] optionally followed by dx,dz. Heights strictly 0 to 1, widths and depths positive up to 1.',
+        'extrude uses size, outline of 3–48 XY points and optional holes (inner contours). loft uses size and 2–8 sections [height,width,depth,dx?,dz?]. Heights increase 0 to 1. Widths and depths >0 up to 1.',
         'Local modules {name,parts}. Reference with use instead of shape, optional size and local palette. Components (triangles) — ' +
           catalog,
         'attach {to,face} to earlier part. front/back XY, top/bottom XZ, left/right ZY. Optional align [u,v] from -1 to 1 (0 center), copy from 1, surface true for a real mesh hit. at adds offset.',
@@ -192,8 +195,8 @@ export function objectPrompt(description, language = 'es', current = null, base 
         'mirror x/z/xz. repeat {count,step:XYZ} or radial {count,axis:x/y/z} about local origin. Keep centers off axis. 2–32 copies including original. 16 modules, depth 6, 96 parts, 240 expanded.',
       ];
   rules.push(es
-    ? 'Opcional en raíz motion:{target:"rotor",kind:"spin",axis:"y",seconds:2}. target nombra una pieza raíz. spin/swing/lift. pivot nombra el eje o usa independent:true para ruedas.'
-    : 'Optional root motion:{target:"rotor",kind:"spin",axis:"y",seconds:2}. Target a root part. spin/swing/lift. Name a pivot or use independent:true for wheels.');
+    ? 'motion:{target:"rotor",kind:"spin",axis:"y",seconds:2}. spin/swing/lift/hinge/orbit. pivot o independent:true para ruedas. followers sincronizados.'
+    : 'motion:{target:"rotor",kind:"spin",axis:"y",seconds:2}. spin/swing/lift/hinge/orbit. pivot or independent:true for wheels. Synced followers.');
   rules.push(JSON.stringify({ palette: DEFAULT_PALETTE }));
   if (current && base) {
     rules[0] = es

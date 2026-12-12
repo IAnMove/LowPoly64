@@ -81,7 +81,7 @@ export const TOOL_NAMES = Object.freeze(TOOL_CATALOG.map((entry) => entry.name))
 export const OBJECT_INSTRUCTIONS = [
   'For an original prop, furniture or scenery, get_object_capabilities gives examples. Use preview_object with a compact recipe instead of many primitive calls. Use search_templates for an existing template.',
   'Define modules once and reference with use. Use attach with align, copy and surface for placement. Join anchors with beam or rod. Use sweep for tubes, loft for changing cross sections and extrude with outline and holes for silhouettes or cutouts. Inspect layout before revising.',
-  'For mechanical movement add motion to the recipe. Example {target:"rotor",kind:"spin",axis:"y",seconds:2}. One root part or module moves as a unit. Use swing for oscillation and lift for travel.',
+  'For compact construction pass recipe as a workshop string (one statement per line). Read get_object_capabilities first. For motion add {target:"rotor",kind:"spin",axis:"y",seconds:2} with optional synchronized followers. Use hinge for lids and orbit for connecting rods.',
   'Design for the requested silhouette, proportions and use. Layer a few distinct color values, bevel focal edges and use repeated or mirrored details where appropriate. Inspect the views and issues for gaps, weak contrast and intersections.',
   'Revise with preview_object using base and only the changed whole modules, parts or palette. Place the best preview with commit_object using its preview_id only when the user requested creation. A preview is outside the scene. For edits to existing parts use stable IDs.',
 ].join(' ');

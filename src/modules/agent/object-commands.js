@@ -2,6 +2,7 @@ import { state } from '../shared/state.js';
 import { getCategories } from '../viewport/templates.js';
 import { objectCapabilities, OBJECT_EXAMPLES } from '../objects/object-examples.js';
 import { reviseObject } from '../objects/object-design.js';
+import { compileWorkshop } from '../objects/workshop.js';
 import { buildObject, disposeObject, inspectObject, renderObjectViews } from '../objects/object-review.js';
 import { AgentCommandError, makeSuccessResult } from './tool-validation.js';
 import { ensureAgentId } from './agent-object-ids.js';
@@ -35,7 +36,7 @@ export function createObjectCommandHandlers({ syncUi }) {
     search_templates: searchTemplates,
     preview_object: ({ recipe, base, remove, render }) => {
       const source = Object.hasOwn(OBJECT_EXAMPLES, base) ? OBJECT_EXAMPLES[base] : base && readPreview(base);
-      const design = reviseObject(source, recipe, remove);
+      const design = typeof recipe === 'string' ? compileWorkshop(recipe,source,remove) : reviseObject(source, recipe, remove);
       const group = buildObject(design);
       try {
         const previewId = 'preview_' + crypto.randomUUID();

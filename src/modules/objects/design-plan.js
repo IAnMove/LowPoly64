@@ -11,6 +11,20 @@ export const planChoices = {
   stand: ['auto', 'wheels', 'feet', 'plinth', 'none'],
 };
 
+const paintColors = {
+  teal: '#168e90', red: '#cb3f45', orange: '#ec722d', yellow: '#f3be33', green: '#298661',
+  blue: '#2862a6', purple: '#7946ac', pink: '#e57495', white: '#f7f5e8', black: '#293345',
+  wood: '#a46340', silver: '#a8bdd2', gold: '#edb151', cream: '#ffe6b3',
+};
+
+export function planPalette({paint,trim}) {
+  return {
+    body:paintColors[paint], trim:paint===trim ? paintColors.cream : paintColors[trim],
+    shadow:'#17263a',light:'#fff9d9',
+    accent:['orange','red','yellow','wood'].includes(paint) ? '#26c5cc' : '#ff7540',
+  };
+}
+
 export const planSchema = {
   type: 'object', additionalProperties: false,
   properties: Object.fromEntries(Object.entries(planChoices).map(([key, values]) => [

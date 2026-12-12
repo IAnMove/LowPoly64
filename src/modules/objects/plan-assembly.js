@@ -1,14 +1,11 @@
 import { OBJECT_EXAMPLES } from './object-examples.js';
-import { validatePlan } from './design-plan.js';
+import { validatePlan, planPalette } from './design-plan.js';
+import { isMachine } from './mechanism-plan.js';
+import { buildMachine } from './mechanisms.js';
 import { compileObject } from './object-design.js';
 import { COMPONENTS } from './object-components.js';
 import { DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
 
-const colors = {
-  teal: '#168e90', red: '#cb3f45', orange: '#ec722d', yellow: '#f3be33', green: '#298661',
-  blue: '#2862a6', purple: '#7946ac', pink: '#e57495', white: '#f7f5e8', black: '#293345',
-  wood: '#a46340', silver: '#a8bdd2', gold: '#edb151', cream: '#ffe6b3',
-};
 const families = {
   robot: ['Orbit', 2.25, 1.8, 1.43, 'eyes', 'aerial', 'arms', 'feet'],
   rover: ['Rally', 2.45, 1.04, 3.12, 'lights', 'aerial', 'vents', 'wheels'],
@@ -81,11 +78,9 @@ function fitDetails(recipe) {
 // All details are editable parts. Dimensions are computed from the chassis,
 // keeping the same front, side and support kits usable at different scales.
 export function assemblePlan(plan) {
+  if (isMachine(plan)) return buildMachine(plan);
   validatePlan(plan);
-  const body = colors[plan.paint];
-  const trim = plan.trim === plan.paint ? colors.cream : colors[plan.trim];
-  const palette = { body, trim, shadow: '#17263a', light: '#fff9d9',
-    accent: ['orange', 'red', 'yellow', 'wood'].includes(plan.paint) ? '#26c5cc' : '#ff7540' };
+  const palette = planPalette(plan);
   if (Object.hasOwn(OBJECT_EXAMPLES, plan.base)) {
     const recipe = structuredClone(OBJECT_EXAMPLES[plan.base]);
     recipe.palette = { ...recipe.palette, ...palette };

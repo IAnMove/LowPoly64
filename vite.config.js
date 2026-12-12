@@ -18,8 +18,7 @@ export default defineConfig({
     },
   },
   build: {
-    // The remaining large shared chunk is the Three.js runtime used across
-    // scene/edit/export flows, so the default Vite warning threshold is too low.
+    // The scene and character libraries are shared across editor views.
     chunkSizeWarningLimit: 700,
     outDir: 'dist',
     rollupOptions: {
@@ -39,6 +38,9 @@ export default defineConfig({
           if (normalized.includes('/src/data/templates/')) {
             const match = normalized.match(/\/src\/data\/templates\/([^/]+)\//);
             const folder = match?.[1] || 'misc';
+            // Finish helpers also import the bevel builder. Let Vite share
+            // its Three.js dependencies with the scene and rigging code.
+            if (folder === 'finishes') return undefined;
             return `templates-${folder}`;
           }
 

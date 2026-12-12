@@ -1,0 +1,27 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retrovisor · El taller de mecanismos</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1220px;background:#0e1015;color:#f3f4f7;font:16px/1.52 system-ui,sans-serif;padding:clamp(14px,3vw,44px)}
+header,footer,section,aside,nav,div{display:flex;gap:12px}header,footer{align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #353944}header strong{font:900 20px monospace;letter-spacing:3px;color:#ffd02c}
+header span,#counter,footer{font:13px/1.5 monospace;color:#a7b2c5}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.05em;margin:6px 0;line-height:1.06}
+section{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(16px,4vw,54px);padding:24px 0}
+#stage{position:relative;min-height:395px;min-width:0;background:radial-gradient(#222b3a,#141820 75%);border:1px solid #333a49}
+#stage img,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}canvas{cursor:grab}
+aside{flex-direction:column;align-items:flex-start;justify-content:center;padding:12px 0}
+p{margin:0}#prompt{font-size:18px;color:#dfe4ef}#stats{font-size:14px;font-weight:bold;color:#9cead1}#who{color:#b8bfce;font-size:14px;margin-bottom:6px}
+button,a{color:#f2f5ff;background:#222732;border:1px solid #454c5a;cursor:pointer;font:600 14px system-ui;padding:10px 14px;text-decoration:none;border-radius:4px}a:first-of-type{background:#ffcf19;color:#12141a;border-color:#ffcf19}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffd02c;color:#ffd02c}a:hover{background:#31353c}aside div{flex-wrap:wrap;gap:8px}
+#motion,#reset{position:absolute;bottom:12px;left:12px;background:#11161fd9}#reset{left:auto;right:12px}nav{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+nav button{padding:6px 6px 9px;min-width:0;background:#141820;font-size:13px}nav img{width:100%;display:block;aspect-ratio:1;object-fit:contain;margin-bottom:5px}footer{padding-top:16px}
+@media(max-width:880px){nav{grid-template-columns:repeat(4,1fr)}section{grid-template-columns:1fr}#stage{min-height:340px}aside{padding:0}nav button{font-size:11px;overflow-wrap:anywhere}}
+</style>
+<header><strong>RETROVISOR</strong><span><button id="deep" aria-pressed="true">DeepSeek R1 · 1,5B</button> <button id="qwen" aria-pressed="false">Qwen3 · 4B</button></span></header>
+<section>
+<div id="stage"><img id="still" alt=""><canvas id="canvas"></canvas><button id="motion" hidden></button><button id="reset">Centrar</button></div>
+<aside><span id="counter"></span><h1 id="name"></h1><p id="prompt"></p><p id="stats"></p><p id="who"></p>
+<div><a id="glb">Descargar GLB</a><a id="recipe">Receta JSON</a><a id="svg">Plano SVG</a></div></aside>
+</section><nav id="items" aria-label="Modelos"></nav>
+<footer><span id="hint">Arrastra para girar · Rueda para acercar · Cambia de modelo para comparar</span><span>Geometría y movimiento generados por Retrovisor</span></footer>
+<script type="application/json" id="catalog">__CATALOG__</script>
+<script>__APP__</script></html>

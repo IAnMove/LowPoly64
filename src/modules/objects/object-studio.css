@@ -60,6 +60,23 @@
 #object-studio .os-library {
   border-right: 1px solid var(--line);
 }
+@media (min-width:721px) {
+  #object-studio .os-edit,
+  #object-studio .os-library { max-height: calc(94dvh - 65px); overflow-y: auto; }
+  #object-studio .os-stage { align-self: start; position: sticky; top: 0; }
+}
+#object-studio details summary { cursor:pointer; padding-block: 8px; font-weight:600; }
+#object-studio [data-timing] summary { color:#abebda; font-size:13px; padding-block:0; }
+#object-studio [data-workshop] { border-top:1px solid var(--line); }
+#object-studio [data-workshop] > * + * { margin-top:8px; }
+#object-studio [data-script-status] { color:#ffda84; white-space:pre-wrap; }
+#object-studio #os-script { color:#b4ebdb; }
+#object-studio [data-run] { background:#9de8d2; color:#151820; }
+#object-studio .os-drive { display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:8px; margin-block:8px; }
+#object-studio .os-drive label { min-width:0; font-size:12px; color:#bdc6d6; }
+#object-studio .os-drive input { background:#141820; color:white; border:1px solid #484b59; width:100%; padding:9px; }
+#object-studio [data-repair] { color:#ffda84; overflow-wrap:anywhere; }
+#object-studio [data-starters] button[data-base="invention"] { border-color:#86bdad; color:#9de8d2; }
 #object-studio .os-connection {
   flex-wrap: nowrap;
   color: #abebda;
@@ -264,13 +281,16 @@
   min-height: 200px;
 }
 #object-studio .os-image canvas {
-  width: min(100%, 47dvh);
+  width: min(100%, max(210px, calc(94dvh - 416px)));
   aspect-ratio: 1;
   cursor: grab;
   outline-offset: -2px;
 }
 #object-studio .os-image canvas:active {
   cursor: grabbing;
+}
+#object-studio .os-stage:has([data-timing][open]:not([hidden])) canvas {
+  width: min(100%, max(200px, calc(94dvh - 522px)));
 }
 #object-studio [data-zooms] {
   position: absolute;

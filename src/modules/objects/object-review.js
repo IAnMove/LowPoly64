@@ -32,8 +32,12 @@ export function buildObject(recipe) {
   }
   group.updateMatrixWorld(true);
   if (recipe.motion) {
-    const part = recipe.parts.find(item => item.name === recipe.motion.target);
-    const copies = (part.repeat?.count || part.radial?.count || 1) * (part.mirror === 'xz' ? 4 : part.mirror ? 2 : 1);
+    const copies = new Map(
+      recipe.parts.map((p) => [
+        p.name,
+        (p.repeat?.count || p.radial?.count || 1) * (p.mirror === 'xz' ? 4 : p.mirror ? 2 : 1),
+      ]),
+    );
     bindObjectMotion(group, definition.layout, recipe.motion, copies);
   }
   return group;

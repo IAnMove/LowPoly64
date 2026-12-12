@@ -217,7 +217,7 @@ test('strict provider schema accepts new variants, anchors and individual copies
   ];
   const recipe = { name: 'n', format: null, version: null, palette: null, modules: null, motion: null, parts };
   assert.ok(validate({ recipe, base: null, remove: null, render: null }), JSON.stringify(validate.errors));
-  recipe.motion = { target: 'hat', kind: 'spin', axis: 'y', seconds: 2, amount: null, pivot: null, independent: null };
+  recipe.motion = { target: 'hat', kind: 'spin', axis: 'y', seconds: 2, amount: null, pivot: null, independent: null, followers: null };
   assert.ok(validate({ recipe, base: null, remove: null, render: null }), JSON.stringify(validate.errors));
   const args = validateToolArguments('preview_object', { recipe: OBJECT_EXAMPLES.seaplane });
   assert.equal(args.recipe.parts.find((p) => p.name === 'mount').from.copy, 1);

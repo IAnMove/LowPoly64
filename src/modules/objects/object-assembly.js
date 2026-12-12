@@ -210,7 +210,9 @@ function place(part, source, siblings, path) {
   if (part.attach) {
     offset.copy(anchor(part.attach, siblings, path + '/attach', boundsOf(leaves), offset));
   }
-  return { leaves, offset };
+  const ref = part.radial?.pivot;
+  if (ref && !siblings.has(ref)) invalid(path+'/radial/pivot', 'Choose an earlier part.');
+  return { leaves, offset, pivot:ref && center(siblings.get(ref).bounds) };
 }
 
 function copies(part, placed, path, remaining) {
@@ -227,8 +229,10 @@ function copies(part, placed, path, remaining) {
     seen = new Set();
   for (let i = 0; i < count; i++) {
     const motion = translation(offset.clone().addScaledVector(step, i));
+    if (placed.pivot) motion.premultiply(translation(placed.pivot.clone().negate()));
     if (part.radial)
       motion.premultiply(new Matrix4().makeRotationAxis(axes[part.radial.axis], (2 * Math.PI * i) / count));
+    if (placed.pivot) motion.premultiply(translation(placed.pivot));
     for (const x of xs)
       for (const z of zs) {
         const reflect = new Matrix4().makeScale(x, 1, z);
@@ -264,7 +268,10 @@ export function assemble(recipe, geometryFor) {
   let declared = recipe.parts.length;
   for (const [index, module] of (recipe.modules || []).entries()) {
     const path = '/modules/' + index;
-    if (definitions.has(module.name) || Object.hasOwn(COMPONENTS, module.name))
+    // Older user recipes could already define these names before the
+    // workshop kits existed. An explicit local definition takes precedence.
+    const added = ['gear','axle','hinge','strut','piston','sail','chimney','balcony'];
+    if (definitions.has(module.name) || (Object.hasOwn(COMPONENTS, module.name) && !added.includes(module.name)))
       invalid(path + '/name', 'Duplicate or reserved module name ' + module.name);
     declared += module.parts.length;
     if (declared > MAX_PARTS)
