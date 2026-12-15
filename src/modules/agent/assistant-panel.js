@@ -1,5 +1,6 @@
 
 import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
+import { localAgentEnabled } from './agent-origin.js';
 import { mountFlashWorkspace } from './flash-workspace.js';
 
 const OLLAMA_SETTINGS = 'retrovisor.agent.ollama.v1';
@@ -53,6 +54,11 @@ function errorMessage(body, fallback) {
 }
 
 export function initAssistantPanel(options = {}) {
+  if (!localAgentEnabled()) {
+    const host = document.getElementById('ai-workspace');
+    if (host) mountFlashWorkspace(host, null, { webOnly:true });
+    return;
+  }
   injectStyles();
   const history = [];
   let objectContext = '';

@@ -6,9 +6,15 @@ Retrovisor exposes one shared catalog of scene commands to three callers:
 2. local MCP clients through STDIO;
 3. local MCP clients through authenticated Streamable HTTP.
 
-The browser never receives provider API keys. The Node companion owns provider
+The companion keeps its provider keys in its own process. It handles provider
 requests, MCP transports, destructive approvals, session routing, and the
 loopback authentication token.
+
+The [direct DeepSeek mode](agent-providers.md#deepseek-flash-con-tu-propia-clave)
+uses an isolated, single-use key field in the browser. The browser sends the brief
+and a construction guide directly to DeepSeek. This mode has no MCP access.
+Public origins skip companion discovery, as does a local preview opened with
+`?studio=ai&provider=deepseek`.
 
 ## Architecture
 
@@ -42,8 +48,8 @@ $env:XAI_API_KEY = "..."
 npm run agent:dev
 ```
 
-Open `http://127.0.0.1:5176`. The `AGENT` button works without provider keys but
-shows `SIN CREDENCIALES`; scene editing and MCP remain available. Keys must be
+Open `http://127.0.0.1:5176`. **AI → Chat local** opens without provider keys and
+can use local models. The companion reads OpenAI and xAI keys from
 environment variables of the companion process. They are never bundled,
 returned to the browser, written to localStorage, or logged.
 

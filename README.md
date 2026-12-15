@@ -12,11 +12,15 @@ To run a second isolated local editor, set `RETROVISOR_APP_PORT` and `RETROVISOR
 
 ### Build a scene with DeepSeek Flash
 
+**With your own DeepSeek API key.** Run `npm run build` and `npm run preview:deepseek`, then open the [local web preview](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). Choose a scene, character or object, type a brief and use the masked key field. Each submission makes one paid request directly from an isolated browser frame to DeepSeek. The page clears the field on submission. Retrovisor validates the reply locally before changing your scene. Only enter a dedicated key in a trusted copy. **Usar otro chat sin clave** lets you copy the brief and paste a JSON reply instead. See the [privacy, hosting and testing guide](docs/agent-providers.md#deepseek-flash-con-tu-propia-clave).
+
+**With a local companion.** Use `npm run agent:dev` for the following OpenCode Go workflows.
+
 Try [PSX street mode](http://127.0.0.1:5176/?studio=ai&style=psx) with a single sentence, or open [Flash's Hong Kong street](http://127.0.0.1:5176/?studio=ai&demo=flash-street) and vary it locally without spending tokens. Retrovisor builds editable geometry, paints pixel textures and embeds them in GLB exports. The [PSX guide](docs/psx.md) includes the original plans, limitations and token counts from three real Flash runs.
 
 For individual characters and custom layouts, choose **AI → Personaje** or **AI → Escena libre**. The [retro character and scene guide](docs/retro-director.md) includes three editable DeepSeek Flash examples, their original prompts, token counts and the local placement options.
 
-Open [AI](http://127.0.0.1:5176/?studio=ai) next to **Speech & Voice**, choose **DeepSeek Flash**, and describe a scene. Choose **Nueva escena** to start fresh or **Modificar la escena actual** to keep working on the open scene. You can watch the objects appear, stop to restore the previous scene, or undo the entire generation in one step. This uses the local OpenCode installation, your OpenCode Go login and its quota. Flash can inspect the scene and request viewport captures. See the [Spanish setup guide](docs/flash-mcp.md).
+Open [AI](http://127.0.0.1:5176/?studio=ai) next to **Speech & Voice**, choose **OpenCode Go**, and describe a scene. Choose **Nueva escena** to start fresh or **Modificar la escena actual** to keep working on the open scene. You can watch the objects appear, stop to restore the previous scene, or undo the entire generation in one step. This uses the local OpenCode installation, your OpenCode Go login and its quota. Flash can inspect the scene and request viewport captures. See the [Spanish setup guide](docs/flash-mcp.md).
 
 For a custom object, choose **AI → Objeto**. Open a previous Flash run to compare its original geometry with the local repairs, inspect its program or export the editable recipe. The [Node and Blender guide](docs/object-api.md) covers the standalone ESM entry point, JSON Lines bridge, CPU views, motion sampling and portable package. Run `npm run object:package` to build and check the ZIP.
 
@@ -36,11 +40,11 @@ Open **AI OBJECTS** in the sidebar. Try the windmill, steam locomotive, gear fac
 
 Under **Workshop**, enter `build(windmill,shaft=right,glazing=front,blades=6)` and select **Build in 3D**. Add a line like `tejado | paint(#b43825)` to edit the roof. The workshop accepts a bounded construction language and converts it to editable JSON. Play synchronized motion, undo changes and export an animated GLB or a dimensioned SVG.
 
-For guided generation run `npm run agent:dev`, open [Retrovisor](http://127.0.0.1:5176/), choose **AI → Chat y objetos → Ollama**, enter the server address, list models and select one. The guided request sends a brief and a constrained choice list. Retrovisor computes the geometry and motion locally. Try “Windmill with a left axle, six rotating blades and a front window” or prefix a request with “Free build” for a modular invention.
+For guided generation run `npm run agent:dev`, open [Retrovisor](http://127.0.0.1:5176/), choose **AI → Chat local → Ollama**, enter the server address, list models and select one. The guided request sends a brief and a constrained choice list. Retrovisor computes the geometry and motion locally. Try “Windmill with a left axle, six rotating blades and a front window” or prefix a request with “Free build” for a modular invention.
 
 Describe your object, optionally check **Start from the current recipe**, copy the prompt into ChatGPT and paste its JSON reply over the example. When starting from a recipe, the prompt also names the selected part. Save JSON to keep module definitions or download a GLB straight from the preview. **Add to scene** inserts one undoable group with independently editable parts. This workflow runs locally without a provider key. The regular JSON importer accepts the same recipes.
 
-The **Chat y objetos** panel uses GPT-6.2 Astra by default for OpenAI. It requires the Node companion and an API key in its environment. MCP clients use their own model. See the [object recipe and tool guide](docs/objects.md).
+The **Chat local** panel uses GPT-6.2 Astra by default for OpenAI. It requires the Node companion and an API key in its environment. MCP clients use their own model. See the [object recipe and tool guide](docs/objects.md).
 
 Preparing version 0.9.0: [release notes](RELEASE.md), [candidate review](docs/release-0.9.0-review.md) and [the review/video roadmap for Grok](docs/grok-release-review-roadmap.md).
 
@@ -114,8 +118,9 @@ See [the local guide](docs/local-lip-sync.md) and [the three-character demonstra
 
 Retrovisor includes a local-first agent bridge for Codex, Grok, and other MCP
 clients, plus an `AI` panel inside the editor. It uses the same validated
-scene-command registry and undo/redo path for both surfaces. Provider keys stay
-in the local Node companion and are never bundled into the browser.
+scene-command registry and undo/redo path for both surfaces. The companion keeps its own provider keys
+in the local Node process. The separate **Mi clave** mode bypasses the companion
+and calls DeepSeek directly from the browser.
 
 Quick start in PowerShell:
 

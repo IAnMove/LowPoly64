@@ -1,8 +1,10 @@
+import { localAgentEnabled } from './agent-origin.js';
 import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
 
 const storageKey = 'retrovisor.agent.ollama.v1';
 const configUrl = import.meta.env.VITE_RETROVISOR_AGENT_URL || 'http://127.0.0.1:47831/agent/config';
 export function savedOllama() {
+  if (!localAgentEnabled()) return null;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     return typeof saved?.model === 'string' && saved.model.trim() ? saved : null;
@@ -11,6 +13,7 @@ export function savedOllama() {
   }
 }
 export async function requestStudioDesign(connection, brief, signal, kind = 'object') {
+  if (!localAgentEnabled()) throw Error('Ollama necesita la edición local de Retrovisor.');
   const { assistantUrl } = await (await fetch(configUrl, { signal, cache: 'no-store' })).json();
   const settings = { model: connection.model };
   if (connection.baseUrl) settings.baseUrl = normalizeOllamaEndpoint(connection.baseUrl);

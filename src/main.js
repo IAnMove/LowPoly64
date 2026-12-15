@@ -2,6 +2,7 @@
 // All window.xxx bindings are in bindings.js.
 // Domain logic lives in modules/viewport/, modules/texture/, modules/animation/.
 
+import { localAgentEnabled } from './modules/agent/agent-origin.js';
 import { initScene } from './modules/viewport/scene.js';
 import { initSceneWorkbench } from './modules/viewport/scene-workbench.js';
 import { onMouseDown, onDoubleClick } from './modules/viewport/selection.js';
@@ -43,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.__LOWPOLY64_READY__ = true;
   window.dispatchEvent(new CustomEvent('lowpoly64:ready'));
   // Guided design also works when the scene bridge is unavailable.
-  void import('./modules/agent/browser-bridge.js')
+  if (localAgentEnabled()) void import('./modules/agent/browser-bridge.js')
     .then(({ startAgentBrowserBridge }) => startAgentBrowserBridge())
     .catch(error => console.warn('Retrovisor scene bridge', error));
   void import('./modules/agent/assistant-panel.js')

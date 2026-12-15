@@ -22,8 +22,10 @@ Sí, con un matiz importante:
 | Modo | Clave de proveedor en Retrovisor | Dónde se ejecuta el modelo |
 |---|---:|---|
 | Codex/Grok/Kimi conectado por MCP | No | En el servicio del cliente, usando su login, suscripción o clave |
-| Panel `AGENT` con proveedor remoto | `OPENAI_API_KEY` o `XAI_API_KEY` | OpenAI (GPT-6.2 Astra por defecto) o xAI |
-| Panel `AGENT` con Ollama o LM Studio | No | Con Ollama puedes indicar la IP de otro equipo y pulsar MODELOS. Selecciona un modelo y pulsa COMPROBAR |
+| AI en la web o **Mi clave** | Una [clave de la API de DeepSeek por envío](docs/agent-providers.md#deepseek-flash-con-tu-propia-clave) | El navegador llama a DeepSeek directamente |
+| AI con **OpenCode Go** | Sesión local de OpenCode Go | DeepSeek Flash con acceso al editor por MCP |
+| **Chat local** con proveedor remoto | `OPENAI_API_KEY` o `XAI_API_KEY` | OpenAI (GPT-6.2 Astra por defecto) o xAI |
+| **Chat local** con Ollama o LM Studio | No | Con Ollama puedes indicar la IP de otro equipo y pulsar MODELOS. Selecciona un modelo y pulsa COMPROBAR |
 | `OBJETOS CON IA` | No | Pega la respuesta de ChatGPT u otro LLM. La geometría se genera en el navegador |
 | Cliente MCP con modelo local | No | En el equipo local; el cliente local no está incluido en este repositorio |
 

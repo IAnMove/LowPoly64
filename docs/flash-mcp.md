@@ -1,18 +1,22 @@
 # Probar DeepSeek Flash en Retrovisor
 
-Para fantasía retro y escenas de barrio entra en [Escena libre y ambientes](retro-director.md#ambientes-retratos-y-escenas-de-aventura). En **AI → DeepSeek Flash → Ejemplos · 0 tokens → Mundos · Planos de Flash** puedes abrir un resultado real, revisar el encargo y cambiar la atmósfera sin consumir cuota. Para ver qué salió bien y qué falló, consulta [el registro de experimentos](flash-experimentos.md).
+Para fantasía retro y escenas de barrio entra en [Escena libre y ambientes](retro-director.md#ambientes-retratos-y-escenas-de-aventura). En **AI → Ejemplos · 0 tokens → Mundos · Planos de Flash** puedes abrir un resultado real, revisar el encargo y cambiar la atmósfera sin consumir cuota. Para ver qué salió bien y qué falló, consulta [el registro de experimentos](flash-experimentos.md).
 
-## Desde la pestaña AI
+## Con tu clave en la web
+
+En el sitio HTTPS abre **AI**. En desarrollo elige **AI → Mi clave**. [Prueba la versión estática y revisa cómo se usa la clave](agent-providers.md#deepseek-flash-con-tu-propia-clave). Cada encargo hace una llamada a DeepSeek desde el navegador. El modelo recibe la descripción y la guía de construcción. En este modo puedes generar un plano nuevo, modificarlo localmente y exportarlo. El acceso a la escena por MCP y la edición asistida de objetos existentes están en el modo local.
+
+## Con la sesión local de OpenCode Go
 
 Para calles y edificios, prueba [el modo PSX de ahorro](psx.md). El modelo entrega un plano breve y Retrovisor genera las texturas localmente.
 
 Con OpenCode instalado y la sesión de OpenCode Go iniciada, arranca `npm run agent:dev` y abre la URL local que imprime Vite. La pestaña **AI** está al lado de **Speech & Voice**. También puedes abrirla directamente añadiendo `?studio=ai` a la URL.
 
-1. Elige **DeepSeek Flash** y escribe el encargo. Los botones **Faro**, **Bosque** y **Estación** rellenan el texto para que puedas adaptarlo.
+1. Elige **OpenCode Go** y escribe el encargo. Los botones **Faro**, **Bosque** y **Estación** rellenan el texto para que puedas adaptarlo.
 2. Usa **Nueva escena** para empezar de cero o **Modificar la escena actual** para trabajar con los objetos abiertos. Pulsa **Crear escena** o **Aplicar cambios**. También funciona Ctrl+Intro o ⌘+Intro.
 3. Sigue las operaciones en el panel. **Parar** recupera la escena anterior. **Conservar lo generado** detiene a Flash y deja los cambios parciales en el editor. Al terminar, puedes pedir cambios, volver a **Escena 3D** o deshacer toda la generación con Ctrl+Z.
 
-Cada encargo consume cuota de OpenCode Go. El servidor local inicia Flash con acceso temporal al perfil MCP de escenas de la pestaña que hizo la petición. El modelo puede consultar los objetos y pedir capturas del visor. Las credenciales de OpenCode quedan fuera del navegador. La pestaña **Chat y objetos** conserva el acceso a Ollama y a los demás proveedores configurados.
+Cada encargo consume cuota de OpenCode Go. El servidor local inicia Flash con acceso temporal al perfil MCP de escenas de la pestaña que hizo la petición. El modelo puede consultar los objetos y pedir capturas del visor. Las credenciales de OpenCode quedan fuera del navegador. La pestaña **Chat local** conserva el acceso a Ollama y a los demás proveedores configurados.
 
 Para probar la edición, abre el [observatorio que generó Flash](http://127.0.0.1:5176/?studio=ai&demo=observatorio). El ejemplo conserva la salida original, incluidos los desajustes del trípode. Abrirlo no consume cuota. El panel ya tiene seleccionado **Modificar la escena actual**. Prueba a pedir «Aleja la cámara para que se vean todos los pinos y cambia el cielo a azul de madrugada».
 

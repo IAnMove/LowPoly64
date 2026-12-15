@@ -10,7 +10,7 @@ export function validatedPlan(input){
     return {command,args:validateToolArguments(command,args)};
   }catch(error){
     const path=error.details?.[0]?.path;
-    throw Error('Revisa los datos del plano'+(path?' en '+path:'')+'.');
+    throw Error('Revisa los datos del plano'+(path?' en '+path:'')+'.',{cause:error});
   }
 }
 

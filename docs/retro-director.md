@@ -1,6 +1,8 @@
 # Personajes y escenas con DeepSeek Flash
 
-Abre la URL de `npm run agent:dev` y entra en **AI → DeepSeek Flash**. La sesión de OpenCode Go se utiliza al pulsar **Crear personaje** o **Crear escena**. Puedes cargar una demo, cambiar una opción o editar un plano local sin consumir cuota.
+Para usar una [clave de DeepSeek en el navegador](agent-providers.md#deepseek-flash-con-tu-propia-clave), abre **AI** en la web o **AI → Mi clave** en desarrollo.
+
+Abre la URL de `npm run agent:dev` y entra en **AI → OpenCode Go**. La sesión de OpenCode Go se utiliza al pulsar **Crear personaje** o **Crear escena**. Puedes cargar una demo, cambiar una opción o editar un plano local sin consumir cuota.
 
 Abre **Ejemplos · 0 tokens** para ver el catálogo de pruebas agrupadas por tema. **Abrir plano JSON** acepta un archivo con `command` (`design_actor` o `compose_set`) y `args`. El límite es de 2 MB para el archivo con espacios y 1 MB para el comando. Retrovisor valida los datos antes de modificar el editor. Usa **LOAD** para abrir un proyecto completo.
 
@@ -205,7 +207,7 @@ En **Escena libre**, una mano o un pie puede apuntar a coordenadas del mundo o a
 
 ### Cargar, abrir y deslizar piezas
 
-En **AI → DeepSeek Flash → Ejemplos → Desplazamientos** puedes reproducir [cuatro planos de Flash](../src/data/psx/flash-motion.json) en local. Usa **Probar movimiento** para ver el ciclo. **Enfocar recorrido** busca una vista de la trayectoria y los participantes. Si hay una caja abierta con contenido en movimiento, **Ver contenido** mira por encima del borde. Ctrl+Z recupera la cámara anterior.
+En **AI → Ejemplos → Desplazamientos** puedes reproducir [cuatro planos de Flash](../src/data/psx/flash-motion.json) en local. Usa **Probar movimiento** para ver el ciclo. **Enfocar recorrido** busca una vista de la trayectoria y los participantes. Si hay una caja abierta con contenido en movimiento, **Ver contenido** mira por encima del borde. Ctrl+Z recupera la cámara anterior.
 
 - **Movimiento.** `slide` toma una pieza con `label` y un vector mundial XYZ en metros. Se interpreta como desplazamiento desde el reposo. El valor positivo de Y sube la pieza. `seconds` abarca tanto la ida como la vuelta. Usa `slide` o `swing` en cada plano. Una pieza hija puede nombrarse mediante una ruta como `grupo/panel`.
 - **Manos.** Las manos vinculadas a una pieza móvil siguen su posición. Dos manos del mismo personaje sobre la misma barra recta se reparten a ambos lados del centro. Para darles espacio, `standoff` en una barra añade dos separadores y desplaza el agarre. Las manos siguen la barra desplazada. Comprueba el alcance en los dos extremos. Una pieza inalcanzable puede quedar estática.

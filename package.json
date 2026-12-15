@@ -17,6 +17,7 @@
     "agent:mcp": "node ./server/agent/mcp-stdio.js",
     "build": "vite build && node scripts/i18n-pages.mjs",
     "preview": "vite preview",
+    "preview:deepseek": "node ./scripts/preview-deepseek.mjs",
     "rhubarb:install": "node ./scripts/install-rhubarb.mjs",
     "rhubarb:install:force": "node ./scripts/install-rhubarb.mjs --force",
     "rhubarb:analyze": "node ./scripts/rhubarb-lipsync.mjs",

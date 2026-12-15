@@ -1,6 +1,6 @@
 # Calles PSX con pocas instrucciones
 
-Arranca `npm run agent:dev` y abre la URL que imprime Vite. Con **AI → DeepSeek Flash → Calle PSX** se selecciona **Nueva escena PSX · ahorro** y aparece un encargo editable. **Crear escena** utiliza la sesión de OpenCode Go. Al terminar, **Modificar la escena actual** permite hacer retoques con las herramientas generales. **Ctrl+Z** revierte toda la generación.
+Arranca `npm run agent:dev` y abre la URL que imprime Vite. Con **AI → OpenCode Go → Calle PSX** se selecciona **Nueva escena PSX · ahorro** y aparece un encargo editable. **Crear escena** utiliza la sesión de OpenCode Go. Al terminar, **Modificar la escena actual** permite hacer retoques con las herramientas generales. **Ctrl+Z** revierte toda la generación.
 
 El modo de ahorro está orientado a dioramas urbanos y objetos construidos con formas básicas. Para modelado libre, animaciones o revisiones visuales iterativas, elige el flujo de creación o edición correspondiente. Un plano compacto puede colocar mal un rótulo, dejar huecos o cortar un edificio con el encuadre. La revisión local cuenta avisos y visibilidad, sin garantizar la calidad artística.
 

@@ -1,7 +1,39 @@
-
 # Proveedores del asistente
 
-El proceso local de Retrovisor se comunica con el proveedor. Las claves de API se quedan en ese proceso. Puedes elegir la dirección de Ollama y el modelo en el panel.
+El panel **AI** ofrece dos formas de conectar. En la web, la petición a DeepSeek sale del navegador de cada visitante. En una instalación local también se puede elegir **OpenCode Go** o **Chat local** para hablar con el proceso auxiliar.
+
+## DeepSeek Flash con tu propia clave
+
+### Prueba local del sitio estático
+
+Con las dependencias instaladas, ejecuta estos comandos desde la carpeta del proyecto.
+
+```sh
+npm run build
+npm run preview:deepseek
+```
+
+Abre [AI con DeepSeek](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). El segundo comando solo sirve los ficheros compilados de `dist/` en la interfaz de bucle local. No necesita OpenCode, Ollama, un servidor MCP ni variables de entorno. Para cerrarlo, pulsa Ctrl+C en esa terminal. Con el servidor de desarrollo también puedes añadir `?studio=ai&provider=deepseek` o ir a **AI → Mi clave**.
+
+1. Elige **Escena libre**, **Personaje** u **Objeto**. Prueba «Una vieja estación de montaña entre abetos, con un reloj de cobre y una viajera de abrigo rojo. PS1 al amanecer».
+2. Pega una [clave de la API de DeepSeek](https://platform.deepseek.com/api_keys) en el campo enmascarado. La API consume el saldo de esa cuenta. Una sesión de OpenCode Go o de un chat no sirve como clave.
+3. Pulsa **Crear escena**. Un envío solicita una respuesta a [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/) con `deepseek-flash` y un máximo de 8192 tokens de salida. Se cobran también los tokens de entrada según las [tarifas vigentes](https://api-docs.deepseek.com/quick_start/pricing). El contador muestra los tokens comunicados por el proveedor. No hay reintentos automáticos. Una petición ya enviada puede facturarse aunque la canceles.
+4. Si el plano es válido, Retrovisor lo monta en una escena nueva. Puedes retocar el resultado en local o volver con **Ctrl+Z**. Si un plano JSON tiene errores, puedes corregirlo y pulsar **Construir en local** sin hacer otra petición.
+
+Para probar sin pagar, abre **Ejemplos · 0 tokens**. Son planos ya guardados. También puedes abrir **Usar otro chat sin clave**, copiar el encargo y pegar la respuesta JSON de tu chat. Así solo compartes la descripción y las instrucciones con el chat que elijas.
+
+### Privacidad y publicación
+
+- Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` a `https://api.deepseek.com/chat/completions`. La petición contiene la guía del tipo de creación y la descripción. No incluye capturas, historial ni el proyecto abierto. El editor solo recibe el plano, contadores y códigos de error filtrados.
+- La clave se retira del campo al enviar y al salir del panel. No se guarda en el navegador, el proyecto, la URL o el servidor de Retrovisor. No la pongas en una variable `VITE_*`, en archivos publicados, en mensajes, en capturas o en el texto del encargo.
+- Usa una clave independiente y revocable en una copia de confianza. Una página manipulada, extensiones con acceso al navegador o una captura de red de las herramientas de desarrollo pueden revelar secretos. Evita compartir HAR y trazas con cabeceras reales. Consulta las recomendaciones de [OWASP sobre almacenamiento en el navegador](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html).
+- Para publicar, sirve **solo el contenido de `dist/`** en la raíz de un sitio HTTPS. En un dominio público basta con `/es/?studio=ai`. No inicies un proceso de IA en el servidor. La interfaz web omite la búsqueda de servicios locales. La entrada de clave se desactiva en páginas no seguras o incrustadas dentro de otra web.
+- Evita scripts de terceros, analítica y grabación de sesiones. Si el host usa [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), autoriza la conexión a `https://api.deepseek.com/chat/completions` para el marco y comprueba la política heredada del documento. Evita que otros sitios incrusten la página con `frame-ancestors 'none'` como cabecera HTTP. Si la red o [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) bloquean el envío, usa la opción de copiar y pegar. La aplicación nunca reenvía la clave mediante un proxy.
+- Comprueba cada despliegue con una clave inventada y el inspector de red. Tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
+
+## El asistente local
+
+En **Chat local** el proceso local de Retrovisor se comunica con el proveedor. Las claves de API de este modo se quedan en ese proceso. Puedes elegir la dirección de Ollama y el modelo en el panel.
 
 ## Conectar con Ollama en otro equipo
 
@@ -35,7 +67,7 @@ Las URL se pueden cambiar en el entorno del companion:
 - RETROVISOR_PROVIDER_TIMEOUT_MS para las peticiones normales
 - RETROVISOR_OLLAMA_CONTEXT (8192–65536; predeterminado 16384) para el presupuesto de contexto de Ollama
 
-Las claves API son únicamente OPENAI_API_KEY y XAI_API_KEY, leídas por el servidor. Ollama y LM Studio no requieren credenciales en sus servidores locales. No se instalan modelos ni se descargan recursos desde Retrovisor.
+Las claves del asistente local son únicamente OPENAI_API_KEY y XAI_API_KEY, leídas por el servidor. Ollama y LM Studio no requieren credenciales en sus servidores locales. No se instalan modelos ni se descargan recursos desde Retrovisor.
 
 ## Contrato de transporte
 

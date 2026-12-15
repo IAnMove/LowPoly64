@@ -5,7 +5,7 @@ body[data-workspace=ai] :is(#left-panel,#right-panel,#toggle-right,#toggle-left,
 body[data-workspace=ai] #main-workspace #object-list-panel { display:block; }
 #ai-workspace { --mint:#84eada; --gold:#ffd04b; display:flex; flex-direction:column; width:clamp(360px,30vw,460px); min-width:0; flex-shrink:0; background:#171920; color:#f8fafc; border-left:1px solid #424556; font:14px/1.45 system-ui,sans-serif; }
 #ai-workspace .rv-agent-panel { position:static; flex:1; min-height:0; width:auto; height:auto; border:0; box-shadow:none; z-index:auto; }
-.ai-modes { display:grid; grid-template-columns:1fr 1fr; padding:10px; gap:5px; background:#101218; border-bottom:1px solid #343943; }
+.ai-modes { display:grid; grid-template-columns:1fr 1.25fr 1fr; padding:10px; gap:5px; background:#101218; border-bottom:1px solid #343943; }
 .ai-modes button { border:1px solid #40434d; background:#21242d; padding:9px 4px; font:600 13px/1.35 system-ui; color:#c7cddd; }
 .ai-modes button[aria-pressed=true] { border-color:#57bdb0; background:#183738; color:var(--mint); }
 #ai-workspace button:not(:disabled) { cursor:pointer; }
@@ -95,6 +95,35 @@ body[data-workspace=ai] #main-workspace #object-list-panel { display:block; }
 .ai-studio:has(.ai-local:not([hidden])) .ai-cover { display:none; }
 .ai-progress:has(.ai-local:not([hidden])) { order:-1; margin:0 0 16px; padding:0 0 16px; border-top:0; border-bottom:1px solid #404452; }
 .ai-studio:has(.ai-local:not([hidden])) .ai-form textarea { height:80px; min-height:66px; }
+.is-direct .ai-form { grid-template-columns:minmax(0,1fr); }
+.is-direct .ai-form > .ai-examples { margin-block:0 6px; }
+.is-direct .ai-examples button:nth-child(n+5) { display:none; }
+.is-direct .ai-neon-demo { order:3; margin-top:4px; }
+.is-direct .ai-preserve:empty { display:none; }
+.ai-direct { padding-block:12px 6px; border-top:1px solid #383d4b; }
+.ai-key-info { display:flex; align-items:baseline; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+.ai-key-info strong { font:650 14px/1.35 system-ui; color:#f2f6ff; }
+.ai-direct a { color:var(--mint); font-weight:550; text-underline-offset:3px; }
+.ai-direct,.ai-paste { font:12px/1.5 system-ui; color:#bcc6d4; }
+.ai-direct p,.ai-paste p { margin:5px 0; }
+.ai-key-slot { margin:12px 0 0; }
+.ai-key-slot iframe { width:100%; height:119px; border:0; display:block; }
+.ai-direct .ai-direct-cost { margin-top:4px; color:#bec9d9; font-size:11.5px; }
+.ai-private { margin:8px 0 0; }
+.ai-paste { border-top:1px solid #383d4b; padding-top:10px; }
+.ai-paste summary,.ai-private summary { cursor:pointer; font-weight:600; color:#e4e9f4; }
+.ai-paste label { display:block; margin-top:9px; }
+.ai-paste button { min-height:32px; border:1px solid #536474; padding:6px 12px; color:#d5ecf1; background:#243441; font-weight:600; }
+.ai-paste [data-paste-status] { color:#ffda8b; }
+.ai-paste textarea { display:block; margin:6px 0; font:12px/1.45 monospace; }
+.is-direct .ai-progress .ai-return { order:-1; margin:0; }
+.is-direct .ai-progress:has(.ai-another:not([hidden])) { grid-template-columns:minmax(0,1fr) max-content; }
+.is-direct .ai-progress > :not(.ai-return,.ai-another) { grid-column:1/-1; min-width:0; }
+.is-direct .ai-another { order:-1; color:#e7edf3; font:600 13px system-ui; padding:9px 13px; border:1px solid #525b6a; background:#252937; }
+.is-direct .ai-outcome,.ai-paste [data-paste-status] { overflow-wrap:anywhere; }
+.is-direct .ai-progress[data-state=error] { border-left:2px solid #f6929f; padding:10px; background:#2b212b; }
+.is-direct .ai-progress[data-state=error] .ai-outcome { color:#ffe4e8; }
+.is-direct .ai-progress[data-state=running] { padding-block:12px; }
 .ai-studio footer { margin-top:16px; padding-top:13px; border-top:1px solid #373c49; }
 @media (min-width:761px) and (max-height:850px) {
   .ai-cover { padding:9px 14px; margin-bottom:12px; }
@@ -117,6 +146,8 @@ body[data-workspace=ai] #main-workspace #object-list-panel { display:block; }
   .ai-library-list a { padding-block:7px; }
   .ai-form .ai-examples { order:1; margin-top:5px; }
   .ai-form textarea { height:78px; min-height:66px; padding:7px; }
+  .is-direct .ai-form textarea { font-size:16px; }
+  .is-direct .ai-paste textarea { height:142px; }
   .ai-form select { padding:7px; }
   .ai-examples { margin-bottom:3px; }
   .ai-examples button { padding:5px 9px; }

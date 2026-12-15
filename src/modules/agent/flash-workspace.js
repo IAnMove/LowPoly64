@@ -7,6 +7,7 @@ import { previewWorld } from '../retro/world-demo.js';
 import { readPlan } from '../retro/plan-file.js';
 import { objectVariants, offerObject, replayObject } from './flash-object-panel.js';
 const briefs = { ...retroBriefs, object: 'Un gramófono de madera oscura, un disco negro que gira, manivela y una gran bocina de latón. Estilo juego de PS2.' };
+import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
 import './flash-workspace.css';
 
 const streetPrompt = 'Una calle de Hong Kong de noche con lluvia y un deportivo plateado.';
@@ -60,11 +61,13 @@ async function readEvents(response, receive) {
   }
 }
 
-export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
+export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false, webOnly = false }) {
+  let direct = webOnly;
   host.innerHTML = `
     <div class="ai-modes">
-      <button type="button" data-mode="flash" aria-pressed="true">DeepSeek Flash</button>
-      <button type="button" data-mode="chat" aria-pressed="false">Chat y objetos</button>
+      <button type="button" data-mode="direct" aria-pressed="false">Mi clave</button>
+      <button type="button" data-mode="flash" aria-pressed="true">OpenCode Go</button>
+      <button type="button" data-mode="chat" aria-pressed="false">Chat local</button>
     </div>
     <section class="ai-studio">
       <div class="ai-cover">
@@ -81,6 +84,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
         <label for="ai-brief">¿Qué quieres construir?</label>
         <textarea id="ai-brief" maxlength="4000" rows="5" spellcheck="true" placeholder="Un pueblo pesquero al amanecer, con tejados de colores, un embarcadero y una barca…"></textarea>
         <div class="ai-examples" aria-label="Ejemplos"></div>
+        ${directControls}
         <div class="ai-neon-demo" data-object-demos hidden>
           <span>Comparar sin gastar cuota</span>
           <a href="?studio=ai&amp;demo=flash-quiosco&amp;detail=psx" target="_blank" rel="noopener">Quiosco ↗</a>
@@ -179,14 +183,21 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
         <details class="ai-local ai-plan" hidden></details>
         <details class="ai-local ai-object-plan" hidden></details>
         <button type="button" class="ai-return" hidden>Ver en Escena 3D →</button>
+        <button type="button" class="ai-another" hidden>Otra idea</button>
       </div>
       <footer>Usa tu sesión y cuota de OpenCode Go. DeepSeek recibe el encargo y los datos de escena que consulta por MCP, incluidas capturas del visor.</footer>
     </section>`;
-  host.append(panel);
+  if (panel) host.append(panel);
   const el = selector => host.querySelector(selector);
   const studio = el('.ai-studio'), form = el('form');
   const prompt = el('#ai-brief'), mode = el('#ai-mode');
   const params = new URLSearchParams(location.search);
+  el('.ai-modes').hidden = webOnly;
+  if (webOnly) mode.value = 'set';
+  if (params.get('provider') === 'deepseek') {
+    for (const link of host.querySelectorAll('a[href^="?studio=ai"]'))
+      link.href += '&provider=deepseek';
+  }
   const style=params.get('style');
   if (Object.hasOwn(briefs,style)) { mode.value=style; prompt.value=briefs[style]; }
   if (params.get('style') === 'psx') { mode.value = 'psx'; prompt.value = streetPrompt; }
@@ -251,7 +262,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
     remix.open=true;
     prompt.placeholder='Pide a Flash que edite la escena…';
   }
-  const flash = el('[data-mode=flash]'), chat = el('[data-mode=chat]');
+  const flash = el('[data-mode=flash]'), chat = el('[data-mode=chat]'), keyTab = el('[data-mode=direct]');
   const demo=params.get('demo');
   const objectDemo=demo && Array.from(el('[data-object-demos]').querySelectorAll('a'))
     .some((a)=>new URL(a.href).searchParams.get('demo')===demo);
@@ -290,7 +301,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       const plan=await readPlan(file);
       if(blocked())throw Error('Termina primero la edición activa.');
       const result=await replay(plan);
-      mode.value='edit';
+      mode.value=direct ? (plan.command==='design_actor'?'actor':'set') : 'edit';
       // Do not turn a pre-filled example into a request to edit this file.
       if(sampleBrief(prompt.value))prompt.value='';
       prompt.placeholder='Pide a Flash que edite la escena…';
@@ -360,15 +371,79 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       update();
     }).catch(error=>{current.textContent='No se pudo abrir la demo';outcome.textContent=error.message;});
   }
+  // Keep the open scene untouched during the network call. The same validated
+  // replay path as a saved plan applies a successful result as one undo step.
+  let previous, elapsed, applying=false;
+  const keyFlow = directWorkspace(el,{
+    begin(local) {
+      if (!direct || opening || blocked() || document.body.dataset.workspace!=='ai') return;
+      previous = [remix,planPanel,objectPanel,back].map(node=>node.hidden);
+      for (const node of [remix,planPanel,objectPanel,back,usage]) node.hidden=true;
+      controller = new AbortController();
+      progress.hidden=false;
+      steps.replaceChildren();
+      outcome.textContent='';
+      progress.dataset.state='running';
+      current.textContent=local ? 'Comprobando el plano…' : 'DeepSeek Flash está diseñando…';
+      connection.textContent=local ? 'Construcción local' : 'Una petición directa a DeepSeek';
+      const started=Date.now();
+      if (!local) elapsed=setInterval(()=>{
+        connection.textContent='Esperando a DeepSeek · '+Math.floor((Date.now()-started)/1000)+' s';
+      },1000);
+      update();
+      if (local) stop.hidden=true;
+      return controller;
+    },
+    async apply(profile, plan, job) {
+      job.signal.throwIfAborted();
+      if (state.generationId || chatBusy()) throw Error('Termina la edición activa antes de abrir el plano.');
+      applying=true;
+      clearInterval(elapsed);
+      connection.textContent='Plano validado en local';
+      current.textContent='Montando las piezas…';
+      stop.hidden=true;
+      if (profile==='object') {
+        const options=objectVariants(plan);
+        await replayObject(plan,()=>job.signal.aborted || state.generationId);
+        offerObject(objectPanel,plan,()=>controller||chatBusy(),null,options);
+      } else {
+        await replay(plan);
+        showPlan(plan);
+      }
+      back.hidden=false;
+    },
+    end({local, used, message, edits}) {
+      applying=false;
+      clearInterval(elapsed);
+      if (message) {
+        [remix.hidden,planPanel.hidden,objectPanel.hidden,back.hidden]=previous;
+        progress.dataset.state='error';
+        current.textContent=controller.signal.aborted?'Generación detenida':'Se conserva tu escena';
+        outcome.textContent=message;
+      } else {
+        progress.dataset.state='done';
+        current.textContent=(local?'Plano local':'DeepSeek Flash')+' · '+objectCount();
+        outcome.textContent=(edits.length?'Formato ajustado en local · '+edits.length+(edits.length===1?' campo. ':' campos. '):'')+
+          'Puedes editar el resultado o volver al estado anterior con Ctrl+Z.';
+      }
+      showDirectUsage(usage,used);
+      controller=null;
+      update();
+      if (direct) progress.scrollIntoView({block:'nearest'});
+    },
+  });
+
   function show(which) {
-    if (controller || (which === 'flash' && chatBusy())) return;
-    const active = which === 'flash';
-    studio.hidden = !active;
-    panel.classList.toggle('rv-agent-hidden', active);
-    flash.setAttribute('aria-pressed', String(active));
-    chat.setAttribute('aria-pressed', String(!active));
-    if (!active && !base) void connect();
+    if (controller || opening || (which !== 'chat' && chatBusy()) || (webOnly && which !== 'direct')) return;
+    direct = which === 'direct';
+    studio.hidden = which === 'chat';
+    panel?.classList.toggle('rv-agent-hidden', !studio.hidden);
+    for (const tab of [keyTab, flash, chat]) tab.setAttribute('aria-pressed', String(tab.dataset.mode === which));
+    if (direct && !Object.hasOwn(briefs,mode.value)) mode.value='set';
+    if (studio.hidden && !base) void connect();
+    update();
   }
+  keyTab.onclick = () => { chosen = true; show('direct'); };
   flash.onclick = () => { chosen = true; show('flash'); };
   chat.onclick = () => { chosen = true; show('chat'); };
 
@@ -376,11 +451,20 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
     const running = Boolean(controller);
     const connected = Boolean(document.documentElement.dataset.editorSession);
     const count = state.userObjects?.children.length || 0;
-    const fresh = mode.value !== 'edit';
-    const objectMode = mode.value==='object' || (!fresh && !objectPanel.hidden);
+    const fresh = mode.value !== 'edit' || direct;
+    const profile = Object.hasOwn(briefs,mode.value) ? mode.value : 'set';
+    el('.ai-another').hidden = !direct || running || back.hidden;
+    studio.classList.toggle('is-direct',direct);
+    el('.ai-cover .ai-eyebrow').textContent = direct ? 'DEEPSEEK FLASH / API' : 'RETROVISOR / AI';
+    el('.ai-cover p').textContent = direct ? 'De tu navegador a DeepSeek' : 'Del texto al editor 3D';
+    el('label[for=ai-mode]').hidden = mode.hidden = el('footer').hidden = direct;
+    prompt.spellcheck = !direct;
+    if (direct) prompt.placeholder = profile === 'actor' ? 'Una carterista de PS2 con un pañuelo rojo y botas…' :
+      profile === 'object' ? 'Un reloj de sobremesa con un sol de latón que gira…' : 'Un tren nocturno sobre un mar de nubes, estilo PS1…';
+    const objectMode = mode.value==='object' || (mode.value==='edit' && !objectPanel.hidden);
     el('[data-object-demos]').hidden=!objectMode;
     el('[data-scene-demos]').hidden=objectMode;
-    el('.ai-examples').hidden=objectMode;
+    el('.ai-examples').hidden=objectMode || (direct && profile==='actor');
     const needsUpdate = (mode.value === 'psx' && !supportsPsx) || (Object.hasOwn(retroBriefs,mode.value) && !supportsRetro)
       || (mode.value==='object' && !supportsObject);
     el('.ai-cover h2').textContent = mode.value === 'object' ? 'Crea un objeto' : mode.value === 'actor' ? 'Crea un personaje' : 'Crea una escena';
@@ -388,14 +472,16 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       b.disabled=running;
       b.setAttribute('aria-pressed',String(mode.value===b.dataset.profile));
     }
-    send.hidden = running;
-    stop.hidden = !running;
-    keep.hidden = !running || !state.generationId || !getHistoryStatus().canUndo || (fresh && !count);
+    send.hidden = running || direct;
+    stop.hidden = !running || applying;
+    keep.hidden = direct || !running || !state.generationId || !getHistoryStatus().canUndo || (fresh && !count);
     studio.classList.toggle('is-running', running);
-    chat.disabled = running;
+    chat.disabled = keyTab.disabled = flash.disabled = running;
+    stop.textContent = direct ? 'Cancelar petición' : 'Parar y volver al estado anterior';
+    connection.hidden=direct && !running;
     mode.disabled = prompt.disabled = running;
     for (const button of el('.ai-examples').children) button.disabled = running;
-    send.disabled = !available || !connected || needsUpdate || !prompt.value.trim() || (!fresh && !count);
+    send.disabled = direct || !available || !connected || needsUpdate || !prompt.value.trim() || (!fresh && !count);
     send.textContent = mode.value==='object'?'Crear objeto':mode.value==='actor'?'Crear personaje':fresh ? 'Crear escena' : 'Aplicar cambios';
     if (!running) el('.ai-preserve').textContent = mode.value==='object'
       ? 'Describe su silueta, sus materiales y qué debe moverse. Flash lo construye por piezas y puede corregir el montaje antes de insertarlo.'
@@ -408,8 +494,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       : fresh
       ? (count ? 'La escena abierta se podrá recuperar con Deshacer.' : 'Flash empezará con el lienzo vacío.')
       : (count ? 'Se editará esta pestaña. Puedes deshacer toda la generación con Ctrl+Z.' : 'Primero abre una escena o elige Nueva escena.');
-    retry.hidden = running || Boolean(available && connected && !needsUpdate);
-    if (!running) {
+    if (direct && !running) el('.ai-preserve').textContent = count
+      ? 'Se abrirá una escena nueva. Ctrl+Z recupera la anterior.' : '';
+    retry.hidden = direct || running || Boolean(available && connected && !needsUpdate);
+    keyFlow.update({show:direct, profile, running, visible:document.body.dataset.workspace==='ai',
+      available:!opening && !chatBusy() && !state.generationId});
+    if (!running && !direct) {
       connection.dataset.ready = String(Boolean(available && connected && !needsUpdate));
       connection.textContent = !base ? 'Arranca el servicio local con npm run agent:dev.'
         : !available ? 'Necesitas OpenCode con una sesión de OpenCode Go y acceso a Flash. Reinicia el servicio si acabas de actualizar.'
@@ -431,7 +521,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
     button.textContent = title;
     button.onclick = () => {
       prompt.value = brief;
-      if (profile) mode.value = profile;
+      if (direct) mode.value = 'set';
+      else if (profile) mode.value = profile;
       else if (title === 'Calle PSX') mode.value = 'psx';
       else if (mode.value === 'psx'||Object.hasOwn(briefs,mode.value)) mode.value = 'new';
       update();
@@ -441,7 +532,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   }
   mode.onchange = prompt.oninput = update;
   prompt.onkeydown = event => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }
+    if (!direct && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }
+  };
+  el('.ai-another').onclick = () => {
+    prompt.focus({preventScroll:true});
+    prompt.select();
+    form.scrollIntoView({block:'start'});
   };
   back.onclick = () => window.openSceneWorkspace();
   retry.onclick = () => void connect();
@@ -450,12 +546,13 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   on('scene:objects-changed', update);
   window.addEventListener('retrovisor:agent-status', update);
   window.addEventListener('retrovisor:workspace', event => {
-    if (event.detail === 'ai') { update(); if (!base) void connect(); }
+    if (event.detail === 'ai') { update(); if (!direct && !base) void connect(); }
+    else if (direct) { if (!applying) controller?.abort(); update(); }
   });
 
   form.onsubmit = async event => {
     event.preventDefault();
-    if (opening || controller || send.disabled || chatBusy()) return;
+    if (direct || opening || controller || send.disabled || chatBusy()) return;
     const sessionId = document.documentElement.dataset.editorSession;
     if (!sessionId || !base) { update(); return; }
     const job = new AbortController();
@@ -541,6 +638,11 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       progress.scrollIntoView({ block: 'nearest' });
     }
   };
+  if (direct && mode.value==='edit' && objectDemo) mode.value='object';
+  else if (direct && demo==='flash-actor') mode.value='actor';
+  if (webOnly) show('direct');
+  else update();
+
   return {
     showChat() { chosen = true; show('chat'); },
     setStatus(url, info) {

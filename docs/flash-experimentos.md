@@ -13,7 +13,7 @@ El objetivo es saber si una capacidad ayuda a un modelo pequeño a resolver un e
 
 ## Reproducir tres resultados sin consumir cuota
 
-Abre **AI → DeepSeek Flash → Ejemplos → Vueltas completas**. Hay tres planos aceptados que se añadieron a la biblioteca del editor después de finalizar los ensayos. La herramienta MCP no carga esos ejemplos. Al abrirlos, la app identifica el consumo de la sesión original y reproduce el plano con el motor instalado.
+Abre **AI → Ejemplos → Vueltas completas**. Hay tres planos aceptados que se añadieron a la biblioteca del editor después de finalizar los ensayos. La herramienta MCP no carga esos ejemplos. Al abrirlos, la app identifica el consumo de la sesión original y reproduce el plano con el motor instalado.
 
 - En **Alfarera**, pulsa **Probar giro** y compara las rodillas desde **Montaje**. Flash incluyó el pedestal en la misma pieza que el plato. Para inmovilizarlo en una variante local, abre **Giro articulado → Piezas que giran**, desmarca los dos primeros cilindros y pulsa **Aplicar en local**.
 - En **Mecánico**, abre **Montaje → Ver con ajustes** para comprobar la altura de los zapatos. El plano de Flash usa `snap: false`.
@@ -46,7 +46,7 @@ node scripts/flash-evidence.mjs artifacts/deepseek-flash/ID_INICIAL artifacts/de
 
 ## Ensayo de movimiento compartido y aberturas
 
-En **AI → DeepSeek Flash → Ejemplos → Desplazamientos** hay cuatro [entradas aceptadas del modelo](../src/data/psx/flash-motion.json). Abrirlas vuelve a compilar el plano con el motor actual. Cada entrada identifica su sesión, texto, consumo y la huella del GLB que se obtuvo en esa sesión. La biblioteca se añadió al editor después del último ensayo y queda fuera de las herramientas que recibe Flash.
+En **AI → Ejemplos → Desplazamientos** hay cuatro [entradas aceptadas del modelo](../src/data/psx/flash-motion.json). Abrirlas vuelve a compilar el plano con el motor actual. Cada entrada identifica su sesión, texto, consumo y la huella del GLB que se obtuvo en esa sesión. La biblioteca se añadió al editor después del último ensayo y queda fuera de las herramientas que recibe Flash.
 
 Los cuatro textos se probaron con DeepSeek V4.1 Flash en `low` y el perfil `set`. Cada sesión comenzó vacía. La primera petición fue un mercado con dos personas levantando una caja de pescado. Tras la primera mejora se probó un aro de teatro. El andén se reservó para un deslizamiento sin manos. El armario probó un panel vertical con tres objetos detrás. La petición se mantuvo fija dentro de cada serie.
 
@@ -146,7 +146,7 @@ De 16 sesiones con 36 envíos, 14 guardaron un GLB. La salida fue de 95 277 toke
 
 ### Revisión sin consumir cuota
 
-Abre **AI → DeepSeek Flash → Ejemplos · 0 tokens → Mundos · Planos de Flash**. Las ocho entradas de [flash-worlds.json](../src/data/psx/flash-worlds.json) corresponden a los planos guardados de las ocho sesiones seleccionadas. La selección usa R3 para el desierto porque R4 falló. Los datos de consumo y la huella del GLB pertenecen a la sesión original. La imagen en pantalla es una recompilación con el editor actual.
+Abre **AI → Ejemplos · 0 tokens → Mundos · Planos de Flash**. Las ocho entradas de [flash-worlds.json](../src/data/psx/flash-worlds.json) corresponden a los planos guardados de las ocho sesiones seleccionadas. La selección usa R3 para el desierto porque R4 falló. Los datos de consumo y la huella del GLB pertenecen a la sesión original. La imagen en pantalla es una recompilación con el editor actual.
 
 ¿Cuánto construyó Flash? En esos ocho planos hay diez personajes y 432 filas de objetos, con 29 conjuntos definidos por el modelo y 46 filas de tipo `copy`. Algunas copias se repiten y una sola fila puede generar varias mallas. En el puerto se puede inspeccionar la definición `ballena`, las ocho secciones de su cuerpo y los cuatro contornos de las aletas y la cola. En la lavandería se puede seguir la definición de tres piezas `washer` hasta las dos filas de máquinas. La biblioteca aporta los cuerpos base, formas, paneles y materiales. La geometría cercana se puede recorrer. Los edificios y montañas del horizonte forman parte de un panorama.
 
