@@ -23,6 +23,7 @@ export function offerObject(panel, plan, busy, onCompare, prepared) {
       <button type="button" data-edit>Editar en el taller</button>
       <button type="button" data-play>Probar movimiento</button>
       <button type="button" data-detail>Dar detalle PSX</button>
+      <button type="button" data-object-glb>Descargar GLB</button>
       <button type="button" data-json>Descargar JSON</button>
     </div>
     <button type="button" data-compare hidden></button>
@@ -46,6 +47,7 @@ export function offerObject(panel, plan, busy, onCompare, prepared) {
     const triangles = layout.reduce((sum,row) => sum + row.triangles,0);
     const adjustments=changes.length<=4 ? changes.join(', ') : changes.length+' piezas';
     panel.querySelector('[data-result]').textContent = design.name + ' · ' + pieces.length + ' piezas · ' + triangles + ' △' +
+      (plan.assisted ? ' · '+plan.assisted+(plan.assisted===1?' ajuste aceptado':' ajustes aceptados')+' por Flash' : '') +
       (raw || !changes.length ? '' : ' · Ajustes de Retrovisor en ' + adjustments) +
       (detailed ? ' · '+count+' superficies con detalle local' : '');
     panel.querySelector('textarea').value = program;
@@ -86,6 +88,20 @@ export function offerObject(panel, plan, busy, onCompare, prepared) {
   }
   panel.querySelector('[data-edit]').onclick=()=>edit(false);
   play.onclick=()=>edit(true);
+  const download=panel.querySelector('[data-object-glb]');
+  download.onclick = async () => {
+    const snapshot=structuredClone(design);
+    download.disabled=true;
+    try {
+      const {downloadObjectGLB}=await import('../objects/download-object.js');
+      const stats=downloadObjectGLB(snapshot);
+      status.textContent='GLB · '+stats.pieces+' piezas · '+stats.joints+' pivotes';
+    } catch (problem) {
+      status.textContent=problem.message;
+    } finally {
+      download.disabled=false;
+    }
+  };
   panel.querySelector('[data-json]').onclick = () => {
     const link = document.createElement('a');
     link.download = 'retrovisor-object.json';

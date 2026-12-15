@@ -1,92 +1,12 @@
-import { Vector3 } from 'three';
-import { invalid } from '../../src/modules/objects/object-assembly.js';
-import { resultHeader, summary, withObject } from '../../src/modules/objects/object-report.js';
-import { printPixels } from '../../src/modules/objects/print-art.js';
-import { printFor } from '../../src/modules/objects/print-map.js';
-import { checkData } from '../../src/modules/objects/template-source.js';
-import { glbWriter } from './glb-writer.js';
-import { jointNodes } from './glb-joints.js';
-import { png } from './render-views.js';
+import { buildObjectGLB } from '../../src/modules/objects/object-glb.js';
 
-function texture({ doc, block }, image) {
-  const { width, height } = image;
-  const pixels = printPixels(image);
-  const rgb = Buffer.alloc(3 * width * height);
-  // Indexed artwork and workshop UVs start at the bottom. PNG and glTF
-  // start at the top. Flip both once, including the two unprinted rows.
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const src = (y * width + x) * 4;
-    rgb.set(pixels.subarray(src, src + 3), ((height - 1 - y) * width + x) * 3);
-  }
-  doc.samplers ??= [{ magFilter: 9728, minFilter: 9728, wrapS: 33071, wrapT: 33071 }];
-  const bufferView = block(Buffer.from(png(width, height, rgb), 'base64'));
-  const source = (doc.images ??= []).push({ bufferView, mimeType: 'image/png' }) - 1;
-  return { index: (doc.textures ??= []).push({ source, sampler: 0 }) - 1 };
-}
-
-function geometry(writer) {
-  const { doc, accessor } = writer;
-  const materials = new Map(), meshes = new Map();
-  return (mesh) => {
-    const print = printFor(mesh), color = mesh.material.color;
-    const name = print?.id ?? 'lambert-' + color.getHexString();
-    if (!materials.has(name)) {
-      const pbrMetallicRoughness = {
-        metallicFactor: 0, roughnessFactor: 1,
-        ...(print ? { baseColorTexture: texture(writer, print.image) } : { baseColorFactor: [...color.toArray(), 1] }),
-      };
-      materials.set(name, doc.materials.push({ name, pbrMetallicRoughness }) - 1);
-    }
-    const { attributes: { position, uv, color: tint }, index } = mesh.geometry;
-    // In glTF, omitting NORMAL asks importers for flat face normals, just
-    // like the editor's flat-shaded Lambert material, even on a shared rim.
-    const attributes = { POSITION: accessor(position.array, 3, 34962, true) };
-    if (tint) attributes.COLOR_0 = accessor(tint.array, tint.itemSize, 34962);
-    if (print) attributes.TEXCOORD_0 = accessor(uv.array.map((n, i) => i % 2 ? 1 - n : n), 2, 34962);
-    const primitive = { attributes, material: materials.get(name) };
-    if (index) primitive.indices = accessor(index.array, 1, 34963);
-    const key = JSON.stringify(primitive);
-    if (!meshes.has(key)) meshes.set(key, doc.meshes.push({ primitives: [primitive] }) - 1);
-    return meshes.get(key);
-  };
-}
-
-// Pure Node API. A controller chooses whether to save the Buffer. Never
-// accept a model-supplied path, resource reference or file name here.
+// Retain the public Node Buffer contract without copying binary data.
+// An application chooses when and where to save the result.
 export function exportGLB(input, options = {}) {
-  return withObject(input, 'exportGLB', (ctx) => {
-    checkData(options);
-    if (!options || typeof options !== 'object' || Array.isArray(options) ||
-        Object.keys(options).some((key) => key !== 'animation') ||
-        ('animation' in options && typeof options.animation !== 'boolean'))
-      invalid('/options', 'Only animation (true or false) is supported.', undefined, 'INVALID_OPTION');
-    const writer = glbWriter(ctx.group.name);
-    const { doc } = writer;
-    const parents = jointNodes(writer, ctx, options.animation !== false);
-    const getMesh = geometry(writer);
-    for (const { part, children, perCopy } of ctx.rows) {
-      for (const [i, pivot] of children.entries()) {
-        const parent = parents.get(pivot.name);
-        const mesh = pivot.children[0];
-        const position = new Vector3().setFromMatrixPosition(mesh.matrixWorld);
-        if (parent) position.sub(parent.origin);
-        const node = {
-          name: pivot.name, mesh: getMesh(mesh), translation: position.toArray(),
-          rotation: pivot.quaternion.toArray(), scale: pivot.scale.toArray(),
-          extras: { retrovisor_id: pivot.name, retrovisor_part: part.name, retrovisor_copy: Math.floor(i / perCopy) + 1 },
-        };
-        (parent?.children ?? doc.scenes[0].nodes).push(doc.nodes.push(node) - 1);
-      }
-    }
-    const glb = writer.finish();
-    const { pieceCount, triangles, issues } = summary(ctx, 'exportGLB');
-    const result = {
-      ...resultHeader, operation: 'exportGLB', ok: true, issues,
-      stats: { pieces: pieceCount, triangles, joints: ctx.joints.length,
-        animations: doc.animations?.length ?? 0, textures: doc.images?.length ?? 0,
-        materials: doc.materials.length, bytes: glb.length },
-    };
-    // Stringifying an API result must never send binary arrays to a model.
-    return Object.defineProperty(result, 'glb', { value: glb });
+  const built = buildObjectGLB(input,options);
+  if (!built.ok) return built;
+  const { glb } = built;
+  return Object.defineProperty({ ...built }, 'glb', {
+    value:Buffer.from(glb.buffer,glb.byteOffset,glb.byteLength),
   });
 }

@@ -16,3 +16,14 @@ export const STYLES = {
 export const styleIDs = Object.keys(STYLES);
 export const styleComponents = Object.values(STYLES).flatMap((s) => s.components);
 export const componentStyle = (item) => styleIDs.find((id) => STYLES[id].components.includes(item));
+
+// Workshop shorthand resolves to ordinary sRGB colors before validation.
+// These are optional swatches, not material shaders or external resources.
+export const PAINTS = {
+  brass:'#d9a64d', gold:'#edc14f', silver:'#c6d1d6', steel:'#8495a4',
+  copper:'#bc7049', bronze:'#98623b', iron:'#434d59', rust:'#ad4c33',
+  wood:'#906043', leather:'#623e33', ivory:'#f5e6bf', glass:'#8ecbd0',
+  rubber:'#282632', black:'#151420', white:'#f4f2e7', red:'#bd3b39',
+  blue:'#365ab2', green:'#3c8568', yellow:'#faba38', orange:'#e76e30',
+};
+export const swatch = id => Object.hasOwn(PAINTS,id) ? PAINTS[id] : id;

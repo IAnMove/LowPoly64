@@ -34,7 +34,7 @@ export function applyPrints(group, pieces, decorate) {
     const color='#'+mesh.material.color.getHexString();
     const key=JSON.stringify([color,spec,aspect.toFixed(5)]);
     if (!cache.has(key)) cache.set(key,{
-      id:'print-'+(cache.size+1), color, pattern:spec.pattern, image:printImage(spec,color,aspect),
+      id:'print-'+(cache.size+1), color, face, pattern:spec.pattern, image:printImage(spec,color,aspect),
     });
     const data=cache.get(key);
     prints.set(mesh,data);

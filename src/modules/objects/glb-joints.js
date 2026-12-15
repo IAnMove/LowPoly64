@@ -1,5 +1,5 @@
 import { Box3, MathUtils, Quaternion, Vector3 } from 'three';
-import { driveFrames } from '../../src/modules/objects/object-motion.js';
+import { driveFrames } from './object-motion.js';
 
 // Rigid objects need editable transform parents. One pivot per assembly or
 // independent copy lets Blender rotate a whole wheel with a single control.

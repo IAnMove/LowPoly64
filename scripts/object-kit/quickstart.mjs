@@ -16,10 +16,10 @@ request('compile', {
     'stand=bevel(2.4,.19,1.3) | paint(shadow)',
     'case=bevel(2,2.6,.72) | on(stand)',
     'sun=sunburst() | front(case,0,.72) | spin(8s,z)',
-    'grille=fluting(1.6,.55,.12) | front(case,0,-.8)',
+    'grille=box(1.6,.55,.12) | front(case,0,-.8)',
   ].join('\n') },
 });
-request('edit', { edits: 'sun | move(0,.08,0)\ngrille | style(works)' });
+request('edit', { edits: 'sun | move(0,.08,0)\ngrille | swap(fluting) | style(works)' });
 request('saveDesign');
 request('renderViews', { options: { width: 384, views: ['front','three-quarter'] } });
 request('exportGLB');

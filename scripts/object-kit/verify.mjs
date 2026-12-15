@@ -52,6 +52,16 @@ assert.equal(recolored.stats.pieces,compile(dial).pieceCount);
 assert.equal(recolored.design,undefined);
 assert.equal(short.request({version:1,op:'exportGLB'}).issues[0].code,'OUTPUT_DISABLED');
 assert.ok(edit(dial,{part:'post',style:'deco'}).ok);
+assert.match(styles({paints:true}).paints.brass,/^#[0-9a-f]{6}$/i);
+const cog = compile({ program: [
+  'rim=ring(1.2,.24) | at(-1.5,2.4,.9) | spin(5s,z)',
+  'tabs=box(.055,.31,.16) | paint(brass) | around(rim,8,z) | spin(5s,z)',
+].join('\n') });
+assert.ok(cog.ok, JSON.stringify(cog.issues));
+assert.equal(cog.pieceCount,9);
+const grille = edit({program:'vent=box(1.6,.55,.12)'},'vent | swap(fluting) | style(works)');
+assert.ok(grille.ok, JSON.stringify(grille.issues));
+assert.ok(compile(grille.design).pieceCount > 1);
 const radio=await load('radio');
 const pick=renderViews(radio,{views:['front'],picks:[[0.5,0.5]],image:false}).views[0];
 assert.equal(pick.data,undefined);

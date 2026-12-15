@@ -2,6 +2,7 @@ import { Box3, OrthographicCamera, Vector3 } from 'three';
 import { checkData } from './template-source.js';
 import { invalid } from './object-assembly.js';
 import { aimPreview, previewAngles } from './object-camera.js';
+import { letteringIssues } from './print-visibility.js';
 import { printFor } from './print-map.js';
 import { boundsJSON, summary, withObject } from './object-report.js';
 export { capabilities } from './object-catalog.js';
@@ -77,8 +78,9 @@ export function inspect(input, options = {}) {
     const fail=(field,msg,code='INVALID_OPTION')=>invalid('/options/'+field,msg,undefined,code);
     if (!options || typeof options!=='object' || Array.isArray(options)) fail('','Provide inspection options.');
     for (const key of Object.keys(options))
-      if (!['compact','parts','limit'].includes(key)) fail(key,'Unknown inspection option.');
-    const {compact=false,parts,limit}=options;
+      if (!['compact','parts','limit','lettering'].includes(key)) fail(key,'Unknown inspection option.');
+    const {compact=false,parts,limit,lettering=false}=options;
+    if (typeof lettering!=='boolean') fail('lettering','Choose true or false.');
     if (typeof compact!=='boolean') fail('compact','Choose true or false.');
     if (limit!==undefined && (!Number.isInteger(limit) || limit<1 || limit>96))
       fail('limit','Show between 1 and 96 issues.');
@@ -88,6 +90,7 @@ export function inspect(input, options = {}) {
       if (i>=0) fail('parts/'+i,'Choose an existing root part.','UNKNOWN_PART');
     }
     const result=summary(ctx,'inspect');
+    if (lettering) result.issues.unshift(...letteringIssues(ctx));
     if (parts) {
       // Preserve source indices so the JSON Pointers can be applied directly.
       result.focus=ctx.rows.filter(({part})=>parts.includes(part.name)).map(({part,path,i})=>({

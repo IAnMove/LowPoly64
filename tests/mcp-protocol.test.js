@@ -91,10 +91,12 @@ test('object MCP retains bad lines across transports and only publishes valid, o
   const review = (await ask({draft:result.draft,replace:[{line:2,text:'rim=band(pot,.2,.3)'}],review:true})).structuredContent.data;
   assert.equal(review.pieces,2);
   assert.equal(review.inserted,false);
-  assert.equal(review.centers[0][0],'pot');
-  const second = await ask({draft:review.draft,accept:true});
+  assert.equal(review.centers,undefined);
+  const detailed = (await ask({draft:review.draft,review:true,centers:true})).structuredContent.data;
+  assert.equal(detailed.centers[0][0],'pot');
+  const second = await ask({draft:detailed.draft,accept:true});
   assert.equal(second.structuredContent.data.inserted,true);
-  assert.equal((await ask({draft:review.draft})).isError,true);
+  assert.equal((await ask({draft:detailed.draft})).isError,true);
   assert.equal((await ask({program:'build(windmill)'})).isError,true);
   assert.equal((await ask({program:'x=box(1,1,1)',url:'https://example.invalid'})).isError,true);
   assert.equal((await client.callTool({name:'commit_object',arguments:{}})).isError,true);

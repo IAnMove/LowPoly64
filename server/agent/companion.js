@@ -60,6 +60,7 @@ export function createCompanionServer(overrides = {}) {
 
   // A single-brief controller can use the same intent checks as the AI workspace.
   if (typeof overrides.objectBrief==='string') routeCommand.objectIntent=objectIntent(overrides.objectBrief);
+  if (typeof overrides.onObjectPlan==='function') routeCommand.onObjectPlan=overrides.onObjectPlan;
 
   const handleMcp = async (request, response, profile) => {
     const token = bearerToken(request);

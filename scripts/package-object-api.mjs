@@ -99,6 +99,9 @@ for (const name of [...dependencies].sort()) {
   const meta = JSON.parse(await read('node_modules/'+name+'/package.json'));
   notices += '\n'+name+' '+meta.version+'\n'+await read('node_modules/'+name+'/LICENSE')+'\n';
 }
+// The generated texture encoder uses the copy bundled with Three.js.
+const fflate=await read('node_modules/three/examples/jsm/libs/fflate.module.js');
+notices+='\n'+fflate.slice(0,fflate.indexOf('*/')+2)+'\n';
 await add('THIRD-PARTY-NOTICES.txt',notices);
 for (const [id, design] of Object.entries({'mount-gap':wheelDesign, stripe:bandDesign})) {
   await json('examples/'+id+'.json',design);
@@ -116,7 +119,7 @@ const demos=JSON.parse(await read('src/data/psx/object-plans.json'));
 await json('flash-programs.json',Object.fromEntries(Object.entries(demos).map(([id,item])=>[
   id,{model:item.model,variant:item.variant,prompt:item.prompt,usage:item.usage,draft:item.draft,
     source:{name:item.design.name,program:item.program},options:item.options,changes:item.changes,
-    appliedOnInsert:item.appliedOnInsert},
+    appliedOnInsert:item.appliedOnInsert,...(item.assisted?{assisted:item.assisted}:{})},
 ])));
 for (const [id, item] of Object.entries(demos)) {
   await json('examples/'+id+'.json',item.design);

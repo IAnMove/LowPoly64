@@ -1,3 +1,4 @@
+import { rgbPng } from '../../src/modules/objects/rgb-png.js';
 // CPU orthographic previews for local visual agents. The input is the same
 // bounded workshop recipe, never a shader, script, URL or filesystem path.
 import { deflateSync } from 'node:zlib';
@@ -10,32 +11,8 @@ import { invalid } from '../../src/modules/objects/object-assembly.js';
 import { checkData } from '../../src/modules/objects/template-source.js';
 import { resultHeader, withObject } from '../../src/modules/objects/object-report.js';
 
-const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
-  for (let k = 0; k < 8; k++) i = (i >>> 1) ^ ((i & 1) ? 0xedb88320 : 0);
-  return i >>> 0;
-});
-
-function chunk(type, bytes) {
-  const block = Buffer.alloc(12 + bytes.length);
-  block.writeUInt32BE(bytes.length);
-  block.write(type,4);
-  bytes.copy(block,8);
-  let crc = 0xffffffff;
-  for (let i=4; i<block.length-4; i++) crc = crcTable[(crc ^ block[i]) & 255] ^ (crc >>> 8);
-  block.writeUInt32BE((crc ^ 0xffffffff) >>> 0,block.length-4);
-  return block;
-}
-
 export function png(width, height, rgb) {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width);
-  header.writeUInt32BE(height,4);
-  header[8] = 8; header[9] = 2;
-  const stride = 3*width;
-  const pixels = Buffer.alloc(height*(1+stride));
-  for (let i = 0; i < height; i++) pixels.set(rgb.subarray(i*stride,(i+1)*stride), i*(stride+1)+1);
-  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),
-    chunk('IDAT',deflateSync(pixels,{level:4})),chunk('IEND',Buffer.alloc(0))]).toString('base64');
+  return Buffer.from(rgbPng(width,height,rgb,deflateSync)).toString('base64');
 }
 
 function settings(options) {

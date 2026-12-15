@@ -707,19 +707,14 @@ export function openObjectStudio(options = {}) {
     }
   };
   glb.onclick = async () => {
-    const snapshot = recipe;
-    let group;
+    const snapshot = structuredClone(recipe);
     glb.disabled = exporting = true;
     try {
-      // Build a clean model so selection highlights never enter the exported asset.
-      group = buildObject(snapshot);
-      const { exportGroupBuffer } = await import('../agent/glb-artifact.js');
-      const bytes = await exportGroupBuffer(group);
-      download(new Blob([bytes], { type: 'model/gltf-binary' }), 'retrovisor-object.glb');
+      const { downloadObjectGLB } = await import('./download-object.js');
+      downloadObjectGLB(snapshot);
     } catch (problem) {
       error.textContent = problem.message;
     } finally {
-      if (group) disposeObject(group);
       exporting = false;
       glb.disabled = !recipe;
     }

@@ -1,3 +1,4 @@
+import { swapPart } from './object-swap.js';
 import { scalePart } from './object-scale.js';
 import { invalid } from './object-assembly.js';
 import { summary, withObject } from './object-report.js';
@@ -55,6 +56,8 @@ function apply(design, entry, i) {
     if (!record(value) || !Object.keys(value).length || Object.hasOwn(value, 'name'))
       fail('Set one or more fields without renaming the part.');
     merge(part, value);
+  } else if (op === 'swap') {
+    swapPart(design,part,value,fail);
   } else if (op === 'scale') {
     scalePart(design, part, value, fail);
   } else if (op === 'move') {
@@ -66,7 +69,7 @@ function apply(design, entry, i) {
     part.style = value;
     delete part.palette;
   } else if (op === 'remove' && value === true) scope.parts.splice(j, 1);
-  else fail('Use set, move, scale, remove:true or style on a component.');
+  else fail('Use set, move, scale, swap, remove:true or style on a component.');
 }
 
 // Keep the original grounded frame for local edits. Changing the left wing

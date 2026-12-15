@@ -18,7 +18,11 @@ Para probar la edición, abre el [observatorio que generó Flash](http://127.0.0
 
 ## Objetos originales por piezas
 
+En las pruebas por terminal puedes definir `RETROVISOR_FLASH_MAX_OBJECT_CALLS=8` junto con `RETROVISOR_MCP_PROFILE=object` para acotar un experimento de `scripts/test-flash-mcp.mjs`. Cada intento con `make_object` cuenta. Si se alcanza el límite sin insertar un objeto, el intento queda registrado como fallido. El valor cero conserva la ejecución sin ese límite opcional.
+
 En **AI → Objeto** o `?studio=ai&style=object`, pide un objeto con una silueta, materiales y algo que se mueva. El perfil MCP `/mcp?profile=object` ofrece solo `make_object`. El modelo dispone de primitivas, componentes, barridos, perfiles, huecos, repeticiones, uniones y módulos locales. Este perfil excluye los atajos `build(...)` de modelos completos.
+
+Si el taller devuelve `fix.program` en la respuesta o en un aviso, el modelo puede enviar `{"draft":"0123456789ab","apply":true}` con el identificador real. La operación usa la propuesta de ese borrador. Admite `review:true` para examinar el cambio sin insertarlo. No se puede combinar `apply` con `program` o `replace`. El panel cuenta las propuestas aceptadas por el modelo y las distingue de los ajustes automáticos de contacto al insertar. Los errores en varias líneas de montaje se devuelven juntos con sus números de línea. La validación sigue rechazando las posiciones relativas fuera de −1 a 1.
 
 Si una pieza no encaja, el servidor conserva un borrador durante 20 minutos dentro de la sesión. Se puede corregir con un mensaje pequeño. La primera llamada del siguiente ejemplo devuelve un identificador en `data.draft`. Sustituye el identificador de la segunda por el recibido.
 
@@ -27,9 +31,13 @@ Si una pieza no encaja, el servidor conserva un borrador durante 20 minutos dent
 {"draft":"0123456789ab","replace":[{"part":"stripe","text":"stripe=band(base,.45,.55) | paint(trim)"}]}
 ```
 
-`review:true` mide el diseño. Al insertarlo se aplican ajustes locales conservadores. `repair:false` los desactiva. `contact` permite fijar una tolerancia explícita de 0 a 0,5 unidades para huecos accidentales. Utiliza `gap` para una separación intencionada. `accept:true` acepta avisos pendientes, con la validación geométrica activa. Una inserción cierra el borrador.
+Puedes copiar una pieza ya declarada con `twin=rib | at(1,2,0)`, pintar con los colores de `styles({paints:true})` o usar `print(NIGHT_7)` para un rótulo corto. Si repites exactamente la misma declaración en `replace` y `program`, se aplica una vez. Los desplazamientos y escalas sucesivos sí se acumulan.
 
-Desde **Objeto** puedes comparar los planos guardados de Flash con los ajustes locales y abrir cualquiera de las versiones en el taller. La comparación no consume cuota. El trolebús recupera las ventanillas del primer borrador. El pez usa una tolerancia de 0,5 unidades. Los programas proceden de encargos de texto en un editor vacío con Flash en intensidad baja. Las cifras de consumo de la pestaña incluyen las consultas intermedias, el razonamiento y la lectura de caché.
+Para repartir dientes, pétalos o aspas, escribe `hub=ring(1.2,.24) | spin(5s,z)` y en la línea siguiente `tabs=box(.06,.3,.1) | around(hub,7,z) | spin(5s,z)`. El taller mide el borde real de cada copia y conserva el eje aunque haya un número impar de piezas. Si un reparto radial se queda separado, el aviso puede incluir `fix.program`. Para probar el montaje verificado, usa `draft` y `apply:true` o reenvía el texto en `program`. La sugerencia se comprueba en memoria y requiere que el modelo la elija.
+
+`review:true` mide el diseño. Añade `centers:true` para recibir todas las posiciones. Omite `review` en la llamada que inserta el objeto. Al insertarlo se aplican ajustes locales conservadores. `repair:false` los desactiva. `contact` permite fijar una tolerancia explícita de 0 a 0,5 unidades para huecos accidentales. Utiliza `gap` para una separación intencionada. `accept:true` acepta avisos pendientes, con la validación geométrica activa. Una inserción cierra el borrador.
+
+Desde **Objeto** puedes comparar los planos guardados de Flash con los ajustes locales y abrir cualquiera de las versiones en el taller. La comparación y la descarga de la versión elegida en GLB no consumen cuota. LUNA (`?studio=ai&demo=flash-luna`) recupera la máquina de billetes de 58 piezas, las 16 posiciones ajustadas y tres grupos móviles sincronizados. El trolebús recupera las ventanillas del primer borrador. El pez usa una tolerancia de 0,5 unidades. Los programas proceden de encargos de texto en un editor vacío con Flash en intensidad baja. Las cifras de consumo de la pestaña incluyen las consultas intermedias, el razonamiento y la lectura de caché.
 
 Para ver el quiosco en el editor, abre `?studio=ai&demo=flash-quiosco&detail=psx`. Cambia entre el original, los ajustes del montaje y el acabado PSX. Flash escribió el texto PRENSA, las 44 piezas y el movimiento de la visera. Al insertar el objeto, Retrovisor ajustó 15 piezas. El acabado opcional generó otras 23 impresiones mediante reglas locales. Las portadas y cristales se pueden retocar en la receta. Los ejemplos guardados no consultan al proveedor.
 

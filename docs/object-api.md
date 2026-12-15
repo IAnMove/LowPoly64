@@ -114,6 +114,29 @@ const next = edit(plate, [
 const last = edit(next.design, { part: 'fin', remove: true });
 ```
 
+### Cambiar una pieza conservando el montaje
+
+`edit(design,{part:'dial',swap:'porthole'})` o `dial | swap(porthole)` sustituye la geometría por un componente, un módulo propio o una primitiva básica. La nueva pieza mantiene el nombre, tamaño local, posición, orientación, montaje, copias, anclajes dependientes compatibles y movimiento. Al cambiar de forma se descartan el acabado, el estampado y los parámetros de forma anteriores. Puedes pintar después. `dial | swap(porthole,.8,.8,.2) | style(works)` fija también el tamaño y los colores. Un cambio incompatible con los anclajes o el presupuesto de geometría devuelve un error y conserva la versión previa en sesión. Para barras entre puntos, bandas y barridos usa una declaración completa.
+
+### Piezas hermanas y pinturas
+
+Escribe `otra=pieza | at(1,2,0)` para copiar una pieza anterior del mismo ámbito. Se copian forma, montaje, colores y repeticiones. La copia se puede editar de manera independiente. Las animaciones se asignan por nombre y no se duplican. Si las dos piezas deben variar juntas, usa un módulo o `mirror`.
+
+`styles({paints:true}).paints` devuelve 20 colores con nombre. En el taller se pueden usar `paint(brass)`, `paint(steel,trim)` o `colors(ivory,wood,copper)`. También se puede pedir el color de otra paleta, por ejemplo `paint(works,shadow)`. Se guardan en la receta como valores hexadecimales. Son muestras de color, sin sombreadores ni archivos externos. Para letreros en mayúsculas `print(NIGHT_7)` equivale a `print(sign,NIGHT_7)`.
+
+Desde **AI → Objeto → Descargar GLB** se exporta la versión seleccionada. El botón **GLB** del taller vuelve a construir la receta actual en la postura de reposo y añade su clip. Ambos usan el mismo escritor de GLB que Node. El resaltado de selección y la pose del visor se quedan fuera del archivo.
+
+### Montaje en un eje
+
+En un programa o en una edición por nombre se admiten `box(lado)`, `sphere(diámetro)`, `cylinder(diámetro,altura)`, `ring(diámetro,profundidad)` y `rotate(grados,eje)`. Las formas de tres dimensiones y `rotate(x,y,z)` siguen disponibles.
+
+```text
+rim=ring(1.2,.24) | at(-1.5,2.4,.9) | spin(5s,z)
+tabs=box(.06,.31,.16) | around(rim,7,z) | paint(trim) | spin(5s,z)
+```
+
+`around(pieza,cantidad,eje)` sustituye la colocación anterior por un montaje en el borde, con `attach.surface` y un reparto `radial` sobre la pieza indicada. Usa la cara superior para X o Z, y la frontal para Y. Cada copia consulta los triángulos de su punto de contacto. Un `gap(.03)` posterior añade holgura. Si ya había holgura sobre el mismo soporte se conserva. Al girar las copias con `spin` sobre ese eje, el centro se toma del soporte, incluso con un número impar de copias. Un soporte que gira en el sitio puede compartir ese pivote. Para conservar una posición absoluta usa `at(x,y,z) | radial(cantidad,eje,pivote)`.
+
 ### Biblioteca de motivos
 
 `styles()` devuelve el índice pequeño de `styles.json`. Usa `styles({style:'deco'})` para una paleta y `renderCatalog({style:'deco'})` para ver sus piezas. Puedes combinar las cuatro familias libremente.
@@ -269,6 +292,8 @@ Entre los errores se encuentran `UNKNOWN_TEMPLATE`, `UNKNOWN_COMPONENT`, `UNKNOW
 Para revisar una zona, usa `focus:["tire__hub"]` o un nombre de pieza raíz y pide `isolate:true` si quieres ocultar el resto. Los IDs de la máscara permanecen estables. Con `isolate:false` puedes ver qué tapa la pieza. Un presupuesto de 120 millones de píxeles de cajas de triángulos por petición limita el coste de la rasterización. Ante `GEOMETRY_LIMIT`, reduce el tamaño o el número de vistas o aísla las piezas relevantes.
 
 ### Añadir una pieza señalando un píxel
+
+Con `inspect(design,{lettering:true,compact:true})` el aviso `LETTERING_BLOCKED` indica la pieza que más letras tapa en `related`. Se miden muestras de la tinta de rótulos `sign` de una sola cara en reposo, mirando perpendicularmente a cada rótulo. El aviso aparece a partir del 20 % de muestras cubiertas. `measure` incluye el porcentaje, la cara, cuántas muestras estaban tapadas y el total. La medida ayuda a colocar carteles. No evalúa el contraste de la tipografía, otros ángulos ni el recorrido animado.
 
 Pide `picks` con entre 1 y 16 pares [x,y] de 0 a 1 desde la esquina superior izquierda de **la vista de Retrovisor**. Utiliza el mismo encuadre que vio el modelo. `image:false` evita devolver el PNG cuando solo necesitas las medidas. El fondo da `piece:null`. Un acierto devuelve el ID de la malla, la pieza raíz, la ruta, la copia, las coordenadas del punto global y local y la normal del triángulo. El ID numérico coincide con el de la máscara.
 

@@ -15,6 +15,8 @@ import { createCompanionServer } from '../server/agent/companion.js';
 const model = FLASH_MODEL;
 const profile = process.env.RETROVISOR_MCP_PROFILE || 'scene';
 const variant = process.env.RETROVISOR_FLASH_VARIANT || 'low';
+const maxObjectCalls = Number(process.env.RETROVISOR_FLASH_MAX_OBJECT_CALLS ?? 0);
+if (!Number.isSafeInteger(maxObjectCalls) || maxObjectCalls < 0) throw Error('Expected a non-negative object call limit.');
 if(!['low','quick'].includes(variant))throw Error('Unknown Flash variant');
 if (!['full', 'scene', 'psx', 'actor', 'set', 'object'].includes(profile)) throw Error('Unknown MCP profile');
 const prompt = process.argv.slice(2).join(' ') ||
@@ -26,7 +28,11 @@ const port = 41000 + Math.floor(Math.random() * 4000);
 const origin = 'http://127.0.0.1:' + port;
 const token = randomBytes(32).toString('base64url');
 const companion = createCompanionServer({ port: 0, token, allowedOrigins: [origin],
-  heartbeatTimeoutMs: 180000, commandTimeoutMs: 90000, objectBrief:profile==='object' ? prompt : undefined });
+  heartbeatTimeoutMs: 180000, commandTimeoutMs: 90000, objectBrief:profile==='object' ? prompt : undefined,
+  // A model can return to an earlier draft. Capture the precise program
+  // chosen on commit, rather than assuming edits formed a single chain.
+  onObjectPlan: profile==='object' ? ({design,program,assisted}) => { log.objectSource={name:design.name,program,assisted}; } : undefined,
+});
 let server, browser, page;
 const log = { model, prompt, profile, variant, started: new Date().toISOString(), calls: [], events: [] };
 const clean = s => s.replaceAll(token, '[redacted]').replace(/Bearer [\w.-]+/gi, 'Bearer [redacted]');
@@ -41,7 +47,7 @@ async function run(url) {
     child.once('close', resolve);
   });
   const timer = setTimeout(() => { log.timeout = true; child.kill(); }, 30 * 60 * 1000);
-  let err = '', rejected = 0;
+  let err = '', rejected = 0, objectCalls = 0;
   child.stderr.on('data', b => { err = (err + b.toString()).slice(-2000); });
   createInterface({ input: child.stdout }).on('line', line => {
     let e;
@@ -61,12 +67,19 @@ async function run(url) {
       log.limited = true;
       child.kill();
     }
+    if (profile === 'object' && maxObjectCalls && event.tool === 'retrovisor_make_object' &&
+        ['completed','error'].includes(event.status) && ++objectCalls >= maxObjectCalls &&
+        !log.calls.some(c=>c.name==='commit_object'&&c.ok)) {
+      log.limited = true;
+      child.kill();
+    }
     if (event.error || event.text) console.log(clean(String(event.error || event.text).slice(0, 320)));
     void save();
   });
   try {
     log.exit = await finished;
-    if (log.limited) throw Error('Stopped after '+MAX_SET_REJECTIONS+' rejected plans.');
+    if (log.limited) throw Error(profile==='object' ? 'Stopped after '+maxObjectCalls+' object calls.'
+      : 'Stopped after '+MAX_SET_REJECTIONS+' rejected plans.');
     if (log.timeout || log.exit || !log.events.length)
       throw Error(log.timeout ? 'Time limit reached' : clean(err.slice(-650)) || 'OpenCode stopped');
   } finally { clearTimeout(timer); }

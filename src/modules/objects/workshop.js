@@ -1,5 +1,6 @@
+import { swapPart } from './object-swap.js';
 import { scalePart } from './object-scale.js';
-import { styleIDs } from './object-styles.js';
+import { STYLES, styleIDs, swatch } from './object-styles.js';
 import { invalid } from './object-assembly.js';
 import { formStatement } from './workshop-forms.js';
 import { compileObject, reviseObject } from './object-design.js';
@@ -45,7 +46,8 @@ export const workshopGuide = [
   'One statement per line. name = shape(width,height,depth) or name = component() then optional | commands. Y up, +Z front. No JavaScript.',
   'on(parent) under(parent) front(parent,u,v) back(parent) left(parent) right(parent) attach(parent,face,u,v) mount(axle). Optional u,v -1..1. Earlier parents only.',
   'style(' + styleIDs.join('|') + ') on its own line sets the palette. Or part | style(id) on a component. move(dx,dy,dz) adds an offset. scale(k) or scale(x,y,z) multiplies the local size.',
-  'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) radial(n,axis,pivot). Group reusable parts between module name and end.',
+  'Copy an earlier part with twin=part | at(x,y,z). Use part | swap(component) or swap(component,w,h,d) to replace its geometry. Shortcuts include box(s), sphere(d), cylinder(d,h) or ring(d,depth).',
+  'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) around(parent,n,axis) at the rim or radial(n,axis,pivot) from the current center. Group reusable parts between module name and end.',
   'Connect earlier parts with beam(a,top,b,bottom,.1) or rod(x,y,z,x,y,z,width). Use sweep(x,y,z,diameter,...) for bent tubes.',
   'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz, extrude with XY pairs and optional | hole(x,y,...).',
   'band(body,.3,.5) wraps a stripe around the Y profile. After on/left/etc, use self(face), pin(child), copy(number), gap(clearance) or surface().',
@@ -170,6 +172,12 @@ function animate(recipe, target, kind, args) {
   if (pivot === 'each') drive.independent = true;
   else if (pivot.startsWith('edge_') && FACES.includes(pivot.slice(5))) drive.pivotFace = pivot.slice(5);
   else if (pivot !== 'self') drive.pivot = pivot;
+  else if (args.length<3 && kind==='spin') {
+    // An odd number of spokes has a bounding center off the real axle.
+    const part=recipe.parts.find(p=>p.name===target);
+    if (part?.attach?.surface && part.radial?.axis===axis && part.radial.pivot===part.attach.to)
+      drive.pivot=part.radial.pivot;
+  }
   if (amount !== undefined) drive.amount = values([amount])[0];
   if (!recipe.motion) recipe.motion = { ...drive, seconds };
   else {
@@ -195,10 +203,21 @@ function modify(part, { op, args }, context) {
     if (context.module) fail('Animate the whole module at the root.');
     return animate(context.recipe, part.name, op, args);
   }
+  if (op === 'rotate' && args.length === 2) {
+    // A degree value and one axis are unambiguous in either order.
+    const [axis,angle] = number.test(a) ? [b,a] : [a,b];
+    if (!['x','y','z'].includes(axis)) fail('Rotate by degrees about x, y or z.');
+    return modify(part,{op,args:['x','y','z'].map(k=>k===axis ? angle : '0')},context);
+  }
   if (['at', 'rotate', 'size'].includes(op)) {
     arity(op, args, 3);
     if (context.profiles.has(part) && op === 'rotate') fail('Rotate a module containing this profile.');
     part[op === 'rotate' ? 'rotation' : op] = values(args);
+  } else if (op === 'swap') {
+    arity(op,args,1,4);
+    swapPart(context.recipe,part,a,fail);
+    if (args.length===4) part.size=values(args.slice(1));
+    context.profiles.delete(part);
   } else if (op === 'scale') {
     arity(op, args, 1, 3);
     const factors = values(args);
@@ -211,6 +230,8 @@ function modify(part, { op, args }, context) {
     chooseStyle(part,args);
   } else if (op === 'paint') {
     arity(op, args, 1, 2);
+    const color = b && Object.hasOwn(STYLES,a) && Object.hasOwn(STYLES[a].palette,b)
+      ? STYLES[a].palette[b] : swatch(a);
     if (part.use) {
       // Some components only use trim, accent or shadow. A one-argument
       // paint should still be visible on a single-color part such as a petal.
@@ -218,17 +239,19 @@ function modify(part, { op, args }, context) {
         (Object.hasOwn(COMPONENTS, part.use) && COMPONENTS[part.use]);
       const slots = new Set((source?.parts ?? []).map((p) => p.color ?? 'body'));
       const slot = slots.size === 1 ? [...slots][0] : 'body';
-      part.palette = { ...part.palette, [b || (slot.startsWith('#') ? 'body' : slot)]: a };
+      part.palette = { ...part.palette, [b || (slot.startsWith('#') ? 'body' : slot)]: color };
     } else {
       // A primitive has a single paint surface. Accept an explicit slot
       // from the component syntax but keep the requested color on this part.
       if (b && !Object.hasOwn(DEFAULT_PALETTE,b)) fail('Unknown paint slot '+b+'.');
-      part.color = a;
+      part.color = color;
     }
   } else if (op === 'print') {
     arity(op,args,1,2,3,4,5);
     // Common labels from text models carry the same arguments as a sign.
-    const print={pattern:['label','plaque'].includes(a)?'sign':a};
+    const short = args.length===1 && /^[A-ZÀ-ÞА-ЯЁ0-9][A-ZÀ-ÞА-ЯЁ0-9 .&!?_+-]{0,19}$/.test(a);
+    const print=short ? {pattern:'sign',text:a.replaceAll('_',' ')}
+      : {pattern:['label','plaque'].includes(a)?'sign':a};
     for (const arg of args.slice(1)) {
       if (arg.startsWith('#')) print.ink=arg;
       else if (FACES.includes(arg) || arg==='all' || arg==='sides') print.face=arg;
@@ -248,7 +271,7 @@ function modify(part, { op, args }, context) {
     part.mirror = a;
     if (b) part.mirrorAbout = b;
   } else if (op === 'colors') {
-    part.colors=args;
+    part.colors=args.map(swatch);
   } else if (op === 'grid') {
     arity(op,args,5);
     const [count,rows,dx,dy]=values([a,b,args[3],args[4]]);
@@ -271,6 +294,17 @@ function modify(part, { op, args }, context) {
   } else if (op === 'radial') {
     arity(op, args, 1, 2, 3);
     part.radial = { count: values([a])[0], axis: b || 'z', ...(c ? { pivot: c } : {}) };
+  } else if (op === 'around') {
+    arity(op,args,2,3);
+    const axis = c || 'z';
+    if (!ident.test(a) || !['x','y','z'].includes(axis)) fail('Use around(parent,count,axis).');
+    // Start at the parent's rim, then rotate copies around its own center.
+    // Replacing an old placement removes stale world coordinates. A move
+    // or gap after around is a deliberate offset from that new mount.
+    const gap = part.attach?.to === a ? part.attach.gap : undefined;
+    part.attach = { to:a,face:axis==='y'?'front':'top',surface:true,...(gap!==undefined?{gap}:{}) };
+    part.radial = { count:values([b])[0],axis,pivot:a };
+    delete part.at;
   } else if (op === 'mount') {
     arity(op, args, 1);
     const span = part.size?.[1] ?? (part.use === 'blade' ? 1.16 : part.use === 'sail' ? 2.62 : 0);
@@ -307,6 +341,39 @@ function startMachine(text) {
     plan[key] = value;
   }
   return buildMachine(plan);
+}
+
+function declaration(name, call, parts, context) {
+  const { recipe, profiles } = context;
+  if (ident.test(call)) {
+    const source = parts.find(p=>p.name===call);
+    if (!source) fail('Unknown earlier part '+call+'. For shapes and components use parentheses.');
+    const copy = { ...structuredClone(source), name };
+    if (profiles.has(source)) profiles.set(copy,profiles.get(source));
+    return copy;
+  }
+  const { op, args } = readCall(call);
+  if (args.length===1 && ['sphere','box'].includes(op)) args.push(args[0],args[0]);
+  else if (args.length===2 && ['cylinder','cone','hex'].includes(op)) args.push(args[0]);
+  else if (args.length===2 && ['ring','hoop'].includes(op)) args.splice(1,0,args[0]);
+  if (['row','grid','repeat','radial','around'].includes(op) && !recipe.modules?.some(m=>m.name===op))
+    fail(op+' repeats a shape. Start with '+name+'=box(.1,.3,.1) | '+op+'('+args.join(',')+').');
+  let part = formStatement(name, op, args, values, fail);
+  if (!part) {
+    const shape = SHAPES.includes(op);
+    if (!shape && !Object.hasOwn(COMPONENTS, op) && !recipe.modules?.some((m) => m.name === op))
+      fail('Unknown component ' + op);
+    if (op==='bevel') arity(op,args,3,4);
+    else if (shape) arity(op, args, 3);
+    else arity(op, args, 0, 3);
+    part = {
+      name,
+      ...(shape ? { shape: op } : { use: op }),
+      ...(args.length ? { size: values(args.slice(0,3)) } : {}),
+      ...(args.length===4 ? {chamfer:values([args[3]])[0]} : {}),
+    };
+  }
+  return part;
 }
 
 export function compileWorkshop(source, base, remove = []) {
@@ -358,22 +425,7 @@ export function compileWorkshop(source, base, remove = []) {
       let part = parts.find((p) => p.name === name);
       if (call !== undefined) {
         if (part) fail('Duplicate part ' + name + '. Use ' + name + ' | command(...) to edit.');
-        const { op, args } = readCall(call);
-        part = formStatement(name, op, args, values, fail);
-        if (!part) {
-          const shape = SHAPES.includes(op);
-          if (!shape && !Object.hasOwn(COMPONENTS, op) && !recipe.modules?.some((m) => m.name === op))
-            fail('Unknown component ' + op);
-          if (op==='bevel') arity(op,args,3,4);
-          else if (shape) arity(op, args, 3);
-          else arity(op, args, 0, 3);
-          part = {
-            name,
-            ...(shape ? { shape: op } : { use: op }),
-            ...(args.length ? { size: values(args.slice(0,3)) } : {}),
-            ...(args.length===4 ? {chamfer:values([args[3]])[0]} : {}),
-          };
-        }
+        part = declaration(name,call,parts,context);
         parts.push(part);
       } else if (!part || !ops.length) fail('Expected an assignment or an edit to an earlier part.');
       const prefix = context.module ? '/modules/' + recipe.modules.indexOf(context.module) : '';
@@ -384,8 +436,26 @@ export function compileWorkshop(source, base, remove = []) {
     compileObject(recipe);
     return recipe;
   } catch (error) {
-    const path = error.details?.[0]?.path?.match(/^((?:\/modules\/\d+)?\/parts\/\d+)/)?.[1];
-    invalid('/program/' + (paths.get(path) || line), error.message);
+    // Keep distinct faulty lines together. A controller can correct all
+    // invalid offsets in one turn, while old consumers still read details[0].
+    const details=new Map();
+    for (const item of error.details ?? []) {
+      const match=item.path?.match(/^((?:\/modules\/\d+)?\/parts\/(\d+))(.*)$/);
+      const n=paths.get(match?.[1]) || line;
+      if (details.has(n)) continue;
+      const root=match?.[1].startsWith('/parts/') ? recipe.parts[+match[2]] : null;
+      const detail={path:'/program/'+n,message:item.path+' '+item.message,...(root?{part:root.name}:{})};
+      if (match?.[3].startsWith('/attach/align/') && root?.attach?.align?.length===2 &&
+          Object.keys(root.attach).every(k=>['to','face','align'].includes(k))) {
+        const {to,face,align}=root.attach;
+        const edge=align.map(v=>Math.max(-1,Math.min(1,v)));
+        detail.adjust=root.name+' | '+face+'('+to+','+edge.join(',')+')';
+      }
+      details.set(n,detail);
+      if (details.size>=8) break;
+    }
+    const issues=[...details.values()];
+    invalid(issues[0]?.path ?? '/program/'+line, error.message, issues.length ? issues : undefined);
   }
 }
 

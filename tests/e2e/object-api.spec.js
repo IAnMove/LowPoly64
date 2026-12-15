@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 import { readFile } from 'node:fs/promises';
@@ -263,12 +264,40 @@ test('the Flash LUNA recording loads the authored lines and all three movable gr
   await expect(panel).toBeVisible({timeout:75000});
   await expect(panel.locator('[data-result]')).toContainText('58 piezas');
   await expect(panel.locator('textarea')).toHaveValue(plan.program);
+  async function checkGLB(recipe,button) {
+    const started=page.waitForEvent('download');
+    await button.click();
+    const file=await started;
+    expect(file.suggestedFilename()).toBe('retrovisor-object.glb');
+    const actual=await readFile(await file.path());
+    const built=exportGLB(recipe);
+    expect(built.stats.joints).toBe(3);
+    expect(actual.equals(built.glb)).toBe(true);
+  }
+  await checkGLB(plan.design,panel.locator('[data-object-glb]'));
+  await expect(panel.locator('[role=status]')).toContainText('3 pivotes');
+  await panel.locator('[data-compare]').click();
+  await checkGLB(plan.original,panel.locator('[data-object-glb]'));
+  await panel.locator('[data-compare]').click();
   await panel.locator('[data-play]').click();
   await expect(page.locator('#object-studio [data-play-motion]')).toHaveText(/Parar/,{timeout:75000});
   const design=JSON.parse(await page.locator('#os-json').inputValue());
   expect(design).toEqual(plan.design);
+  await checkGLB(design,page.locator('#object-studio [data-glb]'));
   expect(compile(design).joints.map(j=>j.target)).toEqual(['sunRaysA','sunRaysB','sunHalo']);
   await page.locator('#object-studio [data-close]').click();
+  // Use native Web Crypto to keep geometry out of the browser test protocol.
+  const hashes=await page.evaluate(async (models)=>{
+    const {buildObjectGLB}=await import('/src/modules/objects/object-glb.js');
+    const result={};
+    for (const [id,design] of Object.entries(models)) {
+      const digest=await crypto.subtle.digest('SHA-256',buildObjectGLB(design).glb);
+      result[id]=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    }
+    return result;
+  },Object.fromEntries(Object.entries(plans).map(([k,p])=>[k,p.design])));
+  for(const [id,p] of Object.entries(plans))
+    expect(hashes[id],id).toBe(createHash('sha256').update(exportGLB(p.design).glb).digest('hex'));
   expect(calls.filter(s=>/\/(scene|mcp)(\?|$)/.test(s))).toEqual([]);
   expect(errors).toEqual([]);
 });

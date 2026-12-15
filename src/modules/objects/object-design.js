@@ -155,6 +155,16 @@ export function compileObject(recipe) {
     const targets = new Set(drives.map((d) => d.target));
     if (targets.size !== drives.length)
       invalid('/motion/followers', 'Each moving assembly needs a unique target.');
+    // A hub spinning in place retains a stationary center. A set of
+    // surface-mounted spokes may explicitly use that same center.
+    function sharesAxle(target,pivot,drive) {
+      const part=recipe.parts.find(p=>p.name===target);
+      const hub=drives.find(d=>d.target===pivot);
+      return part?.attach?.surface && part.attach.to===pivot && part.radial?.pivot===pivot &&
+        part.radial.axis===drive.axis && hub?.axis===drive.axis && !drive.pivotFace &&
+        drive.kind==='spin' && hub.kind==='spin' && !hub.independent && !hub.pivotFace &&
+        (!hub.pivot || hub.pivot===hub.target);
+    }
     let cost = 0;
     drives.forEach(({ target, pivot, pivotFace, kind, amount, independent }, index) => {
       const path = index ? '/motion/followers/' + (index - 1) : '/motion';
@@ -164,7 +174,7 @@ export function compileObject(recipe) {
         invalid(path + '/pivot', 'Choose an existing root part.');
       if (pivotFace && !['hinge','swing','spin'].includes(kind))
         invalid(path+'/pivotFace','A face pivot supports hinge, swing and spin.');
-      if (pivot && (independent || (pivot !== target && targets.has(pivot))))
+      if (pivot && (independent || (pivot !== target && targets.has(pivot) && !sharesAxle(target,pivot,drives[index]))))
         invalid(path + '/pivot', 'Use a stationary pivot or independent centers.');
       if (kind === 'orbit' && (!pivot || pivot === target))
         invalid(path + '/pivot', 'Orbit needs a separate pivot.');

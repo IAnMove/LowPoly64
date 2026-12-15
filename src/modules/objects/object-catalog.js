@@ -1,4 +1,4 @@
-import { STYLES, styleIDs } from './object-styles.js';
+import { PAINTS, STYLES, styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { compileObject, getComponentList } from './object-design.js';
 import { Box3, Vector3 } from 'three';
@@ -167,7 +167,7 @@ function select(index, options) {
     components:index.components.filter((c)=>ids.includes(c.id))
       .map((c)=>compact && components===undefined ? {id:c.id} : c),
     ...(schema ? {schema:OBJECT_SCHEMA} : {}),
-    ...(workshop ? {workshop:{syntax:workshopGuide,examples:workshopExamples,lines:192,characters:16000}} : {}),
+    ...(workshop ? {workshop:{syntax:workshopGuide,paints:PAINTS,examples:workshopExamples,lines:192,characters:16000}} : {}),
   };
   if (compact) {
     delete result.repairs;
@@ -191,8 +191,9 @@ export function styles(options = {}) {
   try {
     checkData(options);
     if (!options || typeof options !== 'object' || Array.isArray(options) ||
-        Object.keys(options).some((k) => !['style','component'].includes(k)))
-      invalid('/options','Choose style or component.',undefined,'INVALID_OPTION');
+        Object.keys(options).some((k) => !['style','component','paints'].includes(k)) ||
+        (options.paints !== undefined && typeof options.paints !== 'boolean'))
+      invalid('/options','Choose style, component or paints.',undefined,'INVALID_OPTION');
     const { style, component } = options;
     if (style !== undefined && !styleIDs.includes(style))
       invalid('/options/style','Choose ' + styleIDs.join(', '),undefined,'UNKNOWN_STYLE');
@@ -203,6 +204,7 @@ export function styles(options = {}) {
       : Object.fromEntries(styleIDs.map((id) => [id, STYLES[id].components]));
     return structuredClone({
       format:'retrovisor-styles',version:1,ok:true,styles:data,
+      ...(options.paints ? {paints:PAINTS} : {}),
       ...(component ? { module:{ name:'my_' + component, parts:COMPONENTS[component].parts } } : {}),
     });
   } catch (e) { return failure(e,options,'styles'); }

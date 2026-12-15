@@ -15,13 +15,18 @@ const log=JSON.parse(await readFile(join(dir,'run.json'),'utf8'));
 if (log.model !== FLASH_MODEL || log.profile!=='object' || log.initialObjects!==0 ||
   log.exit!==0 || !log.calls.some((c)=>c.name==='commit_object'&&c.ok)) throw Error('Expected a completed Flash object run.');
 const original=log.calls.findLast((c)=>c.name==='preview_object'&&c.ok).args.recipe;
-const source=[];
+const source=[], drafts=new Map();
 const usage={input:0,output:0,reasoning:0,cacheRead:0,cacheWrite:0,total:0,tools:0};
 for (const event of log.events) {
   if (event.tool==='retrovisor_make_object') {
     usage.tools++;
-    if (event.status==='completed' && event.input)
-      source.push(editProgram(event.input.draft ? source.at(-1) : null,event.input));
+    if (event.status==='completed' && event.input && (!log.objectSource || !source.length)) {
+      // Older recordings only name a draft on its first subsequent use.
+      // Keep that association when the model goes back to it.
+      const id=event.input.draft;
+      if (id && !drafts.has(id)) drafts.set(id,source.at(-1));
+      source.push(editProgram(drafts.get(id),event.input));
+    }
   }
   if (event.tokens) {
     for (const key of ['input','output','reasoning','total']) usage[key]+=event.tokens[key] ?? 0;
@@ -29,7 +34,8 @@ for (const event of log.events) {
     usage.cacheWrite+=event.tokens.cache?.write ?? 0;
   }
 }
-const {program,name}=which==='first' ? source[0] : source.at(-1);
+const submitted=log.objectSource ?? source.at(-1);
+const {program,name}=which==='first' ? source[0] : submitted;
 const design = { ...compileWorkshop(program),name,format:'retrovisor-object',version:1 };
 const options = { meshTolerance:Number(tolerance) };
 const fixed = repair(design,options);
@@ -39,8 +45,9 @@ if (!fixed.ok || !compile(original).ok) throw Error('Invalid example '+id);
 const appliedOnInsert=which==='last' && fixed.changes.length>0 && isDeepStrictEqual(original,fixed.design);
 const plan={
   prompt:log.prompt, model:log.model, variant:log.variant, usage, draft:which, program, options,
+  ...(which==='last' && submitted.assisted ? {assisted:submitted.assisted} : {}),
   original:appliedOnInsert ? design : original, appliedOnInsert,
-  ...(program !== source.at(-1).program ? { originalProgram:source.at(-1).program } : {}),
+  ...(program !== submitted.program ? { originalProgram:submitted.program } : {}),
   design:fixed.design, changes:fixed.changes.map((c)=>c.piece),
 };
 const file=new URL('../src/data/psx/object-plans.json',import.meta.url);

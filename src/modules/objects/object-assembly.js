@@ -55,9 +55,8 @@ function boundsOf(leaves) {
 
 // Cast from outside, in the local frame of the assembly. Test actual triangles
 // on both sides, since the mesh may already be reflected or non-uniformly fit.
-function surfacePoint(leaves, point, axis, sign, path) {
-  const ray = new Ray(point.clone(), axes[axis].clone().multiplyScalar(-sign));
-  ray.origin[axis] += sign;
+function surfacePoint(leaves, point, normal, reach, path) {
+  const ray = new Ray(point.clone().addScaledVector(normal,reach), normal.clone().negate());
   const hit = new Vector3(),
     a = new Vector3(),
     b = new Vector3(),
@@ -78,7 +77,7 @@ function surfacePoint(leaves, point, axis, sign, path) {
   return ray.at(distance, point);
 }
 
-function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()), offset = new Vector3()) {
+function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()), offset = new Vector3(), rim) {
   if (Array.isArray(ref)) return vec(ref);
   const target = siblings.get(ref.to);
   if (!target) invalid(path + '/to', 'Use an earlier sibling name. Cannot attach to ' + ref.to + '.');
@@ -103,7 +102,11 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
     point[key] += (ref.align?.[i] ?? 0) * extent[key] + offset[key];
   });
   point[axis] = sign > 0 ? bounds.max[axis] : bounds.min[axis];
-  if (ref.surface) surfacePoint(leaves, point, axis, sign, path);
+  if (ref.surface) {
+    const normal = axes[axis].clone().multiplyScalar(sign);
+    surfacePoint(leaves,point,normal,1,path);
+    if (rim) Object.assign(rim,{leaves, point:point.clone(), normal, reach:size(bounds).length()+1});
+  }
   point[axis] += sign * (ref.gap ?? 0);
   const origin = center(box);
   origin[axis] = (sign > 0 ? box.min[axis] : box.max[axis]) - offset[axis];
@@ -249,15 +252,16 @@ function place(part, source, siblings, path) {
     matrix: transform.clone().multiply(leaf.matrix),
   }));
   const offset = vec(source.line?.at || part.at || [0, 0, 0]);
-  if (part.attach) {
-    offset.copy(anchor(part.attach, siblings, path + '/attach', boundsOf(leaves), offset));
-  }
   const ref = part.radial?.pivot;
+  const rim = ref && part.attach?.surface && part.attach.to===ref ? {} : null;
+  if (part.attach) {
+    offset.copy(anchor(part.attach, siblings, path + '/attach', boundsOf(leaves), offset, rim));
+  }
   if (ref && !siblings.has(ref)) invalid(path+'/radial/pivot', 'Choose an earlier part.');
   if (part.mirrorAbout && (!part.mirror || !siblings.has(part.mirrorAbout)))
     invalid(path + '/mirrorAbout', 'Choose an earlier sibling and a mirror axis.');
   return {
-    leaves, offset, pivot: ref && center(siblings.get(ref).bounds),
+    leaves, offset, rim, pivot: ref && center(siblings.get(ref).bounds),
     origin: part.mirrorAbout && center(siblings.get(part.mirrorAbout).bounds),
   };
 }
@@ -284,9 +288,20 @@ function copies(part, placed, path, remaining) {
     const row = Math.floor(i/columns) - (centered ? (rows-1)/2 : 0);
     const motion = translation(offset.clone().addScaledVector(step,col).addScaledVector(rowStep,row));
     if (placed.pivot) motion.premultiply(translation(placed.pivot.clone().negate()));
-    if (part.radial)
-      motion.premultiply(new Matrix4().makeRotationAxis(axes[part.radial.axis], (2 * Math.PI * i) / count));
-    if (placed.pivot) motion.premultiply(translation(placed.pivot));
+    if (part.radial) {
+      const turn = new Matrix4().makeRotationAxis(axes[part.radial.axis], (2 * Math.PI * i) / count);
+      motion.premultiply(turn);
+      if (placed.pivot) motion.premultiply(translation(placed.pivot));
+      if (placed.rim && i) {
+        // The hub may be oval or faceted. Resample its triangles for each
+        // copy rather than assuming every point lies on a perfect circle.
+        // Transfer only the change in contact so an intentional gap survives.
+        const {point,normal,leaves:hub,reach} = placed.rim;
+        const aim = point.clone().sub(placed.pivot).applyMatrix4(turn).add(placed.pivot);
+        const hit = surfacePoint(hub,aim.clone(),normal.clone().transformDirection(turn),reach,path+'/attach');
+        motion.premultiply(translation(hit.sub(aim)));
+      }
+    }
     for (const x of xs)
       for (const z of zs) {
         const reflect = new Matrix4().makeScale(x, 1, z);

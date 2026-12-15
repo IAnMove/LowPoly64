@@ -203,3 +203,38 @@ test('relative scale uses native local size once per instance, preserving mounts
       {pattern:'sign',text:'DESTINO',ink:'#eeddaa'});
   }
 });
+
+test('swap reuses an existing mounted root and motion, discards old surface data and keeps the session valid',()=>{
+  const first={program:[
+    'style(deco)',
+    'wall=bevel(2,2,.75)',
+    'dial=box(.85,.85,.2) | front(wall,.3,.2) | print(panel) | spin(6s,z)',
+    'pointer=box(.08,.38,.03) | front(dial) | paint(trim)',
+  ].join('\n')};
+  const source=compile(first);
+  const a=edit(first,{part:'dial',swap:'porthole'});
+  const b=edit(first,'dial | swap(porthole)');
+  assert.ok(a.ok && b.ok);
+  assert.deepEqual(a.design,b.design);
+  assert.equal(a.design.parts[1].use,'porthole');
+  assert.equal(a.design.parts[1].print,undefined);
+  assert.equal(a.design.parts[1].shape,undefined);
+  assert.deepEqual(a.design.parts[1].attach,source.design.parts[1].attach);
+  assert.deepEqual(a.design.motion,source.design.motion);
+  assert.deepEqual(a.design.parts[2],source.design.parts[2]);
+  assert.ok(compile(a.design).joints[0].pieces.length>5);
+  assert.deepEqual(a.design.parts[1].size,[.85,.85,.2]);
+  const fit=edit(first,'dial | swap(gear,.8,.8,.12) | style(works)');
+  assert.deepEqual(fit.design.parts[1].size,[.8,.8,.12]);
+  assert.equal(fit.design.parts[1].style,'works');
+  const native={program:'gem=crystal() | mirror(x) | at(.75,0,0)'};
+  const changed=edit(native,{part:'gem',swap:'box'});
+  assert.equal(changed.design.parts[0].mirror,'x');
+  assert.equal(changed.design.parts[0].shape,'box');
+  assert.ok(changed.design.parts[0].size.every(x=>x>0));
+  const {request}=createObjectSession({keep:true});
+  assert.ok(request({version:1,op:'compile',design:first}).ok);
+  for(const swap of ['constructor','___','https://invalid.local/x','lathe',{use:'gear'}])
+    assert.equal(request({version:1,op:'edit',edits:{part:'dial',swap}}).ok,false);
+  assert.deepEqual(request({version:1,op:'compile'}).design,source.design);
+});
