@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { capabilities, compile, inspect, repair, revise, decorate, matchReference, renderViews, renderCatalog, sampleMotion } from './object-api.mjs';
+import { edit, styles, exportGLB, createObjectSession, capabilities, compile, inspect, repair, revise, decorate, matchReference, renderViews, renderCatalog, sampleMotion } from './object-api.mjs';
 
 const checks=JSON.parse(await readFile(new URL('./sha256.json',import.meta.url),'utf8'));
 for (const [file,expected] of Object.entries(checks)) {
@@ -17,8 +17,12 @@ const sheet=renderCatalog({shapes:index.shapes});
 assert.deepEqual(sheet.items,images['catalog-shapes.png']);
 assert.ok(sheet.data.startsWith('iVBOR'));
 assert.equal(images['catalog-components-2.png'][0].number,21);
-assert.deepEqual([...images['catalog-components-1.png'],...images['catalog-components-2.png']].map(i=>i.id),
-  index.components.map(c=>c.id));
+const pages = Object.entries(images).filter(([id])=>id.startsWith('catalog-components-'));
+assert.deepEqual(pages.flatMap(([,items])=>items.map(i=>i.id)),index.components.map(c=>c.id));
+assert.equal(images['catalog-components-3.png'][0].number,41);
+assert.deepEqual(JSON.parse(await readFile(new URL('./styles.json',import.meta.url),'utf8')),styles());
+for (const [id,components] of Object.entries(styles().styles))
+  assert.deepEqual(renderCatalog({style:id}).items.map(i=>i.id),components);
 assert.ok(capabilities({compact:true}).components.some((c)=>c.id==='wheel'));
 for (const family of index.families) {
   assert.ok(family.examples.length >= 2);
@@ -34,6 +38,20 @@ const load = async (id) => JSON.parse(await readFile(new URL('./examples/'+id+'.
 for (const file of await readdir(new URL('./examples/',import.meta.url))) {
   if (file.endsWith('.json') && checks['examples/'+file]) assert.ok(compile(await load(file.slice(0,-5))).ok,file);
 }
+for (const id of ['astrolabe','print']) {
+  const asset = exportGLB(await load(id));
+  assert.equal(asset.stats.animations,1);
+  assert.deepEqual(asset.glb,await readFile(new URL('./examples/'+id+'.glb',import.meta.url)));
+  assert.equal(JSON.parse(JSON.stringify(asset)).glb,undefined);
+}
+const short = createObjectSession({summary:true,keep:true});
+const dial = await load('astrolabe');
+assert.ok(short.request({version:1,op:'compile',design:dial}).ok);
+const recolored=short.request({version:1,op:'edit',edits:'post | style(deco)'});
+assert.equal(recolored.stats.pieces,compile(dial).pieceCount);
+assert.equal(recolored.design,undefined);
+assert.equal(short.request({version:1,op:'exportGLB'}).issues[0].code,'OUTPUT_DISABLED');
+assert.ok(edit(dial,{part:'post',style:'deco'}).ok);
 const radio=await load('radio');
 const pick=renderViews(radio,{views:['front'],picks:[[0.5,0.5]],image:false}).views[0];
 assert.equal(pick.data,undefined);
@@ -50,6 +68,9 @@ for (const [id,entry] of Object.entries(programs)) {
   const reproduced = repair(entry.source,entry.options);
   assert.ok(reproduced.ok,id);
   assert.deepEqual(reproduced.design,await load(id),id);
+  const asset=exportGLB(reproduced.design);
+  assert.ok(asset.ok,id);
+  assert.deepEqual(asset.glb,await readFile(new URL('./examples/'+id+'.glb',import.meta.url)),id);
   assert.deepEqual(reproduced.changes.map(c=>c.piece),entry.changes,id);
 }
 const finished = decorate(await load('flash-quiosco'));

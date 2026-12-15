@@ -1,7 +1,7 @@
 // JSON Lines adapter for controllers in Blender, Python or a local process.
-// Input and output are UTF-8 data. There is no filesystem or network protocol.
+// Writes are disabled unless the host grants a directory at startup.
 import { once } from 'node:events';
-import * as api from '../object-api.js';
+import { createObjectSession } from '../object-api.js';
 
 const limit = 1024*1024;
 const invalid = (code,suggestion) => ({
@@ -9,34 +9,12 @@ const invalid = (code,suggestion) => ({
   issues:[{code,severity:'error',path:'/',piece:null,measure:{value:null},suggestion}],
 });
 
-let current;
-function handle(message) {
-  if (!message || typeof message !== 'object' || message.version !== 1)
-    return invalid('UNSUPPORTED_FORMAT','Supply a request object with version 1.');
-  const {op, design = current, options, patch} = message;
-  const query = message.compact===true && (options===undefined ||
-    (options && typeof options==='object' && !Array.isArray(options))) ? {...options,compact:true} : options;
-  let result;
-  switch (op) {
-    case 'capabilities': return api.capabilities(query);
-    case 'compile': result = api.compile(design); break;
-    case 'inspect': return api.inspect(design,query);
-    case 'repair': result = api.repair(design,options); break;
-    case 'decorate': result = api.decorate(design,options); break;
-    case 'revise': result = api.revise(design,patch); break;
-    case 'renderCatalog': return api.renderCatalog(options);
-    case 'matchReference': return api.matchReference(design,options);
-    case 'renderViews': return api.renderViews(design,options);
-    case 'sampleMotion': return api.sampleMotion(design,options);
-    default: return invalid('UNKNOWN_OPERATION','Use capabilities, compile, inspect, repair, decorate, revise, renderCatalog, matchReference, renderViews or sampleMotion.');
-  }
-  if (result.ok && message.keep === true) current = result.design;
-  if (result.ok && message.compact === true) {
-    const {pieces,materials,design,views,layout,...small} = result;
-    return small;
-  }
-  return result;
+const argv = process.argv.slice(2);
+if (argv.length && (argv.length !== 2 || argv[0] !== '--output-dir' || !argv[1])) {
+  console.error('Usage: node object-bridge.mjs [--output-dir DIRECTORY]');
+  process.exit(2);
 }
+const { request: handle } = createObjectSession({ outputDir: argv[1] });
 
 async function reply(line) {
   let response;

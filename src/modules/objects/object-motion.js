@@ -69,6 +69,19 @@ function pivotPoint(nodes, face) {
   return point;
 }
 
+// Shared by the editor and the binary exporter. Lift samples are in scene
+// units and every other drive uses degrees around a fixed assembly axis.
+export function driveFrames({ kind, travel, seconds, cycles }) {
+  const steps = 32 * cycles;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = (i * cycles) / steps;
+    const value = kind === 'spin' || kind === 'orbit' ? travel * t
+      : kind === 'swing' ? travel * Math.sin(2 * Math.PI * t)
+      : travel * 0.5 * (1 - Math.cos(2 * Math.PI * t));
+    return { time: (seconds * i) / steps, value };
+  });
+}
+
 function driveTracks(assemblies, motion, seconds, copies, joints) {
   const { target, pivot = target, kind, axis = 'y', amount, cycles = 1 } = motion;
   const nodes = assemblies.get(target);
@@ -97,26 +110,18 @@ function driveTracks(assemblies, motion, seconds, copies, joints) {
   const origin = new Box3();
   if (kind === 'orbit') for (const node of nodes) origin.expandByObject(node, true);
   const crank = origin.getCenter(new Vector3()).sub(centers[0]);
-  const steps = 32 * cycles;
+  const frames = driveFrames({ kind, travel, seconds, cycles });
   for (const [index, node] of nodes.entries()) {
     const center = centers[Math.floor(index / perCopy)];
     const position = [],
       rotation = [];
     let angles = node.rotation.toArray().slice(0, 3);
-    for (let i = 0; i <= steps; i++) {
-      const t = (i * cycles) / steps,
-        time = (seconds * i) / steps;
+    for (const { time, value } of frames) {
       const p = node.position.clone();
       if (kind === 'lift') {
-        p.addScaledVector(direction, travel * 0.5 * (1 - Math.cos(2 * Math.PI * t)));
+        p.addScaledVector(direction, value);
       } else {
-        const degrees =
-          kind === 'spin' || kind === 'orbit'
-            ? travel * t
-            : kind === 'hinge'
-              ? travel * 0.5 * (1 - Math.cos(2 * Math.PI * t))
-              : travel * Math.sin(2 * Math.PI * t);
-        const q = new Quaternion().setFromAxisAngle(direction, MathUtils.degToRad(degrees));
+        const q = new Quaternion().setFromAxisAngle(direction, MathUtils.degToRad(value));
         if (kind === 'orbit') p.add(crank.clone().applyQuaternion(q).sub(crank));
         else p.sub(center).applyQuaternion(q).add(center);
         if (kind !== 'orbit') {

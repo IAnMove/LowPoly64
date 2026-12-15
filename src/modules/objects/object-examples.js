@@ -1,3 +1,4 @@
+import { STYLES } from './object-styles.js';
 import {
   DEFAULT_PALETTE,
   SHAPES,
@@ -140,6 +141,7 @@ export function objectCapabilities(example = 'stool', component) {
       'Use shape extrude with size and outline of 3–48 ordered XY points. Up to 4 holes use the same coordinates. No crossing or touching. Example guitar. For organic forms use shape loft with size and 2–8 sections [height,width,depth] or [height,width,depth,dx,dz]. Widths and depths 0.001..1, offsets -1..1. Start at height 0, strictly increase to 1. Both shapes fit the full size including offsets. Example toucan.',
     layout:
       'Unique ASCII part names (letters, digits, _ or -). color is palette key or hex. mirror x, z or xz. repeat {count:2..32,step:[x,y,z]} or radial {count:2..32,axis:"z"} around local origin includes original. Repeats precede mirrors.',
+    styles:Object.fromEntries(Object.entries(STYLES).map(([id,f])=>[id,f.components])),
     components: getComponentList().map(({ id, size, en, pieces, triangles }) => ({
       id,
       size,
@@ -165,9 +167,9 @@ export function objectCapabilities(example = 'stool', component) {
 
 export function objectPrompt(description, language = 'es', current = null, base = null) {
   const es = language === 'es';
-  const catalog = getComponentList()
-    .map((c) => c.id + '(' + c.triangles + ')')
-    .join(' ');
+  const kits = Object.values(STYLES).flatMap((f) => f.components);
+  const catalog = getComponentList().filter(({id}) => !kits.includes(id)).map(({id}) => id).join(' ')
+    + '\nstyle → use\n' + Object.entries(STYLES).map(([id,f]) => id + ' → ' + f.components.join(' ')).join('\n');
   const shapes = SHAPES.join(' ');
   const rules = es
     ? [
@@ -177,7 +179,7 @@ export function objectPrompt(description, language = 'es', current = null, base 
           shapes +
           '. Aros XY. lathe sobre Y con profile de 3–12 [radio,altura], radio máx 1, altura creciente 0 a 1.',
         'extrude con size, outline de 3–48 puntos XY y holes opcional (contornos). loft con size y 2–8 sections [altura,ancho,fondo,dx?,dz?]. Altura sube de 0 a 1. Ancho y fondo >0 hasta 1.',
-        'Módulos {name,parts} locales. Usa use en vez de shape, size opcional y palette local. Bases (triángulos) — ' +
+        'Módulos {name,parts}. use sustituye a shape. size, style y palette opcionales. Bases — ' +
           catalog,
         'attach {to,face} a pieza anterior. front/back XY, top/bottom XZ, left/right ZY. Opcionales align [u,v] de -1 a 1 (0 centro), copy desde 1, surface true para tocar la malla. at desplaza.',
         'Sin size ni at — shape beam o rod con width y extremos from/to (XYZ o anclaje como attach). sweep con path de 2–16 [x,y,z,diámetro].',
@@ -190,7 +192,7 @@ export function objectPrompt(description, language = 'es', current = null, base 
           shapes +
           '. Rings in XY. lathe around Y with profile of 3–12 [radius,height], max radius 1, height increasing from 0 to 1.',
         'extrude uses size, outline of 3–48 XY points and optional holes (inner contours). loft uses size and 2–8 sections [height,width,depth,dx?,dz?]. Heights increase 0 to 1. Widths and depths >0 up to 1.',
-        'Local modules {name,parts}. Reference with use instead of shape, optional size and local palette. Components (triangles) — ' +
+        'Local modules {name,parts}. use replaces shape. Optional size, style, palette. Components — ' +
           catalog,
         'attach {to,face} to earlier part. front/back XY, top/bottom XZ, left/right ZY. Optional align [u,v] from -1 to 1 (0 center), copy from 1, surface true for a real mesh hit. at adds offset.',
         'Without size or at — shape beam or rod with width and from/to (XYZ or anchor as in attach). sweep with path of 2–16 [x,y,z,diameter].',

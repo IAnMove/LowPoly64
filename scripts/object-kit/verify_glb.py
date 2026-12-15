@@ -1,0 +1,109 @@
+"""Run in a separate Blender process with --background --factory-startup --disable-autoexec."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+import bpy
+from mathutils import Matrix
+
+HERE = Path(__file__).resolve().parent
+BRIDGE = HERE / "object-bridge.mjs"
+if not BRIDGE.exists():
+    BRIDGE = HERE.parent / "object-bridge.mjs"
+BASIS = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+
+def close(a, b):
+    return max(abs(x - y) for x, y in zip(a, b, strict=True)) < 0.00015
+
+
+def matrix(values):
+    rows = [values[i:i+4] for i in range(0, 16, 4)]
+    return BASIS @ Matrix(rows).transposed() @ BASIS.transposed()
+
+
+def check(design, folder, animate=True):
+    # All vertex and matrix lists below are independent test oracles. A model
+    # only needs the export request and its small file receipt.
+    queries = [
+        {"op": "compile", "design": design, "keep": True},
+        {"op": "exportGLB", "options": {"animation": animate}, "summary": True},
+    ]
+    with subprocess.Popen(["node", str(BRIDGE), "--output-dir", str(folder)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          text=True, encoding="utf-8", shell=False) as bridge:
+        def request(msg):
+            bridge.stdin.write(json.dumps({"version": 1, **msg}) + "\n")
+            bridge.stdin.flush()
+            out = json.loads(bridge.stdout.readline())
+            assert out["ok"], out
+            return out
+        compiled, receipt = [request(msg) for msg in queries]
+        duration = compiled["joints"][0]["seconds"]
+        times = [duration * i / 32 for i in range(33)] if animate else [0]
+        samples = request({"op": "sampleMotion", "options": {"times": times}})
+        bridge.stdin.close()
+        assert bridge.wait(timeout=45) == 0
+
+    scene = bpy.context.scene
+    scene.render.fps = 160
+    scene.render.fps_base = 1
+    scene.frame_set(0)
+    existing = set(bpy.data.objects)
+    assert bpy.ops.import_scene.gltf(filepath=receipt["files"]["glb"]) == {"FINISHED"}
+    added = set(bpy.data.objects) - existing
+    meshes = {ob["retrovisor_id"]: ob for ob in added if ob.type == "MESH"}
+    joints = [ob for ob in added if ob.get("retrovisor_role") == "joint"]
+    assert len(meshes) == compiled["pieceCount"] == receipt["stats"]["pieces"]
+    assert len(joints) == len(compiled["joints"]) == receipt["stats"]["joints"]
+    assert sum(len(o.data.polygons) for o in meshes.values()) == compiled["triangles"]
+    assert all(bool(o.animation_data and o.animation_data.action) == animate for o in joints)
+    rest = {p["id"]: p for p in compiled["pieces"]}
+    scene.frame_set(0)
+    for control in joints:
+        x, y, z = control["retrovisor_pivot"]
+        assert close(control.matrix_world.translation, (x, -z, y))
+        target = control["retrovisor_target"]
+        match = next(j for j in compiled["joints"] if j["target"] == target and close(j["pivot"], (x, y, z)))
+        assert match["axis"] == control["retrovisor_axis"]
+        assert close(match["range"], control["retrovisor_range"])
+        assert set(match["pieces"]) == {o["retrovisor_id"] for o in control.children_recursive if o.type == "MESH"}
+    textured = set()
+    for key, ob in meshes.items():
+        low, high = (rest[key]["bounds"][k] for k in ("min", "max"))
+        points = [ob.matrix_world @ v.co for v in ob.data.vertices]
+        assert close([min(p[k] for p in points) for k in range(3)], (low[0], -high[2], low[1])), key
+        assert close([max(p[k] for p in points) for k in range(3)], (high[0], -low[2], high[1])), key
+        if rest[key]["material"].startswith("print-"):
+            assert ob.data.uv_layers
+            tex = next(n for n in ob.active_material.node_tree.nodes if n.type == "TEX_IMAGE")
+            assert tex.image.packed_file and tex.interpolation == "Closest"
+            textured.add(tex.image)
+    assert len(textured) == receipt["stats"]["textures"]
+    for sample in samples["frames"]:
+        number = round(sample["time"] * scene.render.fps, 6)
+        scene.frame_set(int(number), subframe=number % 1)
+        moving = dict(zip(samples["pieces"], sample["matrices"], strict=True))
+        for key, ob in meshes.items():
+            wanted = matrix(moving.get(key, rest[key]["transform"]["matrix"]))
+            assert all(close(r, w) for r, w in zip(ob.matrix_world, wanted, strict=True)), (key, number, ob.matrix_world, wanted)
+    print("MATCH GLB", compiled["name"], len(meshes), "pieces", len(joints), "pivots", len(times), "poses")
+
+
+if __name__ == "__main__":
+    assert bpy.app.background, "Run this check in a fresh background process."
+    with tempfile.TemporaryDirectory() as output:
+        for name in ("locomotive", "walker", "chest", "windmill"):
+            check({"template": name}, output)
+        display = {"name": "Panel", "program": "style(arcade)\nbody=box(2,2,.4)\nvideo=crt() | front(body) | hinge(2s,y,edge_left,-85)"}
+        check(display, output)
+        check(display, output, animate=False)
+        luna = HERE / "examples" / "flash-luna.json"
+        if luna.is_file():
+            check(json.loads(luna.read_text(encoding="utf-8")), output)
+        else:
+            plans = HERE.parents[1] / "src" / "data" / "psx" / "object-plans.json"
+            check(json.loads(plans.read_text(encoding="utf-8"))["flash-luna"]["design"], output)
+        check({"name": "Lift", "program": "style(aether)\nbase=box(1,.2,1)\ngem=crystal() | on(base) | lift(2s,y,self,.7)"}, output)
+    print("OK Retrovisor direct GLB", bpy.app.version_string)

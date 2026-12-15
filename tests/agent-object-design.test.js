@@ -100,7 +100,7 @@ test('Astra defaults to stateless Responses, replays encrypted items and handles
   process.env.OPENAI_API_KEY = 'mock-key';
   delete process.env.RETROVISOR_OPENAI_MODEL;
   const reasoning = { type: 'reasoning', id: 'rs_test', encrypted_content: 'opaque', summary: [] };
-  const recipe = { format: null, version: null, origin: null, name: 'Bell', palette: null, modules: null, motion: null, parts: [{
+  const recipe = { format: null, version: null, origin: null, style: null, name: 'Bell', palette: null, modules: null, motion: null, parts: [{
     name: 'rim', shape: 'ring', size: [2, 2, 0.2], at: [0, 1, 0],
     mirror: null, mirrorAbout: null, color: null, colors: null, print: null, chamfer: null,
     profile: null, repeat: null, rotation: null, attach: null, radial: null,

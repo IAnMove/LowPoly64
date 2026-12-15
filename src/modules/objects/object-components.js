@@ -1,3 +1,5 @@
+import { ORNAMENTS } from './object-ornaments.js';
+
 // Each preset is ordinary, inspectable recipe data. Coordinates use the
 // natural dimensions of the part. Front faces look toward +Z.
 const piece = (name, shape, size, at, color = 'body', extra) => ({ name, shape, size, at, color, ...extra });
@@ -361,4 +363,5 @@ export const COMPONENTS = {
     box('needle', [0.044, 0.269, 0.024], [0.052, 0.07, 0.139], 'accent', { rotation: [0, 0, -36] }),
     disk('pivot', 0.099, 0.04, 0.145, 'shadow', 'hex'),
   ]),
+  ...ORNAMENTS,
 };

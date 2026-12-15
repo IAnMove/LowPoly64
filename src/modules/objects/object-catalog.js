@@ -1,3 +1,5 @@
+import { STYLES, styleIDs } from './object-styles.js';
+import { COMPONENTS } from './object-components.js';
 import { compileObject, getComponentList } from './object-design.js';
 import { Box3, Vector3 } from 'three';
 import { PRINT_PATTERNS } from './print-art.js';
@@ -87,7 +89,7 @@ function catalog() {
     limits: { parts: MAX_PARTS, pieces: MAX_PIECES, modules: MAX_MODULES, depth: MAX_DEPTH,
       triangles: MAX_TRIANGLES, suggestedTriangles: DEFAULT_STYLE_BUDGET.maxTriangles, tracks: 64 },
     shapes: [...SHAPES, ...FORM_SHAPES, 'beam', 'rod', 'sweep', 'tube', 'band'],
-    palette: DEFAULT_PALETTE, faces, components, templates,
+    palette: DEFAULT_PALETTE, styles: STYLES, faces, components, templates,
     repairs: Object.entries(repairRules).map(([code,rule])=>({code,option:rule.key,default:rule.default,range:[0,rule.limit]})),
     families: [
       ...Object.entries(families).map(([id, ids]) => ({ id, templates: ids, examples: ids.slice(0, 2).map((template) => ({ ...header, template })) })),
@@ -169,6 +171,7 @@ function select(index, options) {
   };
   if (compact) {
     delete result.repairs;
+    result.styles = styleIDs;
     result.faces=index.faces.map(({id,alignAxes})=>({id,alignAxes}));
     result.editing='Use name + parts. Use shape + size or use + component ID. Request details via family, template, components or shapes.';
   }
@@ -180,4 +183,27 @@ export function capabilities(options = {}) {
     cached ??= catalog();
     return select(cached, options);
   } catch (e) { return failure(e,options,'capabilities'); }
+}
+
+/** A small, independently queryable index. Only send source for the module
+ * that the model wants to take apart. Keep every other mesh out of the reply. */
+export function styles(options = {}) {
+  try {
+    checkData(options);
+    if (!options || typeof options !== 'object' || Array.isArray(options) ||
+        Object.keys(options).some((k) => !['style','component'].includes(k)))
+      invalid('/options','Choose style or component.',undefined,'INVALID_OPTION');
+    const { style, component } = options;
+    if (style !== undefined && !styleIDs.includes(style))
+      invalid('/options/style','Choose ' + styleIDs.join(', '),undefined,'UNKNOWN_STYLE');
+    if (component !== undefined && (typeof component !== 'string' || !Object.hasOwn(COMPONENTS,component)))
+      invalid('/options/component','Choose a component from capabilities().',undefined,'UNKNOWN_COMPONENT');
+    const selected = style ?? styleIDs.find((id) => STYLES[id].components.includes(component));
+    const data = selected ? { [selected]: STYLES[selected] }
+      : Object.fromEntries(styleIDs.map((id) => [id, STYLES[id].components]));
+    return structuredClone({
+      format:'retrovisor-styles',version:1,ok:true,styles:data,
+      ...(component ? { module:{ name:'my_' + component, parts:COMPONENTS[component].parts } } : {}),
+    });
+  } catch (e) { return failure(e,options,'styles'); }
 }

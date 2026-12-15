@@ -151,8 +151,8 @@ export function evaluateStyleBudget(root, budget = DEFAULT_STYLE_BUDGET) {
 
 const WARNING_MESSAGES = {
   'triangles-over-budget': {
-    en: (w) => `${w.value} triangles exceed the N64/PSX budget of ${w.limit}; it will not read as retro.`,
-    es: (w) => `${w.value} triangulos superan el presupuesto N64/PSX de ${w.limit}; no parecera retro.`,
+    en: (w) => `${w.value} triangles exceed the N64/PSX budget of ${w.limit}. Reduce repeated detail to save ${w.value-w.limit} triangles.`,
+    es: (w) => `${w.value} triángulos superan el presupuesto N64/PSX de ${w.limit}. Puedes ahorrar ${w.value-w.limit} triángulos simplificando los detalles repetidos.`,
   },
   'texture-over-budget': {
     en: (w) => `A ${w.value}px texture exceeds the ${w.limit}px retro budget.`,

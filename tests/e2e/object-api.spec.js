@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 import { readFile } from 'node:fs/promises';
-import { compile, repair } from '../../object-api.js';
+import { compile, exportGLB, repair } from '../../object-api.js';
 import { wheelDesign, bandDesign, printDesign } from '../fixtures/object-bridge.js';
 import { printPixels } from '../../src/modules/objects/print-art.js';
 
 test.beforeEach(async ({ page }) => {
+  await limitSoftwareRendering(page);
   await page.addInitScript(() => localStorage.setItem('lowpoly64-lang', 'es'));
   await page.goto('/');
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
@@ -16,7 +18,7 @@ test('the offline plan matches the editor, saved scene, GLB and stationary suppo
     const fixed = repair(input);
     expect(fixed.ok).toBe(true);
     const expected = compile(fixed.design);
-    const report = await page.evaluate(async (design) => {
+    const report = await page.evaluate(async ({design,binary}) => {
       const { Box3 } = await import('/node_modules/three/build/three.module.js');
       const { insertObjectRecipe } = await import('/src/modules/viewport/json-import.js');
       const { serializeScene, deserializeScene } = await import('/src/modules/viewport/persistence.js');
@@ -48,24 +50,27 @@ test('the offline plan matches the editor, saved scene, GLB and stationary suppo
       const restored = measure(opened);
       const glb = await parseGlbGroup(await exportGroupBuffer(opened),'inspection.glb');
       const exported = measure(glb);
+      const direct = await parseGlbGroup(Uint8Array.from(atob(binary), (c)=>c.charCodeAt(0)).buffer,'node.glb');
+      const fromNode = measure(direct);
       const views = renderObjectViews(glb, 196,196).map((v) => ({ id:v.view,bytes:v.data.length }));
       const motion = [];
-      if (design.motion?.target === 'tire') for (const obj of [opened,glb]) {
+      if (design.motion?.target === 'tire') for (const obj of [opened,glb,direct]) {
         const get = (name) => obj.getObjectByName(name);
         const frame = get('chassis');
         const tire = get('tire__tire');
-        const before = frame.position.clone(), rotation = tire.quaternion.clone();
+        const wheelPose = () => tire.getWorldQuaternion(tire.quaternion.clone());
+        const before = frame.position.clone(), rotation = wheelPose();
         const support = frame.quaternion.clone();
         seekAnimation(obj,0,0.5);
-        motion.push({ angle:tire.quaternion.angleTo(rotation), displacement:frame.position.distanceTo(before),
+        motion.push({ angle:wheelPose().angleTo(rotation), displacement:frame.position.distanceTo(before),
           supportAngle:frame.quaternion.angleTo(support) });
         stopAnimation();
       }
-      return { editor,restored,exported,views,motion };
-    },fixed.design);
+      return { editor,restored,exported,fromNode,views,motion };
+    },{design:fixed.design,binary:exportGLB(fixed.design).glb.toString('base64')});
     expect(report.views.map((v) => v.id)).toEqual(['three-quarter','front','profile']);
     expect(report.views.every((v) => v.bytes > 900)).toBe(true);
-    for (const [phase,measure] of Object.entries(report).slice(0,3)) {
+    for (const [phase,measure] of Object.entries(report).slice(0,4)) {
       expect(measure.triangles,phase).toBe(expected.triangles);
       for (const side of ['min','max']) measure[side].forEach((v,i) =>
         expect(v, expected.name + ' ' + phase + ' ' + side + i).toBeCloseTo(expected.bounds[side][i],4));
@@ -112,13 +117,16 @@ test('compare the real original and fitted Flash drafts, including their downloa
   });
   const plans = JSON.parse(await readFile(new URL('../../src/data/psx/object-plans.json',import.meta.url)));
   const plan = plans['flash-trolebus'];
+  test.setTimeout(180000);
   await page.goto('/?studio=ai&demo=flash-trolebus');
   const panel = page.locator('.ai-object-plan');
   const count = () => page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map((g)=>g.children.length));
-  await expect(panel).toBeVisible();
+  await page.waitForFunction(()=>window.__LOWPOLY64_READY__);
+  await expect(panel).toBeVisible({timeout:75000});
   await expect(panel.locator('[data-result]')).toContainText('33 piezas');
   await expect(panel.locator('textarea')).toHaveValue(plan.program);
-  await expect(page.locator('[data-object-demos] a')).toHaveCount(4);
+  const links=await page.locator('[data-object-demos] a').evaluateAll(nodes=>nodes.map(a=>new URL(a.href).searchParams.get('demo')));
+  expect(links.sort()).toEqual(Object.keys(plans).sort());
   await expect.poll(count).toEqual([33]);
   await panel.locator('[data-compare]').click();
   await expect(page.locator('.ai-current')).toHaveText('Entrega de Flash · 25 piezas');
@@ -132,7 +140,7 @@ test('compare the real original and fitted Flash drafts, including their downloa
   await expect.poll(count).toEqual([33]);
   await expect(panel.locator('textarea')).toHaveValue(plan.program);
   await panel.locator('[data-edit]').click();
-  await expect(page.locator('#object-studio [data-add]')).toBeEnabled();
+  await expect(page.locator('#object-studio [data-add]')).toBeEnabled({timeout:75000});
   expect(JSON.parse(await page.locator('#os-json').inputValue())).toEqual(plan.design);
   await page.locator('#object-studio [data-close]').click();
   await page.locator('.ai-return').click();
@@ -144,7 +152,7 @@ test('compare the real original and fitted Flash drafts, including their downloa
 
 test('printed faces survive JSON and are embedded in GLB with the same pixels and UVs as Node', async ({page})=>{
   const compiled=compile(printDesign);
-  const result=await page.evaluate(async (design)=>{
+  const result=await page.evaluate(async ({design,binary})=>{
     const { insertObjectRecipe } = await import('/src/modules/viewport/json-import.js');
     const { serializeScene, deserializeScene } = await import('/src/modules/viewport/persistence.js');
     const { exportGroupBuffer } = await import('/src/modules/agent/glb-artifact.js');
@@ -179,8 +187,22 @@ test('printed faces survive JSON and are embedded in GLB with the same pixels an
       images.push(readImage(image));
       image.close();
     }
-    return {initial,restored,images};
-  },printDesign);
+    const { parseGlbGroup } = await import('/src/modules/viewport/native-gltf.js');
+    const direct=await parseGlbGroup(Uint8Array.from(atob(binary),(c)=>c.charCodeAt(0)).buffer);
+    const fromNode=[];
+    direct.traverse((node)=>{
+      if(!node.isMesh)return;
+      const map=node.material.map;
+      const source=map.image;
+      const canvas=document.createElement('canvas');
+      canvas.width=source.width; canvas.height=source.height;
+      const ctx=canvas.getContext('2d');
+      ctx.translate(0,canvas.height);ctx.scale(1,-1);ctx.drawImage(source,0,0);
+      fromNode.push({ id:node.name, pixels:readImage(canvas), uv:Array.from(node.geometry.attributes.uv.array,
+        (v,i)=>i%2?1-v:v) });
+    });
+    return {initial,restored,images,fromNode};
+  },{design:printDesign,binary:exportGLB(printDesign).glb.toString('base64')});
   expect(result.restored).toEqual(result.initial);
   expect(result.images.length).toBe(4);
   for (const piece of compiled.pieces) {
@@ -191,15 +213,20 @@ test('printed faces survive JSON and are embedded in GLB with the same pixels an
     expect(mesh.pixels).toEqual([texture.width,texture.height,hash]);
     expect(mesh.uv).toEqual(piece.mesh.uv.flat());
     expect(result.images).toContainEqual(mesh.pixels);
+    const direct=result.fromNode.find((m)=>m.id===piece.id);
+    expect(direct.pixels).toEqual(mesh.pixels);
+    direct.uv.forEach((value,i)=>expect(value).toBeCloseTo(mesh.uv[i],6));
   }
 });
 
 test('Flash kiosk can switch between procedural surfaces and the unadjusted recipe, then animate locally', async ({page})=>{
   const errors = [];
   page.on('pageerror',err=>errors.push(err.message));
+  test.setTimeout(180000);
   await page.goto('/?studio=ai&demo=flash-quiosco&detail=psx');
   const panel=page.locator('.ai-object-plan');
-  await expect(panel).toBeVisible();
+  await page.waitForFunction(()=>window.__LOWPOLY64_READY__);
+  await expect(panel).toBeVisible({timeout:75000});
   const maps=()=>page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children[0]?.children
     .filter((child)=>child.children[0].material.map).length);
   await expect(panel.locator('[data-result]')).toContainText('752');
@@ -214,11 +241,34 @@ test('Flash kiosk can switch between procedural surfaces and the unadjusted reci
   await panel.locator('[data-detail]').click();
   await expect.poll(maps).toBe(printed);
   await panel.locator('[data-play]').click();
-  await expect(page.locator('#object-studio [data-play-motion]')).toHaveText(/Parar/);
+  await expect(page.locator('#object-studio [data-play-motion]')).toHaveText(/Parar/,{timeout:75000});
   const design=JSON.parse(await page.locator('#os-json').inputValue());
   expect(design.motion.pivotFace).toBe('back');
   expect(design.parts.find((p)=>p.name==='sign').print.text).toBe('PRENSA');
   expect(design.parts.find((p)=>p.name==='R1').print.face).toBe('right');
   await page.locator('#object-studio [data-close]').click();
+  expect(errors).toEqual([]);
+});
+
+test('the Flash LUNA recording loads the authored lines and all three movable groups offline', async ({page})=>{
+  test.setTimeout(180000);
+  const plans = JSON.parse(await readFile(new URL('../../src/data/psx/object-plans.json',import.meta.url)));
+  const plan=plans['flash-luna'];
+  const errors=[],calls=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('request',req=>{ if (req.method()==='POST') calls.push(req.url()); });
+  await page.goto('/?studio=ai&demo=flash-luna');
+  await page.waitForFunction(()=>window.__LOWPOLY64_READY__);
+  const panel=page.locator('.ai-object-plan');
+  await expect(panel).toBeVisible({timeout:75000});
+  await expect(panel.locator('[data-result]')).toContainText('58 piezas');
+  await expect(panel.locator('textarea')).toHaveValue(plan.program);
+  await panel.locator('[data-play]').click();
+  await expect(page.locator('#object-studio [data-play-motion]')).toHaveText(/Parar/,{timeout:75000});
+  const design=JSON.parse(await page.locator('#os-json').inputValue());
+  expect(design).toEqual(plan.design);
+  expect(compile(design).joints.map(j=>j.target)).toEqual(['sunRaysA','sunRaysB','sunHalo']);
+  await page.locator('#object-studio [data-close]').click();
+  expect(calls.filter(s=>/\/(scene|mcp)(\?|$)/.test(s))).toEqual([]);
   expect(errors).toEqual([]);
 });

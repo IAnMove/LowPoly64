@@ -1,3 +1,4 @@
+import { styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { PRINT_PATTERNS } from './print-art.js';
 
@@ -164,6 +165,7 @@ const primitive = record(
   },
   ['name', 'shape', 'size'],
 );
+const style = { type: 'string', enum: styleIDs, description: 'Color family. Explicit palette slots take precedence.' };
 const instance = record(
   {
     ...placement,
@@ -172,6 +174,7 @@ const instance = record(
       description:
         'Built-in component or local module name. Reuse its original dimensions if size is omitted.',
     },
+    style,
     palette: record(Object.fromEntries(Object.keys(DEFAULT_PALETTE).map((key) => [key, color]))),
   },
   ['name', 'use'],
@@ -298,6 +301,7 @@ const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve
 const parts = { type: 'array', minItems: 1, maxItems: MAX_PARTS, items: { $ref: '#/$defs/part' } };
 
 const fields = {
+  style,
   format: { type: 'string', enum: ['retrovisor-object'] },
   version: { type: 'integer', enum: [1] },
   origin: { ...vector(-1000, 1000), description: 'Fixed base center in author coordinates. Omit for automatic grounding.' },

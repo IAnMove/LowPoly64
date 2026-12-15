@@ -25,6 +25,20 @@ test('component browser previews, cancels, attaches and undoes additions without
   await expect
     .poll(() => get('[data-component] img').evaluateAll((imgs) => imgs.every((img) => img.naturalWidth > 0)))
     .toBe(true);
+  await get('[data-collection]').selectOption('aether');
+  await expect(get('[data-component]:visible')).toHaveCount(4);
+  await get('[data-component="lotus"]').click();
+  await get('[data-target]').selectOption('pack');
+  await get('[data-library-colors]').selectOption('deco');
+  await get('[data-scale]').selectOption('0.5');
+  await dialog.screenshot({path:testInfo.outputPath('motifs.png')});
+  await apply();
+  const added=JSON.parse(await draft()).parts.at(-1);
+  expect(added).toMatchObject({use:'lotus',style:'deco',attach:{to:'pack',face:'front'}});
+  await get('[data-undo]').click();
+  expect(await draft()).toBe(original);
+  await browse();
+  await expect(get('[data-component]:visible')).toHaveCount(Object.keys(COMPONENTS).length);
   await get('[data-component="handle"]').click();
   await get('[data-target]').selectOption('pack');
   await get('[data-face]').selectOption('top');

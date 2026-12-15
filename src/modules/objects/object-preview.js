@@ -1,3 +1,4 @@
+import { componentStyle } from './object-styles.js';
 import * as THREE from 'three';
 import { buildGroupFromDefinition } from '../viewport/templates.js';
 import { buildObject as build, disposeObject } from './object-review.js';
@@ -100,7 +101,8 @@ export function renderComponentThumbnails(components) {
   const images = new Map();
   try {
     for (const { id, source } of components) {
-      const sample = buildObject(source ?? { name: id, parts: [{ name: 'sample', use: id }] });
+      const style = componentStyle(id);
+      const sample = buildObject(source ?? { name: id, ...(style ? {style} : {}), parts: [{ name: 'sample', use: id }] });
       try {
         const [view] = renderObjectViews(sample, 128, 88, ['three-quarter'], renderer);
         images.set(id, 'data:image/png;base64,' + view.data);

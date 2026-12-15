@@ -29,7 +29,8 @@ test('agent receives only errors for the selected part variant', () => {
 
 test('each advertised component fits its published dimensions and is editable as source', () => {
   const { components } = objectCapabilities();
-  assert.equal(components.length, 40);
+  assert.equal(components.length, 56);
+  assert.equal(new Set(components.map((c)=>c.id)).size, 56);
   assert.deepEqual(EXAMPLE_IDS.slice().sort(), Object.keys(OBJECT_EXAMPLES).sort());
   for (const { id, size } of components) {
     const args = validateToolArguments('get_object_capabilities', { component: id });

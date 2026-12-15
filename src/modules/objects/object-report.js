@@ -8,6 +8,7 @@ function issueCode(error, detail, path) {
   if (error.issueCode && error.issueCode !== 'INVALID_DESIGN') return error.issueCode;
   if (path === '/version' || path === '/format') return 'UNSUPPORTED_FORMAT';
   if (path==='/program' || path.startsWith('/program/')) return 'INVALID_PROGRAM';
+  if (detail.keyword === 'enum' && path.endsWith('/style')) return 'UNKNOWN_STYLE';
   if (detail.keyword === 'enum' && path.endsWith('/shape')) return 'UNKNOWN_SHAPE';
   if (detail.keyword === 'additionalProperties') return 'UNKNOWN_FIELD';
   if (detail.keyword === 'required') return 'MISSING_FIELD';

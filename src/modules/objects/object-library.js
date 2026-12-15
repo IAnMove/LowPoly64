@@ -1,3 +1,4 @@
+import { STYLES, componentStyle } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { getComponentList, compileObject } from './object-design.js';
 import { copyCount, FACES } from './object-schema.js';
@@ -20,7 +21,10 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
     <div class="os-title"><h3>${lang('Piezas base', 'Components')}</h3>
       <button data-cancel>${lang('Volver', 'Back')}</button>
     </div>
-    <p>${lang('Selecciona una pieza. Verás cómo queda antes de añadirla.', 'Select a component to try it on your design.')}</p>
+    <div class="os-where os-collections">
+      <label>${lang('Colección', 'Collection')}<select data-collection></select></label>
+      <label>${lang('Colores', 'Colors')}<select data-library-colors></select></label>
+    </div>
     <div class="os-grid"></div>
     <div class="os-title"><strong data-kind></strong><span data-native></span></div>
     <div class="os-where">
@@ -60,6 +64,16 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
   const es = lang(true, false);
   FACES.forEach((value, i) => face.add(new Option(es ? faceLabels[i] : value, value)));
   const componentList = getComponentList();
+  const collection = find('[data-collection]'), colors = find('[data-library-colors]');
+  collection.add(new Option(lang('Todas las piezas', 'All components'), ''));
+  collection.add(new Option(lang('Básicas', 'Basics'), 'base'));
+  colors.add(new Option(lang('De la pieza', 'Component'), 'native'));
+  colors.add(new Option(lang('Del objeto', 'Object'), ''));
+  for (const [id, family] of Object.entries(STYLES)) {
+    const name = es ? family.es : family.en;
+    collection.add(new Option(name, id));
+    colors.add(new Option(name, id));
+  }
   let current = componentList[0],
     base,
     candidate;
@@ -70,17 +84,26 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
       size.map((n) => +n.toFixed(2)).join(' × ') + ' · ' + current.triangles + ' △';
     for (const button of grid.children) button.setAttribute('aria-pressed', String(button.title === id));
     const standalone = !target.value;
+    const style = colors.value === 'native' ? (current.source?.style ?? (!current.source && componentStyle(id))) : colors.value;
     for (const input of [face, scale, align, surface, orient]) input.disabled = standalone;
     if (standalone) {
       // Give the author editable source rather than an opaque singleton.
       candidate = structuredClone(
         current.source ?? { name: es ? current.es : current.en, parts: COMPONENTS[id].parts },
       );
+      if (colors.value !== 'native') {
+        delete candidate.style;
+        delete candidate.palette;
+        if (!colors.value && base?.palette) candidate.palette = structuredClone(base.palette);
+        if (!colors.value && base?.style) candidate.style = base.style;
+      }
+      if (style) candidate.style = style;
     } else {
       candidate = structuredClone(base);
       candidate.parts.push({
         name: availableName(id, base.parts),
         use: id,
+        ...(style ? { style } : {}),
         ...(scale.value !== '1'
           ? { size: size.map((n) => Math.max(0.01, +(n * Number(scale.value)).toFixed(5))) }
           : {}),
@@ -107,6 +130,14 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
     for (let i = 1; i <= copies; i++) copy.add(new Option(String(i), String(i)));
     refresh();
   }
+  collection.onchange = () => {
+    for (const button of grid.children)
+      button.hidden = !!collection.value && collection.value !== button.dataset.family;
+    const first = grid.querySelector('button:not([hidden])');
+    if (first) first.click();
+    grid.scrollTop = 0;
+  };
+  colors.onchange = refresh;
   target.onchange = chooseTarget;
   for (const el of [face, scale, align, surface, orient, copy]) el.onchange = refresh;
   find('[data-cancel]').onclick = cancel;
@@ -121,6 +152,7 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
         parts: module.parts,
         modules: base.modules.filter((m) => m !== module),
         ...(base.palette ? { palette: base.palette } : {}),
+        ...(base.style ? { style: base.style } : {}),
       };
       const [{ size, triangles }] = compileObject({
         name: 'measure',
@@ -132,10 +164,15 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
     const previews = custom.length ? renderComponentThumbnails(custom) : null;
     if (current.source) current = custom.find((c) => c.id === current.id) || componentList[0];
     grid.replaceChildren();
-    for (const component of [...custom, ...componentList]) {
+    collection.value = '';
+    colors.value = 'native';
+    const builtin = componentList.filter((item) => !custom.some((c) => c.id === item.id));
+    if (!current.source && !builtin.includes(current)) current = custom[0] ?? builtin[0];
+    for (const component of [...custom, ...builtin]) {
       const button = document.createElement('button');
       if (component.source) button.dataset.local = component.id;
       else button.dataset.component = component.id;
+      button.dataset.family = component.source ? 'local' : componentStyle(component.id) ?? 'base';
       button.title = component.id;
       const image = document.createElement('img');
       image.alt = '';
@@ -147,6 +184,8 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
       };
       grid.append(button);
     }
+    for (const option of collection.options)
+      option.disabled = !!option.value && ![...grid.children].some((button) => button.dataset.family === option.value);
     const parts = recipe?.parts || [];
     target.replaceChildren(new Option(lang('Nueva receta', 'New recipe'), ''));
     for (const p of parts) target.add(new Option(p.name, p.name));

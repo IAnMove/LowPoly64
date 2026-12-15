@@ -215,7 +215,7 @@ test('strict provider schema accepts new variants, anchors and individual copies
       to: [3, 1, 1],
     },
   ];
-  const recipe = { name: 'n', format: null, version: null, origin: null, palette: null, modules: null, motion: null, parts };
+  const recipe = { name: 'n', format: null, version: null, origin: null, style: null, palette: null, modules: null, motion: null, parts };
   assert.ok(validate({ recipe, base: null, remove: null, render: null }), JSON.stringify(validate.errors));
   recipe.motion = { target: 'hat', kind: 'spin', axis: 'y', seconds: 2, amount: null, pivot: null,
     pivotFace: null, independent: null, followers: null };

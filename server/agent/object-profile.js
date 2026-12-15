@@ -1,3 +1,4 @@
+import { STYLES, styleComponents } from '../../src/modules/objects/object-styles.js';
 import { randomBytes } from 'node:crypto';
 import Ajv from 'ajv';
 import { inspect, repair } from '../../src/modules/objects/object-api.js';
@@ -25,15 +26,17 @@ export const objectInstructions = 'Create the requested original 3D object using
 export const objectTool = {
   name:'make_object',
   description:[
-    'Build from scratch with name and program. Clean results insert immediately. On draft, fix only the affected parts via draft + replace:[{part,text}] or suggested contact distance. Use accept:true for intentional gaps. Avoid long plans.',
+    'Design a new object with name and program. Aim for 8-20 lines and 800 triangles. Use a named component for a matching detail, mirror/row/grid for duplicates and free shapes for the silhouette. Clean results insert. On draft fix just the affected lines with draft + replace:[{part,text}], or accept:true for deliberate gaps.',
     'Y up, +Z front, units arbitrary. One short ASCII name per part. Each line: id=shape(w,h,d) | op(...) | op(...). Example: tank=cylinder(2,3,2) | paint(#228899) then on next line lid=bevel(2.1,.2,2.1) | on(tank) | paint(trim).',
-    'box bevel taper pyramid wedge cylinder cone sphere hex ring hoop. Y axis for cylinders. Ring lies in XY. Components can omit size with (): '+Object.keys(COMPONENTS).join(' ')+'.',
+    'box bevel taper pyramid wedge cylinder cone sphere hex ring hoop. Y axis for cylinders. Ring lies in XY. Components use () or (w,h,d): '+Object.keys(COMPONENTS).filter(id=>!styleComponents.includes(id)).join(' ')+'.',
+    'Use style(id) on its own line to color the whole object. Each motif below is a component, e.g. gem=crystal() | on(base). Mix or recolor via | style(id). '+
+      Object.entries(STYLES).map(([id,f])=>id+' = '+f.components.join(' ')).join('. ')+'.',
     'Free shapes: sweep(x,y,z,diameter, x,y,z,diameter, ...) through 2..16 sections. Hollow tube(wall,x,y,z,diameter,...) has open ends. rod or beam(x,y,z,x,y,z,width) or rod(a,top,b,bottom,width). extrude(w,h,d,x,y,x,y,x,y,...) fits polygon to size, optional | hole(x,y,...).',
     'lathe(w,h,d,r,y,r,y,r,y,...) normalized profile, y strictly 0..1, max r=1. loft(w,h,d,y,w,d,y,w,d,...) normalized sections with positive w,d, y from 0 to 1. loft5 adds dx,dz per section. band(body,.35,.55) follows body.',
-    'Ops: at(x,y,z) sets center. rotate(x,y,z) degrees. paint(hexOrSlot) slots body/trim/shadow/accent/light. On component paint(hex,slot). mirror(x|z|xz,optionalCenterPart), row(count,axis,spacing) for a centered row, repeat(count,stepX,stepY,stepZ) starts at first copy, radial(count,axis,pivot).',
+    'Ops: at(x,y,z) sets center, move(dx,dy,dz) adds. scale(k) multiplies size. rotate(x,y,z) degrees. paint(hexOrSlot) slots body/trim/shadow/accent/light. On component paint(hex,slot). mirror(x|z|xz,optionalCenterPart), row(count,axis,spacing) for a centered row, repeat(count,stepX,stepY,stepZ) starts at first copy, radial(count,axis,pivot).',
     'Mount to earlier part: on(parent) under(parent) left(parent) right(parent) front(parent) back(parent). Optional u,v from -1 to 1 after parent, e.g. front(case,-.7,.3). Now at is offset. Optional | self(face) | pin(child) | gap(distance) | surface(). Components face out automatically.',
     'Reuse parts between lines "module myUnit" and "end" via id=myUnit(). Box only: cut(w,h,d,x,y,z) or shell(top,wall).',
-    'Group repeated items. One centered grid: books=box(.3,.4,.06) | front(rack) | grid(6,3,xy,.34,.45) | colors(#ad3049,#2786af,trim) | print(cover). Use xy, zy or xz and 2..16 colors on rows/grids.',
+    'Repeat in one statement, e.g. books=box(.3,.4,.06) | front(rack) | grid(6,3,xy,.34,.45) | colors(accent,trim,body) | print(cover). Use xy, zy or xz and 2..16 colors on rows/grids.',
     'Pixel detail on boxes via print(sign,SHORT_TEXT) for readable lettering, print(cover,TITLE) for posters/books, print(pane) for glass, print(panel) for dials, or vent, boards, tile, brick, stripe. Default front. Optional face and #ink. mosaic(0110,1001,0110) for custom indexed pixels.',
     'Animate any root: spin(4s,y), hinge(3s,x,edge_back,-60), swing, lift. Pivot can be a part name, self, each for independent copies, or edge_FACE. Append edits like existingName | spin(4s,y) without redeclaring it.',
   ].join('\n'),

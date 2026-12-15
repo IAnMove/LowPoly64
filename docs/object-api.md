@@ -36,17 +36,108 @@ const frontPng = Buffer.from(views.views[0].data, 'base64');
 
 Guarda `output.design` como JSON para continuar en **Retrovisor → Taller de objetos**. También se puede pegar en el importador JSON. El editor permite seguir cambiando piezas, revisar el mecanismo y exportar a GLB. El JSON de escena guarda las mallas y el movimiento. Guarda además la receta si quieres conservar módulos, relaciones y parámetros de montaje.
 
+## Exportar y editar con respuestas pequeñas
+
+En el ZIP, ejecuta `node quickstart.mjs` o `python export_glb.py`. El primer ejemplo construye un atril y modifica dos piezas. El segundo ajusta una locomotora. Ambos conservan la receta en memoria y escriben archivos nuevos dentro de `./output`. Para indicar otro destino, pasa un directorio como primer argumento. Para ver un resultado sin ejecutar código abre `examples/astrolabe.glb` o `examples/print.glb`.
+
+```js
+import { createObjectSession } from './object-api.mjs';
+
+const session = createObjectSession({ outputDir: './output', keep: true, summary: true });
+function request(op, params = {}) {
+  const out = session.request({ version: 1, op, ...params });
+  if (!out.ok) throw Error(JSON.stringify(out.issues));
+  return out;
+}
+request('compile', { design: { template: 'locomotive' } });
+request('edit', { edits: [
+  { part: 'chimenea', set: { color: 'accent' } },
+  { motion: { seconds: 3 } }
+] });
+const { files, stats } = request('exportGLB');
+const recipe = request('saveDesign').files.design;
+console.log(files.glb, stats.joints, recipe);
+```
+
+La sesión pertenece al controlador. Cada instancia tiene su propia copia en memoria. `keep:true` sustituye la receta solo al completar una operación válida que devuelva diseño. Un fallo en la última instrucción cancela todo el lote. `summary:true` limita la respuesta a cabecera, `ok`, estadísticas, rutas y hasta cuatro errores con código, pieza si se conoce, ruta y sugerencia. `stats.errors` cuenta todos los errores. `stats.warnings` cuenta los avisos devueltos por la operación. Para investigar avisos concretos pide `inspect` con `compact:true` y `parts` sin activar `summary` en la sesión. Puedes activar ambos modos por petición. Con `summary:true` en el controlador ninguna petición puede desactivarlo.
+
+La aplicación que inicia el proceso elige `outputDir`. Sin este permiso la exportación por sesión responde `OUTPUT_DISABLED`. Los mensajes del modelo no eligen rutas ni nombres de archivo. Cada guardado usa una carpeta nueva. `exportGLB` y `saveDesign` escriben el modelo y la receta respectivamente. En modo resumen, `renderViews`, `renderCatalog` y `sampleMotion` también dejan sus resultados en disco. Las vistas se identifican en `files` por su nombre y las máscaras por el sufijo `-mask`. El controlador puede mandar al modelo solo las medidas y conservar las rutas en privado.
+
+### GLB en memoria
+
+```js
+import { exportGLB } from './object-api.mjs';
+import { writeFileSync } from 'node:fs';
+const result = exportGLB({ template: 'windmill' });
+if (!result.ok) throw Error(JSON.stringify(result.issues));
+writeFileSync('molino.glb', result.glb);
+```
+
+`result.glb` es un `Buffer` no enumerable. `JSON.stringify(result)` omite los bytes. Cada pieza conserva su identificador en el nodo, con `retrovisor_id`, `retrovisor_part` y `retrovisor_copy` en `extras`. Cada articulación rígida tiene un nodo padre que puedes girar o trasladar. Las copias independientes tienen controles separados. `retrovisor_role` vale `joint`, y los campos `retrovisor_target`, `retrovisor_axis`, `retrovisor_pivot`, `retrovisor_range`, `retrovisor_unit`, `retrovisor_travel`, `retrovisor_seconds` y `retrovisor_cycles` describen su recorrido en coordenadas de Retrovisor. Esos límites son informativos. En una órbita, un nodo hijo compensa la rotación para mantener la orientación del pasajero.
+
+El GLB incluye el clip de movimiento y los atlas PNG con muestreo de vecino más próximo. `exportGLB(design,{animation:false})` conserva los pivotes sin el clip. En Blender se importan como controles de objetos rígidos. Para deformaciones de piel se necesita un esqueleto aparte. Los fotogramas clave usan los mismos 32 intervalos por ciclo que el editor. Entre claves puede haber diferencias de interpolación entre el giro del padre en GLB y las pistas de cada pieza del editor. Conserva el JSON de receta para continuar editando módulos y relaciones.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python verify_glb.py
+```
+
+El verificador abre siete GLB, comprueba los pivotes, el recuento de triángulos, las texturas y los límites, y contrasta 33 poses de cada ejemplo animado con `sampleMotion`.
+
+### Cambios por nombre
+
+```js
+import { edit } from './object-api.mjs';
+const a = edit({ template: 'locomotive' }, 'chimenea | move(0,.1,0) | paint(accent)');
+const b = edit(a.design, { part: 'chimenea', set: { color: 'trim' } });
+```
+
+Usa instrucciones de taller o de 1 a 48 acciones JSON. `set` modifica solo los campos indicados, combina los objetos interiores, sustituye los vectores completos y acepta `null` para quitar un campo opcional. `move` suma un desplazamiento a `at` en el marco original. `{part:'tire',scale:1.15}` o `tire | scale(1.15)` aumenta cada rueda un 15 % conservando su anclaje. Para cambiar los ejes por separado usa `scale(1,1.2,1)`. Se mide la pieza antes del giro y las repeticiones. En sólidos con cortes o trayectorias edita sus cotas directamente. `edit` fija el origen previo para evitar que una modificación asimétrica desplace el resto. Los anclajes dependientes siguen a su soporte. `revise` sigue admitiendo parches por ruta JSON.
+
+Para cambiar un detalle interno de un motivo basta con pedir su definición una vez. Todas las copias del mismo módulo recibirán el cambio.
+
+```js
+import { styles, edit } from './object-api.mjs';
+const motif = styles({ component: 'sunburst' }).module;
+const plate = {
+  name: 'Placa', style: 'deco', modules: [motif],
+  parts: [
+    { name: 'base', shape: 'box', size: [3, 2, .2] },
+    { name: 'sun', use: motif.name, attach: { to: 'base', face: 'front' } }
+  ]
+};
+const next = edit(plate, [
+  { part: 'sun', set: { attach: { align: [0, .6] } } },
+  { module: motif.name, part: 'gem', set: { color: 'light' } },
+  { add: { name: 'fin', use: 'plume', attach: { to: 'base', face: 'top' } } },
+  { motion: { target: 'sun', kind: 'spin', axis: 'z', seconds: 6 } }
+]);
+const last = edit(next.design, { part: 'fin', remove: true });
+```
+
+### Biblioteca de motivos
+
+`styles()` devuelve el índice pequeño de `styles.json`. Usa `styles({style:'deco'})` para una paleta y `renderCatalog({style:'deco'})` para ver sus piezas. Puedes combinar las cuatro familias libremente.
+
+| Estilo | Componentes |
+| --- | --- |
+| `deco` | `fanlight`, `sunburst`, `fluting`, `crown` |
+| `works` | `porthole`, `radiator`, `cageLight`, `hazard` |
+| `aether` | `crystal`, `plume`, `aureole`, `lotus` |
+| `arcade` | `crt`, `equalizer`, `lightbar`, `keypad` |
+
+En el taller usa `style(deco)` en una línea o `escudo | style(works)` para una pieza compuesta. En JSON, `style` se admite en la receta y en piezas con `use`. La paleta explícita tiene prioridad en cada nivel. La acción `edit` con `{style:'deco'}` o `{part:'escudo',style:'works'}` sustituye la paleta del nivel seleccionado. `{palette:{accent:'#e88343'}}` ajusta solo un tono. En el editor, **Piezas base** permite filtrar por colección y probar colores antes de aceptar.
+
 ## Flujo recomendado para un modelo pequeño
 
 1. Lee `capabilities()` una vez en el controlador. Selecciona localmente una familia, dos ejemplos y los componentes relevantes. El catálogo completo y las mallas consumen demasiados tokens para una conversación.
 2. Pide una silueta y unas pocas piezas con nombres estables. El objeto puede empezar con `{ "template": "camera" }` o desde volúmenes libres con `name` y `parts`. Para el taller de creación original de Flash, la herramienta MCP solo ofrece piezas, módulos y operaciones de construcción.
 3. Ejecuta `inspect` antes de enviar nada al editor. Si hay problemas, entrega al modelo la entrada de `issues` y la fila afectada del diseño normalizado. Aplica la respuesta con `revise`. La reparación automática tiene tolerancias independientes.
 4. Si el modelo acepta imágenes, pide una vista pequeña y contrástala con la referencia que conserva Scene Reactor. La máscara permite recortar la proyección de una pieza concreta. Un modelo de texto también puede usar la cobertura numérica de cada pieza.
-5. Compila la versión elegida una vez para enviar la geometría al destino. No vuelvas a enviar sus vértices al modelo.
+5. Usa `exportGLB` para entregar el resultado a un visor o a Blender. Si el controlador hace sus propios cálculos de geometría, usa `compile` para acceder a las mallas. Conserva los vértices fuera del contexto del modelo.
 
 ### Consultas pequeñas
 
-Para obtener una lista de identificadores, llama a `capabilities({compact:true})`. El índice compacto actual ocupa 2 711 caracteres en JSON sin sangría, menos de la décima parte del catálogo completo. `capabilities({compact:true,workshop:true})` añade la sintaxis del taller y dos recetas breves. El ahorro se refiere al catálogo. Mide los tokens del encargo completo con tu proveedor.
+Para obtener una lista de identificadores, llama a `capabilities({compact:true})`. El índice compacto actual ocupa unos 3 kB en JSON sin sangría. Si solo necesitas motivos decorativos, `styles()` cabe en menos de 300 caracteres. `capabilities({compact:true,workshop:true})` añade la sintaxis del taller y dos recetas breves. El ahorro se refiere al catálogo. Mide los tokens del encargo completo con tu proveedor.
 
 ```js
 const selected = capabilities({
@@ -69,7 +160,7 @@ En `inspect`, `compact:true` omite el plano completo y devuelve hasta ocho incid
 
 ### Mostrar las piezas al modelo
 
-El ZIP contiene las láminas numeradas `catalog-shapes.png`, `catalog-components-1.png`, `catalog-components-2.png` y `catalog-templates.png`. El mapa `catalog-images.json` asocia cada número al ID exacto, con sus mayúsculas y minúsculas. Cada miniatura se encuadra por separado. Consulta las medidas para conocer la escala.
+El ZIP contiene las láminas numeradas `catalog-shapes.png`, `catalog-components-1.png`, `catalog-components-2.png`, `catalog-components-3.png` y `catalog-templates.png`. El mapa `catalog-images.json` asocia cada número al ID exacto, con sus mayúsculas y minúsculas. Cada miniatura se encuadra por separado. Consulta las medidas para conocer la escala.
 
 También puedes preparar una lámina corta con las candidatas que ya haya seleccionado el controlador. Las categorías aparecen en el orden formas, componentes y plantillas. Dentro de cada categoría se conserva el orden de entrada. Hay un máximo de 20 miniaturas por imagen. Con `start:21` la numeración empieza en 21, útil al mostrar varias páginas juntas. El último número debe ser 99 o inferior.
 
@@ -252,7 +343,7 @@ La prueba mide cada malla importada, contrasta sus límites con Node y comprueba
 
 ### Adaptador por línea
 
-Arranca `node object-bridge.mjs` en el ZIP o `node scripts/object-bridge.mjs` en el repositorio. Usa UTF-8 y un mensaje JSON por línea. Cada proceso mantiene un único diseño opcional. `keep:true` lo sustituye solo tras una llamada válida a `compile`, `revise`, `repair` o `decorate`. `compact:true` permite conservarlo sin devolver toda la geometría. La entrada se limita a 1 MiB por línea. Usa un proceso distinto por sesión si manejas varios diseños a la vez.
+Arranca `node object-bridge.mjs` en el ZIP o `node scripts/object-bridge.mjs` en el repositorio. Usa UTF-8 y un mensaje JSON por línea. Cada proceso mantiene un único diseño opcional. `keep:true` lo sustituye solo tras una llamada válida que genere receta, como `compile`, `edit`, `revise`, `repair`, `saveDesign` o `decorate`. `compact:true` permite conservarlo sin devolver toda la geometría. La entrada se limita a 1 MiB por línea. Usa un proceso distinto por sesión si manejas varios diseños a la vez.
 
 ```jsonl
 {"version":1,"op":"capabilities","compact":true,"options":{"family":"devices","components":["wheel"]}}
@@ -263,4 +354,15 @@ Arranca `node object-bridge.mjs` en el ZIP o `node scripts/object-bridge.mjs` en
 {"version":1,"op":"compile"}
 ```
 
-Las recetas `flash-*` de la carpeta de ejemplos se obtuvieron con DeepSeek Flash en baja intensidad a partir de texto, con geometría compilada y ajustes locales de Retrovisor. La prueba del trolebús usa el primer borrador para conservar las ventanillas. La del pez emplea una tolerancia de malla de 0,5. Los ejemplos verifican el flujo de producción. La fidelidad a una referencia visual debe evaluarla el controlador con su propio modelo y sus imágenes.
+Para guardar archivos, el controlador arranca `node object-bridge.mjs --output-dir ./output`. Este ejemplo de sesión acepta cada cambio solo si se valida la receta. Los mensajes de respuesta omiten el plano, las mallas y los píxeles.
+
+```jsonl
+{"version":1,"op":"compile","design":{"template":"locomotive"},"keep":true,"summary":true}
+{"version":1,"op":"edit","edits":"chimenea | paint(accent)","keep":true,"summary":true}
+{"version":1,"op":"saveDesign","summary":true}
+{"version":1,"op":"exportGLB","summary":true}
+```
+
+Las recetas `flash-*` de la carpeta de ejemplos se obtuvieron con DeepSeek Flash en baja intensidad a partir de texto, con geometría compilada y ajustes locales de Retrovisor. Cada programa grabado incluye JSON editable, vista PNG y GLB. En `examples/flash-luna.glb` hay 58 piezas y tres pivotes sincronizados. La receta de Flash supera la referencia de 800 triángulos con 1976. Para doblar la velocidad, carga `examples/flash-luna.json` y envía `{"version":1,"op":"edit","edits":{"motion":{"seconds":8}}}` en la misma sesión con `keep` activo. Para comparar con el programa previo a los ajustes de contacto, abre `flash-programs.json`.
+
+La prueba del trolebús usa el primer borrador para conservar las ventanillas. La del pez emplea una tolerancia de malla de 0,5. Los ejemplos verifican el flujo de producción. La fidelidad a una referencia visual debe evaluarla el controlador con su propio modelo y sus imágenes.

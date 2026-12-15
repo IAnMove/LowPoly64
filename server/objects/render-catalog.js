@@ -1,5 +1,6 @@
 // Visual vocabulary for a controller. All thumbnails are the real catalog
 // geometry at rest. The model can select by number without seeing every recipe.
+import { STYLES, styleIDs } from '../../src/modules/objects/object-styles.js';
 import { capabilities } from '../../src/modules/objects/object-catalog.js';
 import { invalid } from '../../src/modules/objects/object-assembly.js';
 import { resultHeader, failure } from '../../src/modules/objects/object-report.js';
@@ -19,8 +20,12 @@ function selection(options) {
   const fail=(field,msg,code='INVALID_OPTION')=>invalid('/options/'+field,msg,undefined,code);
   if (!options || typeof options!=='object' || Array.isArray(options)) fail('','Provide a selection of IDs.');
   for (const key of Object.keys(options))
-    if (!['view','start',...kinds].includes(key)) fail(key,'Choose shapes, components, templates, start or view.');
-  const {view='three-quarter',start=1}=options;
+    if (!['style','view','start',...kinds].includes(key)) fail(key,'Choose shapes, components, templates, style, start or view.');
+  const {view='three-quarter',start=1,style}=options;
+  if (style!==undefined && !styleIDs.includes(style))
+    fail('style','Choose a palette from styles().','UNKNOWN_STYLE');
+  if (style && !kinds.some((k)=>Object.hasOwn(options,k)))
+    options={...options,components:STYLES[style].components};
   if (!Number.isInteger(start) || start<1 || start>99) fail('start','Use a first number from 1 to 99.');
   if (typeof view!=='string' || !Object.hasOwn(previewAngles,view)) fail('view','Unsupported view.');
   const index=capabilities({compact:true}), items=[];
@@ -31,7 +36,8 @@ function selection(options) {
     const known=plural==='shapes' ? index.shapes : index[plural].map((c)=>c.id);
     for (const [i,id] of ids.entries()) {
       if (!known.includes(id)) fail(plural+'/'+i,'Choose an ID from capabilities().','UNKNOWN_'+kind.toUpperCase());
-      items.push({number:items.length+start,kind,id});
+      const palette = style ?? (kind==='component' ? styleIDs.find((k)=>STYLES[k].components.includes(id)) : undefined);
+      items.push({number:items.length+start,kind,id,...(palette?{style:palette}:{})});
     }
   }
   if (!items.length || items.length>20) fail('','Show between 1 and 20 items per sheet.');
@@ -39,10 +45,11 @@ function selection(options) {
   return {view,items};
 }
 
-function recipe({kind,id}) {
-  if (kind==='template') return {template:id};
-  if (kind==='shape') return exampleForShape(id);
-  return {name:id,parts:[{name:'sample',use:id}]};
+function recipe({kind,id,style}) {
+  const palette=style?{style}:{};
+  if (kind==='template') return {template:id,...palette};
+  if (kind==='shape') return {...exampleForShape(id),...palette};
+  return {name:id,parts:[{name:'sample',use:id}],...palette};
 }
 
 function sheet({items,view}) {

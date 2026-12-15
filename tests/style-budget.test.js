@@ -56,7 +56,7 @@ test('warns when triangles exceed the retro budget', () => {
   assert.ok(warning);
   assert.ok(warning.value > DEFAULT_STYLE_BUDGET.maxTriangles);
   assert.equal(warning.limit, DEFAULT_STYLE_BUDGET.maxTriangles);
-  assert.match(formatStyleBudgetWarning(warning, 'es'), /triangulos superan/);
+  assert.match(formatStyleBudgetWarning(warning, 'es'), /triángulos superan/);
   assert.match(formatStyleBudgetWarning(warning, 'en'), /triangles exceed/);
 });
 

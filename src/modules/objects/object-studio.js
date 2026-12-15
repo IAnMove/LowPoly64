@@ -1,3 +1,4 @@
+import { STYLES } from './object-styles.js';
 import './object-studio.css';
 import { getLang, t } from '../shared/i18n.js';
 import { formatStyleBudgetWarning } from '../viewport/style-budget.js';
@@ -295,7 +296,7 @@ export function openObjectStudio(options = {}) {
         .join(' ');
       correction.hidden = !review.issues.length;
       const used = new Set(review.paletteSlots);
-      for (const [slot, color] of Object.entries({ ...DEFAULT_PALETTE, ...parsed.palette })) {
+      for (const [slot, color] of Object.entries({ ...DEFAULT_PALETTE, ...STYLES[parsed.style]?.palette, ...parsed.palette })) {
         if (!used.has(slot)) continue;
         const swatch = document.createElement('input');
         swatch.type = 'color';

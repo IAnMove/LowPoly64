@@ -1,3 +1,5 @@
+import { scalePart } from './object-scale.js';
+import { styleIDs } from './object-styles.js';
 import { invalid } from './object-assembly.js';
 import { formStatement } from './workshop-forms.js';
 import { compileObject, reviseObject } from './object-design.js';
@@ -42,6 +44,7 @@ export const workshopGuide = [
   'Optional first line build(windmill,shaft=right,glazing=front,blades=6) or build(locomotive), build(factory), build(walker), build(chest), build(invention).',
   'One statement per line. name = shape(width,height,depth) or name = component() then optional | commands. Y up, +Z front. No JavaScript.',
   'on(parent) under(parent) front(parent,u,v) back(parent) left(parent) right(parent) attach(parent,face,u,v) mount(axle). Optional u,v -1..1. Earlier parents only.',
+  'style(' + styleIDs.join('|') + ') on its own line sets the palette. Or part | style(id) on a component. move(dx,dy,dz) adds an offset. scale(k) or scale(x,y,z) multiplies the local size.',
   'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) radial(n,axis,pivot). Group reusable parts between module name and end.',
   'Connect earlier parts with beam(a,top,b,bottom,.1) or rod(x,y,z,x,y,z,width). Use sweep(x,y,z,diameter,...) for bent tubes.',
   'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz, extrude with XY pairs and optional | hole(x,y,...).',
@@ -177,6 +180,13 @@ function animate(recipe, target, kind, args) {
   }
 }
 
+function chooseStyle(target,args) {
+  arity('style',args,1);
+  if (!styleIDs.includes(args[0])) fail('Choose style ' + styleIDs.join(', '));
+  target.style = args[0];
+  delete target.palette;
+}
+
 function modify(part, { op, args }, context) {
   const [a, b, c] = args;
   if (['cut', 'intersect', 'add', 'shell'].includes(op)) return booleanOp(part, op, args);
@@ -189,6 +199,16 @@ function modify(part, { op, args }, context) {
     arity(op, args, 3);
     if (context.profiles.has(part) && op === 'rotate') fail('Rotate a module containing this profile.');
     part[op === 'rotate' ? 'rotation' : op] = values(args);
+  } else if (op === 'scale') {
+    arity(op, args, 1, 3);
+    const factors = values(args);
+    scalePart(context.recipe, part, factors.length === 1 ? factors[0] : factors, fail);
+  } else if (op === 'move') {
+    arity(op, args, 3);
+    part.at = values(args).map((d,i) => (part.at?.[i] ?? 0) + d);
+  } else if (op === 'style') {
+    if (!part.use) fail('Apply style to a component, or paint a single shape.');
+    chooseStyle(part,args);
   } else if (op === 'paint') {
     arity(op, args, 1, 2);
     if (part.use) {
@@ -207,11 +227,12 @@ function modify(part, { op, args }, context) {
     }
   } else if (op === 'print') {
     arity(op,args,1,2,3,4,5);
-    const print={pattern:a};
+    // Common labels from text models carry the same arguments as a sign.
+    const print={pattern:['label','plaque'].includes(a)?'sign':a};
     for (const arg of args.slice(1)) {
       if (arg.startsWith('#')) print.ink=arg;
       else if (FACES.includes(arg) || arg==='all' || arg==='sides') print.face=arg;
-      else if ((a==='sign' || a==='cover') && print.text===undefined) print.text=arg.replaceAll('_',' ');
+      else if ((print.pattern==='sign' || print.pattern==='cover') && print.text===undefined) print.text=arg.replaceAll('_',' ');
       else if (number.test(arg)) print.seed=Number(arg);
       else fail('Use print(pattern,text,face,ink,seed). Text is for sign or cover.');
     }
@@ -311,6 +332,11 @@ export function compileWorkshop(source, base, remove = []) {
         if (base || recipe.parts.length || recipe.modules)
           fail('Use build only at the start of a new program.');
         Object.assign(recipe, startMachine(text));
+        continue;
+      }
+      if (text.startsWith('style(') && text.endsWith(')')) {
+        if (context.module) fail('Choose a palette on the root or a component instance.');
+        chooseStyle(recipe,readCall(text).args);
         continue;
       }
       if (text.startsWith('module ')) {

@@ -61,7 +61,8 @@ test('target by root name, recover an out-of-range line and keep the module unto
 
 test('recorded text-only Flash programs can be rebuilt with a bounded contact fix, without selecting models', async () => {
   const plans = JSON.parse(await readFile(new URL('../src/data/psx/object-plans.json',import.meta.url)));
-  assert.equal(Object.keys(plans).length,4);
+  const expected = {'flash-pez':26,'flash-gramofono':35,'flash-trolebus':33,'flash-quiosco':44,'flash-luna':58};
+  assert.deepEqual(Object.keys(plans).sort(),Object.keys(expected).sort());
   for (const [id,plan] of Object.entries(plans)) {
     const {program,original,design,options,changes} = plan;
     assert.ok(compile(original).ok,id);
@@ -86,7 +87,14 @@ test('recorded text-only Flash programs can be rebuilt with a bounded contact fi
     assert.deepEqual(saved.changes,changes,id);
     const result = compile(saved.design);
     assert.ok(result.issues.every((i)=>i.code==='TRIANGLES_OVER_BUDGET'));
-    assert.equal(result.pieceCount,{'flash-pez':26,'flash-gramofono':35,'flash-trolebus':33,'flash-quiosco':44}[id]);
+    assert.equal(result.pieceCount,expected[id]);
+    if (id==='flash-luna') {
+      assert.equal(plan.appliedOnInsert,true);
+      assert.equal(plan.usage.tools,2);
+      assert.equal(result.triangles,1976);
+      assert.deepEqual(result.joints.map((j)=>j.target),['sunRaysA','sunRaysB','sunHalo']);
+      assert.ok(result.joints.every(j=>j.seconds===16));
+    }
   }
 });
 

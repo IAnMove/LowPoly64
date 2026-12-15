@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import JSZip from 'jszip';
-import { capabilities, decorate, renderViews, renderCatalog, repair, matchReference, revise } from '../object-api.js';
+import { styles, exportGLB, capabilities, decorate, renderViews, renderCatalog, repair, matchReference, revise } from '../object-api.js';
 import { wheelDesign, bandDesign, printDesign, radioDesign, radioReference } from '../tests/fixtures/object-bridge.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -44,14 +44,18 @@ await add('README.md',await read('docs/object-api.md'));
 await add('example.py',await read('scripts/object-kit/example.py'));
 await add('blender_example.py',await read('scripts/object-kit/blender_example.py'));
 await add('verify_blender.py',await read('scripts/object-kit/verify_blender.py'));
+for (const name of ['verify_glb.py','quickstart.mjs','export_glb.py'])
+  await add(name,await read('scripts/object-kit/'+name));
 await json('catalog.json',capabilities({schema:true,workshop:true}));
+await json('styles.json',styles());
 const index=capabilities({compact:true});
 await json('index.json',index);
 const componentIDs=index.components.map((c)=>c.id);
 const sheets={
   shapes:{shapes:index.shapes},
-  'components-1':{components:componentIDs.slice(0,20)},
-  'components-2':{components:componentIDs.slice(20),start:21},
+  ...Object.fromEntries(Array.from({length:Math.ceil(componentIDs.length/20)},(_,i) => [
+    'components-'+(i+1),{components:componentIDs.slice(i*20,i*20+20),start:i*20+1},
+  ])),
   templates:{templates:index.templates.map((t)=>t.id)},
 };
 const pages={};
@@ -63,6 +67,22 @@ for (const [page,options] of Object.entries(sheets)) {
   pages[file]=items;
 }
 await json('catalog-images.json',pages);
+const astrolabe = { name:'Astrolabio', program:[
+  'style(aether)',
+  'base=bevel(2.4,.18,1.35) | paint(shadow)',
+  'post=fluting(.67,.58,.32) | on(base)',
+  'disc=cylinder(2.22,.21,2.22) | rotate(90,0,0) | on(post) | paint(shadow)',
+  'halo=aureole(2,2,.19) | front(disc) | spin(8s,z)',
+  'rose=lotus(.88,.88,.29) | front(disc) | spin(4s,z,self,-360)',
+].join('\n') };
+await json('examples/astrolabe.json',astrolabe);
+for (const [id,design] of [['astrolabe',astrolabe],['print',printDesign]]) {
+  const built = exportGLB(design);
+  if (!built.ok) throw Error(JSON.stringify(built.issues));
+  await add('examples/'+id+'.glb',built.glb);
+}
+const dial=renderViews(astrolabe,{views:['three-quarter'],width:512});
+await add('examples/astrolabe.png',Buffer.from(dial.views[0].data,'base64'));
 const [rack,door]=capabilities({workshop:true}).workshop.examples;
 await json('examples/rack.json',rack);
 await json('examples/door.json',door);
@@ -100,6 +120,9 @@ await json('flash-programs.json',Object.fromEntries(Object.entries(demos).map(([
 ])));
 for (const [id, item] of Object.entries(demos)) {
   await json('examples/'+id+'.json',item.design);
+  const glb=exportGLB(item.design);
+  if (!glb.ok) throw Error('Could not export '+id);
+  await add('examples/'+id+'.glb',glb.glb);
   const preview=renderViews(item.design,{width:480,views:['three-quarter']});
   await add('examples/'+id+'.png',Buffer.from(preview.views[0].data,'base64'));
 }

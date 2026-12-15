@@ -5,3 +5,7 @@ export { renderCatalog } from './server/objects/render-catalog.js';
 export { matchReference } from './server/objects/match-reference.js';
 export { sampleMotion } from './server/objects/sample-motion.js';
 export { decorate } from './src/modules/objects/object-detail.js';
+export { exportGLB } from './server/objects/export-glb.js';
+export { edit } from './src/modules/objects/object-edit.js';
+export { styles } from './src/modules/objects/object-catalog.js';
+export { createObjectSession } from './server/objects/object-session.js';

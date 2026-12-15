@@ -4,7 +4,7 @@ import { failure, summary, withObject } from './object-report.js';
 
 // A deliberately small JSON Patch subset. Traverse only existing own data
 // properties. No dynamic method dispatch, expression language or URL handling.
-const fields = new Set(['name','parts','modules','motion','origin','palette']);
+const fields = new Set(['name','parts','modules','motion','origin','palette','style']);
 const forbidden = new Set(['__proto__','constructor','prototype']);
 
 function change(design, entry, i) {

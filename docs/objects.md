@@ -8,7 +8,9 @@ Para integrar un controlador como Scene Reactor, consulta la [API local de objet
 2. Pulsa **Crear objeto 3D**. Prueba con «Robot naranja con ojos, ruedas, brazos y una hélice arriba. Detalles blancos». Pulsa **Crear con Ollama**.
 3. Cambia el frente, los laterales, el apoyo o los colores y pulsa **Probar**. Las variantes se reconstruyen en tu navegador. **Añadir a la escena** coloca el grupo editable. **↓ GLB** descarga una copia limpia con su animación.
 
-También puedes abrir **OBJETOS CON IA** y elegir una base sin conectar un modelo. Prueba el molino, la locomotora, la fábrica, el cofre, el caminante o **Montaje libre**. Siguen disponibles el robot, el vehículo, la recreativa, la torre y el quiosco, además de once ejemplos. **Piezas base** ofrece 40 componentes que se pueden combinar con módulos propios.
+También puedes abrir **OBJETOS CON IA** y elegir una base sin conectar un modelo. Prueba el molino, la locomotora, la fábrica, el cofre, el caminante o **Montaje libre**. Siguen disponibles el robot, el vehículo, la recreativa, la torre y el quiosco, además de once ejemplos. **Piezas base** ofrece 56 componentes que se pueden combinar con módulos propios. Filtra por **Colección** y usa **Colores** para probar el acabado de la pieza, el del objeto o una de las cuatro paletas. Puedes mezclar las familias. Por ejemplo, aplica los tonos de art déco a una roseta de fantasía astral.
+
+Desde Node y Python, la [API portátil](object-api.md) admite cambios por nombre, respuestas de solo estadísticas, errores y rutas, y exportación directa a GLB con articulaciones y pivotes. En el repositorio puedes generar el ZIP con `npm run object:package`.
 
 En la creación guiada Retrovisor reconoce opciones explícitas en español o inglés. Para las seis bases nuevas, Ollama solo completa los campos pendientes. El editor calcula tamaños, anclajes y movimientos, y adapta el detalle al presupuesto de 800 triángulos. Si el encargo queda fuera de la biblioteca la selección es aproximada. Puedes cambiarla en el desplegable. El chat con herramientas sigue disponible para trabajar sobre una escena.
 

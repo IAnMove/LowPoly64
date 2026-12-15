@@ -42,7 +42,7 @@ export function reviseObject(base, changes, remove = []) {
   return {
     ...base,
     ...changes,
-    palette: { ...base.palette, ...changes.palette },
+    palette: { ...(changes.style ? {} : base.palette), ...changes.palette },
     parts: [...parts.values()],
     ...(modules.size ? { modules: [...modules.values()] } : {}),
   };

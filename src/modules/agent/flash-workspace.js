@@ -84,6 +84,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
         <div class="ai-neon-demo" data-object-demos hidden>
           <span>Comparar sin gastar cuota</span>
           <a href="?studio=ai&amp;demo=flash-quiosco&amp;detail=psx" target="_blank" rel="noopener">Quiosco ↗</a>
+          <a href="?studio=ai&amp;demo=flash-luna" target="_blank" rel="noopener">LUNA ↗</a>
           <a href="?studio=ai&amp;demo=flash-gramofono" target="_blank" rel="noopener">Gramófono ↗</a>
           <a href="?studio=ai&amp;demo=flash-trolebus" target="_blank" rel="noopener">Trolebús ↗</a>
           <a href="?studio=ai&amp;demo=flash-pez" target="_blank" rel="noopener">Pez abisal ↗</a>
@@ -252,7 +253,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   }
   const flash = el('[data-mode=flash]'), chat = el('[data-mode=chat]');
   const demo=params.get('demo');
-  const objectDemo=['flash-gramofono','flash-trolebus','flash-pez','flash-quiosco'].includes(demo);
+  const objectDemo=demo && Array.from(el('[data-object-demos]').querySelectorAll('a'))
+    .some((a)=>new URL(a.href).searchParams.get('demo')===demo);
   const viewNotes={
     'flash-lisboa-1':'Primera toma. Abre «Revisar encuadre» y comprueba qué parte de la revisora tapa el banco.',
     'flash-lisboa':'Segunda toma. Flash eligió vigilar a la ballena y a la revisora. Puedes repetir la medición sin gastar tokens.',

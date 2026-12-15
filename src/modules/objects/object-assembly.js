@@ -1,3 +1,4 @@
+import { STYLES, styleComponents } from './object-styles.js';
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import { GEOMETRY_BUILDERS } from '../viewport/geometry-builders.js';
 import { normalizeGeometryDefinition } from '../viewport/custom-geometries.js';
@@ -244,7 +245,7 @@ function place(part, source, siblings, path) {
   const leaves = source.leaves.map((leaf) => ({
     ...leaf,
     path,
-    color: part.palette?.[leaf.color] || leaf.color,
+    color: part.palette?.[leaf.color] ?? STYLES[part.style]?.palette[leaf.color] ?? leaf.color,
     matrix: transform.clone().multiply(leaf.matrix),
   }));
   const offset = vec(source.line?.at || part.at || [0, 0, 0]);
@@ -350,13 +351,13 @@ export function assemble(recipe, geometryFor) {
   const definitions = new Map(),
     complete = new Map(),
     visiting = new Set();
-  const palette = { ...DEFAULT_PALETTE, ...recipe.palette };
+  const palette = { ...DEFAULT_PALETTE, ...STYLES[recipe.style]?.palette, ...recipe.palette };
   let declared = recipe.parts.length;
   for (const [index, module] of (recipe.modules || []).entries()) {
     const path = '/modules/' + index;
     // Older user recipes could already define these names before the
     // workshop kits existed. An explicit local definition takes precedence.
-    const added = ['gear','axle','hinge','strut','piston','sail','chimney','balcony'];
+    const added = ['gear','axle','hinge','strut','piston','sail','chimney','balcony',...styleComponents];
     if (definitions.has(module.name) || (Object.hasOwn(COMPONENTS, module.name) && !added.includes(module.name)))
       invalid(path + '/name', 'Duplicate or reserved module name ' + module.name);
     declared += module.parts.length;
