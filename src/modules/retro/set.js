@@ -38,7 +38,11 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
     group.userData.backdrop=true;
     groups.push(group);
   }
-  for(const path of plan.paths??[]) groups.push(...pathObjects(map,path));
+  for(const path of plan.paths??[]) {
+    const children=pathObjects(map,path);
+    if(cast?.rows)for(const child of children)cast.rows.set(child,path);
+    groups.push(...children);
+  }
   const walls=plan.paths?.filter(p=>p.kind==='wall')??[];
   if (plan.snap!==false && walls.length>=2 && ['tile','wood'].includes(ground)){
     const points=walls.flatMap(p=>p.points);
@@ -90,7 +94,9 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
           dress(child,row,spec);
           const nested=level>=0&&row===swing.path[level+1];
           const holder=mount&&row.fixed?mount:parent;
-          holder.add(part(child,nested?level+1:-1));
+          const model=part(child,nested?level+1:-1);
+          cast?.rows?.set(model,row);
+          holder.add(model);
         }
       }
       return frame;
@@ -149,6 +155,7 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
             ...(row.gap>.002?{path:'/actors/'+list.indexOf(spec)+'/targets/'+row.limb}:{})});
           swing?.follow(actor,options);
           if(cast&&!cast.actor)cast.actor=actor;
+          cast?.rows?.set(actor,spec);
           actor.userData.retroActorRow=list.indexOf(spec);
           groups.push(actor);
         }else {
@@ -156,6 +163,7 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
             obj.indoor=true;
           dress(obj,spec);
           const prop=part(obj,spec===swing?.path[0]?0:-1);
+          cast?.rows?.set(prop,spec);
           if(!obj.group) groups.push(prop);
           else {
             if(!assemblies.has(obj.group)){
@@ -176,7 +184,7 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
       }
     }
   }
-  if(ground==='snow' && plan.camera?.[1]>8 && plan.snap!==false)
+  if(!map?.geometryOnly && ground==='snow' && plan.camera?.[1]>8 && plan.snap!==false)
     snowSurface(groups,plan.seed,plan.era);
   if(plan.snap!==false){
     const woods=distantTrees(plan,map);

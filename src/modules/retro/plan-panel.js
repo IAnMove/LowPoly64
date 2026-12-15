@@ -1,3 +1,4 @@
+import { mountWatchPanel } from './watch-panel.js';
 import { heroRow } from './hero.js';
 import { state } from '../shared/state.js';
 import { completeCamera } from './aim.js';
@@ -81,6 +82,7 @@ export function mountPlan(panel,busy,onResult) {
       <option value="back" data-person>Espalda y accesorios</option>
     </select></label>
     <label class="ai-part" hidden>Motivo para encuadrar con el personaje<select name="hero"></select></label>
+    <details class="ai-watch" hidden></details>
     <details class="ai-atmos" hidden></details>
     <details class="ai-fits" hidden></details>
     <details class="ai-swing" hidden></details>
@@ -99,7 +101,8 @@ export function mountPlan(panel,busy,onResult) {
   const part=panel.querySelector('select[name=part]');
   const view=panel.querySelector('select[name=view]');
   const hero=panel.querySelector('[name=hero]');
-  function updateView(args){
+  function updateView(args,reset=false){
+    review.sync(args,command==='compose_set'&&!part.value,reset);
     const focus=heroRow(args.items,args.hero);
     hero.replaceChildren(new Option('Mantener la cámara del plano',''));
     for(const {id,label} of listParts(args)){
@@ -135,7 +138,25 @@ export function mountPlan(panel,busy,onResult) {
       write(args);
       void apply(shot);
     });
+  const review=mountWatchPanel(panel.querySelector('.ai-watch'),{
+    read:parse,
+    busy:()=>busy()||!!state.generationId||button.disabled||state.animationMode,
+    aspect:()=>state.camera?.aspect||1,
+    async commit(next){
+      const previous=parse();
+      view.value='';
+      write(next);
+      updateView(next);
+      if(await apply())return true;
+      const error=message.textContent;
+      write(previous);
+      updateView(previous);
+      message.textContent=error;
+      return false;
+    },
+  });
   const write=args=>{
+    review.invalidate();
     fits.hide();
     source.value=JSON.stringify(args,null,2);
     swing.reset();swing.update();
@@ -178,7 +199,7 @@ export function mountPlan(panel,busy,onResult) {
       field.value=values[field.name];
     }
     if(reset)view.value='';
-    updateView(args);
+    updateView(args,reset);
     wardrobe(args,solo,reset);
     world(args,solo,!!part.value,reset,baseline);
     swing.sync(args,reset);
@@ -201,7 +222,7 @@ export function mountPlan(panel,busy,onResult) {
       if(field.name==='light')world(args,command==='design_actor',!!part.value);
     }catch{message.textContent='Corrige primero el JSON del plano.';}
   };
-  source.oninput=()=>{fits.hide();try{choices(parse());}catch{/* Allow partial edits. */}};
+  source.oninput=()=>{review.invalidate();fits.hide();try{choices(parse());}catch{/* Allow partial edits. */}};
   button.onclick=()=>apply();
   async function apply(shot){
     if(state.generationId||busy())return;
@@ -249,10 +270,12 @@ export function mountPlan(panel,busy,onResult) {
       const framing=frame?.detail&&!frame.changed?' No se ha encontrado una vista despejada del motivo.':frame?.tried?' '+(frame.changed?'Reencuadre local.':'Se conserva el encuadre.')+
         ' Cámaras evaluadas '+frame.tried+'.':frame?' Se conservó la cámara original por el tamaño de la escena.':'';
       message.textContent='Aplicado sin llamar a Flash.'+framing+fixes+cargo+filled+room+rail+note+turn;
-    }catch(e){message.textContent=e.message;}
+      return true;
+    }catch(e){message.textContent=e.message;return false;}
     finally{button.disabled=false;}
   }
   return (plan,original=plan)=>{
+    review.invalidate();
     panel.hidden=!plan;
     if(!plan)return;
     command=plan.command;

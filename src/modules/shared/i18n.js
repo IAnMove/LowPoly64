@@ -503,7 +503,13 @@ const translations = {
 
 // /es/ y /en/ fijan el idioma por URL (indexable); si no, preferencia guardada o inglés.
 const urlLang = (typeof location !== 'undefined' && location.pathname.match(/^\/(es|en)(\/|$)/)) || null;
-let currentLang = (urlLang && urlLang[1]) || localStorage.getItem(STORAGE_KEY) || 'en';
+function storedLanguage() {
+  // The headless scene compiler has no browser storage. A private window can
+  // also disable storage while keeping the rest of the editor usable.
+  try { return globalThis.localStorage?.getItem(STORAGE_KEY) === 'es' ? 'es' : 'en'; }
+  catch { return 'en'; }
+}
+let currentLang = (urlLang && urlLang[1]) || storedLanguage();
 
 export function t(key, params) {
   const entry = translations[key];
@@ -524,7 +530,7 @@ export function getLang() {
 
 export function setLang(lang) {
   currentLang = lang;
-  localStorage.setItem(STORAGE_KEY, lang);
+  try { globalThis.localStorage?.setItem(STORAGE_KEY, lang); } catch { /* Session only. */ }
   if (urlLang && (lang === 'es' || lang === 'en')) {
     const url = new URL(location.href);
     url.pathname = url.pathname.replace(/^\/(es|en)(?=\/|$)/, '/' + lang);

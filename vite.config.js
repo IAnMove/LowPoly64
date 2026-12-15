@@ -5,6 +5,7 @@ export default defineConfig({
   root: '.',
   publicDir: 'public',
   plugins: [rhubarbLipSyncPlugin()],
+  worker: { format: 'es' },
   server: {
     port: 5176,
     strictPort: true,

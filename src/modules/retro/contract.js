@@ -1,3 +1,4 @@
+import { checkWatch } from './watch-targets.js';
 import { heroRow } from './hero.js';
 import { worldField } from './world-spec.js';
 import { completeCamera } from './aim.js';
@@ -65,6 +66,8 @@ export const retroSchemas={
     ...common,
     snap:{type:'boolean',description:'Leave on by default for seats, legs, platforms, contact and reach. False for literal placement.'},
     world:worldField,
+    watch:{...list(address,1,3),uniqueItems:true,
+      description:'Check 1-3 key subjects at the first frame before MCP insertion. Use placed labels, copy/detail paths, and @0 for actor 0. No repeated rows. If occluded, send only the suggested fix or a small edit of your own.'},
     hero:{anyOf:[text,{type:'integer',minimum:0,maximum:79}],
       description:'Optional. Pick a placed item by unique label or zero-based items index. Improve the starting camera to show this subject and the first actor, testing which angles are blocked. Omit for an exact camera.'},
     ground:pick('snow','ice','tile','wood','concrete','grass','sand','paving','water','none'),
@@ -176,7 +179,7 @@ export function checkSet(plan) {
   if (people>28 || count>170) return 'Use at most 28 people and 170 objects.';
   if(plan.hero!=null&&!heroRow(plan.items,plan.hero))
     return 'Use the unique label of a placed item or its zero-based items index for hero.';
-  const invalid=checkAssembly(plan)??checkTargets(plan);
+  const invalid=checkAssembly(plan)??checkTargets(plan)??checkWatch(plan);
   if(invalid)return invalid;
   let length=0;
   for (const path of plan.paths??[]) {

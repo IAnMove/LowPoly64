@@ -230,9 +230,51 @@ function panelIssues(args,plan){
   return hits;
 }
 
+function keepDraft(route,drafts,input,reviewed,attempts){
+  if(!drafts){drafts=new Map();cache.set(route,drafts);}
+  if(drafts.size>=maxDrafts)drafts.delete(drafts.keys().next().value);
+  const draft=randomBytes(12).toString('hex');
+  drafts.set(draft,{plan:structuredClone(input),expires:Date.now()+ttl,reviewed,attempts});
+  return draft;
+}
+
+// Only an explicit watch list opts into a geometry preview. A good shot is
+// inserted immediately. If a substantial improvement exists, let the model
+// decide once before touching the editor, with the original still available.
+function requestViewFix(current,proposal){
+  return current.subjects.some((s,i)=>{
+    const after=proposal.after.subjects[i];
+    return s.visible<85&&after.visible-s.visible>=12 ||
+      s.inFrame<85&&after.inFrame-s.inFrame>=14 ||
+      s.headInFrame<86&&after.headInFrame-s.headInFrame>=14 ||
+      s.head<65&&after.head-s.head>=15 ||
+      s.issues.includes('tiny')&&after.height>=s.height+7 ||
+      s.issues.includes('subpixel')&&after.visible>=60;
+  });
+}
+
+async function viewReview(route,drafts,input,args,attempts){
+  const {reviewSetView}=await import('../../src/modules/retro/watch-review.js');
+  const view=reviewSetView(args,{search:'risks'});
+  if(view.status!=='measured')return;
+  const {current,proposal,changes}=view;
+  const request=!!proposal&&(view.urgent||requestViewFix(current,proposal));
+  route.onSetReview?.({tried:view.tried,issues:current.subjects.filter(s=>s.issues.length).length,request});
+  if(!request)return;
+  const draft=keepDraft(route,drafts,input,true,attempts+1);
+  const message='Square first-frame visibility check. Scene not inserted yet. Call compose_set again with only fix='+
+    JSON.stringify({draft,changes})+
+    '. Or edit your own camera/props. To keep the original use the same draft and changes={"/watch":null}.';
+  const details=current.subjects.map((subject,i)=>({watch:i,...subject,proposed:proposal.after.subjects[i]}));
+  const result=makeErrorResult('compose_set',new AgentCommandError('VIEW_CHECK',message,details));
+  result.error.draft=draft;
+  return result;
+}
+
 export async function callSet(route,raw){
   let drafts=cache.get(route);
   if(drafts)for(const [id,draft] of drafts)if(draft.expires<=Date.now())drafts.delete(id);
+  const previous=drafts?.get(raw?.fix?.draft);
   const input=raw&&Object.hasOwn(raw,'fix')?edit(raw,drafts):raw;
   const command='compose_set';
   let args;
@@ -248,10 +290,7 @@ export async function callSet(route,raw){
   }catch(error){
     if(error.code!=='VALIDATION_ERROR'||!input||typeof input!=='object'||Array.isArray(input)||
         !Object.keys(input).some(k=>['items','actors','paths'].includes(k))||getSerializedByteLength(input)>maxBytes)throw error;
-    if(!drafts){drafts=new Map();cache.set(route,drafts);}
-    if(drafts.size>=maxDrafts)drafts.delete(drafts.keys().next().value);
-    const draft=randomBytes(12).toString('hex');
-    drafts.set(draft,{plan:structuredClone(input),expires:Date.now()+ttl});
+    const draft=keepDraft(route,drafts,input,previous?.reviewed,(previous?.attempts??0)+1);
     const result=makeErrorResult(command,error);
     const extra=moreIssues(input,error.details);
     if(extra.length)result.error.details=[...(result.error.details??[]),...extra].slice(0,24);
@@ -287,6 +326,11 @@ export async function callSet(route,raw){
     }
     result.error.draft=draft;
     return result;
+  }
+  // Reserve the last submission for insertion after any schema repairs.
+  if(args.watch&&!previous?.reviewed&&(previous?.attempts??0)<3&&getSerializedByteLength(input)<=maxBytes){
+    const preview=await viewReview(route,drafts,input,args,previous?.attempts??0);
+    if(preview)return preview;
   }
   return route(command,args);
 }

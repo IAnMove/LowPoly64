@@ -1,0 +1,1306 @@
+{
+  "flash-lisboa-1": {
+    "prompt": "En una parada de tranvía sobre los tejados de Lisboa, una revisora de abrigo azul mira a los ojos a una ballena voladora con un faro encendido en el lomo. Última luz dorada. Fantasía de rol de PS1.",
+    "usage": {
+      "input": 27245,
+      "output": 3385,
+      "reasoning": 13971,
+      "cacheRead": 41856,
+      "cacheWrite": 0,
+      "total": 86457,
+      "tools": 2
+    },
+    "session": {
+      "id": "faro-inicial",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nEn una parada de tranvía sobre los tejados de Lisboa, una revisora de abrigo azul mira a los ojos a una ballena voladora con un faro encendido en el lomo. Última luz dorada. Fantasía de rol de PS1.",
+      "source": "patched",
+      "patches": 1,
+      "schemaSha256": "e24c95ab05e9f470c1ab2fe216a94e271345728104f862670bdc7f56124e5ae9",
+      "glbSha256": "7f1e2c50b472d2d7b98c21f1b1c135c0e20c9431cca6208b1bd9a39cba46fbe3",
+      "planSha256": "a4f48b11ec7ada16c6081eb4db9afc1af1d5609dd7459538e580008b0870f3d7"
+    },
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps1",
+        "light": "dusk",
+        "seed": 1977,
+        "world": {
+          "art": "cel",
+          "palette": "gold",
+          "horizon": "terraces",
+          "weather": "fireflies",
+          "sun": "right",
+          "haze": 0.18
+        },
+        "ground": "paving",
+        "camera": [
+          0,
+          2.3,
+          12.2,
+          0,
+          2.55,
+          0
+        ],
+        "fov": 48,
+        "items": [
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.12,
+            "z": -0.4,
+            "size": [
+              14,
+              0.24,
+              6.4
+            ],
+            "color": "#8f7b63",
+            "material": "stone",
+            "bevel": 0.08,
+            "finish": {
+              "pattern": "stone",
+              "tiles": 6,
+              "ink": "#6f5c47",
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.19,
+            "z": 2.75,
+            "size": [
+              14,
+              0.1,
+              0.14
+            ],
+            "color": "#d8b46a",
+            "bevel": 0.03
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 1.45,
+            "z": 0,
+            "size": [
+              3.4,
+              1.9,
+              1.5
+            ],
+            "def": "tram",
+            "color": "#d9a62b",
+            "bevel": 0.08,
+            "finish": {
+              "pattern": "panel",
+              "tiles": 5,
+              "ink": "#7a4a1e",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.64,
+            "z": 0,
+            "size": [
+              3.5,
+              0.32,
+              1.54
+            ],
+            "def": "tram",
+            "color": "#6e3624"
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 2.47,
+            "z": 0,
+            "size": [
+              3.52,
+              0.18,
+              1.6
+            ],
+            "def": "tram",
+            "color": "#efe3c4",
+            "bevel": 0.06
+          },
+          {
+            "kind": "box",
+            "x": -1.1,
+            "y": 1.68,
+            "z": 0.76,
+            "size": [
+              0.58,
+              0.6,
+              0.05
+            ],
+            "def": "tram",
+            "color": "#2e4d5f",
+            "material": "glass",
+            "glow": 0.15,
+            "repeat": 4,
+            "step": [
+              0.72,
+              0,
+              0
+            ]
+          },
+          {
+            "kind": "box",
+            "x": 1.73,
+            "y": 1.72,
+            "z": 0,
+            "size": [
+              0.06,
+              0.62,
+              1.15
+            ],
+            "def": "tram",
+            "color": "#2e4d5f",
+            "material": "glass",
+            "glow": 0.15
+          },
+          {
+            "kind": "sphere",
+            "x": 1.82,
+            "y": 1,
+            "z": 0,
+            "size": [
+              0.24,
+              0.24,
+              0.24
+            ],
+            "def": "tram",
+            "color": "#ffe6a2",
+            "glow": 2.4
+          },
+          {
+            "kind": "cylinder",
+            "x": 1.05,
+            "y": 0.33,
+            "z": 0.77,
+            "radius": 0.3,
+            "height": 0.22,
+            "pitch": 90,
+            "def": "tram",
+            "color": "#1e1c1b",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": -1.05,
+            "y": 0.33,
+            "z": 0.77,
+            "radius": 0.3,
+            "height": 0.22,
+            "pitch": 90,
+            "def": "tram",
+            "color": "#1e1c1b",
+            "material": "metal"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 2.56,
+            "z": 0,
+            "end": [
+              -0.75,
+              3.35,
+              0
+            ],
+            "radius": 0.035,
+            "def": "tram",
+            "color": "#2a2a2a"
+          },
+          {
+            "kind": "copy",
+            "of": "tram",
+            "x": -5.55,
+            "y": 0.24,
+            "z": -2.55,
+            "yaw": 8,
+            "scale": 0.92
+          },
+          {
+            "kind": "loft",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "def": "whale",
+            "profile": [
+              [
+                -3.8,
+                0.18,
+                0.22,
+                0.55
+              ],
+              [
+                -3.2,
+                0.38,
+                0.48,
+                0.42
+              ],
+              [
+                -2.2,
+                0.78,
+                0.9,
+                0.25
+              ],
+              [
+                -0.8,
+                1.1,
+                1.22,
+                0.05
+              ],
+              [
+                0.6,
+                1.2,
+                1.32,
+                0
+              ],
+              [
+                1.8,
+                1.06,
+                1.16,
+                -0.02
+              ],
+              [
+                2.75,
+                0.72,
+                0.8,
+                0.03
+              ],
+              [
+                3.28,
+                0.3,
+                0.34,
+                0.1
+              ]
+            ],
+            "color": "#345f73",
+            "trim": "#d6c08a",
+            "finish": {
+              "pattern": "scale",
+              "tiles": 5,
+              "ink": "#254b5d",
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "sphere",
+            "x": 0.62,
+            "y": 0.62,
+            "z": -3.92,
+            "size": [
+              1.25,
+              0.18,
+              0.6
+            ],
+            "def": "whale",
+            "color": "#3a6b7d",
+            "roll": 18
+          },
+          {
+            "kind": "sphere",
+            "x": -0.62,
+            "y": 0.62,
+            "z": -3.92,
+            "size": [
+              1.25,
+              0.18,
+              0.6
+            ],
+            "def": "whale",
+            "color": "#3a6b7d",
+            "roll": -18
+          },
+          {
+            "kind": "sphere",
+            "x": 1.42,
+            "y": -0.36,
+            "z": 0.92,
+            "size": [
+              1.4,
+              0.16,
+              0.64
+            ],
+            "def": "whale",
+            "color": "#3c6d80",
+            "roll": -18
+          },
+          {
+            "kind": "sphere",
+            "x": -1.42,
+            "y": -0.36,
+            "z": 0.92,
+            "size": [
+              1.4,
+              0.16,
+              0.64
+            ],
+            "def": "whale",
+            "color": "#3c6d80",
+            "roll": 18
+          },
+          {
+            "kind": "sphere",
+            "x": 1.01,
+            "y": 0.42,
+            "z": 2.12,
+            "size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "def": "whale",
+            "color": "#f8e9b8",
+            "glow": 0.35
+          },
+          {
+            "kind": "sphere",
+            "x": 1.2,
+            "y": 0.42,
+            "z": 2.17,
+            "size": [
+              0.2,
+              0.22,
+              0.2
+            ],
+            "def": "whale",
+            "color": "#14100b"
+          },
+          {
+            "kind": "lathe",
+            "x": 0,
+            "y": 1.15,
+            "z": -0.5,
+            "def": "whale",
+            "profile": [
+              [
+                0.46,
+                0
+              ],
+              [
+                0.4,
+                0.85
+              ],
+              [
+                0.34,
+                1.9
+              ],
+              [
+                0.45,
+                2.06
+              ],
+              [
+                0.45,
+                2.18
+              ],
+              [
+                0,
+                2.18
+              ]
+            ],
+            "color": "#f2ead8",
+            "trim": "#b64b3c",
+            "finish": {
+              "pattern": "brick",
+              "tiles": 6,
+              "ink": "#c9b89f",
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "x": 0,
+            "y": 3.32,
+            "z": -0.5,
+            "def": "whale",
+            "radius": 0.48,
+            "thickness": 0.07,
+            "pitch": 90,
+            "color": "#6b3a2e"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 3.56,
+            "z": -0.5,
+            "size": [
+              1.15,
+              1.15,
+              1.15
+            ],
+            "def": "whale",
+            "color": "#ffe28f",
+            "glow": 2.8,
+            "opacity": 0.3
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 3.55,
+            "z": -0.5,
+            "radius": 0.31,
+            "height": 0.42,
+            "def": "whale",
+            "color": "#ffe6a0",
+            "glow": 2.7,
+            "material": "glass",
+            "opacity": 0.9
+          },
+          {
+            "kind": "lathe",
+            "x": 0,
+            "y": 3.76,
+            "z": -0.5,
+            "def": "whale",
+            "profile": [
+              [
+                0.42,
+                0
+              ],
+              [
+                0.13,
+                0.5
+              ],
+              [
+                0,
+                0.58
+              ]
+            ],
+            "color": "#9c3b31"
+          },
+          {
+            "kind": "beam",
+            "x": -0.3,
+            "y": 3.55,
+            "z": -0.5,
+            "end": [
+              -4,
+              3.9,
+              -0.6
+            ],
+            "radius": 0.08,
+            "def": "whale",
+            "color": "#ffe3a0",
+            "glow": 2,
+            "opacity": 0.45
+          },
+          {
+            "kind": "copy",
+            "of": "whale",
+            "x": 2.15,
+            "y": 1.65,
+            "z": 0.1,
+            "yaw": -90,
+            "scale": 0.84,
+            "label": "ballena"
+          },
+          {
+            "kind": "cylinder",
+            "x": -1.7,
+            "y": 1.715,
+            "z": 2,
+            "radius": 0.045,
+            "height": 2.95,
+            "color": "#1e3d47",
+            "material": "metal"
+          },
+          {
+            "kind": "sign",
+            "x": -1.7,
+            "y": 2.95,
+            "z": 2,
+            "size": [
+              0.66,
+              0.44,
+              0.08
+            ],
+            "color": "#f5ead0",
+            "finish": {
+              "text": "28",
+              "ink": "#1f3b6b",
+              "pattern": "plain"
+            }
+          },
+          {
+            "kind": "bench",
+            "x": -4.5,
+            "y": 0.24,
+            "z": 1.95,
+            "yaw": 8,
+            "color": "#6b4a32"
+          },
+          {
+            "kind": "cylinder",
+            "x": 4.3,
+            "y": 2.14,
+            "z": -1.8,
+            "radius": 0.085,
+            "height": 3.8,
+            "color": "#1a2f36",
+            "material": "metal"
+          },
+          {
+            "kind": "sphere",
+            "x": 4.3,
+            "y": 4.18,
+            "z": -1.8,
+            "size": [
+              0.55,
+              0.55,
+              0.55
+            ],
+            "color": "#ffd27a",
+            "glow": 2.4
+          },
+          {
+            "kind": "cylinder",
+            "x": 4.3,
+            "y": 4.5,
+            "z": -1.8,
+            "radius": 0.14,
+            "height": 0.12,
+            "color": "#1a2f36",
+            "material": "metal"
+          },
+          {
+            "kind": "apartment",
+            "x": -9.5,
+            "y": -7,
+            "z": -12,
+            "yaw": 18,
+            "scale": 0.8,
+            "color": "#e6d3ae"
+          },
+          {
+            "kind": "apartment",
+            "x": 0.5,
+            "y": -9,
+            "z": -16,
+            "yaw": -6,
+            "scale": 0.9,
+            "color": "#ead9b8"
+          },
+          {
+            "kind": "apartment",
+            "x": 10.5,
+            "y": -6.5,
+            "z": -11,
+            "yaw": -18,
+            "scale": 0.8,
+            "color": "#dfc8a0"
+          }
+        ],
+        "paths": [
+          {
+            "kind": "fence",
+            "points": [
+              [
+                -7,
+                -3.45
+              ],
+              [
+                7,
+                -3.45
+              ]
+            ],
+            "height": 0.95,
+            "color": "#3b3a36"
+          }
+        ],
+        "actors": [
+          {
+            "name": "Revisora",
+            "x": -3.95,
+            "z": 0.94,
+            "y": 0.24,
+            "yaw": 90,
+            "look": 0,
+            "nod": -8,
+            "expression": "focused",
+            "pose": "stand",
+            "outfit": "overcoat",
+            "color": "#24528f",
+            "accent": "#d9b45c",
+            "pants": "#1c2433",
+            "shoes": "boots",
+            "hair": "brown",
+            "cut": "bun",
+            "hat": "peaked",
+            "skin": "warm",
+            "build": "regular",
+            "frame": "slim",
+            "gear": [
+              "belt",
+              "lanyard",
+              "scarf"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "flash-lisboa": {
+    "prompt": "En una parada de tranvía sobre los tejados de Lisboa, una revisora de abrigo azul mira a los ojos a una ballena voladora con un faro encendido en el lomo. Última luz dorada. Fantasía de rol de PS1.",
+    "usage": {
+      "input": 29155,
+      "output": 3310,
+      "reasoning": 15378,
+      "cacheRead": 43776,
+      "cacheWrite": 0,
+      "total": 91619,
+      "tools": 2
+    },
+    "session": {
+      "id": "faro-revision",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nEn una parada de tranvía sobre los tejados de Lisboa, una revisora de abrigo azul mira a los ojos a una ballena voladora con un faro encendido en el lomo. Última luz dorada. Fantasía de rol de PS1.",
+      "source": "patched",
+      "patches": 1,
+      "schemaSha256": "b3ce9ae44eb8f3780b6c3cde175778257e4dd8078cf21c68fe17c1c71dcf33f1",
+      "glbSha256": "2366bb7b76203b69453fb460e5582f8a2db1401091be0f2947710861be8efd3d",
+      "planSha256": "af9ad8711b5619120f07b25800b1fbbd1cf09a9935b9f0fe5ef69bdb3f5916b4"
+    },
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps1",
+        "light": "dusk",
+        "seed": 28041999,
+        "world": {
+          "art": "cel",
+          "palette": "gold",
+          "horizon": "terraces",
+          "weather": "clear",
+          "sun": "left",
+          "haze": 0.28
+        },
+        "watch": [
+          "ballena",
+          "@0"
+        ],
+        "ground": "paving",
+        "camera": [
+          0.6,
+          2.6,
+          7.6,
+          0.72,
+          2.55,
+          0
+        ],
+        "fov": 48,
+        "items": [
+          {
+            "kind": "loft",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                -2.8,
+                0.16,
+                0.14,
+                0.1
+              ],
+              [
+                -2.35,
+                0.42,
+                0.36,
+                0.06
+              ],
+              [
+                -1.6,
+                0.78,
+                0.68,
+                0.02
+              ],
+              [
+                -0.55,
+                1.08,
+                0.94,
+                0
+              ],
+              [
+                0.55,
+                1.16,
+                1,
+                0.03
+              ],
+              [
+                1.35,
+                1,
+                0.9,
+                0.03
+              ],
+              [
+                1.95,
+                0.64,
+                0.62,
+                0
+              ],
+              [
+                2.35,
+                0.26,
+                0.28,
+                -0.06
+              ],
+              [
+                2.5,
+                0.04,
+                0.06,
+                -0.1
+              ]
+            ],
+            "color": "#3f6684",
+            "trim": "#d7c29b",
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 0.42,
+            "y": 0.12,
+            "z": -2.98,
+            "size": [
+              0.95,
+              0.13,
+              0.5
+            ],
+            "color": "#3f6684",
+            "yaw": 32,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": -0.42,
+            "y": 0.12,
+            "z": -2.98,
+            "size": [
+              0.95,
+              0.13,
+              0.5
+            ],
+            "color": "#3f6684",
+            "yaw": -32,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 1.28,
+            "y": -0.48,
+            "z": 0.45,
+            "size": [
+              0.95,
+              0.13,
+              0.55
+            ],
+            "color": "#3f6684",
+            "roll": -28,
+            "yaw": 20,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": -1.28,
+            "y": -0.48,
+            "z": 0.45,
+            "size": [
+              0.95,
+              0.13,
+              0.55
+            ],
+            "color": "#3f6684",
+            "roll": 28,
+            "yaw": -20,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 1.05,
+            "z": -0.55,
+            "size": [
+              0.14,
+              0.5,
+              0.6
+            ],
+            "color": "#3f6684",
+            "pitch": -20,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 0.99,
+            "y": 0.3,
+            "z": 1.55,
+            "size": [
+              0.18,
+              0.18,
+              0.18
+            ],
+            "color": "#0e1722",
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": -0.99,
+            "y": 0.3,
+            "z": 1.55,
+            "size": [
+              0.18,
+              0.18,
+              0.18
+            ],
+            "color": "#0e1722",
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 1.085,
+            "y": 0.36,
+            "z": 1.59,
+            "size": [
+              0.055,
+              0.055,
+              0.055
+            ],
+            "color": "#fff3c4",
+            "glow": 1.5,
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": -1.085,
+            "y": 0.36,
+            "z": 1.59,
+            "size": [
+              0.055,
+              0.055,
+              0.055
+            ],
+            "color": "#fff3c4",
+            "glow": 1.5,
+            "def": "ballena"
+          },
+          {
+            "kind": "pipe",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                1,
+                -0.05,
+                1.05
+              ],
+              [
+                1.08,
+                -0.16,
+                1.4
+              ],
+              [
+                1.04,
+                -0.22,
+                1.75
+              ],
+              [
+                0.86,
+                -0.36,
+                2.02
+              ],
+              [
+                0.62,
+                -0.42,
+                2.1
+              ]
+            ],
+            "radius": 0.04,
+            "color": "#1a2a3a",
+            "def": "ballena"
+          },
+          {
+            "kind": "pipe",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                -1,
+                -0.05,
+                1.05
+              ],
+              [
+                -1.08,
+                -0.16,
+                1.4
+              ],
+              [
+                -1.04,
+                -0.22,
+                1.75
+              ],
+              [
+                -0.86,
+                -0.36,
+                2.02
+              ],
+              [
+                -0.62,
+                -0.42,
+                2.1
+              ]
+            ],
+            "radius": 0.04,
+            "color": "#1a2a3a",
+            "def": "ballena"
+          },
+          {
+            "kind": "lathe",
+            "x": 0,
+            "y": 0.92,
+            "z": -0.25,
+            "profile": [
+              [
+                0.42,
+                0
+              ],
+              [
+                0.34,
+                0.3
+              ],
+              [
+                0.3,
+                1.05
+              ],
+              [
+                0.38,
+                1.2
+              ],
+              [
+                0.38,
+                1.3
+              ]
+            ],
+            "color": "#f2e8d2",
+            "def": "ballena"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 1.47,
+            "z": -0.25,
+            "radius": 0.385,
+            "height": 0.22,
+            "color": "#c9483f",
+            "def": "ballena"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 1.87,
+            "z": -0.25,
+            "radius": 0.345,
+            "height": 0.1,
+            "color": "#c9483f",
+            "def": "ballena"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 2.26,
+            "z": -0.25,
+            "radius": 0.48,
+            "height": 0.1,
+            "color": "#3d3a3a",
+            "def": "ballena"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 2.52,
+            "z": -0.25,
+            "radius": 0.27,
+            "height": 0.42,
+            "color": "#ffe6a3",
+            "glow": 2.6,
+            "def": "ballena"
+          },
+          {
+            "kind": "lathe",
+            "x": 0,
+            "y": 2.72,
+            "z": -0.25,
+            "profile": [
+              [
+                0.38,
+                0
+              ],
+              [
+                0.05,
+                0.38
+              ],
+              [
+                0.02,
+                0.45
+              ]
+            ],
+            "color": "#9b3f36",
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 3.22,
+            "z": -0.25,
+            "size": [
+              0.11,
+              0.11,
+              0.11
+            ],
+            "color": "#ffd977",
+            "glow": 1.8,
+            "def": "ballena"
+          },
+          {
+            "kind": "ring",
+            "x": 0,
+            "y": 2.4,
+            "z": -0.25,
+            "radius": 0.5,
+            "thickness": 0.03,
+            "pitch": 90,
+            "color": "#2f2b2b",
+            "def": "ballena"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 2.52,
+            "z": -0.25,
+            "size": [
+              1.15,
+              1.15,
+              1.15
+            ],
+            "color": "#ffd27a",
+            "opacity": 0.14,
+            "glow": 1.4,
+            "def": "ballena"
+          },
+          {
+            "kind": "box",
+            "x": 0.37,
+            "y": 1.14,
+            "z": -0.25,
+            "size": [
+              0.05,
+              0.32,
+              0.18
+            ],
+            "color": "#2f3b4a",
+            "def": "ballena"
+          },
+          {
+            "kind": "box",
+            "x": 0.35,
+            "y": 1.76,
+            "z": -0.25,
+            "size": [
+              0.05,
+              0.12,
+              0.1
+            ],
+            "color": "#ffd27a",
+            "glow": 1.4,
+            "def": "ballena"
+          },
+          {
+            "kind": "copy",
+            "of": "ballena",
+            "x": 0.95,
+            "y": 2.45,
+            "z": 0.35,
+            "scale": 0.85,
+            "yaw": -90,
+            "label": "ballena"
+          },
+          {
+            "kind": "box",
+            "x": 0.2,
+            "y": 0.1,
+            "z": 0.8,
+            "size": [
+              6.6,
+              0.2,
+              4.2
+            ],
+            "color": "#b3a487",
+            "finish": {
+              "pattern": "stone",
+              "tiles": 8,
+              "ink": "#6e6557",
+              "wear": 0.3
+            },
+            "label": "andén"
+          },
+          {
+            "kind": "box",
+            "x": 0.2,
+            "y": 0.52,
+            "z": -1.28,
+            "size": [
+              6.9,
+              0.65,
+              0.24
+            ],
+            "color": "#e6ddc8",
+            "finish": {
+              "pattern": "diamond",
+              "tiles": 9,
+              "ink": "#2e5f95",
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "box",
+            "x": 0.2,
+            "y": 0.88,
+            "z": -1.28,
+            "size": [
+              7,
+              0.08,
+              0.34
+            ],
+            "color": "#c9a15b"
+          },
+          {
+            "kind": "box",
+            "x": 3.42,
+            "y": 0.52,
+            "z": 0.8,
+            "size": [
+              0.24,
+              0.65,
+              4
+            ],
+            "color": "#e6ddc8",
+            "finish": {
+              "pattern": "diamond",
+              "tiles": 5,
+              "ink": "#2e5f95",
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "box",
+            "x": 3.42,
+            "y": 0.88,
+            "z": 0.8,
+            "size": [
+              0.34,
+              0.08,
+              4.1
+            ],
+            "color": "#c9a15b"
+          },
+          {
+            "kind": "cylinder",
+            "x": -2.2,
+            "y": 1.65,
+            "z": -0.2,
+            "radius": 0.055,
+            "height": 2.9,
+            "color": "#2f4b3f"
+          },
+          {
+            "kind": "sign",
+            "x": -2.2,
+            "y": 2.56,
+            "z": -0.12,
+            "size": [
+              0.82,
+              0.5,
+              0.08
+            ],
+            "color": "#f0c04f",
+            "finish": {
+              "text": "28",
+              "ink": "#1f2a30"
+            }
+          },
+          {
+            "kind": "sign",
+            "x": -2.2,
+            "y": 2.16,
+            "z": -0.12,
+            "size": [
+              0.72,
+              0.24,
+              0.05
+            ],
+            "color": "#f4ead0",
+            "finish": {
+              "text": "PRAZERES",
+              "ink": "#24557f"
+            }
+          },
+          {
+            "kind": "bench",
+            "x": -1.8,
+            "y": 0.2,
+            "z": -0.55,
+            "color": "#4c7a64"
+          },
+          {
+            "kind": "lamp",
+            "x": 2.95,
+            "y": 0.2,
+            "z": -0.45,
+            "scale": 1,
+            "color": "#33453c",
+            "glow": 1.2
+          }
+        ],
+        "actors": [
+          {
+            "name": "revisora",
+            "frame": "slim",
+            "face": "gentle",
+            "expression": "focused",
+            "jaw": "narrow",
+            "skin": "warm",
+            "hair": "brown",
+            "cut": "bun",
+            "hat": "peaked",
+            "outfit": "overcoat",
+            "color": "#2f5f96",
+            "accent": "#e0b75a",
+            "pants": "#1e2a3e",
+            "shoes": "boots",
+            "sleeves": "long",
+            "bottom": "trousers",
+            "gear": [
+              "satchel",
+              "lanyard"
+            ],
+            "pose": "stand",
+            "x": -1.55,
+            "z": 1.05,
+            "y": 0.2,
+            "yaw": 84,
+            "look": 0,
+            "nod": -28,
+            "lean": -2,
+            "stance": {
+              "width": 0.26
+            }
+          }
+        ]
+      }
+    }
+  }
+}

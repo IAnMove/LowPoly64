@@ -24,6 +24,30 @@ export function lighting(light) {
     fog:light==='studio'?false:[23,132]};
 }
 
+// The preview and the editor resolve the same camera, including automatic
+// framing, three-coordinate aims and shared shots of moving assemblies.
+export function setCamera(args,groups,cast,aspect,adjustments={}) {
+  let camera;
+  if (args.camera) camera={position:args.camera.slice(0,3),target:args.camera.slice(3),fov:args.fov??48};
+  else if(args.slide)camera=sharedActionShot(groups,aspect,args.fov);
+  if(!camera){
+    const bounds=new THREE.Box3();
+    for(const g of groups) if(!g.userData.backdrop) bounds.expandByObject(g);
+    const c=bounds.getCenter(new THREE.Vector3());
+    const d=Math.max(.16,bounds.getSize(new THREE.Vector3()).length())*
+      Math.max(1,Math.tan(55*Math.PI/360)/Math.tan((args.fov??55)*Math.PI/360));
+    camera={position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
+  }
+  if(cast?.subject){
+    const chosen=directShot(groups,cast.subject,cast.actor,camera,aspect);
+    if(chosen){
+      camera=chosen.camera;
+      adjustments.framing={...chosen.report,camera};
+    }else adjustments.framing={changed:false,tried:0};
+  }
+  return camera;
+}
+
 export async function buildRetro(command,args,aspect) {
   const map=await makePalette(args.era,args.world,args.seed);
   const solo=command==='design_actor';
@@ -60,24 +84,8 @@ export async function buildRetro(command,args,aspect) {
       camera.position=[center.x,center.y+offset*s,center.z+dist];
       camera.target=center.toArray();
     }
-  } else if (args.camera) camera={position:args.camera.slice(0,3),target:args.camera.slice(3),fov:args.fov??48};
-  else if(args.slide)camera=sharedActionShot(groups,aspect,args.fov);
-  if(!camera){
-    const bounds=new THREE.Box3();
-    for(const g of groups) if(!g.userData.backdrop) bounds.expandByObject(g);
-    const c=bounds.getCenter(new THREE.Vector3());
-    const d=Math.max(.16,bounds.getSize(new THREE.Vector3()).length())*
-      Math.max(1,Math.tan(55*Math.PI/360)/Math.tan((args.fov??55)*Math.PI/360));
-    camera={position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
-  }
-  if (!solo) {
-    if(cast?.subject){
-      const chosen=directShot(groups,cast.subject,cast.actor,camera,aspect);
-      if(chosen){
-        camera=chosen.camera;
-        resolved.adjustments.framing={...chosen.report,camera};
-      }else resolved.adjustments.framing={changed:false,tried:0};
-    }
+  } else {
+    camera=setCamera(args,groups,cast,aspect,resolved.adjustments);
     const d=Math.hypot(...camera.target.map((v,i)=>v-camera.position[i]));
     // Keep an aerial foreground clear even for a very high camera.
     light.fog=[Math.max(10,d*.81),Math.max(88,d*2.83)];

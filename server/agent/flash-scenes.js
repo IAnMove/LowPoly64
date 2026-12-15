@@ -111,6 +111,10 @@ export function createFlashScenes(registry, launch = launchFlash) {
       };
       // Only a successful, validated MCP plan can enable local variations.
       // Provider text and CLI tool logs are never treated as scene data.
+      if (profile === 'set') route.onSetReview = ({request,issues}) => {
+        check();
+        notify({type:'step',command:'review_view',ok:!request,created,issues});
+      };
       if (profile === 'psx') route.onStreetPlan = plan => { check(); streetPlan = plan; };
       if (profile === 'object') {
         route.objectIntent=objectIntent(prompt);

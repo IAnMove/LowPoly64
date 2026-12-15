@@ -24,7 +24,7 @@ const examples = [
 const sampleBrief = text => Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
 
 const labels = {
-  design_actor:'Personaje', compose_set:'Composición', draft_object:'Revisión geométrica',
+  design_actor:'Personaje', compose_set:'Composición', review_view:'Visibilidad del plano', draft_object:'Revisión geométrica',
   add_terrain: 'Terreno', commit_object: 'Objeto', set_camera: 'Encuadre', set_lighting: 'Iluminación',
   review_scene: 'Revisión', polish_scene: 'Correcciones', capture_viewport: 'Captura del visor',
   get_scene_summary: 'Lectura de la escena', list_objects: 'Consulta de objetos', get_object: 'Inspección',
@@ -92,6 +92,9 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
           <details class="ai-library">
             <summary>Ejemplos · 0 tokens</summary>
             <div class="ai-library-list">
+              <strong>Dos tomas de Flash · El mismo encargo</strong>
+              <a href="?studio=ai&amp;demo=flash-lisboa-1" target="_blank" rel="noopener">Lisboa · Primera toma ↗</a>
+              <a href="?studio=ai&amp;demo=flash-lisboa" target="_blank" rel="noopener">Lisboa · Segunda toma ↗</a>
               <strong>Mundos · Planos de Flash</strong>
               <a href="?studio=ai&amp;demo=flash-azotea" target="_blank" rel="noopener">Concierto en la azotea ↗</a>
               <a href="?studio=ai&amp;demo=flash-mapa" target="_blank" rel="noopener">Mapa estelar ↗</a>
@@ -249,7 +252,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   const flash = el('[data-mode=flash]'), chat = el('[data-mode=chat]');
   const demo=params.get('demo');
   const objectDemo=['flash-gramofono','flash-trolebus','flash-pez','flash-quiosco'].includes(demo);
-  const worldDemo=['flash-azotea','flash-mapa','flash-puerto','flash-cielo','flash-lavanderia','flash-plaza','flash-bosque','flash-desierto'].includes(demo);
+  const viewDemo=['flash-lisboa','flash-lisboa-1'].includes(demo);
+  const worldDemo=viewDemo||['flash-azotea','flash-mapa','flash-puerto','flash-cielo','flash-lavanderia','flash-plaza','flash-bosque','flash-desierto'].includes(demo);
   const movement=['flash-mercado','flash-teatro','flash-anden','flash-vitrina'].includes(demo);
   const trial=worldDemo||movement||['flash-alfarera','flash-mecanico','flash-molino'].includes(demo);
   const preview=objectDemo||trial||['flash-reparto','flash-cabina','flash-cartero','flash-maquinista','flash-relojera','flash-actor','flash-rail','flash-cafe','flash-slide','flash-dj','flash-carrusel','flash-faroles'].includes(demo);
@@ -303,6 +307,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
     current.textContent='Abriendo el plano guardado de Flash…';
     // Trial plans are editor examples only. Do not include them in the MCP tool or the live request.
     const source=objectDemo ? import('../../data/psx/object-plans.json') :
+      viewDemo ? import('../../data/psx/flash-views.json') :
       worldDemo ? import('../../data/psx/flash-worlds.json') :
       movement ? import('../../data/psx/flash-motion.json') :
       trial ? import('../../data/psx/flash-trials.json') : import('../../data/psx/retro-plans.json');
@@ -333,7 +338,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       outcome.textContent=moving?'La dirección y el agarre se han vinculado en local. Pulsa «Probar giro» o cambia el recorrido y aplica el plano.':entry.prompt;
       if(!moving)showUsage(entry.usage);
       if(trial)usage.querySelector('summary').prepend('Sesión original · ');
-      if(worldDemo){
+      if(viewDemo){
+        const first=demo==='flash-lisboa-1';
+        outcome.textContent=entry.prompt+' · '+(first?
+          'Primera toma. Abre «Revisar encuadre» y comprueba qué parte de la revisora tapa el banco.':
+          'Segunda toma. Flash eligió vigilar a la ballena y a la revisora. Puedes repetir la medición sin gastar tokens.');
+      }else if(worldDemo){
         outcome.textContent=entry.prompt+' · Abre «Ambiente», cambia la paleta y pulsa «Aplicar en local». No se gastan tokens.';
       }else if(trial){
         const action=movement?'Probar movimiento':'Probar giro';

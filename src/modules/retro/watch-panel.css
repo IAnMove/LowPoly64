@@ -1,0 +1,9 @@
+.ai-watch{border-top:1px solid #335153;margin-top:10px;padding-top:9px}
+.ai-watch .ai-watch-list{color:var(--mint);overflow-wrap:anywhere}
+.ai-watch button[data-measure]{color:#ceebe9;border:1px solid #51837f;background:#1a3b3e}
+.ai-watch-results{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ai-watch-results section{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px;padding:8px 0;border-bottom:1px solid #345051}
+.ai-watch-results strong{font-weight:600;color:#e8f4fc}
+.ai-watch-results b{font-weight:600;color:var(--mint)}
+.ai-watch-results small{grid-column:1/-1;color:#c3d5de;font:12px/1.45 system-ui}
+.ai-watch [hidden]{display:none}

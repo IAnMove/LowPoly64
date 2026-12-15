@@ -22,11 +22,14 @@ function clipNear(a,b,c,draw){
   for(let i=2;i<clipped.length;i++)draw(clipped[0],clipped[i-1],clipped[i]);
 }
 
-export function shotMeter(groups,{position,target,fov},aspect=1,height=128,budget=18000000){
+export function shotMeter(groups,{position,target,fov},aspect=1,height=128,budget=18000000,masks){
   if(!Number.isInteger(height)||height<8||height>512||!Number.isFinite(aspect)||aspect<.05||aspect>8)
     throw Error('Unsupported preview size');
   const width=Math.max(1,Math.round(height*aspect));
   const size=width*height,depth=new Float32Array(size),front=new Uint32Array(size),stamp=new Uint32Array(size);
+  // Optional per-pixel subject masks record the full silhouettes, even
+  // behind other meshes. Normal automatic framing allocates no extra layer.
+  const silhouettes=masks?new Uint8Array(size):null;
   const focal=height*.5/Math.tan(fov*Math.PI/360);
   const eye=new Vector3(...position),view=new Matrix4()
     .lookAt(eye,new Vector3(...target),new Vector3(0,1,0)).setPosition(eye).invert().elements;
@@ -57,6 +60,7 @@ export function shotMeter(groups,{position,target,fov},aspect=1,height=128,budge
         if(stamp[pixel]!==index){
           stamp[pixel]=index;
           mark.outline++;
+          if(silhouettes)silhouettes[pixel]|=masks[index-1];
         }
         if(reciprocal>depth[pixel]){
           front[pixel]=index;
@@ -110,10 +114,10 @@ export function shotMeter(groups,{position,target,fov},aspect=1,height=128,budge
     row.fraction=row.outline?row.visible/row.outline:0;
     if(row.bounds)row.bounds=row.bounds.map((v,i)=>v/(i%2?height:width));
   }
-  return {marks,width,height,work:budget-remaining};
+  return {marks,width,height,work:budget-remaining,...(silhouettes?{silhouettes,front}:{})};
 }
 
-export function collectSurfaces(roots,limit=260000){
+export function collectSurfaces(roots,limit=260000,trace=false){
   const pos=new Vector3();
   const result=[];
   let n=0;
@@ -128,7 +132,7 @@ export function collectSurfaces(roots,limit=260000){
       for(let i=0;i<attr.count;i++){
         pos.fromBufferAttribute(attr,i).applyMatrix4(mesh.matrixWorld).toArray(positions,i*3);
       }
-      group.meshes.push({positions,indices});
+      group.meshes.push(trace?{positions,indices,mesh}:{positions,indices});
     });
     if(n>limit)return;
     result.push(group);

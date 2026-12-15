@@ -94,7 +94,7 @@ export function createRetrovisorMcpServer(callCommand, profile = 'full') {
     { name: 'retrovisor-local', version },
     {
       capabilities: { tools: { listChanged: false } },
-      instructions: object ? objectInstructions : retro ? 'Use '+retro.name+' once, then finish in one sentence.' : psx ? psxInstructions : scene ? sceneInstructions : MCP_SERVER_INSTRUCTIONS,
+      instructions: object ? objectInstructions : profile === 'set' ? 'Insert one scene with compose_set. On a draft retry with fix only. Finish in one sentence after insertion.' : retro ? 'Use '+retro.name+' once, then finish in one sentence.' : psx ? psxInstructions : scene ? sceneInstructions : MCP_SERVER_INSTRUCTIONS,
     },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: object ? [objectTool] : retro ? [withSetRetry(toMcpTool(retro))] : psx ? [psxTool] : scene ? sceneTools : MCP_TOOLS }));
