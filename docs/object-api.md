@@ -36,6 +36,25 @@ const frontPng = Buffer.from(views.views[0].data, 'base64');
 
 Guarda `output.design` como JSON para continuar en **Retrovisor → Taller de objetos**. También se puede pegar en el importador JSON. El editor permite seguir cambiando piezas, revisar el mecanismo y exportar a GLB. El JSON de escena guarda las mallas y el movimiento. Guarda además la receta si quieres conservar módulos, relaciones y parámetros de montaje.
 
+## De la respuesta de texto a Blender
+
+En el ZIP encontrarás `agent.txt`, una guía breve para dar al modelo junto con el encargo. Incluye los 16 motivos y un ejemplo. Pide solo líneas del taller. El controlador puede pasar el texto por la entrada estándar de `node quickstart.mjs --stdin ./output`. Recibe una línea JSON con estadísticas, el GLB, la receta y tres imágenes mediante rutas locales. El código de salida es 1 si el diseño falla. El proceso no llama a ningún proveedor.
+
+```python
+import json
+import subprocess
+
+program = "style(deco)\nbase=bevel(2,1.6,.6)\nsun=sunburst() | front(base) | spin(6s,z)"
+run = subprocess.run(
+    ["node", "quickstart.mjs", "--stdin", "./output"],
+    input=program, text=True, encoding="utf-8", capture_output=True, shell=False
+)
+reply = json.loads(run.stdout)
+print(reply["files"]["glb"] if reply["ok"] else reply["issues"])
+```
+
+Para iterar con piezas concretas, mantén abierto el adaptador por línea o una sesión de Node. Así solo necesitas enviar el texto de la modificación.
+
 ## Exportar y editar con respuestas pequeñas
 
 En el ZIP, ejecuta `node quickstart.mjs` o `python export_glb.py`. El primer ejemplo construye un atril y modifica dos piezas. El segundo ajusta una locomotora. Ambos conservan la receta en memoria y escriben archivos nuevos dentro de `./output`. Para indicar otro destino, pasa un directorio como primer argumento. Para ver un resultado sin ejecutar código abre `examples/astrolabe.glb` o `examples/print.glb`.
@@ -58,6 +77,19 @@ const { files, stats } = request('exportGLB');
 const recipe = request('saveDesign').files.design;
 console.log(files.glb, stats.joints, recipe);
 ```
+
+Para que el modelo haga una única petición con el mismo resultado, usa `edits` en la exportación. Con `include` puedes guardar también la receta editable y tres vistas de 384 × 384. En el siguiente ejemplo la sesión toma el diseño de la propia petición. Puedes omitirlo para retocar el último objeto guardado en memoria.
+
+```js
+const entrega = request('exportGLB', {
+  design: { template: 'locomotive' },
+  edits: [{ part: 'chimenea', set: { color: 'accent' } }, { motion: { seconds: 3 } }],
+  include: ['design', 'views']
+});
+const { glb, design: editable, front, profile, 'three-quarter': vista } = entrega.files;
+```
+
+Por defecto solo se guarda el GLB. Puedes incluir `['design']`, `['views']` o las dos opciones. Los archivos comparten carpeta y receta. Con `keep:true`, también se conserva en memoria el diseño exportado después de escribir todos los archivos. Con `keep:false` puedes comparar una variante sin cambiar el objeto actual.
 
 La sesión pertenece al controlador. Cada instancia tiene su propia copia en memoria. `keep:true` sustituye la receta solo al completar una operación válida que devuelva diseño. Un fallo en la última instrucción cancela todo el lote. `summary:true` limita la respuesta a cabecera, `ok`, estadísticas, rutas y hasta cuatro errores con código, pieza si se conoce, ruta y sugerencia. `stats.errors` cuenta todos los errores. `stats.warnings` cuenta los avisos devueltos por la operación. Para investigar avisos concretos pide `inspect` con `compact:true` y `parts` sin activar `summary` en la sesión. Puedes activar ambos modos por petición. Con `summary:true` en el controlador ninguna petición puede desactivarlo.
 
@@ -121,6 +153,8 @@ const last = edit(next.design, { part: 'fin', remove: true });
 ### Piezas hermanas y pinturas
 
 Escribe `otra=pieza | at(1,2,0)` para copiar una pieza anterior del mismo ámbito. Se copian forma, montaje, colores y repeticiones. La copia se puede editar de manera independiente. Las animaciones se asignan por nombre y no se duplican. Si las dos piezas deben variar juntas, usa un módulo o `mirror`.
+
+`print(placa,NOCHE)` en una línea independiente equivale a `placa | print(NOCHE)`. La placa debe existir en el mismo módulo. Los errores sintácticos de varias piezas se señalan en una misma respuesta con el número de línea original.
 
 `styles({paints:true}).paints` devuelve 20 colores con nombre. En el taller se pueden usar `paint(brass)`, `paint(steel,trim)` o `colors(ivory,wood,copper)`. También se puede pedir el color de otra paleta, por ejemplo `paint(works,shadow)`. Se guardan en la receta como valores hexadecimales. Son muestras de color, sin sombreadores ni archivos externos. Para letreros en mayúsculas `print(NIGHT_7)` equivale a `print(sign,NIGHT_7)`.
 

@@ -16,7 +16,7 @@ const properties = {
       part:{type:'string',pattern:'^[a-zA-Z][a-zA-Z0-9_-]{0,47}$'},
       line:{ type:'integer',minimum:1,maximum:192 },text:{ type:'string',maxLength:2048 },
     },
-  },description:'Replace a root declaration by part name or use a line number. Empty text deletes it.' },
+  },description:'By root part name or line. Replace a line, use empty text to delete it, or start with | to replace just one existing command: | front(hull,0,.7).' },
   contact: { type:'number',minimum:0,maximum:0.5,description:'Opt into local repairs within this distance for accidental gaps only. Default 0.04 mesh, 0.06 mount.' },
   apply: { type:'boolean',description:'With draft, apply its suggested fix. No program or replace needed.' },
   review: { type:'boolean',description:'Measure a draft without inserting. Omit on the next call to finish.' },
@@ -89,6 +89,27 @@ function updateAll(lines,locations,extra,changed) {
   return true;
 }
 
+// An incomplete program cannot be edited by appending another statement if
+// the parser stops at an earlier command. Replace exactly one occurrence on
+// the original line and leave its shape, unrelated commands and comment alone.
+function replaceCommand(source, edit) {
+  const match = /^\|\s*([a-zA-Z][\w-]*)\([^|\r\n]*\)$/.exec(edit);
+  if (!match || edit.includes('//')) throw Error('Use | command(args) to replace one command.');
+  const at = source.indexOf('//');
+  const body = at < 0 ? source : source.slice(0,at);
+  const parts = body.split('|');
+  const candidates = [];
+  for (let i=1;i<parts.length;i++) {
+    if (parts[i].trimStart().startsWith(match[1]+'(')) candidates.push(i);
+  }
+  if (candidates.length !== 1)
+    throw Error('Expected exactly one '+match[1]+' command on that line. Replace the whole line instead.');
+  const i=candidates[0];
+  const op=parts[i];
+  parts[i] = op.match(/^\s*/)[0] + edit.slice(1).trim() + op.match(/\s*$/)[0];
+  return parts.join('|') + (at < 0 ? '' : source.slice(at));
+}
+
 export function editProgram(previous, args) {
   if (args.apply) {
     if (!previous?.fix || args.program!==undefined || args.replace)
@@ -107,7 +128,8 @@ export function editProgram(previous, args) {
     if (!part && line>lines.length) line = locations.get(text.match(/^\s*([\w-]+)\s*=/)?.[1]);
     if (!line || changed.has(line)) throw Error('Target an unambiguous root part or one original line from 1 to '+lines.length+' once.');
     changed.add(line);
-    lines[line-1] = text.trim() || null;
+    const update = text.trim();
+    lines[line-1] = update.startsWith('|') ? replaceCommand(lines[line-1],update) : update || null;
   }
   if (args.program?.trim()) {
     // A replacement may be echoed in the append field. Collapse only
@@ -149,6 +171,20 @@ function compact(report,source) {
     if (result.length>=4) break;
   }
   return result;
+}
+
+// Reusing one bad signature across a row of parts should cost one message.
+function syntaxGroups(details) {
+  const groups = new Map();
+  for (const d of details) {
+    const line=Number(d.path.split('/').at(-1)) || undefined;
+    const group=groups.get(d.message);
+    if (group) (group.sameLines ??= []).push(line);
+    else if (groups.size < 4) groups.set(d.message,{
+      line, ...(d.part ? {piece:d.part} : {}), error:d.message.slice(0,groups.size ? 120 : 250),
+    });
+  }
+  return [...groups.values()];
 }
 
 // Check only explicit, verifiable requests. The model still owns the choice
@@ -199,15 +235,11 @@ export async function makeObject(route, args) {
     design = { ...compileWorkshop(next.program), name:next.name, format:'retrovisor-object',version:1 };
   } catch (error) {
     if (error.code !== 'INVALID_OBJECT_RECIPE') throw error;
-    const detail = error.details[0];
-    const line = Number(detail.path.split('/').at(-1)) || undefined;
-    const also=error.details.slice(1,4).map(d=>({
-      line:Number(d.path.split('/').at(-1)),piece:d.part,error:d.message.slice(0,120),
-    }));
+    const [first, ...also]=syntaxGroups(error.details);
     const fix=draftHint(next.program,error.details,route.objectIntent,options);
-    return hold({ line, source:next.program.split('\n')[line-1], error:detail.message.slice(0,250),
+    return hold({ ...first, source:next.program.split('\n')[first.line-1],
       ...(also.length?{also}:{}),...(fix?{fix}:{}),
-      next:'Correct with draft and replace:[{line,text}]. Do not resend the program.' });
+      next:'Use draft and replace by part or line. Start text with | to replace one command. Keep the other lines.' });
   }
   const original = design;
   const audit = (args.repair ?? (!args.review || contact != null)) ? repair(design,options) : inspect(design);

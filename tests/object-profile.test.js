@@ -359,3 +359,69 @@ test('full echoed declarations update in place only when unambiguous and consist
   assert.throws(()=>compileWorkshop(conflict.program),/Duplicate part/);
   assert.throws(()=>compileWorkshop('x=box(.4) | paint(deco,madeUp)'));
 });
+
+test('group repeated bad commands and repair only the broken operation on each original line', async () => {
+  const submitted = [], source = [];
+  const route=async (name,args)=>{submitted.push({name,args});return {ok:true,data:{previewId:'preview_12345678'}};};
+  route.onObjectPlan=p=>source.push(p.program);
+  const program=[
+    'style(works)',
+    'wall=box(3,2,.4) | paint(darkAzure,body)',
+    'screen=box(1.6,.6,.1) | front(wall,0,.7,.1) | paint(black) // front(wall)',
+    'print(screen,NORTE)',
+    'lamp=box(.2,.2,.1) | front(wall,-.62,-.52,.1) | paint(ivory) | mirror(x)',
+    'button=box(.2,.2,.1) | front(wall,0,-.52,.1) | paint(red)',
+  ].join('\n');
+  const raw=compile({program});
+  assert.equal(raw.ok,false);
+  assert.deepEqual(raw.issues.map(i=>[i.piece,i.path]),[
+    ['wall','/program/2'],['screen','/program/3'],['lamp','/program/5'],['button','/program/6'],
+  ]);
+  const draft=(await makeObject(route,{program})).data;
+  assert.equal(draft.piece,'wall');
+  assert.equal(draft.also.length,1);
+  assert.deepEqual(draft.also[0].sameLines,[5,6]);
+  assert.match(draft.also[0].error,/parent,u,v/);
+  assert.equal(submitted.length,0);
+  const replace=[
+    {part:'wall',text:'| paint(#024,body)'},
+    {part:'screen',text:'| front(wall,0,.7)'},
+    {part:'lamp',text:'| front(wall,-.62,-.52)'},
+    {part:'button',text:'| front(wall,0,-.52)'},
+  ];
+  const reviewed=(await makeObject(route,{draft:draft.draft,replace,review:true})).data;
+  assert.equal(reviewed.pieces,5);
+  assert.equal(submitted.length,0);
+  const result=(await makeObject(route,{draft:reviewed.draft})).data;
+  assert.ok(result.inserted, JSON.stringify(result));
+  assert.equal(source[0].split('\n')[2],'screen=box(1.6,.6,.1) | front(wall,0,.7) | paint(black) // front(wall)');
+  const shape=submitted[0].args.recipe;
+  assert.equal(shape.parts[1].print.text,'NORTE');
+  assert.equal(shape.parts[2].mirror,'x');
+  assert.deepEqual(shape.parts[2].attach.align,[-.62,-.52]);
+  assert.deepEqual(compileWorkshop('a=box(1)\nprint(a,sign,Via_1)'),compileWorkshop('a=box(1) | print(sign,Via_1)'));
+});
+
+test('reject ambiguous command replacements and bound malformed-line diagnostics without publishing partial shapes', () => {
+  const previous={program:'a=box(1) | move(1,0,0) | move(0,1,0) | paint(white)'};
+  for (const text of ['| move(0,1,1)','| scale(2)','| paint(blue) | move(1,0,0)','| paint(blue)\nb=box(1)','| paint(blue) // x'])
+    assert.throws(()=>editProgram(previous,{replace:[{line:1,text}]}));
+  assert.equal(editProgram(previous,{replace:[{line:1,text:'| paint(blue)'}]}).program,
+    'a=box(1) | move(1,0,0) | move(0,1,0) | paint(blue)');
+  for (const program of ['print(missing,A)','a=box(1)\nprint(a,alert(1))','a=box(1)\nmodule m\nprint(a,NO)\nend'])
+    assert.equal(compile({program}).ok,false);
+  const many=compile({program:Array.from({length:60},(_,i)=>'p'+i+'=box(1) | front(0,.1,.2)').join('\n')});
+  assert.equal(many.ok,false);
+  assert.equal(many.issues.length,16);
+  assert.equal(many.design,undefined);
+});
+
+test('field diagnostics survive later text and material edits on the same piece', () => {
+  const prefix='wall=box(2)\nplate=box(1,.5,.1)';
+  const suffix='\nprint(plate,ENTRY)\nplate | paint(brass)';
+  for(const [middle,line] of [[' | front(wall,3,0)',2],['\nplate | front(wall,3,0)',3]]) {
+    const res=compile({program:prefix+middle+suffix});
+    assert.equal(res.issues[0].piece,'plate');
+    assert.equal(res.issues[0].path,'/program/'+line);
+  }
+});

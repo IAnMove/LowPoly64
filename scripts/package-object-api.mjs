@@ -48,6 +48,21 @@ for (const name of ['verify_glb.py','quickstart.mjs','export_glb.py'])
   await add(name,await read('scripts/object-kit/'+name));
 await json('catalog.json',capabilities({schema:true,workshop:true}));
 await json('styles.json',styles());
+const guide = [
+  'Devuelve entre 4 y 18 líneas de Taller sin explicaciones. Crea un objeto original de unos 800 triángulos. Y hacia arriba, +Z al frente. Empieza por la silueta y reutiliza piezas.',
+  'Empieza con style(id). La primera palabra de cada fila es el id. Mezcla motivos de cualquier familia.',
+  ...Object.entries(styles().styles).map(([id,parts])=>id+' '+parts.join(' ')),
+  'Usa nombre=forma(ancho,alto,fondo) o nombre=motivo(). Nombres únicos en ASCII. Formas disponibles box bevel taper pyramid wedge cylinder cone sphere hex ring. Encadena con |.',
+  'Apoya en una pieza anterior con on(base), under(base), left(base), right(base), back(base) o front(base). Opcional front(base,u,v) con u,v entre -1 y 1.',
+  'Aplica paint(color) con body, trim, shadow, accent, light, brass o #RRGGBB. Rotula una box con print(sign,TEXTO).',
+  'Copia con mirror(x,base), row(4,x,.3) o around(eje,8,z). Giro con spin(5s,z).',
+  'Ejemplo de sintaxis',
+  'style(works)',
+  'hull=bevel(2,1.3,.85)',
+  'port=porthole(.83,.83,.2) | front(hull,-.68,0) | spin(5s,z)',
+  'plate=box(.7,.23,.05) | front(hull,.7,.5) | print(sign,PORT)',
+].join('\n');
+await add('agent.txt',guide+'\n');
 const index=capabilities({compact:true});
 await json('index.json',index);
 const componentIDs=index.components.map((c)=>c.id);

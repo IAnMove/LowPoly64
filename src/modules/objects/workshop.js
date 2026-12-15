@@ -61,8 +61,9 @@ const number = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
 const ident = /^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/;
 const axes = { top: [1, 1], bottom: [1, -1], front: [2, 1], back: [2, -1], right: [0, 1], left: [0, -1] };
 const facing = { front: [0, 0, 0], back: [0, 180, 0], right: [0, 90, 0], left: [0, -90, 0] };
+class WorkshopSyntaxError extends Error {}
 const fail = (message) => {
-  throw new Error(message);
+  throw new WorkshopSyntaxError(message);
 };
 function readCall(input) {
   // Only the single nested box operand is supported. No expressions,
@@ -232,6 +233,8 @@ function modify(part, { op, args }, context) {
     arity(op, args, 1, 2);
     const color = b && Object.hasOwn(STYLES,a) && Object.hasOwn(STYLES[a].palette,b)
       ? STYLES[a].palette[b] : swatch(a);
+    if (!Object.hasOwn(DEFAULT_PALETTE,color) && !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color))
+      fail('Unknown paint '+a+'. Use a palette slot, swatch or #RRGGBB.');
     if (part.use) {
       // Some components only use trim, accent or shadow. A one-argument
       // paint should still be visible on a single-color part such as a petal.
@@ -314,7 +317,11 @@ function modify(part, { op, args }, context) {
   } else if (op === 'attach' || op === 'on' || op === 'under' || FACES.includes(op)) {
     const face = op === 'attach' ? b : op === 'on' ? 'top' : op === 'under' ? 'bottom' : op;
     const start = op === 'attach' ? 2 : 1;
-    arity(op, args, start, start + 2);
+    if (![start,start+2].includes(args.length) ||
+        (number.test(a) && !(context.module || context.recipe).parts.some(p => p.name === a))) {
+      const first = op === 'attach' ? 'parent,face' : 'parent';
+      fail('Use '+op+'('+first+',u,v) with a named parent and u,v in -1..1. For XYZ offsets add move(x,y,z).');
+    }
     if (!FACES.includes(face)) fail('Unknown face ' + face);
     part.attach = { to: a, face, ...(args.length > start ? { align: values(args.slice(start)) } : {}) };
     if (part.use && !part.rotation && facing[face]) part.rotation = [...facing[face]];
@@ -376,6 +383,40 @@ function declaration(name, call, parts, context) {
   return part;
 }
 
+function partStatement(text, context, paths, line) {
+  const { recipe } = context;
+  let [head, ...ops] = text.split('|').map((x) => x.trim());
+  // A standalone print(part,TEXT) is the same operation as part | print(TEXT).
+  if (head.startsWith('print(')) {
+    const { args } = readCall(head);
+    head = args.shift() ?? '';
+    ops.unshift('print(' + args.join(',') + ')');
+  }
+  const [name, call, ...overflow] = head.split('=').map((x) => x.trim());
+  if (!ident.test(name) || overflow.length) fail('Use a short ASCII name.');
+  const parts = (context.module || recipe).parts;
+  let part = parts.find((p) => p.name === name);
+  if (call !== undefined) {
+    if (part) fail('Duplicate part ' + name + '. Use ' + name + ' | command(...) to edit.');
+    part = declaration(name,call,parts,context);
+    parts.push(part);
+  } else if (!part || !ops.length) fail('Expected an assignment or an edit to an earlier part.');
+  const prefix = context.module ? '/modules/' + recipe.modules.indexOf(context.module) : '';
+  const path = prefix + '/parts/' + parts.indexOf(part);
+  // A later inscription or paint edit must not move an earlier mounting
+  // error to the wrong line. Track fields changed by each edit separately.
+  if (!paths.has(path)) paths.set(path, line);
+  const previous = call === undefined ? { ...part } : null;
+  for (const statement of ops) {
+    const command = readCall(statement);
+    modify(part, command, context);
+    if (previous && ['pin','gap','self','copy','surface'].includes(command.op))
+      paths.set(path + '/attach/' + command.op, line);
+  }
+  if (previous) for (const key of Object.keys(part))
+    if (part[key] !== previous[key]) paths.set(path + '/' + key, line);
+}
+
 export function compileWorkshop(source, base, remove = []) {
   if (typeof source !== 'string' || source.length > 16000) invalid('/program', 'Maximum 16000 characters.');
   const lines = source
@@ -388,6 +429,9 @@ export function compileWorkshop(source, base, remove = []) {
   if (!base && remove.length) invalid('/remove', 'Requires a base preview.');
   const context = { recipe, profiles: new Map() };
   const paths = new Map();
+  // Collect a bounded set of independent statement failures. A partially
+  // parsed recipe is never compiled, returned or committed to a session.
+  const faults = [];
   let line = 0;
   try {
     for (const raw of lines) {
@@ -418,30 +462,29 @@ export function compileWorkshop(source, base, remove = []) {
         context.module = null;
         continue;
       }
-      const [head, ...ops] = text.split('|').map((x) => x.trim());
-      const [name, call, ...overflow] = head.split('=').map((x) => x.trim());
-      if (!ident.test(name) || overflow.length) fail('Use a short ASCII name.');
-      const parts = (context.module || recipe).parts;
-      let part = parts.find((p) => p.name === name);
-      if (call !== undefined) {
-        if (part) fail('Duplicate part ' + name + '. Use ' + name + ' | command(...) to edit.');
-        part = declaration(name,call,parts,context);
-        parts.push(part);
-      } else if (!part || !ops.length) fail('Expected an assignment or an edit to an earlier part.');
-      const prefix = context.module ? '/modules/' + recipe.modules.indexOf(context.module) : '';
-      paths.set(prefix + '/parts/' + parts.indexOf(part), line);
-      for (const statement of ops) modify(part, readCall(statement), context);
+      try {
+        partStatement(text, context, paths, line);
+      } catch (error) {
+        if (!(error instanceof WorkshopSyntaxError)) throw error;
+        const part = text.match(/^([a-zA-Z][\w-]{0,47})\s*[=|]/)?.[1];
+        faults.push({ path:'/program/'+line, message:error.message, ...(part ? {part} : {}) });
+        if (faults.length >= 16) break;
+      }
     }
-    if (context.module) fail('Missing end.');
-    compileObject(recipe);
-    return recipe;
+    if (!faults.length) {
+      if (context.module) fail('Missing end.');
+      compileObject(recipe);
+      return recipe;
+    }
   } catch (error) {
+    if (faults.length) invalid(faults[0].path, faults[0].message, faults);
     // Keep distinct faulty lines together. A controller can correct all
     // invalid offsets in one turn, while old consumers still read details[0].
     const details=new Map();
     for (const item of error.details ?? []) {
       const match=item.path?.match(/^((?:\/modules\/\d+)?\/parts\/(\d+))(.*)$/);
-      const n=paths.get(match?.[1]) || line;
+      const key=match?.[1]+(match?.[3]?.match(/^\/[^/]+/)?.[0] ?? '');
+      const n=paths.get(item.path) ?? paths.get(key) ?? paths.get(match?.[1]) ?? line;
       if (details.has(n)) continue;
       const root=match?.[1].startsWith('/parts/') ? recipe.parts[+match[2]] : null;
       const detail={path:'/program/'+n,message:item.path+' '+item.message,...(root?{part:root.name}:{})};
@@ -457,6 +500,7 @@ export function compileWorkshop(source, base, remove = []) {
     const issues=[...details.values()];
     invalid(issues[0]?.path ?? '/program/'+line, error.message, issues.length ? issues : undefined);
   }
+  invalid(faults[0].path, faults[0].message, faults);
 }
 
 export function workshopPrompt(brief) {

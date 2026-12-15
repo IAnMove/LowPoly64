@@ -23,11 +23,11 @@ def main():
             print(result)
             return result
 
-        request("compile", design={"template": "locomotive"}, keep=True)
-        request("edit", edits=[{"part": "chimenea", "set": {"color": "accent"}},
-                               {"motion": {"seconds": 3}}], keep=True)
-        request("saveDesign")
-        model = request("exportGLB")
+        model = request("exportGLB",
+                        design={"template": "locomotive"},
+                        edits=[{"part": "chimenea", "set": {"color": "accent"}},
+                               {"motion": {"seconds": 3}}],
+                        include=["design", "views"])
         proc.stdin.close()
         if proc.wait() != 0:
             raise RuntimeError("Object bridge stopped unexpectedly")

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative } from 'node:path';
-import { capabilities, compile, createObjectSession, edit, exportGLB, inspect, renderCatalog, styles } from '../object-api.js';
+import { dirname, isAbsolute, join, relative } from 'node:path';
+import { capabilities, compile, createObjectSession, edit, exportGLB, inspect, renderCatalog, renderViews, styles } from '../object-api.js';
 import { printDesign, wheelDesign } from './fixtures/object-bridge.js';
 
 function directory(t) {
@@ -237,4 +237,54 @@ test('swap reuses an existing mounted root and motion, discards old surface data
   for(const swap of ['constructor','___','https://invalid.local/x','lathe',{use:'gear'}])
     assert.equal(request({version:1,op:'edit',edits:{part:'dial',swap}}).ok,false);
   assert.deepEqual(request({version:1,op:'compile'}).design,source.design);
+});
+
+test('one export can edit, save and render one consistent model, retaining only successful exports', (t) => {
+  const outputDir = directory(t);
+  const { request } = createObjectSession({ outputDir, summary:true, keep:true });
+  const send = (args = {}) => request({ version:1, op:'exportGLB', ...args });
+  const design = { program: [
+    'style(works)',
+    'wall=bevel(3,1.8,.4)',
+    'dial=box(.7,.7,.18) | front(wall) | spin(8s,z)',
+  ].join('\n') };
+  const include = ['design','views'];
+  const first = valid(send({ design }));
+  assert.deepEqual(Object.keys(first.files),['glb']);
+  assert.deepEqual(readFileSync(first.files.glb), valid(exportGLB(design)).glb);
+  const edits = 'dial | swap(porthole) | style(deco)';
+  const updated = valid(send({ edits, include }));
+  assert.deepEqual(Object.keys(updated.files), ['glb','design','front','profile','three-quarter']);
+  assert.equal(new Set(Object.values(updated.files).map((path)=>dirname(path))).size, 1);
+  assert.equal(updated.stats.joints, 1);
+  assert.equal(updated.stats.views, 3);
+  assert.equal(updated.operation, 'exportGLB');
+  assert.equal(updated.design, undefined);
+  assert.equal(updated.glb, undefined);
+  const recipe = valid(edit(design, edits)).design;
+  assert.deepEqual(JSON.parse(readFileSync(updated.files.design)), recipe);
+  const glb = valid(exportGLB(recipe)).glb;
+  assert.deepEqual(readFileSync(updated.files.glb), glb);
+  for (const { id, data } of valid(renderViews(recipe)).views)
+    assert.deepEqual(readFileSync(updated.files[id]), Buffer.from(data, 'base64'));
+  for (const bad of [
+    { edits: [{part:'dial',move:[.1,0,0]}, {part:'absent',remove:true}], include },
+    { edits: 'dial | move(.1,0,0)', options:{url:'x'}, include },
+    { include: ['design','design'] }, { include:['../bad'] }, { include: 'views' },
+    { include: [] }, { op:'edit', include, edits }, { op:'saveDesign', edits },
+  ]) {
+    const reply = send(bad);
+    assert.equal(reply.operation, bad.op ?? 'exportGLB');
+    assert.equal(reply.ok,false);
+    assert.deepEqual(reply.files,{});
+  }
+  assert.equal(readdirSync(outputDir).length,2);
+  assert.deepEqual(readFileSync(valid(send()).files.glb),glb);
+  const temp = valid(send({keep:false,edits:{motion:{seconds:4}},include:['design']}));
+  assert.equal(JSON.parse(readFileSync(temp.files.design)).motion.seconds,4);
+  assert.deepEqual(readFileSync(valid(send()).files.glb),glb);
+  let ran = false;
+  const unsafe = Object.defineProperty([],0,{enumerable:true,get(){ ran=true; return 'views'; }});
+  assert.equal(send({include:unsafe}).ok,false);
+  assert.equal(ran,false);
 });

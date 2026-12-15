@@ -31,6 +31,12 @@ Si una pieza no encaja, el servidor conserva un borrador durante 20 minutos dent
 {"draft":"0123456789ab","replace":[{"part":"stripe","text":"stripe=band(base,.45,.55) | paint(trim)"}]}
 ```
 
+Si falla solo un comando de una pieza, empieza el texto de reemplazo con `|`. El taller busca una única aparición de esa operación en la línea original y mantiene la forma, el resto de operaciones y los comentarios. Si hay varias, sustituye la línea completa. `sameLines` agrupa los números de otras líneas con el mismo error. `also` muestra otros errores hasta un máximo de cuatro grupos por respuesta. Usa los nombres para evitar que un salto de línea cambie el objetivo.
+
+```json
+{"draft":"0123456789ab","replace":[{"part":"port","text":"| front(hull,0,.7)"}]}
+```
+
 Puedes copiar una pieza ya declarada con `twin=rib | at(1,2,0)`, pintar con los colores de `styles({paints:true})` o usar `print(NIGHT_7)` para un rótulo corto. Si repites exactamente la misma declaración en `replace` y `program`, se aplica una vez. Los desplazamientos y escalas sucesivos sí se acumulan.
 
 Para repartir dientes, pétalos o aspas, escribe `hub=ring(1.2,.24) | spin(5s,z)` y en la línea siguiente `tabs=box(.06,.3,.1) | around(hub,7,z) | spin(5s,z)`. El taller mide el borde real de cada copia y conserva el eje aunque haya un número impar de piezas. Si un reparto radial se queda separado, el aviso puede incluir `fix.program`. Para probar el montaje verificado, usa `draft` y `apply:true` o reenvía el texto en `program`. La sugerencia se comprueba en memoria y requiere que el modelo la elija.

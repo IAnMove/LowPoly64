@@ -91,7 +91,11 @@ export function buildObjectGLB(input, options = {}) {
         animations: doc.animations?.length ?? 0, textures: doc.images?.length ?? 0,
         materials: doc.materials.length, bytes: glb.length },
     };
-    // Stringifying an API result must never send binary arrays to a model.
-    return Object.defineProperty(result, 'glb', { value: glb });
+    // The session keeps the exact normalized recipe behind a successful
+    // export. Neither the source nor binary arrays belong in a JSON reply.
+    return Object.defineProperties(result, {
+      glb: { value: glb },
+      design: { value: ctx.design },
+    });
   });
 }

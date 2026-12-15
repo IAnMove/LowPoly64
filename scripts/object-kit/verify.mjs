@@ -9,6 +9,14 @@ for (const [file,expected] of Object.entries(checks)) {
   const bytes=await readFile(new URL('./'+file,import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,file);
 }
+const guide = await readFile(new URL('./agent.txt',import.meta.url),'utf8');
+assert.ok(Buffer.byteLength(guide) < 1250);
+for (const family of Object.values(styles().styles))
+  for (const id of family) assert.ok(guide.includes(id));
+const starter = compile({ program: guide.split('Ejemplo de sintaxis\n').at(-1) });
+assert.ok(starter.ok, JSON.stringify(starter.issues));
+assert.equal(starter.joints.length, 1);
+assert.ok(starter.triangles < 800);
 const index = capabilities();
 assert.equal(index.version,1);
 for (const shape of index.shapes) assert.ok(compile(index.shapeExamples[shape]).ok,shape);
