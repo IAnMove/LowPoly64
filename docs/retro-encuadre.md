@@ -55,6 +55,24 @@ El perfil MCP `set` permite indicar de uno a tres protagonistas en `watch`. Cada
 
 Si la cámara inicial tiene un problema importante y se encuentra una vista mejor, Retrovisor devuelve `VIEW_CHECK` antes de insertar nada. Incluye la ruta de cada sujeto, el principal obstáculo si se conoce, la comparación y un cambio pequeño. Flash puede aceptar `fix`, ajustar su propio diseño o conservar la cámara quitando `/watch` del borrador. El borrador dura cinco minutos, se limita a su sesión y se consume al corregir. La comprobación de encuadre solo pide una revisión por borrador y deja margen para arreglar errores de formato. La medición es local. Una respuesta adicional de Flash sí consume cuota.
 
+## Cuando mover la cámara no basta
+
+Una vista que sigue dejando a un protagonista oculto puede mejorar la puntuación conjunta. El buscador descarta esas propuestas antes de comparar las demás. Si un sujeto queda casi tapado o muy recortado y no aparece una cámara útil, MCP devuelve `VIEW_CHECK` con las rutas afectadas y sin un cambio de cámara automático. Se puede ajustar la posición o el tamaño en el mismo borrador. El editor conserva siempre la opción de mantener el encuadre elegido.
+
+### Escala y anclaje
+
+- En `apartment`, `size` delimita la anchura, **altura total** y profundidad de la casa. `roofShape` puede ser `gable`, `hip`, `spire` o `dome`. Sin tamaño ni cubierta se conserva el bloque clásico.
+- En `room`, `material:"glass"` crea una sala acristalada con cerchas. `palm` crea una palmera con hojas tridimensionales. `tree` es un árbol de Navidad.
+- `lamp` y `pole` parten de la base. Con medidas explícitas se obtiene una farola o un poste sencillo. `cone` parte del centro, con la punta en +Y. `taper` indica la fracción del radio inferior que conserva el extremo superior. En cada caso se puede dar `size` o bien `height` y `radius`.
+- En un grupo, coloca las piezas con `def` en torno a un origen local y lleva al mundo solo la fila `copy`. Si una única copia sin rotación repite exactamente la posición de su grupo y las piezas están muy juntas, el montaje asistido puede descontar el segundo desplazamiento. Respeta las definiciones reutilizadas, los agarres y los giros.
+- Si los pies de una persona de pie quedan justo fuera de una repisa elevada `crag` a la misma altura, el montaje comprueba si un paso corto permite apoyar las dos suelas. Evita mover personas con objetivos de manos o pies, varias repisas posibles o equipamiento adjunto. Esta prueba geométrica considera soportes simples y posiciones de otros actores. No es una simulación física.
+
+En **Montaje** puedes comparar y guardar el plano ajustado. Para conservar una colocación intencionada usa `fit:false` en la copia o la repisa, o `snap:false` para desactivar los ajustes de todo el plano.
+
+### Correcciones por MCP
+
+Si falta el protagonista, envía sus filas y una copia con `/items/-`. Una sustitución en `/items/N` o una ampliación admite hasta 16 filas nuevas en total. Si el cliente ya ha reconstruido la colección completa, `/items` admite entre 1 y 80 objetos dentro del límite de 8192 bytes de la corrección. La alternativa para cambios más largos es enviar un plano completo. Se vuelve a validar el montaje antes de modificar el editor. Al reordenar una lista, indica el nuevo `/hero` numérico si cambia su pieza. Evita combinar la sustitución completa con ediciones de filas que cambian de índice.
+
 ## Cómo interpretar las cifras
 
 - `visible` estima el porcentaje de la silueta que se ve **dentro del cuadro**. `inFrame` estima cuánto del rectángulo proyectado cabe en la imagen. Conviene mirar ambos, ya que un objeto recortado puede tener el 100 % visible de lo que entra.

@@ -5,6 +5,7 @@ import { buildPieceGroups } from '../viewport/piece-groups.js';
 import { paintFaceArt } from './face-art.js';
 import { paintSurface } from './surface-detail.js';
 import { innerBand, paintCeramic, shadeInterior } from './vessel-finish.js';
+import { paintFacade } from './facade.js';
 import { paintPaving } from './paving.js';
 import { paintFace } from './face-map.js';
 import { paintWork } from './work-print.js';
@@ -62,7 +63,7 @@ export async function makePalette(era,world,planSeed) {
   const cache=new Map();
   function map(style,color='#ffffff',rx=1,ry=1,options={}) {
     const {features,seed,finish,part,work}=options;
-    const id=JSON.stringify([style,color,rx,ry,features,seed,finish,part,options.sign,options.underside,options.sweep,options.aspect,options.wet,options.expression,options.skinColor,work,options.cavity,
+    const id=JSON.stringify([style,color,rx,ry,features,seed,finish,part,options.facade,options.sign,options.underside,options.sweep,options.aspect,options.wet,options.expression,options.skinColor,work,options.cavity,
       options.faceArt,options.faceArt&&[options.hair,options.hairColor,options.accent]]);
     if (!cache.has(id)) {
       const isFace=style.startsWith('face');
@@ -82,6 +83,8 @@ export async function makePalette(era,world,planSeed) {
       ctx.translate(0,h); ctx.scale(1,-1);
       if(isFace&&options.faceArt){
         paintFaceArt(ctx,Number(style.slice(4)),w,color,options);
+      }else if(style==='facade'){
+        paintFacade(ctx,color,options.facade,seed??planSeed);
       }else if(style.startsWith('inset:')){
         paintInset(ctx,style.slice(6),color);
       }else if(pane){

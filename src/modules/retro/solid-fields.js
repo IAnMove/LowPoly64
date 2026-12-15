@@ -14,8 +14,9 @@ export function primitiveSize({kind,size,radius,height}){
   if(kind==='chair')return [.51,.445,.51];
   if(kind==='bench')return [2.1,.445,.53];
   const d=(radius??(kind==='column'?.32:.5))*2;
+  if(kind==='pole')return [2*(radius??.08),height??5.5,2*(radius??.08)];
   if(kind==='column')return [d,height??3,d];
-  return {sphere:[d,d,d],cylinder:[d,height??1,d],window:[3.8,2.4,.15],sign:[2,.58,.13],roof:[6,1.8,4]}[kind]??[1,1,1];
+  return {sphere:[d,d,d],cylinder:[d,height??1,d],cone:[d,height??1,d],window:[3.8,2.4,.15],sign:[2,.58,.13],roof:[6,1.8,4]}[kind]??[1,1,1];
 }
 
 const number = (minimum, maximum) => ({ type: 'number', minimum, maximum });
@@ -41,7 +42,7 @@ export const solidFields = {
     description: '2-16 points, local metres. sweep: smooth curved body [x,y,z,radius], zero radius at a tip allowed. loft: one continuous hull or organic body, 2-16 elliptical sections [z,xRadius,yRadius,yCenter] in increasing Z, radii > 0. lathe: [radius,y] base to rim; optional return down inside to axis. extrude: simple [x,y] polygon, depth along Z. pipe: [x,y,z] path, radius .04. Repeat first point to close a pipe.',
   },
   turns:{...number(-4,4),description:'Coil wraps up around Y. XYZ at axis base, size [path width,rise,path depth], tube radius .12. Starts on +Z, turns toward +X. Integer turns end at [0,rise,depth/2]. Negative reverses.'},
-  taper:{...number(0,1),description:'Coil only, start radius as fraction of tube radius. 0 pointed, 1 uniform.'},
+  taper:{...number(0,1),description:'Cone top radius relative to base, default 0. For a coil, initial radius relative to tube radius. 0 pointed, 1 uniform.'},
   depth: { ...number(.004, 110), description: 'Extrusion centered on Z=0, default .2.' },
   thickness: { ...number(.001, 3), description: 'Ring tube radius, default 10% of radius. Ring radius defaults to .5.' },
   spokes: { type:'integer', minimum:2, maximum:24, description:'Radial rods and hub for ring. Optional finish.ink sets their color.' },
@@ -151,7 +152,8 @@ export function checkSolid(row) {
 
 function checkBody(row) {
   const { kind, profile, depth, arc, thickness, radius } = row;
-  if((row.turns!=null||row.taper!=null)&&kind!=='coil')return 'Use turns and taper only on coil.';
+  if(row.turns!=null&&kind!=='coil')return 'Use turns only on coil.';
+  if(row.taper!=null&&kind!=='coil'&&kind!=='cone')return 'Use taper only on a coil or cone.';
   if(row.wall!=null&&(!['lathe','box'].includes(kind)||!Number.isFinite(row.wall)||row.wall<.001||row.wall>5))
     return 'Use wall only on a lathe or box, from .001 to 5 m.';
   if(row.opening!=null&&kind!=='box')return 'Use opening only on a box.';

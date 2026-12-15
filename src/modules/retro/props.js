@@ -9,6 +9,7 @@ import { facePlate } from './inset.js';
 import { hungCloth } from './cloth.js';
 import { blockMesh } from './block-mesh.js';
 import { makeSolid } from './solids.js';
+import { palm } from './palm.js';
 import { room,indoorLamp,cabinet } from './room.js';
 
 const dark='#2a282c', steel='#aaa3a0', ivory='#f3e5cb', snow='#fffaff', red='#b23028';
@@ -19,9 +20,18 @@ export function makeProp(map,spec,rng,winter) {
   const k=new Kit(label||kind,map);
   const box=(...args)=>k.box(...args);
   const [w,h,d]=primitiveSize(spec);
-  if(kind==='room'||(spec.indoor && kind==='lamp' && y<1.8)){
+  if(kind==='room'||(spec.indoor&&kind==='lamp'&&y<1.8&&!spec.size&&spec.height==null&&spec.radius==null)){
     if(kind==='room')room(k,spec);
     else indoorLamp(k,c);
+    return k.build([x,y,z],yaw,scale);
+  }
+  // Dimensioned posts are base-anchored. Leave the existing utility
+  // pole, with its crossarm and insulators, intact when no size is given.
+  if(kind==='pole'&&(spec.height!=null||spec.radius!=null||spec.size)){
+    const rx=-(spec.pitch??0)*rad,rz=(spec.roll??0)*rad;
+    const dy=h*.5*Math.cos(rz);
+    const center=[-h*.5*Math.sin(rz),dy*Math.cos(rx),dy*Math.sin(rx)];
+    k.cylinder('Poste',center,w/2,w/2,h,c??'#52483f',spec.material,[rx,0,rz],12).scale=[1,1,d/w];
     return k.build([x,y,z],yaw,scale);
   }
   if(exterior(k,spec,rng,winter)){
@@ -100,6 +110,9 @@ export function makeProp(map,spec,rng,winter) {
       for(let i=-6;i<=6;i++) k.rod('Red',[i*.15,0,-.8],[i*.15,1.196,0],.009,steel);
       for(let j=0;j<=8;j++)box('Red',[0,j*.15,-.8+j*.1],[1.8,.013,.012],steel);
       break;
+    case 'palm':
+      palm(k,spec,rng);
+      break;
     case 'tree':
       k.cylinder('Tronco',[0,.38,0],.078,.104,.76,dark);
       for(let i=0;i<4;i++) k.cylinder('Ramas',[0,.856+i*.439,0],.04,.81-i*.146,1.176,c??'#295535','wool');
@@ -151,6 +164,7 @@ export function makeProp(map,spec,rng,winter) {
         c??ivory,spec.material??'canvas',[-(spec.pitch??0)*rad,0,(spec.roll??0)*rad]);
       break;
     case 'box':
+    case 'cone':
     case 'cylinder':
     case 'sphere': {
       // Positive slope means rising along +Z. A right-handed rotation
@@ -161,6 +175,10 @@ export function makeProp(map,spec,rng,winter) {
         if(mesh)k.custom('Caja',[0,0,0],mesh,c??ivory,spec.material,tilt);
         else box('Caja',[0,0,0],[w,h,d],c??ivory,spec.material,tilt);
         if(spec.panel)facePlate(k,spec,[w,h,d],tilt);
+      }
+      if(kind==='cone'){
+        const top=(spec.taper??0)*w/2;
+        k.cylinder('Cono',[0,0,0],top,w/2,h,c??ivory,spec.material,tilt,12).scale=[1,1,d/w];
       }
       if(kind==='cylinder'){
         // A wheel turned onto its side needs vertices on both ±X rims.

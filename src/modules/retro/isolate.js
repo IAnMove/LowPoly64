@@ -13,12 +13,12 @@ import { dependencies } from './assembly.js';
 // to the ensemble, and never take an action name from user-controlled text.
 const names={
   coil:'Espiral',sweep:'Barrido',loft:'Secciones',oak:'Árbol de copa',patch:'Mata',rock:'Roca',crag:'Risco',shard:'Cristal',column:'Columna',cloth:'Tela',lathe:'Torno',pipe:'Tubo',extrude:'Extrusión',ring:'Aro',
-  cabin:'Cabaña',apartment:'Bloque de pisos',room:'Habitación',pine:'Abeto',birch:'Abedul',kiosk:'Quiosco',
+  cabin:'Cabaña',apartment:'Bloque de pisos',room:'Habitación',pine:'Abeto',birch:'Abedul',palm:'Palmera',kiosk:'Quiosco',
   car:'Coche',bus:'Autobús',van:'Furgoneta',pole:'Poste',signal:'Señal',bridge:'Puente',
   lamp:'Lámpara',table:'Mesa',chair:'Silla',counter:'Mostrador',radio:'Radio',tv:'Televisor',
   tapes:'Cintas',tray:'Bandeja',burger:'Hamburguesa',cup:'Vaso',bottle:'Botella',plate:'Plato',
   fruit:'Frutero',tree:'Árbol',goal:'Portería',bench:'Banco',awning:'Toldo',arch:'Arco',
-  chandelier:'Lámpara de araña',window:'Ventana',box:'Caja',cylinder:'Cilindro',sphere:'Esfera',
+  chandelier:'Lámpara de araña',window:'Ventana',box:'Caja',cylinder:'Cilindro',cone:'Cono',sphere:'Esfera',
   roof:'Tejado',sign:'Rótulo',beam:'Barra',rail:'Ferrocarril',metro:'Metro',road:'Calzada',
   river:'Río',fence:'Valla',wall:'Pared',wire:'Cable',walk:'Acera',boards:'Barrera',strip:'Franja',
 };

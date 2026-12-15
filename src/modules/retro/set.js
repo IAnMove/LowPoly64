@@ -178,8 +178,13 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
           const root=obj.group?assemblies.get(obj.group):prop;
           root.userData.retroItemRow??=list.indexOf(spec);
           if(cast&&!cast.subject&&spec===cast.row)cast.subject=root;
-          if(obj.kind==='lamp' && obj.y>1.8 && lighting.points.length<6)
-            lighting.points.push({at:[obj.x,obj.y-.21,obj.z],color:'#ffe2ae',intensity:3.7,range:5.8});
+          if(obj.kind==='lamp'&&lighting.points.length<6){
+            const h=obj.size?.[1]??obj.height??(obj.radius!=null?3.2:undefined);
+            if(h!=null||obj.y>1.8){
+              const y=h!=null?(obj.y??0)+h*(obj.scale??1)*.86:obj.y-.21;
+              lighting.points.push({at:[obj.x,y,obj.z],color:'#ffe2ae',intensity:3.7,range:5.8});
+            }
+          }
         }
       }
     }

@@ -1,3 +1,4 @@
+import { draftFieldIssues } from './set-guidance.js';
 import { retroSchemas, solidProblem } from '../../src/modules/retro/contract.js';
 import { validProfileNumbers } from '../../src/modules/retro/solid-fields.js';
 import { resolveSet } from '../../src/modules/retro/layout.js';
@@ -5,7 +6,7 @@ import { slideObstructions } from '../../src/modules/retro/slide-space.js';
 import { orbitProblems } from '../../src/modules/retro/orbit-reach.js';
 import { checkPathSection } from '../../src/modules/retro/path-strip.js';
 import { swingPivots, targetPath } from '../../src/modules/retro/assembly.js';
-import { definitionHints, unplacedParts, rowEdits } from './set-rows.js';
+import { definitionHints, placementHints, unplacedParts, rowEdits } from './set-rows.js';
 import { expansionHint } from './set-budget.js';
 import { randomBytes } from 'node:crypto';
 import { AgentCommandError, getSerializedByteLength, makeErrorResult, validateToolArguments } from '../../src/modules/agent/tool-validation.js';
@@ -15,14 +16,14 @@ import { AgentCommandError, getSerializedByteLength, makeErrorResult, validateTo
 // Neither the draft handle nor the correction syntax enters a scene file.
 const cache=new WeakMap();
 const ttl=5*60_000, maxDrafts=4, maxBytes=160_000;
-const prefix='Retry compose_set with only fix={draft,changes}. Use scalars, numeric vectors or /items/N/profile points. ';
+const prefix='Retry compose_set with only fix={draft,changes}. Correct all listed paths together. Use original zero-based indices. ';
 const rowChange={type:'object',required:['kind','x','z']};
 const fixSchema={
-  type:'object',description:'Only to correct rejected input. Reuse its draft. changes maps paths like /items/2/y to a scalar (null deletes a field). May replace camera, /slide/by, item size, end, standoff or step with a numeric vector and /items/N/profile with its point list. /items/N accepts a replacement item or a list of up to 16 new items ([] removes that row), /items/- appends. Use original indices. Move a misplaced row by setting its path to a list name, e.g. {"/items/3":"actors"}.',
+  type:'object',description:'Only to correct rejected input. Reuse its draft. changes maps paths like /items/2/y to a scalar (null deletes a field). /watch accepts a complete list of names. May replace camera, /slide/by, item size, end, standoff or step with a numeric vector and /items/N/profile with its point list. /items/N accepts a replacement item or a list of up to 16 new items ([] removes that row), /items/- appends. Prefer appending the missing subject to deleting its hero or watch. /items replaces the complete list (1-80 rows, entire fix <=8192 bytes). Use original indices. Move a misplaced row by setting its path to a list name, e.g. {"/items/3":"actors"}.',
   properties:{
     draft:{type:'string',pattern:'^[a-f0-9]{24}$'},
     changes:{type:'object',minProperties:1,maxProperties:24,additionalProperties:{anyOf:[
-      rowChange,{type:'array',maxItems:16,items:rowChange},
+      rowChange,{type:'array',maxItems:80,items:rowChange},retroSchemas.compose_set.properties.watch,
       {type:['string','number','boolean','null']},retroSchemas.compose_set.properties.items.items.properties.profile,
       {type:'array',minItems:2,maxItems:6,items:{type:'number',minimum:-180,maximum:180}},
     ]}},
@@ -45,7 +46,7 @@ function edit(raw,drafts){
     typeof fix.changes!=='object'||Array.isArray(fix.changes))invalid(prefix);
   const entry=drafts?.get(fix.draft);
   if(!entry||entry.expires<=Date.now())invalid('Draft missing or expired. Submit a complete plan.');
-  if(getSerializedByteLength(fix)>8192)invalid('Send 1 to 24 small changes.');
+  if(getSerializedByteLength(fix)>8192)invalid('Limit fix to 8192 bytes. Use /items/- to append missing rows or send a complete plan.');
   const next=applySetChanges(entry.plan,fix.changes);
   drafts.delete(fix.draft);
   return next;
@@ -59,7 +60,14 @@ export function applySetChanges(plan,changes){
   if(!fields.length||fields.length>24)invalid('Send 1 to 24 small changes.');
   const next=structuredClone(plan),moves=[],tuples=new Map(),profiles=new Set();
   const edits=rowEdits(plan,fields,invalid);
+  if(edits.replacement)next.items=structuredClone(edits.replacement);
   for(const [path,value] of edits.normal){
+    if(path==='/watch'&&Array.isArray(value)){
+      if(!value.length||value.length>3||!Array.from(value).every(s=>typeof s==='string'&&s.length>0&&s.length<=245&&!/[<>\x00-\x1f]/.test(s)))
+        invalid('Use one to three watch references.');
+      next.watch=[...value];
+      continue;
+    }
     const profile=Array.isArray(value)&&/^\/items\/(0|[1-9]\d*)\/profile$/.test(path);
     const vector=Array.isArray(value)&&(/^\/(camera|slide\/by)$/.test(path)||
       /^\/items\/(0|[1-9]\d*)\/(size|end|step|standoff)$/.test(path));
@@ -158,7 +166,7 @@ function moreIssues(plan,errors){
   const rows=plan.items??[];
   if(!Array.isArray(rows)||rows.length>80||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))return [];
   const invalid=new Set((errors??[]).map(e=>e.path?.match(/^\/items\/(\d+)/)?.[1]));
-  const issues=[];
+  const issues=[...placementHints(plan),...draftFieldIssues(plan,rows)];
   const pivot=plan.slide?.part??plan.swing?.pivot;
   const field=plan.slide?'/slide/part':'/swing/pivot';
   const pivots=typeof pivot==='string'&&pivot.length<=245?swingPivots(rows,!!plan.slide):null;
@@ -258,14 +266,18 @@ async function viewReview(route,drafts,input,args,attempts){
   const view=reviewSetView(args,{search:'risks'});
   if(view.status!=='measured')return;
   const {current,proposal,changes}=view;
-  const request=!!proposal&&(view.urgent||requestViewFix(current,proposal));
+  const hidden=current.subjects.filter(s=>s.visible<35||s.inFrame<55||s.headInFrame<45);
+  const request=proposal?view.urgent||requestViewFix(current,proposal):hidden.length>0;
   route.onSetReview?.({tried:view.tried,issues:current.subjects.filter(s=>s.issues.length).length,request});
   if(!request)return;
   const draft=keepDraft(route,drafts,input,true,attempts+1);
-  const message='Square first-frame visibility check. Scene not inserted yet. Call compose_set again with only fix='+
-    JSON.stringify({draft,changes})+
-    '. Or edit your own camera/props. To keep the original use the same draft and changes={"/watch":null}.';
-  const details=current.subjects.map((subject,i)=>({watch:i,...subject,proposed:proposal.after.subjects[i]}));
+  const reason=hidden.map(s=>s.path+(s.blockedBy?' behind '+s.blockedBy:' out of frame')).join(', ');
+  const action=proposal?
+    'Call compose_set again with only fix='+JSON.stringify({draft,changes})+'. Or edit your own camera/props.':
+    'No clear camera found. '+reason+'. Check sizes, XYZ and local def origins. Move the blocker or subject with fix={draft,changes}.';
+  const message='Square first-frame visibility check. Scene not inserted yet. '+action+
+    ' To keep the original use the same draft and changes={"/watch":null}.';
+  const details=current.subjects.map((subject,i)=>({watch:i,...subject,proposed:proposal?.after.subjects[i]}));
   const result=makeErrorResult('compose_set',new AgentCommandError('VIEW_CHECK',message,details));
   result.error.draft=draft;
   return result;
@@ -293,12 +305,18 @@ export async function callSet(route,raw){
     const draft=keepDraft(route,drafts,input,previous?.reviewed,(previous?.attempts??0)+1);
     const result=makeErrorResult(command,error);
     const extra=moreIssues(input,error.details);
-    if(extra.length)result.error.details=[...(result.error.details??[]),...extra].slice(0,24);
+    if(extra.length){
+      const specific=new Set(extra.filter(e=>e.keyword==='enum'&&e.changes).map(e=>e.path));
+      const other=(result.error.details??[]).filter(e=>!specific.has(e.path));
+      result.error.details=[...other,...extra].slice(0,24);
+    }
+    // AJV already exposes choices as "allowed". Do not pay for them twice.
+    for(const entry of result.error.details??[])if(entry.allowed)delete entry.allowedValues;
     const moves=misplacedRows(input);
     const definitions=definitionHints(input);
     const unplaced=unplacedParts(input);
     if(definitions.length){
-      const other=(result.error.details??[]).filter(e=>!definitions.some(h=>e.path?.startsWith(h.path+'/')));
+      const other=(result.error.details??[]).filter(e=>!definitions.some(h=>e.path===h.path||e.path?.startsWith(h.path+'/')));
       result.error.details=[...definitions,...other].slice(0,24);
       result.error.message='Use fix={draft,changes}. No kind def and no self-copy. Each part member has its own kind, def and local coordinates. Place with copy + of. Replace /items/N with a complete item, a list of items, or [] to remove only a redundant row. Check the original subject still exists.';
     }else if(Object.keys(moves).length){

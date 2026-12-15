@@ -1,6 +1,16 @@
+import { townhouse, lantern } from './townhouse.js';
 import { loft, tint } from './kit.js';
 const white='#fbf8ff', ink='#34303d', steel='#aaa3a0', red='#b53d32', tau=Math.PI*2;
-export function exterior(k,{kind,color,label,y,finish},rng,winter) {
+export function exterior(k,spec,rng,winter) {
+  const {kind,color,label,y,finish}=spec;
+  if(kind==='apartment'&&(spec.size||spec.roofShape)){
+    townhouse(k,spec,winter);
+    return true;
+  }
+  if(kind==='lamp'&&(spec.size||spec.height!=null||spec.radius!=null)){
+    lantern(k,spec);
+    return true;
+  }
   const box=(...args)=>k.box(...args);
   const post=(x,z,h,top=.063,bottom=.084)=>k.cylinder('Poste',[x,h/2,z],top,bottom,h,'#52483f');
   if (kind==='pine'){

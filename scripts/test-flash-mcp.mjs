@@ -14,6 +14,8 @@ import { createCompanionServer } from '../server/agent/companion.js';
 
 const model = FLASH_MODEL;
 const profile = process.env.RETROVISOR_MCP_PROFILE || 'scene';
+const variant = process.env.RETROVISOR_FLASH_VARIANT || 'low';
+if(!['low','quick'].includes(variant))throw Error('Unknown Flash variant');
 if (!['full', 'scene', 'psx', 'actor', 'set', 'object'].includes(profile)) throw Error('Unknown MCP profile');
 const prompt = process.argv.slice(2).join(' ') ||
   'Conéctate por MCP a Retrovisor y crea tú solo, desde cero, una escena 3D original de un campamento en un bosque al anochecer, estilo Nintendo 64. No uses plantillas ni modelos prefabricados. Toma tú todas las decisiones artísticas. Deja la escena creada en el editor.';
@@ -26,7 +28,7 @@ const token = randomBytes(32).toString('base64url');
 const companion = createCompanionServer({ port: 0, token, allowedOrigins: [origin],
   heartbeatTimeoutMs: 180000, commandTimeoutMs: 90000, objectBrief:profile==='object' ? prompt : undefined });
 let server, browser, page;
-const log = { model, prompt, profile, variant: 'low', started: new Date().toISOString(), calls: [], events: [] };
+const log = { model, prompt, profile, variant, started: new Date().toISOString(), calls: [], events: [] };
 const clean = s => s.replaceAll(token, '[redacted]').replace(/Bearer [\w.-]+/gi, 'Bearer [redacted]');
 let saving = Promise.resolve();
 const save = () => saving = saving.then(() => fs.writeFile(output + '/run.json', clean(JSON.stringify(log, null, 2))));

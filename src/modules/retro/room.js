@@ -1,6 +1,9 @@
+import { glazedRoom } from './glazing.js';
+
 // An open-faced room is visible from outside and can be orbited. The wall
 // faces point inward. Each surface is a native mesh with its own editable UVs.
 export function room(k,spec){
+  if(spec.material==='glass')return glazedRoom(k,spec);
   const [width,height,depth]=spec.size??[8,3.2,7];
   const w=width/2,d=depth/2;
   const corners=[[-w,-d],[w,-d],[w,d],[-w,d]];

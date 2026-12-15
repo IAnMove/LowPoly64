@@ -55,7 +55,7 @@ export function createFlashScenes(registry, launch = launchFlash) {
     const stop = () => cancel.abort('stopped');
     const disconnect = () => cancel.abort('disconnect');
     let child, cwd, changes = 0, calls = 0, created = 0;
-    let message = '', cliError = false, lines, rejections = 0;
+    let message = '', cliError = false, exhausted = false, lines, rejections = 0;
     const steps = new Set(), tools = new Set();
     const usage = { input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0, total: 0, tools: 0 };
     let hasUsage = false, streetPlan, retroPlan, objectPlan, composing = false, pendingPreview;
@@ -159,6 +159,7 @@ export function createFlashScenes(registry, launch = launchFlash) {
             cancel.abort('invalid-plan');
         }
         if (event.type === 'step_finish') {
+          exhausted = part?.reason === 'length';
           const tokens = stepTokens(part?.tokens);
           if (!tokens || duplicate(steps, part.id || event.id || part.messageID)) return;
           for (const [key, value] of Object.entries(tokens)) usage[key] = add(usage[key], value ?? 0);
@@ -174,6 +175,8 @@ export function createFlashScenes(registry, launch = launchFlash) {
       check();
       if (cliError || code !== 0)
         throw fail('FLASH_PROVIDER', 'OpenCode no pudo completar la petición. Comprueba la sesión de OpenCode Go, la conexión y la cuota de Flash.');
+      if (exhausted && !changes)
+        throw fail('FLASH_RESPONSE_LIMIT', 'DeepSeek agotó el límite de respuesta sin aplicar cambios. Prueba primero con el protagonista y añade el entorno en otro paso.');
       if (!changes || (mode !== 'edit' && !created))
         throw fail('FLASH_NO_CHANGES', 'DeepSeek terminó sin crear ni modificar la escena. Prueba con un encargo más concreto.');
       notify({ type: 'completed', created, changes, message, ...(hasUsage && { usage: { ...usage } }),

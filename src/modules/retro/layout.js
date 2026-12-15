@@ -1,3 +1,4 @@
+import { fitOrigins } from './origin-fit.js';
 import { fitArchitecture } from './architecture-fit.js';
 import { fitUprights } from './upright-fit.js';
 import { fitSightlines } from './sightlines.js';
@@ -69,7 +70,7 @@ function interiors(plan,items,tables,adjustments){
   if(camera&&['wood','tile'].includes(plan.ground)&&!plan.paths?.some(p=>p.kind==='wall')){
     const [x,y,z]=camera;
     for(const item of items){
-      if(item.kind!=='apartment'||item.group||item.repeat>1)continue;
+      if(item.kind!=='apartment'||item.size||item.roofShape||item.group||item.repeat>1)continue;
       const shell={...item,size:[14,3.2,9]};
       if(!insideRoom(shell,{x,y,z})||!tables.some(t=>insideRoom(shell,t))||
         !plan.actors?.some(a=>insideRoom(shell,a)))continue;
@@ -201,10 +202,11 @@ export function resolveSet(input) {
     }
   }
   if(seated.length===1 && actors.length===1 && frameHands(plan,seated[0]))adjustments.camera=true;
+  const origins=fitOrigins(plan);
   const bound=bindCargo(plan);
   if(bound)adjustments.cargo=bound.changes;
   const fitted=bound?.plan??plan;
-  const fits=[...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
+  const fits=[...origins,...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
   if(fits.length)adjustments.fits=fits;
   return {plan:fitted,adjustments};
 }

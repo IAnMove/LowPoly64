@@ -14,7 +14,7 @@ function projection(input){
     if(!row||typeof row.kind!=='string'||!safeName(row.def)||!safeName(row.of)||
        !count(row.repeat,24)||!count(row.spokes,24))return;
     const {def,of,kind,repeat,spokes,standoff,fill}=row;
-    const piece={def,of,kind,repeat,spokes,standoff:!!standoff,trim:!!row.trim,
+    const piece={def,of,kind,repeat,spokes,material:row.material==='glass'?'glass':undefined,standoff:!!standoff,trim:!!row.trim,
       panel:!!row.panel,handle:row.handle?.side==='both'?{side:'both'}:!!row.handle};
     if(fill!=null){
       if(!['box','counter','table'].includes(kind)||typeof fill.of!=='string'||!safeName(fill.of)||

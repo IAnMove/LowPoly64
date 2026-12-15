@@ -11,6 +11,8 @@ const title=(part,i)=>part.label||part.name||part.of||'Pieza '+(i+1);
 const hand=key=>key==='rightHand'?'Mano derecha':'Mano izquierda';
 
 function describe(plan,f){
+  if(f.kind==='origin')return ['Origen · '+title(plan.items[f.item],f.item),
+    f.count+' piezas usaban dos veces la posición del conjunto. Ahora sus coordenadas son locales.'];
   if(f.kind==='roof')return ['Tejado · '+title(plan.items[f.item],f.item),
     'La cubierta sigue la planta circular del soporte.'];
   if(f.kind==='deck')return ['Plataforma · '+title(plan.items[f.item],f.item),
@@ -30,6 +32,8 @@ function describe(plan,f){
   const actor=plan.actors[f.actor];
   if(f.kind==='legs')return ['Rodillas · '+(actor.name||'Personaje '+(f.actor+1)),
     'Separación de '+cm(f.width)+' y pies recogidos '+cm(f.tuck)+'.'+(f.back?' Postura retrasada '+cm(f.back)+'.':'')];
+  if(f.kind==='ledge')return ['Borde · '+(actor.name||'Personaje '+(f.actor+1)),
+    'Desplazamiento de '+cm(f.distance)+' hacia el interior para apoyar las dos suelas.'];
   if(f.kind==='footing')return ['Apoyo · '+(actor.name||'Personaje '+(f.actor+1)),
     'Suelas apoyadas en una base de '+cm(f.rise)+(f.lift?' con el cuerpo erguido.':' flexionando las rodillas.')];
   if(f.kind==='pack')return ['Mochila · '+actor.attach[f.pin].of,
@@ -40,7 +44,7 @@ function describe(plan,f){
 
 // Keep the same lens and eye for both versions, even when the actor turns.
 function closeUp(plan,f){
-  if(['link','sightline','upright','rail','roof','deck'].includes(f.kind))return;
+  if(['link','sightline','upright','rail','roof','deck','origin'].includes(f.kind))return;
   let target,delta;
   if(f.kind==='joint'){
     const cap=plan.items[f.support];
@@ -54,12 +58,12 @@ function closeUp(plan,f){
   }else{
     if(f.kind==='pack')return actorCamera({...plan,snap:false},f.actor,'back');
     const a=plan.actors[f.actor],s=a.scale??1,yaw=(a.yaw??0)*Math.PI/180;
-    const goal=f.kind==='legs'?[0,.4,.32]:f.kind==='footing'?[0,.16,.03]:
+    const goal=f.kind==='legs'?[0,.4,.32]:['footing','ledge'].includes(f.kind)?[0,.16,.03]:
       actorTargets(plan.items,{...a,era:plan.era}).goals[f.limb];
     const axis=new Vector3(0,1,0);
     target=new Vector3(...goal).multiplyScalar(s).applyAxisAngle(axis,yaw).add(new Vector3(a.x,a.y??0,a.z));
     delta=new Vector3(goal[0]<0?-.63:.63,.23,.74).applyAxisAngle(axis,yaw)
-      .multiplyScalar(s*(f.kind==='legs'||f.kind==='footing'?1.65:1));
+      .multiplyScalar(s*(['legs','footing','ledge'].includes(f.kind)?1.65:1));
   }
   return {camera:[...delta.add(target).toArray(),...target.toArray()],fov:32};
 }

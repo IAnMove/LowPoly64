@@ -17,7 +17,7 @@ function occlusion(eye,sign,post){
   const base=(sign.y??0)-eye.y;
   const bottom=eye.y+t*base,top=bottom+t*h;
   const size=post.scale??1,y=post.y??0;
-  if(bottom>y+size*5.25||top<y+.05)return;
+  if(bottom>y+size*(post.size?.[1]??post.height??5.25)||top<y+.05)return;
   const x=(px-t*ax)*dx+(pz-t*az)*dz;
   const span=t*w*.5+size*.09;
   if(Math.abs(x)>=span)return;

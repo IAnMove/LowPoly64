@@ -33,7 +33,7 @@ export function targetPath(items=[],label){
 
 // A named solid can rotate about its own local origin. Beams are authored
 // by two separate world points. Place one in a copy to define its pivot.
-const rotorKinds=new Set(['copy','sweep','coil','loft','oak','patch','rock','cloth','crag','shard','column','box','cylinder','sphere','ring','lathe','pipe','extrude']);
+const rotorKinds=new Set(['copy','sweep','coil','loft','oak','patch','rock','cloth','crag','shard','column','box','cylinder','cone','sphere','ring','lathe','pipe','extrude']);
 
 // The UI also reads incomplete JSON. Bound the traversal before validation
 // and offer only unambiguous addresses that select exactly this instance.
@@ -101,6 +101,8 @@ export function assemblyCost(plan) {
   const defs=partsByName(plan.items);
   const stack=new Set(),memo=new Map();
   const primitiveCost=row=>{
+    if(row.kind==='room'&&row.material==='glass')return 12;
+    if(row.kind==='palm')return 5;
     if(row.spokes)return 2+row.spokes;
     if(row.kind==='roof'||row.kind==='crag'||row.kind==='tree'||row.kind==='patch'&&row.trim)return 2;
     if(row.standoff||row.kind==='column'&&row.trim)return 3;

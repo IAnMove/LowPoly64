@@ -46,9 +46,9 @@ const actor = {
   look:{...num(-65,65),description:'Turn head degrees.'},
   scale:num(.55,1.35),
 };
-export const propKinds = ['cabin','apartment','room','pine','birch','oak','patch','rock','kiosk','car','bus','van','pole','signal','bridge',
+export const propKinds = ['cabin','apartment','room','pine','birch','palm','oak','patch','rock','kiosk','car','bus','van','pole','signal','bridge',
   'lamp','table','chair','counter','radio','tv','tapes','tray','burger','cup','bottle','plate','fruit','tree',
-  'goal','bench','awning','arch','chandelier','window','box','cylinder','sphere','roof','sign','beam','cloth','crag','shard','column',...solidKinds];
+  'goal','bench','awning','arch','chandelier','window','box','cylinder','cone','sphere','roof','sign','beam','cloth','crag','shard','column',...solidKinds];
 const address={...text,maxLength:245};
 const target={anyOf:[address,list(pos,3,3)]};
 const targets={...obj({rightHand:target,leftHand:target,rightFoot:target,leftFoot:target}),minProperties:1,
@@ -86,7 +86,7 @@ export const retroSchemas={
       glow:{...num(0,3),description:'Emit the item color. .25 for a rune, 1 for a luminous object or neon tube, 2 for a local lamp. Cluster small sources.'},
       opacity:{...num(.05,1),description:'1 opaque, .4 translucent. Combine with glow for magic or tinted glass.'},
       empty:{type:'boolean',description:'Tray without its meal.'},
-      def:{...text,description:'Group real shapes with def on EACH local row. Never use kind def or a header. Place once with copy at world XYZ.'},
+      def:{...text,description:'Group real shapes with def on EACH local row. Center members near 0. No kind def, no header. Put world XYZ on the copy only.'},
       fixed:{type:'boolean',description:'On a def member only. Keep this support at rest when the containing copy moves. A fixed subassembly holds all its children.'},
       of:{...text,description:'Place a definition: kind copy, of its name, XYZ pivot. May nest. Copy color fills unpainted pieces.'},
       mirror:{type:'boolean',description:'Reflect local X.'},
@@ -94,13 +94,13 @@ export const retroSchemas={
       group:text, end:list(pos,3,3),
       standoff:{...list(num(-5,5),3,3),description:'Beam only. Mounts at XYZ and end. Offset the bar by this vector with two supports. E.g. [0,0,.09] toward +Z. Leaves space for fingers. Target the beam label.'},
       radius:num(.004,3), pitch:yaw,roll:yaw,
-      roofShape:{...pick('gable','hip','spire','dome'),description:'Roof only. Gable by default, spire on a matching round shaft.'},
-      height:{...num(.001,110),description:'Column (base y) or cylinder (center y). Use radius + height OR size. Omit y to stand on the ground.'},
+      roofShape:{...pick('gable','hip','spire','dome'),description:'Roof or apartment. For a facade with windows and a pitched roof use apartment with size [width, total height, depth], roofShape, wall color and roof trim. Omit roofShape for a flat roof.'},
+      height:{...num(.001,110),description:'Column, pole and lamp start at base y. Cylinder and cone center at y. Cone points up. Use radius + height OR size. A pole with dimensions is a plain shaft, otherwise a utility pole.'},
       material:pick('shingles','ceramic','timber','glass','wool','leather','stone','concrete','tiles','ice','snow','metal','rust','paper','enamel','crystal','canvas','shale','moss','sand','water','flow','foliage','paving'),
       repeat:{type:'integer',minimum:1,maximum:24},step:list(pos,2,3),
       around:{...list(pos,2,2),description:'Repeat in a circle round [x,z], rotating each.'},
       scatter:num(.01,85),
-    },['kind','x','z']),1,80),description:'Props only. 80 rows. +Z front. XYZ on base except centered primitives and profiles. Size XYZ metres. Crag = rugged tapered rock shelf, flat TOP exactly at y, extends down by height. Column = fluted support, shard = faceted crystal, both grow UP from y. Oak = leafy, tree = Christmas, patch = tuft with optional trim flowers, rock = boulder, all sized from base. Water is horizontal, material flow for vertical currents. Room material covers walls. Use window for outdoor views and rain on glass. Polylines in paths. Repeat with step [dx,dz] or [dx,dy,dz], around or scatter. Invent with box/cylinder/sphere (CENTER XYZ, size XYZ, cylinder axle Y, pitch 90 for axle Z, roll 90 for axle X. Angles in degrees), sign/roof/window (base, size XYZ, sign finish.text), beam (XYZ to end [X,Y,Z], radius .04). Apply finish to primitives. Cup is a soda with straw. For hollow vessels use lathe with wall, optionally handle. Table/counter heights .76/1.05. Awning Y=0 on posts, above 1.5 is wall-mounted. Sit/eat at chair XZ. Interiors: room size XYZ (default 8,3.2,7); apartment is an exterior.'},
+    },['kind','x','z']),1,80),description:'Props only. 80 rows. +Z front. XYZ on base except centered primitives and profiles. Size XYZ metres. Crag = rugged tapered rock shelf, flat TOP exactly at y, extends down by height. Column = fluted support, shard = faceted crystal, both grow UP from y. Palm = tall fronds, oak = leafy, tree = Christmas only, patch = tuft with optional trim flowers, rock = boulder, all sized from base. Water is horizontal, material flow for vertical currents. Room material glass makes a see-through hall with a curved roof and iron ribs. Other materials cover walls. Use window for outdoor views and rain on glass. Polylines in paths. Repeat with step [dx,dz] or [dx,dy,dz], around or scatter. Invent with box/cylinder/sphere (CENTER XYZ, size XYZ, cylinder axle Y, pitch 90 for axle Z, roll 90 for axle X. Angles in degrees), sign/roof/window (base, size XYZ, sign finish.text), beam (XYZ to end [X,Y,Z], radius .04). Apply finish to primitives. Cup is a soda with straw. For hollow vessels use lathe with wall, optionally handle. Table/counter heights .76/1.05. Awning Y=0 on posts, above 1.5 is wall-mounted. Sit/eat at chair XZ. Room size XYZ (default 8,3.2,7). Apartment is exterior. Give it a size for small houses. Without size a block is 14x24x9 metres.'},
     paths:{...list(obj({kind:pick(...pathKinds),points:list(list(pos,2,2),2,12),width:num(.01,18),
       cars:{type:'integer',minimum:0,maximum:9},color:hex,height:num(.01,18)},['kind','points']),1,10),
       description:'Polyline [x,z]. Strip = solid ribbon (width,height from .01). For road, river, walk omit height. Rail with width <= .4 and no cars = one metal rail. Otherwise width >= .1, height >= .2. Rail or metro: cars adds solid vehicles (9m each, sealed). For accessible interiors use 0 cars and build hollow shells.'},
@@ -129,6 +129,27 @@ export function solidProblem(row,index){
   return {path,message};
 }
 
+// Report independently correctable field mismatches together. Both the
+// strict editor validator and the MCP draft diagnostics use this list.
+export function itemConflicts(row,index){
+  const issues=[];
+  const wrong=(field,message)=>{
+    const path='/items/'+index+'/'+field;
+    issues.push({path,keyword:'incompatible',message,changes:{[path]:null}});
+  };
+  if(row.roofShape!=null&&!['roof','apartment'].includes(row.kind))wrong('roofShape','Use roofShape only with roof or apartment.');
+  if(row.height!=null&&(!['column','cylinder','cone','pole','lamp'].includes(row.kind)||row.size))
+    wrong('height','height requires a cylinder, cone, lamp, pole or column. Choose radius + height or size.');
+  if(row.panel&&(row.kind!=='box'||row.opening||row.wall))wrong('panel','Use panel on a solid box.');
+  if(row.cut!=null&&row.kind!=='cloth')wrong('cut','Use cut only with cloth in items.');
+  if(row.empty!=null&&row.kind!=='tray')wrong('empty','Use empty only for trays.');
+  if(row.standoff&&row.kind!=='beam')wrong('standoff','Use standoff only on a beam.');
+  if(row.end&&row.kind!=='beam')wrong('end','Use end for a beam.');
+  if(row.radius!=null&&!['beam','pipe','coil','ring','cylinder','cone','pole','lamp','sphere','column'].includes(row.kind))
+    wrong('radius','Use radius for beam, coil, pipe, ring, cylinder, cone, lamp, pole, column or sphere.');
+  return issues;
+}
+
 export function checkSet(plan) {
   let count=0,people=0;
   for (const list of [plan.actors,plan.items]) for (const row of list ?? []) {
@@ -149,15 +170,10 @@ export function checkSet(plan) {
       }
       const invalid=solidProblem(row,list.indexOf(row));
       if(invalid)return invalid.path+': '+invalid.message;
+      const [issue]=itemConflicts(row,list.indexOf(row));
+      if(issue)return issue.path+': '+issue.message;
     }
-    if(row.roofShape!=null&&row.kind!=='roof')return 'Use roofShape only with roof.';
-    if(row.height!=null&&(!['column','cylinder'].includes(row.kind)||row.size))
-      return '/items/'+list.indexOf(row)+': height requires a cylinder or column. Choose radius + height or size.';
-    if(row.panel&&(row.kind!=='box'||row.opening||row.wall))return 'Use panel on a solid box.';
-    if(row.cut!=null&&list===plan.items&&row.kind!=='cloth')return 'Use cut only with cloth in items.';
-    if(row.empty!=null&&row.kind!=='tray')return 'Use empty only for trays.';
     if(row.kind==='room'&&row.size?.some(v=>v<1))return 'Room dimensions must be at least one metre.';
-    if(row.standoff&&row.kind!=='beam')return 'Use standoff only on a beam.';
     if(row.kind==='beam'){
       const [x,y,z]=row.end??[];
       const u=x-row.x,v=y-(row.y??0),w=z-row.z;
@@ -168,8 +184,7 @@ export function checkSet(plan) {
         const clearance=Math.hypot(v*c-w*b,w*a-u*c,u*b-v*a)/length;
         if(clearance<.01-1e-10)return 'A beam standoff needs at least 1 cm perpendicular to the bar.';
       }
-    }else if(row.end||(row.radius!=null&&!['pipe','coil','ring','cylinder','sphere','column'].includes(row.kind)))
-      return 'Use end for beam, radius for beam, coil, pipe, ring, cylinder, column or sphere.';
+    }
     if (list===plan.actors) people+=n;
     if(n>1 && !row.scatter && !row.step?.some(Boolean) && !row.around)return 'Repeated items need scatter, around or step.';
     if([row.step,row.scatter,row.around].filter(Boolean).length>1)return 'Choose one repeat method per row.';

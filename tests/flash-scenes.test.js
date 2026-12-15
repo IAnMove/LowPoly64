@@ -214,3 +214,16 @@ test('Flash stops an invalid set after five independent rejected submissions', a
     assert.equal(scene.resolve(token,'set'),undefined);
   }
 });
+
+test('Flash reports an exhausted response with no edit and preserves the partial usage', async () => {
+  const {start, child, launched, events, sent} = harness();
+  const done = start({...request, mode:'set'});
+  await launched;
+  child.stdout.write(JSON.stringify({type:'step_finish',
+    part:{id:'s',reason:'length',tokens:{total:315,input:15,output:0,reasoning:300}}})+'\n');
+  child.emit('close', 0);
+  await assert.rejects(done, {code:'FLASH_RESPONSE_LIMIT'});
+  assert.equal(sent.length,0);
+  assert.ok(events.some(e=>e.type==='usage'&&e.usage.total===315));
+  assert.ok(!events.some(e=>e.type==='completed'));
+});

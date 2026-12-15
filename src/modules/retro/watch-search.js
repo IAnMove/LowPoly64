@@ -136,6 +136,20 @@ function compare(model,start,outdoors){
   };
 }
 
+// Improving a secondary subject must not make an invisible protagonist
+// look like a successful shot. Filter before ranking as well as at the
+// higher resolution so a valid runner-up can still be considered.
+function usable(view,start){
+  return view.subjects.every((s,i)=>{
+    const original=start.subjects[i];
+    return s.visible>=Math.max(.58,Math.min(.82,original.visible)-.06)&&
+      s.cut<=Math.min(.23,Math.max(.09,original.cut))&&
+      s.headCut<=Math.min(.15,Math.max(.08,original.headCut))&&
+      (s.headVisible==null||s.headVisible>=Math.max(.45,Math.min(.72,original.headVisible??0)-.1))&&
+      (!s.severity||original.severity);
+  });
+}
+
 export function searchView(model,camera,ratio,outdoors,{budget=26000000,search=true,onProgress}={}){
   const exact=readFrame(model,camera,ratio,152,budget);
   if(!exact)return;
@@ -156,16 +170,14 @@ export function searchView(model,camera,ratio,outdoors,{budget=26000000,search=t
     left-=frame.work;
     result.tried++;
     if(result.tried%6===0)onProgress?.({tried:result.tried});
+    if(!usable(frame,start))continue;
     const value=score(frame)-loss;
     if(value>best){best=value;choice={shot,loss};}
   }
   if(choice){
     const frame=readFrame(model,choice.shot,ratio,152,budget);
     const rank=compare(model,exact,outdoors);
-    if(frame&&rank(frame)-choice.loss>rank(exact)+.15&&
-        frame.subjects.every((s,i)=>s.visible>=Math.min(.82,exact.subjects[i].visible)-.06&&
-          s.cut<=Math.max(.09,exact.subjects[i].cut)&&s.headCut<=Math.max(.08,exact.subjects[i].headCut)&&
-          (!s.severity||exact.subjects[i].severity))){
+    if(frame&&usable(frame,exact)&&rank(frame)-choice.loss>rank(exact)+.15){
       result.proposal={camera:choice.shot,after:frame.report,clear:frame.subjects.every(s=>!s.report.issues.length)};
     }
   }

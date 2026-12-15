@@ -20,6 +20,15 @@ export function flashExecutable() {
     .map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) || null;
 }
 
+// An opt-in variant scoped to the Flash child process. Do not edit the
+// user's OpenCode settings, switch providers or silently pay for a retry.
+export function flashVariantConfig(variant){
+  if(variant!=='quick')return {};
+  const [provider,id]=FLASH_MODEL.split('/');
+  const quick={reasoningEffort:'none',thinking:{type:'disabled'}};
+  return {provider:{[provider]:{models:{[id]:{variants:{quick}}}}}};
+}
+
 // Reuse the local OpenCode login. The worker starts outside the project with
 // only Retrovisor MCP tools and receives no project instructions or shell access.
 export function launchFlash({ url, token, prompt, cwd, variant = 'low' }) {
@@ -27,6 +36,7 @@ export function launchFlash({ url, token, prompt, cwd, variant = 'low' }) {
   if (!executable) throw new Error('OpenCode no está instalado.');
   const config = {
     model: FLASH_MODEL, small_model: FLASH_MODEL, share: 'disabled', autoupdate: false,
+    ...flashVariantConfig(variant),
     permission: { '*': 'deny', 'retrovisor_*': 'allow' },
     mcp: { retrovisor: { type: 'remote', url, oauth: false, enabled: true,
       headers: { Authorization: 'Bearer ' + token }, timeout: 90000 } },

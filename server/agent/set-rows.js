@@ -14,8 +14,33 @@ export function rowEdits(plan,fields,invalid){
     const entries=Object.entries(value);
     return entries.length<=48&&entries.every(([key,v])=>!['constructor','prototype','__proto__'].includes(key)&&json(v,depth+1));
   }
+  const check=row=>{
+    if(!json(row)||typeof row?.kind!=='string'||!Number.isFinite(row.x)||!Number.isFinite(row.z))
+      invalid('Use complete JSON item rows with kind, x and z. A list of rows can replace one item.');
+  };
+  // Some clients expand a draft by returning the entire item list. Keep
+  // nearby field edits only if their addressed rows still identify the same
+  // placement. A reordered numeric focus needs an explicit new selection.
+  const replacement=fields.find(([path,value])=>path==='/items'&&Array.isArray(value))?.[1];
+  if(replacement){
+    if(!replacement.length||replacement.length>80)invalid('Use 1 to 80 complete items.');
+    for(const row of replacement)check(row);
+    const same=i=>replacement[i]&&plan.items?.[i]&&['kind','x','z','def','of','label'].every(k=>
+      plan.items[i][k]===replacement[i][k]);
+    if(Number.isInteger(plan.hero)&&!same(plan.hero)&&!fields.some(([key])=>key==='/hero'))
+      invalid('Change /hero too when replacing its selected item.');
+    for(const [key,value] of fields){
+      if(key.startsWith('/items/')){
+        const match=key.match(/^\/items\/(0|[1-9]\d?)\//);
+        if(!match||!same(match[1]))invalid('Use /items alone when changing item indices.');
+      }
+      if(value==='items'&&/^\/(actors|paths)\/\d+$/.test(key))
+        invalid('Move rows between lists in a separate correction.');
+    }
+  }
   for(const entry of fields){
     const [path,value]=entry;
+    if(path==='/items'&&replacement)continue;
     const match=path.match(/^\/items\/(0|[1-9]\d?|-)$/);
     if(!match||!value||typeof value!=='object'){
       normal.push(entry);
@@ -27,15 +52,12 @@ export function rowEdits(plan,fields,invalid){
     if(at==='-'?!rows.length||plan.items!=null&&!Array.isArray(plan.items):
       !Array.isArray(plan.items)||+at>=plan.items.length)
       invalid('Use /items/N for existing rows or /items/- to append items.');
-    for(const row of rows){
-      if(!json(row)||typeof row?.kind!=='string'||!Number.isFinite(row.x)||!Number.isFinite(row.z))
-        invalid('Use complete JSON item rows with kind, x and z. A list of rows can replace one item.');
-    }
+    for(const row of rows)check(row);
     if(fields.some(([key])=>key==='/items'||key.startsWith(path+'/')))
       invalid('Replace a row or change its fields, never both.');
     paths.set(at,structuredClone(rows));
   }
-  return {normal,finish(next,moves){
+  return {normal,replacement,finish(next,moves){
     if(!paths.size)return;
     if(moves.length)invalid('Move rows between lists in a separate correction.');
     const items=[];
@@ -72,6 +94,31 @@ export function definitionHints(input){
     hints.push({path,keyword:'definition',message,...(member&&used?{changes:{[path]:[]}}:{})});
   }
   return hints.slice(0,8);
+}
+
+// A damaged placement may contain a primitive kind and even a second
+// profile. If an identical member already exists, preserve that geometry,
+// and suggest one plain copy. Never generate new content on the caller's behalf.
+export function placementHints(input){
+  const rows=input.items;
+  if(!Array.isArray(rows)||rows.length>80)return [];
+  const hints=[];
+  for(const [i,row] of rows.entries()){
+    if(!row||row.kind==='copy'||typeof row.of!=='string'||row.of.length>40)continue;
+    const path='/items/'+i;
+    const duplicate=!row.def&&rows.some(r=>r?.def===row.of&&r.kind===row.kind&&
+      ['x','y','z','label','color'].every(k=>r[k]===row[k])&&
+      JSON.stringify(row.profile)===JSON.stringify(r.profile));
+    const label=row.label;
+    const plain=duplicate&&typeof label==='string'&&label.length<=40&&
+      !rows.some(r=>r&&r!==row&&!r.def&&(r.label===label||r.of===row.of));
+    hints.push({path,keyword:'placement',message:plain?
+      'Duplicate member at its own position. Use a copy at zero to keep the placed coordinates.':
+      'Only kind copy takes of. Place a defined group with one copy or remove of on a standalone shape.',
+      ...(plain?{changes:{[path]:{kind:'copy',of:row.of,label,x:0,y:0,z:0}}}:{})});
+    if(hints.length===6)break;
+  }
+  return hints;
 }
 
 // A local definition only becomes visible when it has a parent. Report

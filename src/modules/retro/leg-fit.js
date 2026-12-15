@@ -49,7 +49,8 @@ function obstacles(plan){
     }
     const deck=bridge||crag||row.kind==='box'&&!row.opening&&!row.wall&&
       Math.min(w,d)*scale>=.8&&Math.max(w,d)>=h*1.65;
-    list.push({turns,lathe,top,bottom,center,radius,edge,deck,lip:(row.bevel??0)*scale});
+    const rim=crag?.14*scale*Math.min(w,d):0;
+    list.push({turns,lathe,top,bottom,center,radius,edge,deck,rim,lip:(row.bevel??0)*scale});
   }
   return list;
 }
@@ -126,10 +127,8 @@ function seated(plan,a,frame,near){
   }
 }
 
-// A low, ground-based slab entirely under both heels and toes. Use explicit
-// world-space foot targets so saving the fitted plan preserves both contacts.
-function footing(plan,a,frame,near){
-  const s=a.scale??1,y=a.y??0;
+function footprint(a,frame){
+  const s=a.scale??1;
   const pose=poseFrame(a,bodyFit(a));
   const feet=sides.map(side=>{
     const {foot}=pose.legJoints(side);
@@ -141,6 +140,56 @@ function footing(plan,a,frame,near){
     const point=new Vector3(.076*u,0,.126*v).applyAxisAngle(up,sides[i]*.106);
     return point.transformDirection(frame).multiplyScalar(Math.hypot(.076,.126)*s).add(p);
   })));
+  return {feet,tread};
+}
+
+// An explicit sole elevation above ground and outside the largest possible
+// rim distinguish a missed landing from a deliberate position near an edge.
+// Try short inward steps. Require BOTH shoes inside the smallest possible cap.
+function stepIn(plan,a,frame,blocks){
+  const s=a.scale??1;
+  if(!plan.world||!(a.y>.25*s)||a.pose&&a.pose!=='stand'||
+    Object.keys(a.targets??{}).length||a.attach?.length)return;
+  const foot=new Vector3(a.x,a.y,a.z);
+  const choices=blocks.filter(o=>Math.abs(o.top-a.y)<.002*s&&o.edge(foot)<1.65*s);
+  if(choices.length!==1)return;
+  const [cap]=choices;
+  if(!cap.rim||cap.turns||cap.edge(foot)<cap.rim+.01*s)return;
+  const {tread}=footprint(a,frame);
+  const test=new Vector3();
+  const towards=Math.atan2(cap.center.z-a.z,cap.center.x-a.x);
+  let move,best=1.65*s;
+  for(let i=-16;i<=16;i++){
+    const angle=towards+i*Math.PI/32,dx=Math.cos(angle),dz=Math.sin(angle);
+    const inside=d=>tread.every(p=>cap.edge(test.set(p.x+d*dx,p.y,p.z+d*dz))<=-.01*s);
+    // Sampling the interval first handles a narrow island on which a
+    // maximum-length step would already overshoot the opposite bank.
+    let hi=best/5;
+    while(hi<=best+.00001&&!inside(hi))hi+=best/5;
+    if(hi>best+.00001)continue;
+    let lo=hi-best/5;
+    for(let n=0;n<12;n++){
+      const d=(lo+hi)*.5;
+      if(inside(d))hi=d;
+      else lo=d;
+    }
+    const p=test.set(a.x+hi*dx,a.y,a.z+hi*dz);
+    if(Math.max(Math.abs(p.x),Math.abs(p.z))>180||
+      blocks.some(o=>o!==cap&&o.top>p.y+.01&&o.bottom<p.y+1.85*s&&o.edge(p)<.33*s)||
+      plan.actors.some(b=>a!==b&&Math.hypot(p.x-b.x,p.z-b.z)<.34*(s+(b.scale??1))))continue;
+    best=hi;
+    move={x:+p.x.toFixed(7),z:+p.z.toFixed(7)};
+  }
+  if(!move)return;
+  Object.assign(a,move);
+  return {kind:'ledge',distance:+best.toFixed(6)};
+}
+
+// A low, ground-based slab entirely under both heels and toes. Use explicit
+// world-space foot targets so saving the fitted plan preserves both contacts.
+function footing(plan,a,frame,near){
+  const s=a.scale??1,y=a.y??0;
+  const {feet,tread}=footprint(a,frame);
   // Tall ledges can swallow a standing character placed at their base.
   // Never infer that a wall, hollow shell or moving object is a platform.
   const unbound=!Object.keys(a.targets??{}).length;
@@ -176,6 +225,8 @@ export function fitLegs(plan){
   for(const [actor,a] of plan.actors.entries()){
     if(a.repeat>1||a.targets?.rightFoot||a.targets?.leftFoot)continue;
     const s=a.scale??1,y=a.y??0,frame=frameOf(a);
+    const step=stepIn(plan,a,frame,blocks);
+    if(step){fits.push({actor,...step});continue;}
     const near=blocks.filter(o=>o.top>y+.02*s&&o.bottom<y+.7*s&&
       Math.hypot(o.center.x-a.x,o.center.z-a.z)<o.radius+.97*s);
     if(!near.length)continue;

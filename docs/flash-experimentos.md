@@ -155,3 +155,15 @@ Ejecuta `node --test tests/retro-demo-links.test.js` para comparar los planos in
 Para medir otra carpeta de pruebas que contenga `scene.glb`, `scene.json` y `viewport.png`, ejecuta `node scripts/inspect-flash-frame.mjs artifacts/deepseek-flash/ID`. Revisa también otra cámara en el editor. La prueba de visibilidad es una proyección aproximada que considera opacos los triángulos. No evalúa intención artística, transparencias ni todos los posibles contactos.
 
 Para comparar la cámara con otras sin reconstruir el plano a mano, consulta [Revisar el encuadre](retro-encuadre.md). Distingue en el informe la toma que eligió el modelo, una propuesta local que el modelo aceptó y cualquier cambio que hiciste tú.
+
+## Un mismo encargo con menos razonamiento
+
+En la prueba de Lisboa conservamos la configuración normal `low`. La segunda escena llegó a 91.619 tokens en total según OpenCode, con 43.776 de lectura de caché y 15.378 de razonamiento. El borrador `quick` aceptado consumió 58.032, con 42.240 de lectura de caché y sin tokens de razonamiento reportados. La escena rápida perdió detalle y el protagonista quedó oculto en la vista final de aquella versión. Hubo además un intento rápido con cinco envíos rechazados y una prueba de guía abreviada que agotó la respuesta antes de usar la herramienta. Se modificaron varias cosas entre sesiones. Estos datos sirven para diagnosticar fallos y no permiten estimar un ahorro general ni una tarifa.
+
+El modo experimental solo se activa en el comando de prueba y usa la sesión de OpenCode Go. El siguiente ejemplo envía un encargo real y consume cuota. Las variables se limitan a ese proceso. Se puede omitir `RETROVISOR_FLASH_VARIANT` para la prueba normal.
+
+```sh
+RETROVISOR_MCP_PROFILE=set RETROVISOR_FLASH_VARIANT=quick npm run test:flash -- "Usa compose_set una vez. Un embarcadero de cristal al amanecer con una conductora y un pez mecánico volador. Estética de rol PS1."
+```
+
+Para comparar, conserva por separado las capturas del editor vacío tras cada sesión, los planos aceptados y el resultado de volver a abrirlos con el motor nuevo. Una corrección sugerida por Retrovisor que se aplica después de terminar la sesión se registra como revisión local. Un plano aceptado en el que falta el protagonista cuenta como fallo visual. [Revisar el encuadre y corregir el montaje](retro-encuadre.md) explica cómo repetir esa parte sin consultar al modelo.

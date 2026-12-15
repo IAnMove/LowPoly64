@@ -133,3 +133,60 @@ test('scenery, an actor and an optional hero survive editing, save, reopen and e
   expect(result.meshes).toBe(before.meshes);
   expect(errors).toEqual([]);
 });
+
+test('sized facades, fronds, lamps and transparent halls retain their geometry and materials on export',async({page})=>{
+  test.setTimeout(290000);
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.route('**/assistant/scene',route=>{errors.push('Unexpected model request');return route.abort();});
+  await limitSoftwareRendering(page);
+  await page.goto('/?studio=ai',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__LOWPOLY64_READY__,null,{timeout:145000});
+  const result=await page.evaluate(async()=>{
+    const {replay}=await import('/src/modules/retro/plan-panel.js');
+    const {serializeScene,deserializeScene}=await import('/src/modules/viewport/persistence.js');
+    const {glbArtifact}=await import('/src/modules/agent/glb-artifact.js');
+    const {state:s}=await import('/src/modules/shared/state.js');
+    const args={world:{art:'ink',palette:'gold',horizon:'terraces'},ground:'none',light:'dusk',era:'ps1',seed:82,
+      camera:[1,1.8,5.9,0,1.6,0],items:[
+        {kind:'apartment',x:2,z:-12,size:[5.5,8,4],roofShape:'gable',trim:'#924',color:'#fac'},
+        {kind:'room',x:0,z:0,size:[14,8,14],material:'glass',trim:'#356'},
+        {kind:'palm',x:-3,z:0,size:[3,4,3],trim:'#753',color:'#462'},
+        {kind:'lamp',x:3,z:-1,height:2.4,radius:.05,color:'#fd9'},
+        {kind:'cone',x:1,y:.3,z:.5,height:.6,radius:.3,taper:.43,material:'metal'},
+        {kind:'pole',x:0,z:0,height:2.1,radius:.09,color:'#345'},
+      ]};
+    const info=await replay({command:'compose_set',args});
+    function read(){
+      const details=[];
+      s.userObjects.updateMatrixWorld(true);
+      s.userObjects.traverse(o=>{
+        if(!o.isMesh)return;
+        const g=o.geometry;
+        g.computeBoundingBox();
+        const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+        const box=[...b.min.toArray(),...b.max.toArray()].map(n=>+n.toFixed(5));
+        details.push([box,!!o.material.map,Number(o.material.opacity.toFixed(3)),o.material.transparent]);
+      });
+      return details;
+    }
+    const before=read();
+    await deserializeScene(JSON.parse(JSON.stringify(serializeScene())));
+    const after=read();
+    const file=await glbArtifact(s.userObjects.clone(),'scene');
+    const buffer=Uint8Array.from(atob(file.data),b=>b.charCodeAt(0));
+    const length=new DataView(buffer.buffer).getUint32(12,true);
+    const gltf=JSON.parse(new TextDecoder().decode(buffer.slice(20,20+length)));
+    return {before,after,pieces:info.pieces,meshes:gltf.nodes.filter(n=>n.mesh!=null).length,
+      glass:gltf.materials.some(m=>m.alphaMode==='BLEND'&&m.pbrMetallicRoughness.baseColorFactor?.[3]<.38),
+      external:gltf.images.filter(img=>img.uri!=null).length};
+  });
+  expect(result.before).toHaveLength(result.pieces);
+  expect(result.before.filter(row=>row[1]).length).toBeGreaterThan(10);
+  expect(result.before.filter(row=>row[2]<1&&row[3])).toHaveLength(1);
+  expect(result.after).toEqual(result.before);
+  expect(result.meshes).toBe(result.pieces);
+  expect(result.glass).toBe(true);
+  expect(result.external).toBe(0);
+  expect(errors).toEqual([]);
+});
