@@ -1,20 +1,36 @@
 import * as THREE from 'three';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildPieceGroups } from '../viewport/piece-groups.js';
 import { evaluateStyleBudget } from '../viewport/style-budget.js';
 import { compileObject } from './object-design.js';
+import { copyCount } from './object-schema.js';
+import { normalizeDesign } from './template-source.js';
 import { bindObjectMotion } from './object-motion.js';
+import { fitIssues, partRows } from './object-fits.js';
+import { meshGaps } from './object-clearance.js';
+import { applyPrints } from './print-map.js';
 
 // Keep authoring metadata out of the editor's saved scenes and GLB extras.
 const designs = new WeakMap();
+const sources = new WeakMap();
+export const objectSource = (group) => sources.get(group);
 
-export function buildObject(recipe) {
+export function buildObject(input, createGroup = buildPieceGroups, decorate) {
+  const recipe = normalizeDesign(input);
   const definition = compileObject(recipe);
-  const group = buildGroupFromDefinition(definition, { compileAnimations: false });
-  designs.set(group, { layout: definition.layout, paletteSlots: definition.paletteSlots });
+  const group = createGroup(definition, { compileAnimations: false });
   group.name = definition.name;
+  applyPrints(group,definition.pieces,decorate);
   const box = new THREE.Box3().setFromObject(group, true);
   const offset = box.getCenter(new THREE.Vector3());
   offset.y = box.min.y;
+  if (recipe.origin) offset.fromArray(recipe.origin);
+  // A scene batch can restore the authored world coordinates when committing
+  // the grounded preview, including asymmetric groups and rotated vertices.
+  designs.set(group, {
+    layout: definition.layout,
+    paletteSlots: definition.paletteSlots,
+    baseCenter: offset.toArray(),
+  });
   // Ground the actual vertices, including tilted legs. Keep the root at the base.
   for (const child of group.children) {
     child.position.sub(offset);
@@ -31,15 +47,12 @@ export function buildObject(recipe) {
     }
   }
   group.updateMatrixWorld(true);
+  let joints = [];
   if (recipe.motion) {
-    const copies = new Map(
-      recipe.parts.map((p) => [
-        p.name,
-        (p.repeat?.count || p.radial?.count || 1) * (p.mirror === 'xz' ? 4 : p.mirror ? 2 : 1),
-      ]),
-    );
-    bindObjectMotion(group, definition.layout, recipe.motion, copies);
+    const copies = new Map(recipe.parts.map((p)=>[p.name,copyCount(p)]));
+    joints = bindObjectMotion(group, definition.layout, recipe.motion, copies);
   }
+  sources.set(group, { design: recipe, joints, ...designs.get(group) });
   return group;
 }
 
@@ -47,6 +60,7 @@ export function disposeObject(group) {
   group.traverse((node) => {
     if (!node.isMesh) return;
     node.geometry.dispose();
+    node.userData.texture?.dispose();
     node.material.dispose();
   });
 }
@@ -125,7 +139,10 @@ export function inspectObject(group) {
   const { metrics, warnings, withinBudget } = evaluateStyleBudget(group);
   const bounds = new THREE.Box3().setFromObject(group, true);
   const size = bounds.getSize(new THREE.Vector3());
+  const source = objectSource(group);
+  const rows = source && partRows(group, source);
   const issues = [...warnings];
+  if (rows) issues.push(...fitIssues(rows).map((issue) => ({ id: issue.code, ...issue })));
   const tolerance = size.length() * 0.0001;
   const boxes = group.children.map((node) => new THREE.Box3().setFromObject(node, true));
   const hidden = enclosedParts(group, boxes, tolerance);
@@ -147,13 +164,29 @@ export function inspectObject(group) {
     box.expandByScalar(tolerance);
   });
   const projections = [];
+  // A declared clearance is a design constraint. Follow that connection
+  // when traversing the support graph, without masking unrelated floaters.
+  const bridges = new Map();
+  for (const row of rows ?? []) {
+    const ref = row.part.attach;
+    if (!ref?.gap) continue;
+    const support = rows.find((r) => r.part.name === ref.to);
+    for (const node of support.children) {
+      const connectedParts = bridges.get(node) ?? [];
+      for (const child of row.children) connectedParts.push(group.children.indexOf(child));
+      bridges.set(node, connectedParts);
+    }
+  }
   const shape = (i) => (projections[i] ??= meshProjections(group.children[i].children[0]));
+  const touching = (i,j) => {
+    if (!boxes[i].intersectsBox(boxes[j])) return false;
+    const a=shape(i), b=shape(j);
+    return !separated(a,b,tolerance) && !separated(b,a,tolerance);
+  };
   for (const index of connected) {
-    boxes.forEach((box, i) => {
-      if (connected.has(i) || !boxes[index].intersectsBox(box)) return;
-      const a = shape(index),
-        b = shape(i);
-      if (!separated(a, b, tolerance) && !separated(b, a, tolerance)) connected.add(i);
+    for (const child of bridges.get(group.children[index]) ?? []) connected.add(child);
+    boxes.forEach((_, i) => {
+      if (!connected.has(i) && touching(index,i)) connected.add(i);
     });
   }
   const floating = group.children.filter((_, i) => !connected.has(i)).map((node) => node.name);
@@ -166,8 +199,10 @@ export function inspectObject(group) {
       pairs: hidden.slice(0, 8),
       hint: 'Each pair is [hidden part, outer box]. Use attach to bring a detail to the face.',
     });
-  if (floating.length)
+  if (floating.length) {
+    if (rows) issues.push(...meshGaps(rows, connected, issues, touching).map((issue) => ({ id:issue.code, ...issue })));
     issues.push({ id: 'disconnected', count: floating.length, parts: floating.slice(0, 12) });
+  }
   if (metrics.meshes > 2 && metrics.materialColors.length === 1) issues.push({ id: 'single-color' });
   const design = designs.get(group);
   return {
@@ -180,125 +215,4 @@ export function inspectObject(group) {
     issues,
     visualReviewRequired: true,
   };
-}
-
-export function frameFirstObject(group, camera, controls) {
-  const sphere = new THREE.Box3().setFromObject(group, true).getBoundingSphere(new THREE.Sphere());
-  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-  const limitingAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-  const distance = THREE.MathUtils.clamp(
-    (sphere.radius * 1.18) / Math.sin(limitingAngle),
-    controls.minDistance,
-    controls.maxDistance,
-  );
-  controls.target.copy(sphere.center);
-  camera.position.set(0.7, 0.42, 1).setLength(distance).add(sphere.center);
-  controls.update();
-}
-
-export function createPreviewRenderer(canvas) {
-  return new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-}
-
-export function previewScene(group) {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x141820);
-  scene.add(group, new THREE.HemisphereLight(0xfffaff, 0xd7e3ff, 1.65));
-  const key = new THREE.DirectionalLight(0xffedd5, 2.15);
-  key.position.set(-4, 7, 5);
-  const rim = new THREE.DirectionalLight(0xbde7ff, 1.3);
-  rim.position.set(4, 3, -5);
-  scene.add(key, rim);
-  return scene;
-}
-
-export const previewAngles = {
-  'three-quarter': [0.7, 0.42, 1],
-  front: [0, 0, 1],
-  profile: [1, 0, 0],
-  back: [0, 0, -1],
-};
-
-export function aimPreview(camera, box, view, group) {
-  const center = box.getCenter(new THREE.Vector3());
-  const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
-  camera.near = radius * 0.1;
-  camera.far = radius * 6;
-  camera.position.copy(center).add(new THREE.Vector3(...previewAngles[view]).setLength(radius * 3));
-  camera.lookAt(center);
-  camera.updateMatrixWorld();
-  // Fit the silhouette itself. A diagonal wing or a long beak can leave
-  // most of the corners of the enclosing box empty.
-  const projected = new THREE.Box3(),
-    point = new THREE.Vector3(),
-    matrix = new THREE.Matrix4();
-  group.traverse((node) => {
-    if (!node.isMesh) return;
-    matrix.multiplyMatrices(camera.matrixWorldInverse, node.matrixWorld);
-    const position = node.geometry.getAttribute('position');
-    for (let i = 0; i < position.count; i++)
-      projected.expandByPoint(point.fromBufferAttribute(position, i).applyMatrix4(matrix));
-  });
-  const aspect = camera.right / camera.top;
-  const extent =
-    Math.max(projected.max.x / aspect, projected.max.y, -projected.min.x / aspect, -projected.min.y) * 1.12;
-  camera.zoom = 1 / extent;
-  camera.updateProjectionMatrix();
-  return center;
-}
-
-// Render an isolated, uncommitted group. No editor camera, selection or history changes.
-export function renderObjectViews(
-  group,
-  width = 448,
-  height = width,
-  views = ['three-quarter', 'front', 'profile'],
-  sharedRenderer,
-) {
-  const renderer = sharedRenderer || createPreviewRenderer();
-  const scene = previewScene(group);
-  try {
-    renderer.setSize(width, height, false);
-    const box = new THREE.Box3().setFromObject(group, true);
-    const aspect = width / height;
-    return views.map((view) => {
-      const camera = new THREE.OrthographicCamera(-aspect, aspect, 1, -1);
-      aimPreview(camera, box, view, group);
-      renderer.render(scene, camera);
-      return {
-        view,
-        width,
-        height,
-        filename: view + '.png',
-        mimeType: 'image/png',
-        data: renderer.domElement.toDataURL('image/png').split(',')[1],
-      };
-    });
-  } finally {
-    scene.remove(group);
-    if (!sharedRenderer) {
-      renderer.dispose();
-      renderer.forceContextLoss();
-    }
-  }
-}
-
-export function renderComponentThumbnails(components) {
-  const renderer = createPreviewRenderer();
-  const images = new Map();
-  try {
-    for (const { id, source } of components) {
-      const sample = buildObject(source ?? { name: id, parts: [{ name: 'sample', use: id }] });
-      try {
-        const [view] = renderObjectViews(sample, 128, 88, ['three-quarter'], renderer);
-        images.set(id, 'data:image/png;base64,' + view.data);
-      } finally {
-        disposeObject(sample);
-      }
-    }
-    return images;
-  } finally {
-    renderer.dispose();
-    renderer.forceContextLoss();
-  }
 }

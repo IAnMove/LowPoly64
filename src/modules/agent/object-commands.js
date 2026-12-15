@@ -3,7 +3,7 @@ import { getCategories } from '../viewport/templates.js';
 import { objectCapabilities, OBJECT_EXAMPLES } from '../objects/object-examples.js';
 import { reviseObject } from '../objects/object-design.js';
 import { compileWorkshop } from '../objects/workshop.js';
-import { buildObject, disposeObject, inspectObject, renderObjectViews } from '../objects/object-review.js';
+import { buildObject, disposeObject, inspectObject, renderObjectViews } from '../objects/object-preview.js';
 import { AgentCommandError, makeSuccessResult } from './tool-validation.js';
 import { ensureAgentId } from './agent-object-ids.js';
 import { summarizeObject } from './agent-scene-query.js';
@@ -53,9 +53,11 @@ export function createObjectCommandHandlers({ syncUi }) {
         disposeObject(group);
       }
     },
-    commit_object: async ({ preview_id, position }) => {
+    commit_object: async ({ preview_id, position, finishes, ground_stride }) => {
+      const generation = state.generationId;
       const { insertObjectRecipe } = await import('../viewport/json-import.js');
-      const group = insertObjectRecipe(readPreview(preview_id), position);
+      if (generation !== state.generationId) throw new AgentCommandError('SCENE_BUSY', 'This generation has ended.');
+      const group = insertObjectRecipe(readPreview(preview_id), position, { finishes, groundStride: ground_stride });
       previews.delete(preview_id);
       const id = ensureAgentId(group);
       const parts = group.children.map(child => ({ name: child.name, id: ensureAgentId(child) }));

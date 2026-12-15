@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
+import { applySceneRepairs, editCamera, editLighting, sceneSettings, restoreSceneSettings, rememberView } from '../viewport/scene-settings.js';
+import { measureFrame } from '../viewport/scene-meter.js';
+import { inspectScene, planRepairs } from '../viewport/scene-review.js';
+import { makeTerrainMesh } from '../viewport/terrain-mesh.js';
 import { pushAction, redo as redoHistory, undo as undoHistory } from '../shared/undo.js';
-import { updateMaterialType, setColor, setOpacity } from '../shared/materials.js';
+import { applySurface, setColor, surfaceValues } from '../shared/materials.js';
+import { applySceneFinish, restoreMap, snapshotMap } from '../texture/psx-map.js';
 import { getEditableMeshes } from '../shared/ui-helpers.js';
 import { addPrimitive } from '../viewport/primitives.js';
 import {
@@ -149,37 +154,39 @@ function materialSnapshot(mesh) {
           : 'Lambert',
     color: material?.color ? `#${material.color.getHexString()}` : null,
     opacity: material?.opacity ?? 1,
+    ...surfaceValues(material),
   };
 }
 
 function applyMaterialSnapshot(mesh, snapshot) {
-  updateMaterialType(mesh, snapshot.type);
+  applySurface(mesh, { ...snapshot, material: snapshot.type });
   if (snapshot.color) setColor(mesh, snapshot.color);
-  setOpacity(mesh, snapshot.opacity);
 }
 
-function appearanceSnapshot(object) {
+function appearanceSnapshot(object, withMaps) {
   return {
     name: object.userData?.name || '',
     meshes: getEditableMeshes(object).filter((mesh) => mesh.material).map((mesh) => ({
       mesh,
       material: materialSnapshot(mesh),
+      map: withMaps ? snapshotMap(mesh) : null,
     })),
   };
 }
 
 function applyAppearance(object, args) {
   if (args.name !== null && args.name !== undefined) object.userData.name = args.name;
-  getEditableMeshes(object).filter((mesh) => mesh.material).forEach((mesh) => {
-    if (args.material) updateMaterialType(mesh, args.material);
-    if (args.color) setColor(mesh, args.color);
-    if (args.opacity !== null && args.opacity !== undefined) setOpacity(mesh, args.opacity);
+  getEditableMeshes(object).filter((mesh) => mesh.material).forEach((mesh, index) => {
+    applySceneFinish(mesh, args, index);
   });
 }
 
 function restoreAppearance(object, snapshot) {
   object.userData.name = snapshot.name;
-  snapshot.meshes.forEach(({ mesh, material }) => applyMaterialSnapshot(mesh, material));
+  snapshot.meshes.forEach(({ mesh, material, map }) => {
+    applyMaterialSnapshot(mesh, material);
+    if (map) restoreMap(mesh, map);
+  });
   syncUi();
 }
 
@@ -205,7 +212,28 @@ function makeSceneResult(command, data, changedIds = [], warnings = []) {
 }
 
 async function captureViewport(args) {
-  state.renderer.render(state.scene, state.camera);
+  // The model needs to inspect the actual design, including selected parts.
+  // Keep selection, controls and history intact, even when WebGL throws.
+  const helper = state.transformControls?.getHelper();
+  const visible = helper?.visible;
+  const highlights = new Map();
+  try {
+    if (helper) helper.visible = false;
+    if (state.originalEmissive.size) {
+      state.userObjects.traverse(node => {
+        const color = node.material?.emissive;
+        const original = state.originalEmissive.get(node.uuid);
+        if (!color || !original || highlights.has(color)) return;
+        highlights.set(color, color.clone());
+        color.copy(original);
+      });
+    }
+    state.stage.shadows.update(state.stage.lighting, true);
+    state.renderer.render(state.scene, state.camera);
+  } finally {
+    for (const [color, highlight] of highlights) color.copy(highlight);
+    if (helper) helper.visible = visible;
+  }
   const source = state.renderer.domElement;
   const scale = Math.min(1, args.max_width / source.width, args.max_height / source.height);
   const width = Math.max(1, Math.round(source.width * scale));
@@ -227,7 +255,86 @@ async function captureViewport(args) {
   return { mimeType: 'image/png', width, height, data: dataUrl.split(',')[1] };
 }
 
+function runSceneReview(args, repair) {
+  if (state.animationMode || state.transformControls?.dragging)
+    throw new AgentCommandError('SCENE_BUSY', 'Return to scene mode and finish the active transform before reviewing.');
+  const targets = args.ids?.map(requireObject);
+  if (targets?.some(obj => obj.parent !== state.userObjects || obj.userData.isTerrain || !obj.visible))
+    throw new AgentCommandError('INVALID_SUBJECT', 'Choose visible top-level subjects other than terrain.');
+  const read = () => inspectScene({
+    root: state.userObjects, camera: state.camera, lighting: state.stage.lighting, targets, meter: measureFrame(state),
+  });
+  const before = read();
+  if (!repair) return makeSceneResult('review_scene', before.summary);
+  const plan = planRepairs(before, state.camera, { ...args, fill: args.fill ?? !targets });
+  if (args.frame && !plan.camera)
+    throw new AgentCommandError('INVALID_SUBJECT', 'These subjects could not be framed within the camera limits.');
+  const changes = {
+    grounded: plan.moves.map(m => m.id), fill: !!plan.lighting, framed: !!plan.camera,
+  };
+  const changed = plan.moves.length > 0 || changes.fill || changes.framed;
+  if (changed) applySceneRepairs(plan, syncUi);
+  const after = changed ? read() : before;
+  return makeSceneResult('polish_scene', {
+    ...after.summary, changes, previous: {
+      visible: before.summary.visible, exposure: before.summary.exposure, issueCount: before.summary.issueCount,
+    },
+  }, changes.grounded);
+}
+
+async function insertRetro(command,args) {
+  const generation=state.generationId;
+  const { buildRetro }=await import('../retro/build.js');
+  const {groups,view,adjustments}=await buildRetro(command,args,state.camera?.aspect);
+  if (state.generationId!==generation) throw new AgentCommandError('SCENE_BUSY','This generation has ended.');
+  const previous=sceneSettings(), camera=rememberView();
+  const action={
+    type:command==='design_actor'?'Personaje retro':'Escena retro',
+    redo(){ state.userObjects.add(...groups); restoreSceneSettings(view); syncUi(); },
+    undo(){ deselectAll(); state.userObjects.remove(...groups); restoreSceneSettings(previous); camera(); syncUi(); },
+    dispose(){
+      for (const group of groups) if (!group.parent) group.traverse(mesh=>{
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose(); mesh.material.map?.dispose(); mesh.material.dispose();
+      });
+    },
+  };
+  action.redo();
+  pushAction(action);
+  let pieces=0;
+  for (const g of groups) g.traverse(o=>{ if(o.isMesh) pieces++; });
+  const contacts=adjustments?.contacts;
+  return makeSuccessResult(command,{name:groups[0].name,objects:groups.length,pieces,id:ensureAgentId(groups[0]),
+    ...(contacts?{contacts}:{}),...(adjustments?.cargo?{cargo:adjustments.cargo}:{}),
+    ...(adjustments?.fits?{fits:adjustments.fits.slice(0,8),fitCount:adjustments.fits.length}:{}),
+    ...(adjustments?.framing?{framing:adjustments.framing}:{}),
+    ...(adjustments?.swing?{swing:adjustments.swing}:{}),
+    ...(adjustments?.slide?{slide:adjustments.slide}:{}),
+    ...(adjustments?.obstructions?{obstructions:adjustments.obstructions}:{}),
+    ...(adjustments?.fills?{filled:adjustments.fills.reduce((n,f)=>n+f.count,0)}:{}),
+    ...(adjustments?.rails?{rails:adjustments.rails}:{}),
+    ...(adjustments?.interiors?{interiors:adjustments.interiors}:{})});
+}
+
 const handlers = {
+  design_actor:args=>insertRetro('design_actor',args),
+  compose_set:args=>insertRetro('compose_set',args),
+  review_scene: args => runSceneReview(args, false),
+  polish_scene: args => runSceneReview(args, true),
+  set_camera: args => makeSceneResult('set_camera', { camera: editCamera(args) }),
+  set_lighting: args => makeSceneResult('set_lighting', { lighting: editLighting(args) }),
+  add_terrain: async args => {
+    const generation = state.generationId;
+    const { registerImportedGroup } = await import('../viewport/json-import.js');
+    if (generation !== state.generationId) throw new AgentCommandError('SCENE_BUSY', 'This generation has ended.');
+    const ground = makeTerrainMesh(args);
+    registerImportedGroup(ground, args.name);
+    syncUi();
+    const data = summarizeObject(ground, 'full');
+    return makeSceneResult('add_terrain', {
+      ...data, triangles: ground.geometry.index.count / 3, flat_radius: args.flat_radius ?? 0,
+    }, [data.id]);
+  },
   ...createObjectCommandHandlers({ syncUi }),
   ...createCharacterCommandHandlers({ syncUi, selectObject: selectMesh, deselectAll }),
   get_application_status: async () => {
@@ -250,7 +357,9 @@ const handlers = {
     });
   },
 
-  get_scene_summary: (args) => makeSceneResult('get_scene_summary', getSceneSummary({ includeBounds: args.include_bounds })),
+  get_scene_summary: (args) => makeSceneResult('get_scene_summary', {
+    ...getSceneSummary({ includeBounds: args.include_bounds }), ...sceneSettings(),
+  }),
 
   list_objects: (args) => {
     let objects = getAddressableObjects(state.userObjects);
@@ -338,9 +447,10 @@ const handlers = {
 
   update_object_appearance: (args) => {
     const object = requireObject(args.id);
-    const before = appearanceSnapshot(object);
-    applyAppearance(object, args);
-    const after = appearanceSnapshot(object);
+    const before = appearanceSnapshot(object, args.texture);
+    try { applyAppearance(object, args); }
+    catch (error) { restoreAppearance(object, before); throw error; }
+    const after = appearanceSnapshot(object, args.texture);
     pushAction({
       type: 'Agent appearance',
       undo: () => restoreAppearance(object, before),
@@ -481,7 +591,9 @@ export async function executeAgentCommand(name, rawArgs = {}) {
     const args = validateToolArguments(name, rawArgs);
     const handler = handlers[name];
     if (!handler) throw new AgentCommandError('UNKNOWN_COMMAND', `Unknown command: ${name}`);
-    return await handler(args);
+    const result = await handler(args);
+    if (state.generationId && state.selectedMesh) deselectAll();
+    return result;
   } catch (error) {
     return makeErrorResult(name, error);
   }

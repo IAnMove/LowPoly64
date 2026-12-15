@@ -25,12 +25,34 @@ export function getNativeAnimationJSON(group) {
 
 export function serializeNativeGltfGroup(group) {
   const clone = cloneSkeleton(group);
-  clone.traverse((node) => { node.userData = cleanMetadata(node.userData) || {}; });
+  const ids = new Map(), buffers = new Map();
+  function prepare(source, node) {
+    // cloneSkeleton issues new UUIDs. Retarget UUID-bound channels to their
+    // own new nodes; name-bound clips keep their original binding.
+    ids.set(source.uuid, node.uuid);
+    node.userData = cleanMetadata(node.userData) || {};
+    const geometry = node.geometry;
+    // Retrovisor's generated shapes are BufferGeometry instances with a
+    // descriptive type (e.g. CustomGeometry). ObjectLoader has no constructor
+    // for those types. Save their actual attributes, indices and UVs once.
+    if (geometry?.constructor === THREE.BufferGeometry && geometry.type !== 'BufferGeometry') {
+      if (!buffers.has(geometry)) buffers.set(geometry, new THREE.BufferGeometry().copy(geometry));
+      node.geometry = buffers.get(geometry);
+    }
+    source.children.forEach((child, i) => prepare(child, node.children[i]));
+  }
+  prepare(group, clone);
+  const clips = getNativeAnimationJSON(group);
+  for (const clip of clips) for (const track of clip.tracks) {
+    const dot = track.name.indexOf('.');
+    const id = ids.get(track.name.slice(0, dot));
+    if (dot > 0 && id) track.name = id + track.name.slice(dot);
+  }
   return {
     format: NATIVE_GLTF_FORMAT, version: 1,
     name: group.userData.name || group.name || 'GLB',
     object: clone.toJSON(),
-    clips: getNativeAnimationJSON(group),
+    clips,
   };
 }
 

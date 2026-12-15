@@ -3,9 +3,16 @@
   "version": "0.9.0",
   "description": "Editor 3D low-poly estilo N64/PS1 para crear assets retro",
   "type": "module",
+  "exports": {
+    "./object-api": "./object-api.js",
+    "./object-api.js": "./object-api.js",
+    "./*": "./*"
+  },
   "scripts": {
     "dev": "vite",
     "agent:dev": "node ./scripts/run-agent-dev.mjs",
+    "object:bridge": "node ./scripts/object-bridge.mjs",
+    "object:package": "node ./scripts/package-object-api.mjs",
     "agent:companion": "node ./server/agent/companion.js",
     "agent:mcp": "node ./server/agent/mcp-stdio.js",
     "build": "vite build",
@@ -14,6 +21,7 @@
     "rhubarb:install:force": "node ./scripts/install-rhubarb.mjs --force",
     "rhubarb:analyze": "node ./scripts/rhubarb-lipsync.mjs",
     "render": "node ./scripts/render-template.mjs",
+    "render:consoles": "node ./scripts/render-console-templates.mjs",
     "audit:avatar-styles": "node ./scripts/avatar-style-audit.mjs",
     "audit:avatar-authoring": "node ./scripts/avatar-feature-authoring-audit.mjs",
     "audit:avatar-authoring:strict": "node ./scripts/avatar-feature-authoring-audit.mjs --strict",
@@ -28,6 +36,7 @@
     "test:agent": "node --test tests/agent-*.test.js",
     "test:agent:e2e": "node --test tests/integration/agent-browser-e2e.test.mjs",
     "test:mcp": "node --test tests/mcp-*.test.js",
+    "test:flash": "node ./scripts/test-flash-mcp.mjs",
     "test:e2e": "node ./scripts/run-playwright.mjs --project=smoke",
     "test:e2e:all": "node ./scripts/run-playwright.mjs",
     "capture:release": "node ./scripts/run-playwright.mjs --project=release-capture",

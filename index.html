@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LowPoly64 - N64 Retro Editor</title>
+    <title>Retrovisor 3D · LowPoly64</title>
     <link rel="stylesheet" href="/src/styles/tailwind.generated.css">
     <style>
         @font-face {
@@ -66,8 +66,12 @@
         <!-- TOP BAR -->
         <div id="editor-topbar" class="h-12 bg-black border-b-4 border-[#ffcc00] flex items-center px-4 gap-3 text-xs uppercase tracking-widest shrink-0">
             <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[#ffcc00] text-lg">&#9650;</span>
-                <h1 class="font-bold text-xl tracking-[4px]">LOWPOLY64</h1>
+                <svg aria-hidden="true" width="26" height="22" viewBox="0 0 26 22" fill="none" shape-rendering="crispEdges">
+                    <path fill="#ffcc00" d="M0 4h3V2h20v2h3v12h-3v2H3v-2H0z"/>
+                    <path fill="#0c1019" d="M3 5h20v10H3z"/><path fill="#ff6c5a" d="M11 7h4v2h2v3H9V9h2z"/>
+                    <path fill="#65d6de" d="M4 13h3v-2h3v2h6v-2h3V9h3v5H4z"/><path fill="#ffcc00" d="M10 18h6v3h-6z"/>
+                </svg>
+                <h1 class="font-bold text-xl tracking-[4px]">RETROVISOR</h1>
             </div>
 
             <div data-scene-toolbar class="flex gap-2 ml-4">
@@ -102,15 +106,25 @@
             </div>
         </div>
 
+        <div id="workspace-bar">
         <nav id="workspace-tabs" role="tablist" aria-label="Espacios de trabajo">
             <button id="workspace-scene-tab" role="tab" aria-selected="true" aria-controls="main-workspace" onclick="openSceneWorkspace()"><span aria-hidden="true">◈</span><span data-i18n="workspaceScene">Escena 3D</span></button>
             <button id="workspace-speech-tab" role="tab" aria-selected="false" aria-controls="speech-workspace" tabindex="-1" onclick="openSpeechStudio()"><span aria-hidden="true">◉</span><span data-i18n="workspaceSpeech">Bocas y voz</span></button>
+            <button id="workspace-ai-tab" class="rv-agent-launcher" role="tab" aria-selected="false" aria-controls="ai-workspace" tabindex="-1" onclick="openAIWorkspace()"><span aria-hidden="true">✦</span>AI</button>
         </nav>
+        <div id="scene-actions" data-scene-toolbar>
+            <button type="button" id="scene-undo" title="Ctrl + Z"><span aria-hidden="true">↶</span><span data-i18n="actionUndo"></span></button>
+            <button type="button" id="scene-redo" title="Ctrl + Shift + Z"><span aria-hidden="true">↷</span><span data-i18n="actionRedo"></span></button>
+            <button type="button" id="scene-frame"><span aria-hidden="true">⊹</span><span data-i18n="actionFrame"></span></button>
+            <button type="button" id="scene-focus" aria-pressed="false" aria-controls="left-panel right-panel"><span aria-hidden="true">⛶</span><span data-i18n="actionFocus"></span></button>
+        </div>
+        </div>
         <div id="main-workspace" role="tabpanel" aria-labelledby="workspace-scene-tab" class="flex flex-1 overflow-hidden min-h-0">
             <!-- LEFT PANEL -->
             <div id="left-panel" class="w-64 bg-zinc-900 border-r-4 border-[#ffcc00] p-4 flex flex-col panel overflow-y-auto shrink-0 min-h-0">
+                <div id="console-shortcuts"></div>
                 <!-- Primitives -->
-                <div class="mb-4">
+                <div id="scene-primitives" class="mb-4">
                     <h2 data-i18n="primitives" class="text-[#ffcc00] text-xs mb-3 tracking-widest">PRIMITIVES</h2>
                     <div class="grid grid-cols-3 gap-2">
                         <button onclick="addPrimitive('cube')" class="retro-button bg-zinc-800 hover:bg-[#ffcc00] hover:text-black p-2 text-center text-[10px] flex flex-col items-center border border-zinc-700"><span class="text-xl mb-1">&#11035;</span><span data-i18n="cube">CUBE</span></button>
@@ -129,28 +143,25 @@
                 </div>
 
                 <!-- Import / Export JSON buttons -->
+                <h2 data-i18n="workshops"></h2>
+                <div id="scene-studios">
                 <button id="btn-object-studio" onclick="openObjectStudio()" data-i18n="objectStudio"
                         class="retro-button w-full bg-zinc-800 hover:bg-[#ffcc00] hover:text-black px-4 py-2 text-xs border-2 border-[#ffcc00] text-[#ffcc00] mb-2 font-bold">
                     AI OBJECTS
                 </button>
-                <button onclick='openPngModelWorkbench()' data-i18n='pngFlatModel'
-                        class='retro-button w-full bg-zinc-800 hover:bg-[#7cff00] hover:text-black px-4 py-2 text-xs border-2 border-[#7cff00] text-[#7cff00] mb-2 font-bold'>
-                    PNG TO FLAT MODEL
-                </button>
-                <button onclick="openImportModal()" data-i18n="importObjectJson"
-                        class="retro-button w-full bg-zinc-800 hover:bg-[#00ff88] hover:text-black px-4 py-2 text-xs border-2 border-[#00ff88] text-[#00ff88] mb-2 font-bold">
-                    IMPORT OBJECT JSON
-                </button>
-                <button onclick="openSvgWorkbench()" data-i18n="svgWorkbench"
-                        class="retro-button w-full bg-zinc-800 hover:bg-[#00d0ff] hover:text-black px-4 py-2 text-xs border-2 border-[#00d0ff] text-[#00d0ff] mb-2 font-bold">
-                    SVG WORKBENCH
-                </button>
+                <button id="btn-cast-studio" onclick="openCastStudio()" data-i18n="castStudio" class="w-full retro-button bg-zinc-800 border-2 border-[#ffcc00] text-[#ffcc00] py-3 text-[10px] mb-2">RETRO CAST · AI</button>
                 <button id="btn-character-studio" onclick="openCharacterStudio()" data-i18n="characterStudio" class="w-full retro-button bg-zinc-800 border-2 border-[#91e4c1] text-[#91e4c1] py-3 text-[10px] mb-2">CHARACTER STUDIO</button>
                 <button id="btn-speech-lab" onclick="openSpeechStudio()" data-i18n="speechLab" class="block text-center w-full retro-button bg-zinc-800 border-2 border-[#91e4c1] text-[#91e4c1] py-3 text-[10px] mb-2">SPEECH LAB · BETA</button>
                 <button onclick="openAvatarForge()" data-i18n="avatarForge"
                         class="retro-button w-full bg-zinc-800 hover:bg-[#ff77aa] hover:text-black px-4 py-2 text-xs border-2 border-[#ff77aa] text-[#ff77aa] mb-2 font-bold">
                     AVATAR FORGE
                 </button>
+                </div>
+                <details id="scene-files">
+                <summary data-i18n="assetFiles"></summary>
+                <button onclick="openImportModal()" data-i18n="importObjectJson" class="retro-button">IMPORT JSON / GLB</button>
+                <button onclick="openPngModelWorkbench()" data-i18n="pngFlatModel" class="retro-button">PNG TO FLAT MODEL</button>
+                <button onclick="openSvgWorkbench()" data-i18n="svgWorkbench" class="retro-button">SVG WORKBENCH</button>
                 <div class="flex gap-2 mb-4">
                     <button onclick="exportObjectJSON()" data-i18n="exportJson"
                             class="flex-1 retro-button bg-zinc-800 hover:bg-[#ff8800] hover:text-black px-3 py-2 text-xs border-2 border-[#ff8800] text-[#ff8800] font-bold">
@@ -166,11 +177,14 @@
                         class="retro-button w-full bg-zinc-800 hover:bg-[#00d0ff] hover:text-black px-4 py-2 text-xs border-2 border-[#00d0ff] text-[#00d0ff] mb-4 font-bold">
                     EXPORT TEMPLATES ZIP
                 </button>
+                </details>
 
                 <!-- Template list (generated dynamically) -->
                 <div class="mb-2">
                     <h2 data-i18n="templates" class="text-[#ffcc00] text-xs mb-3 tracking-widest">TEMPLATES</h2>
+                    <input type="search" id="template-search" data-i18n="templateSearch" data-i18n-attr="placeholder" aria-label="Buscar modelos / Search models">
                     <div id="template-list"></div>
+                    <div id="template-empty" hidden data-i18n="noModels"></div>
                 </div>
 
                 <!-- Archetypes section -->
@@ -270,7 +284,7 @@
                 </div>
 
                 <!-- Quick color palette + picker -->
-                <div class="absolute bottom-4 right-4 flex gap-1 items-center bg-black/70 p-2 rounded border border-[#ffcc00]/30">
+                <div id="scene-palette" class="absolute bottom-4 right-4 flex gap-1 items-center bg-black/70 p-2 rounded border border-[#ffcc00]/30">
                     <div onclick="quickColor('#ffcc00')" class="w-6 h-6 bg-[#ffcc00] rounded cursor-pointer border-2 border-white/50"></div>
                     <div onclick="quickColor('#ff0000')" class="w-6 h-6 bg-[#ff0000] rounded cursor-pointer border-2 border-white/50"></div>
                     <div onclick="quickColor('#00ff00')" class="w-6 h-6 bg-[#00ff00] rounded cursor-pointer border-2 border-white/50"></div>
@@ -296,6 +310,7 @@
             </div>
 
             <!-- RIGHT PANEL TOGGLE -->
+            <aside id="ai-workspace" role="tabpanel" aria-labelledby="workspace-ai-tab" hidden></aside>
             <button id="toggle-right" onclick="toggleRightPanel()" class="w-5 bg-zinc-900 border-l border-zinc-700 flex items-center justify-center cursor-pointer hover:bg-zinc-800 shrink-0 z-10" title="Toggle right panel">
                 <span id="toggle-right-icon" class="text-[#ffcc00] text-[10px]">&#9654;</span>
             </button>
@@ -355,6 +370,7 @@
 
                 <!-- Scene info (shown when nothing selected) -->
                 <div id="scene-info-view">
+                    <section id="scene-art"></section>
                     <h2 data-i18n="sceneObjects" class="text-[#ffcc00] text-xs mb-4 tracking-widest">OBJECTS</h2>
                     <div id="scene-object-list" class="space-y-1 mb-4"></div>
 
@@ -435,6 +451,19 @@
                     <!-- Texture section -->
                     <div>
                         <label data-i18n="texture" class="block text-zinc-400 mb-1">TEXTURE</label>
+                        <details id="psx-textures" class="mb-2 border border-zinc-600 bg-zinc-900">
+                            <summary class="cursor-pointer p-2 text-[10px] text-[#84eada]" data-i18n="psxSurfaces">PSX TEXTURES</summary>
+                            <div class="p-2 grid gap-2 font-sans text-xs">
+                                <div class="flex gap-2">
+                                    <select id="psx-pattern" class="flex-1 min-w-0 p-1 bg-zinc-800"></select>
+                                    <input id="psx-tint" type="color" class="w-10 h-8 bg-zinc-800 cursor-pointer">
+                                </div>
+                                <input id="psx-mark" hidden class="w-full bg-black p-2 font-mono">
+                                <canvas id="psx-sample" width="128" height="64" class="mx-auto" style="image-rendering:pixelated"></canvas>
+                                <button id="psx-apply" type="button" class="bg-[#84eada] text-black font-bold p-2"></button>
+                                <span role="status" id="psx-message" class="text-zinc-300"></span>
+                            </div>
+                        </details>
                         <div id="texture-drop-zone" class="texture-drop-zone rounded p-3 text-center cursor-pointer mb-2 relative">
                             <img id="texture-preview" class="hidden w-full h-16 object-cover rounded mb-2" alt="preview">
                             <p data-i18n="textureDrop" class="text-[10px] text-zinc-400">Drop image or click to load</p>

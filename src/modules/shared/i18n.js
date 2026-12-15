@@ -1,6 +1,14 @@
 const STORAGE_KEY = 'lowpoly64-lang';
 
 const translations = {
+  actionUndo: { en: 'Undo', es: 'Deshacer' },
+  actionRedo: { en: 'Redo', es: 'Rehacer' },
+  actionFrame: { en: 'Frame', es: 'Encuadrar' },
+  actionFocus: { en: 'Focus', es: 'Ampliar' },
+  workshops: { en: 'Studios', es: 'Talleres' },
+  assetFiles: { en: 'Files · SVG · PNG', es: 'Archivos · SVG · PNG' },
+  templateSearch: { en: 'Search models…', es: 'Buscar modelos…' },
+  noModels: { en: 'No matches', es: 'Sin resultados' },
   wire: { en: 'WIRE', es: 'WIRE' },
   flat: { en: 'FLAT', es: 'FLAT' },
   bones: { en: 'BONES', es: 'BONES' },
@@ -15,6 +23,7 @@ const translations = {
 
   primitives: { en: 'PRIMITIVES', es: 'PRIMITIVAS' },
   cube: { en: 'CUBE', es: 'CUBO' },
+  psxSurfaces: { en: 'PSX TEXTURES', es: 'TEXTURAS PSX' },
   sphere: { en: 'SPHERE', es: 'ESFERA' },
   cylinder: { en: 'CYLINDER', es: 'CILINDRO' },
   cone: { en: 'CONE', es: 'CONO' },
@@ -243,6 +252,7 @@ const translations = {
   motionRipperFreezeLowerBodyHintIdle: { en: 'If the clip is torso-up or the legs jitter, enable this to keep the lower body in idle.', es: 'Si el clip es torso-arriba o las piernas vibran, activa esto para dejar el tren inferior en idle.' },
 
   importObjectTitle: { en: 'IMPORT JSON / GLB', es: 'IMPORTAR JSON / GLB' },
+  castStudio: { en: 'RETRO CAST · AI', es: 'REPARTO RETRO · IA' },
   objectStudio: { en: 'AI OBJECTS', es: 'OBJETOS CON IA' },
   importHint: { en: 'Paste a JSON model or recipe. Use AI OBJECTS to generate a prompt and preview a recipe.', es: 'Pega un modelo o receta JSON. En OBJETOS CON IA puedes generar el prompt y previsualizar la receta.' },
   importObject: { en: 'IMPORT OBJECT', es: 'IMPORTAR OBJETO' },

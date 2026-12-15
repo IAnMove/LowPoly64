@@ -10,10 +10,11 @@ import { setupGenerator } from './studio-generator.js';
 import { compileObject, reviseObject } from './object-design.js';
 import { compileWorkshop, workshopPrompt, workshopSamples } from './workshop.js';
 import { repairObject } from './workshop-repair.js';
+import { normalizeDesign } from './template-source.js';
 import { workshopDrawing } from './workshop-drawing.js';
 import { isMachine } from './mechanism-plan.js';
 import { validateToolArguments } from '../agent/tool-validation.js';
-import { buildObject, disposeObject, inspectObject } from './object-review.js';
+import { buildObject, disposeObject, inspectObject } from './object-preview.js';
 
 let draftText = '';
 let draftPlan;
@@ -174,7 +175,8 @@ export function openObjectStudio(options = {}) {
   let feedback = '';
   let recipe;
   let timer;
-  input.value = draftText || compactText(OBJECT_EXAMPLES.radio);
+  input.value = options.recipe ? compactText(options.recipe) : draftText || compactText(OBJECT_EXAMPLES.radio);
+  if (options.recipe && draftText && draftText !== input.value) remember(draftText, draftPlan);
   brief.value = options.brief || briefText;
   const motion = find('[data-motion]'),
     axis = find('[data-axis]'),
@@ -247,6 +249,8 @@ export function openObjectStudio(options = {}) {
             ? compileWorkshop(args.recipe, base, args.remove)
             : reviseObject(base, args.recipe, args.remove);
       }
+      const expanded = !!parsed?.template;
+      if (expanded) parsed = normalizeDesign(parsed);
       group = buildObject(parsed);
       const review = inspectObject(group);
       find('[data-name]').textContent = group.name;
@@ -261,6 +265,14 @@ export function openObjectStudio(options = {}) {
         lang(' triángulos', ' triangles');
       find('[data-issues]').textContent = review.issues
         .map((issue) => {
+          if (issue.id === 'ROW_OUTSIDE')
+            return issue.piece + lang(' sobresale de ', ' extends beyond ') + issue.related + ' (' + issue.measure.axis.toUpperCase() + ').';
+          if (issue.id === 'COPLANAR_SKIN')
+            return issue.piece + lang(' comparte una cara con ', ' shares a face with ') + issue.related + '.';
+          if (issue.id === 'MOUNT_GAP' || issue.id === 'MESH_GAP')
+            return issue.piece + lang(' está a ', ' is ') + issue.measure.value + lang(' de ', ' away from ') + issue.related + '.';
+          if (issue.id === 'BAND_EMBEDDED')
+            return issue.piece + lang(' se hunde ', ' sinks ') + issue.measure.value + lang(' en ', ' into ') + issue.related + '.';
           if (issue.id === 'coincident')
             return (
               lang('Piezas superpuestas ', 'Overlapping parts ') +
@@ -301,6 +313,10 @@ export function openObjectStudio(options = {}) {
         find('[data-swatches]').append(swatch);
       }
       if (candidate) return true;
+      if (expanded) {
+        remember(input.value);
+        lastEdit = input.value = compactText(parsed);
+      }
       if (patch) {
         remember(verified);
         lastEdit = input.value = compactText(parsed);
@@ -329,7 +345,7 @@ export function openObjectStudio(options = {}) {
       updateMotion();
       if (
         review.triangles > 800 ||
-        review.issues.some((i) => ['disconnected', 'coincident'].includes(i.id))
+        review.issues.some((i) => i.patch || ['disconnected', 'coincident'].includes(i.id))
       ) {
         const suggestion = repairObject(parsed, review);
         if (suggestion) {
@@ -503,7 +519,7 @@ export function openObjectStudio(options = {}) {
     preview(null, plan);
     if (focus) stage.focus(focus);
   }
-  script.value = workshopText;
+  script.value = options.program || workshopText;
   const extend = find('[data-extend]');
   const titles = {
     mill: lang('Molino', 'Windmill'),
@@ -725,5 +741,10 @@ export function openObjectStudio(options = {}) {
   };
   document.body.append(dialog);
   dialog.showModal();
-  preview(null, draftPlan);
+  preview(null, options.recipe ? null : draftPlan);
+  if (options.autoplay && !play.disabled) {
+    const section=play.closest('details');
+    if (section) section.open=true;
+    play.click();
+  }
 }

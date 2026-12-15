@@ -1,5 +1,6 @@
 Animateur/
 .claude/
+/.codex-attachments/
 dist/
 node_modules/
 tmp/

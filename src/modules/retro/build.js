@@ -1,0 +1,98 @@
+import { heroRow } from './hero.js';
+import { directShot } from './shot-director.js';
+import * as THREE from 'three';
+import { directWorld } from './world-colors.js';
+import { installIllumination } from './luminous.js';
+import { makePalette } from './kit.js';
+import { makeActor } from './actor.js';
+import { createSet } from './set.js';
+import { sharedActionShot } from './slide-camera.js';
+import { slideObstructions } from './slide-space.js';
+import { resolveSet } from './layout.js';
+
+export function lighting(light) {
+  const [sky,horizon,sun,ambient,intensity,fill]=({
+    studio:['#212138','#7f6a70','#ffead6','#ece6ff',1.85,1.58],
+    snow:['#7eafe5','#eddef1','#fff1e0','#e4ddff',1.6,1.7],
+    day:['#4695d1','#f0dfc7','#ffedc5','#dce7ff',2.1,1.44],
+    dusk:['#483575','#ffab7b','#ffcea0','#ffd8f1',1.9,1.52],
+    night:['#121538','#6b5370','#9cbfff','#beb3e4',1.5,1.02],
+    warm:['#39355b','#cf9581','#ffe5bb','#ffdacf',2.04,1.8],
+  })[light];
+  return {sky,horizon,sun,ambient,sun_intensity:intensity,ambient_intensity:fill,
+    sun_position:[-7,10,9],bounce:.62,contact:0,points:[],guides:false,
+    fog:light==='studio'?false:[23,132]};
+}
+
+export async function buildRetro(command,args,aspect) {
+  const map=await makePalette(args.era,args.world,args.seed);
+  const solo=command==='design_actor';
+  const resolved=solo ? null : resolveSet(args);
+  if(resolved) args=resolved.plan;
+  if(args.slide){
+    const obstructions=slideObstructions(args,{reportLiteral:true});
+    if(obstructions.length)resolved.adjustments.obstructions=obstructions;
+  }
+  const time=args.light??(solo?'studio':args.ground==='snow'?'snow':'day');
+  const light=lighting(time);
+  const contacts=[];
+  const cast=!solo&&args.hero!=null?{row:heroRow(args.items,args.hero)}:null;
+  const groups=solo?[makeActor(map,args)]:createSet(map,args,light,contacts,resolved.adjustments,cast);
+  if(contacts.length)resolved.adjustments.contacts=contacts;
+  let camera;
+  if(solo) {
+    const sitting=['sit','eat'].includes(args.pose);
+    const y=sitting?-.36:args.pose==='skate'?-.135:0;
+    const [eye,target,distance]=({full:[1.19,.92+y*.5,3.38+y*.95],
+      bust:args.pose==='offer'?[1.51,1.255,2.24]:[1.52+y,1.348+y,1.76],
+      portrait:[1.62+y,1.585+y,.91]})[args.shot??'bust'];
+    const s=args.scale??1;
+    camera={position:[0,eye*s,distance*s],target:[0,target*s,0],fov:36};
+    if(args.headScale || args.lean || args.twist || args.legScale || args.stance || args.armScale || args.ears){
+      const full=args.shot==='full',portrait=args.shot==='portrait';
+      const obj=full ? groups[0] : groups[0].children.find(o=>o.name==='Cabeza');
+      const bounds=new THREE.Box3().setFromObject(obj,true);
+      const center=bounds.getCenter(new THREE.Vector3()),span=bounds.getSize(new THREE.Vector3());
+      if(!full&&!portrait)center.y-=.245*s;
+      const offset=full?.225:portrait?.026:.136;
+      const fit=Math.max(span.y,span.x*.92)*1.78+span.z*.26;
+      const dist=full||portrait?fit:Math.max(fit,1.77*s+(args.headScale??1)*.18*s);
+      camera.position=[center.x,center.y+offset*s,center.z+dist];
+      camera.target=center.toArray();
+    }
+  } else if (args.camera) camera={position:args.camera.slice(0,3),target:args.camera.slice(3),fov:args.fov??48};
+  else if(args.slide)camera=sharedActionShot(groups,aspect,args.fov);
+  if(!camera){
+    const bounds=new THREE.Box3();
+    for(const g of groups) if(!g.userData.backdrop) bounds.expandByObject(g);
+    const c=bounds.getCenter(new THREE.Vector3());
+    const d=Math.max(.16,bounds.getSize(new THREE.Vector3()).length())*
+      Math.max(1,Math.tan(55*Math.PI/360)/Math.tan((args.fov??55)*Math.PI/360));
+    camera={position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
+  }
+  if (!solo) {
+    if(cast?.subject){
+      const chosen=directShot(groups,cast.subject,cast.actor,camera,aspect);
+      if(chosen){
+        camera=chosen.camera;
+        resolved.adjustments.framing={...chosen.report,camera};
+      }else resolved.adjustments.framing={changed:false,tried:0};
+    }
+    const d=Math.hypot(...camera.target.map((v,i)=>v-camera.position[i]));
+    // Keep an aerial foreground clear even for a very high camera.
+    light.fog=[Math.max(10,d*.81),Math.max(88,d*2.83)];
+    if (camera.position[1]-camera.target[1]>d*.31) light.sky=light.horizon;
+    light.contact=.54;
+    if(args.world){
+      map.sky=directWorld(args.world,args.seed??37,time,camera,light,args.ground!=='none');
+      const glossy=({water:.95,ice:.53,tile:.46})[args.ground];
+      if(glossy)map.sky.sheen=glossy;
+      else if(['concrete','paving'].includes(args.ground)&&map.sky.weather==='rain')map.sky.sheen=.58;
+      if(args.items?.some(o=>!o.def&&o.kind==='room')||
+        ['tile','wood'].includes(args.ground)&&args.paths?.filter(p=>p.kind==='wall').length>=2)
+        map.sky.sheltered=true;
+    }
+    installIllumination(groups,light,map);
+  }
+  return {groups,view:{camera,lighting:light},adjustments:resolved?.adjustments};
+}

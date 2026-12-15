@@ -1,4 +1,5 @@
 import { COMPONENTS } from './object-components.js';
+import { PRINT_PATTERNS } from './print-art.js';
 
 // One closed contract for pasted recipes, MCP, local models and strict providers.
 const record = (properties, required = []) => ({
@@ -38,8 +39,11 @@ export const SHAPES = [
 ];
 export const MAX_PARTS = 96;
 export const MAX_PIECES = 240;
+export const MAX_TRIANGLES = 32768;
 export const MAX_MODULES = 16;
 export const MAX_DEPTH = 6;
+export const copyCount = (p) => (p?.repeat?.count ?? p?.radial?.count ?? 1) * (p?.repeat?.rows ?? 1) *
+  (p?.mirror==='xz' ? 4 : p?.mirror ? 2 : 1);
 export const EXAMPLE_IDS = [
   'stool',
   'lantern',
@@ -59,6 +63,8 @@ const anchor = record(
   {
     to: partName,
     face: { type: 'string', enum: FACES },
+    pin: { ...partName, description: 'Optional named component child, e.g. hub of a wheel.' },
+    gap: { type: 'number', minimum: 0, maximum: 100, description: 'Intentional clearance along the face normal.' },
     align: {
       ...vector(-1, 1),
       minItems: 2,
@@ -89,10 +95,19 @@ const contour = {
 // out of every alternative in both root parts and user-defined modules.
 const definitions = {
   anchor,
+  mount: {
+    ...anchor,
+    properties: {
+      ...anchor.properties,
+      self: { type: 'string', enum: FACES, description: 'Local face of the new part to turn toward the support.' },
+    },
+  },
   endpoint,
   contour,
   color: { anyOf: [hex, { type: 'string', enum: Object.keys(DEFAULT_PALETTE) }] },
-  repeat: record({ count: { type: 'integer', minimum: 2, maximum: 32 }, step: vector(-100, 100) }, [
+  repeat: record({ count: { type: 'integer', minimum: 2, maximum: 32 }, step: vector(-100, 100),
+    rows: {type:'integer', minimum:2, maximum:32}, rowStep:vector(-100,100),
+    centered: {type:'boolean', description:'Center the array on at instead of starting there.'} }, [
     'count',
     'step',
   ]),
@@ -113,6 +128,7 @@ const copies = {
     enum: ['x', 'z', 'xz'],
     description: 'Add reflected copies across the indicated zero planes.',
   },
+  mirrorAbout: { ...partName, description: 'Center reflection planes on this earlier sibling instead of zero.' },
   repeat: { $ref: '#/$defs/repeat' },
   radial: { $ref: '#/$defs/radial' },
 };
@@ -121,13 +137,23 @@ const placement = {
   size: { ...vector(0.01, 100), description: 'Full width, height, depth before rotation. Optional for use.' },
   at: { ...vector(-500, 500), description: 'Center XYZ, or offset from an attachment. Default [0,0,0].' },
   rotation: { ...vector(-360, 360), description: 'XYZ degrees.' },
-  attach: { $ref: '#/$defs/anchor' },
+  attach: { $ref: '#/$defs/mount' },
 };
+const print = record({
+  pattern: {type:'string',enum:PRINT_PATTERNS},
+  face: {type:'string',enum:[...FACES,'sides','all']},
+  text: {type:'string',maxLength:20,pattern:'^[a-zA-Z0-9À-ÿА-Яа-яЁё .:+!?&_-]+$'},
+  ink:hex, accent:hex, seed:{type:'integer',minimum:0,maximum:65535},
+  rows:{type:'array',minItems:2,maxItems:32,items:{type:'string',pattern:'^[0-9a-fA-F]{2,32}$'}},
+  colors:{type:'array',minItems:2,maxItems:16,items:hex},
+},['pattern']);
 const primitive = record(
   {
     ...placement,
     shape: { type: 'string', enum: SHAPES },
-    color,
+    color, print,
+    colors:{type:'array',minItems:2,maxItems:16,items:color,description:'Cycle colors across repeats before mirroring.'},
+    chamfer:{type:'number',minimum:0.001,maximum:0.49,description:'Bevel only. Fraction of the shortest dimension.'},
     profile: {
       type: 'array',
       minItems: 3,
@@ -186,6 +212,11 @@ const curve = record(
   },
   ['name', 'shape', 'path'],
 );
+const tube = record({
+  ...curve.properties,
+  shape: { type:'string', enum:['tube'] },
+  wall: { type:'number', minimum:0.001, maximum:10, description:'Hollow sweep wall, less than the smallest radius.' },
+}, ['name','shape','path','wall']);
 const extrude = record(
   {
     ...placement,
@@ -238,9 +269,21 @@ const solid = record(
   },
   ['name', 'shape', 'size', 'ops'],
 );
+const band = record(
+  {
+    name: partName,
+    shape: { type: 'string', enum: ['band'] },
+    on: { ...partName, description: 'Earlier single body. Follows the actual local Y sections.' },
+    range: { ...vector(0, 1), minItems: 2, maxItems: 2, description: 'Fractional heights, from bottom to top.' },
+    thickness: { type: 'number', minimum: 0.0001, maximum: 2 },
+    color,
+  },
+  ['name', 'shape', 'on', 'range'],
+);
 const drive = {
   target: { ...partName, description: 'Root part or module to move as one rigid assembly.' },
   pivot: { ...partName, description: 'Optional root part defining the center of rotation.' },
+  pivotFace: { type:'string',enum:FACES,description:'Hinge, swing or spin about this face center. Local for one mesh, assembly bounds for groups.' },
   independent: { type: 'boolean', description: 'Rotate each copy around its own center. Omit pivot.' },
   kind: { type: 'string', enum: ['spin', 'swing', 'lift', 'hinge', 'orbit'] },
   axis: { type: 'string', enum: ['x', 'y', 'z'] },
@@ -251,12 +294,13 @@ const drive = {
     description: 'Swing or hinge degrees, lift distance, or negative for reverse spin.',
   },
 };
-const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid] } };
+const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid, band, tube] } };
 const parts = { type: 'array', minItems: 1, maxItems: MAX_PARTS, items: { $ref: '#/$defs/part' } };
 
 const fields = {
   format: { type: 'string', enum: ['retrovisor-object'] },
   version: { type: 'integer', enum: [1] },
+  origin: { ...vector(-1000, 1000), description: 'Fixed base center in author coordinates. Omit for automatic grounding.' },
   name: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
   palette: record(Object.fromEntries(Object.keys(DEFAULT_PALETTE).map((key) => [key, hex]))),
   motion: record(
@@ -294,6 +338,8 @@ const variantByShape = new Map([
   ['extrude', 4],
   ['loft', 5],
   ['solid', 6],
+  ['band', 7],
+  ['tube', 8],
 ]);
 // Keep diagnostics focused on the branch that the author actually used.
 // Both the UI and agent need actionable paths for the next revision.

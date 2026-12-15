@@ -1,4 +1,5 @@
 import { executeAgentCommand } from './agent-command-api.js';
+import { state } from '../shared/state.js';
 
 const CONFIG_URL = import.meta.env.VITE_RETROVISOR_AGENT_URL
   || 'http://127.0.0.1:47831/agent/config';
@@ -6,16 +7,14 @@ const HEARTBEAT_MS = 5_000;
 const MAX_RECONNECT_MS = 15_000;
 
 function getSessionId() {
-  const key = 'retrovisor-agent-session';
-  let id = sessionStorage.getItem(key);
-  if (!id) {
-    id = globalThis.crypto.randomUUID();
-    sessionStorage.setItem(key, id);
-  }
+  // Duplicated tabs inherit sessionStorage. Each live editor needs its own ID.
+  const id = globalThis.crypto.randomUUID();
+  try { sessionStorage.setItem('retrovisor-agent-session', id); } catch { /* Storage is optional. */ }
   return id;
 }
 
 function emitStatus(detail) {
+  document.documentElement.dataset.editorSession = detail.connected ? detail.sessionId : '';
   window.dispatchEvent(new CustomEvent('retrovisor:agent-status', { detail }));
 }
 
@@ -28,6 +27,9 @@ export function startAgentBrowserBridge(options = {}) {
   let lastActivityAt = Date.now();
   const configUrl = options.configUrl || CONFIG_URL;
   const sessionId = getSessionId();
+  // Keep the intended destination even during a reconnect. A chat command
+  // must never fall back to another editor if this tab is temporarily offline.
+  document.documentElement.dataset.editorTarget = sessionId;
 
   const markActive = () => {
     lastActivityAt = Date.now();
@@ -75,7 +77,6 @@ export function startAgentBrowserBridge(options = {}) {
             }));
           }
         }, HEARTBEAT_MS);
-        emitStatus({ connected: true, connecting: false, sessionId });
       });
       socket.addEventListener('message', async (event) => {
         let message;
@@ -84,8 +85,14 @@ export function startAgentBrowserBridge(options = {}) {
         } catch {
           return;
         }
+        if (message.type === 'hello_ack') {
+          emitStatus({ connected: true, connecting: false, sessionId });
+          return;
+        }
         if (message.type !== 'command' || !message.requestId) return;
-        const result = await executeAgentCommand(message.name, message.args || {});
+        const result = message.generationId !== state.generationId
+          ? { ok: false, command: message.name, error: { code: 'SCENE_BUSY', message: 'Inactive or stale generation.' } }
+          : await executeAgentCommand(message.name, message.args || {});
         if (socket?.readyState === WebSocket.OPEN) {
           socket.send(JSON.stringify({ type: 'command_result', requestId: message.requestId, result }));
         }

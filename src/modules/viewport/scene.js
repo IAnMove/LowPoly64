@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { initSceneSettings } from './scene-settings.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { state } from '../shared/state.js';
 import { updatePropertiesPanel, updateMultiSelectionPanel } from './ui.js';
@@ -62,6 +63,7 @@ export function initScene() {
   state.orbitControls.dampingFactor = 0.12;
   state.orbitControls.minDistance = 5;
   state.orbitControls.maxDistance = 60;
+  initSceneSettings([ambient, dirLight], [grid, axes, floor]);
 
   // TransformControls
   state.transformControls = new TransformControls(state.camera, state.renderer.domElement);
@@ -244,7 +246,10 @@ export function initScene() {
   });
   state.scene.add(state.transformControls.getHelper());
 
-  // Responsive resize
+  // Opening a dock or loading its styles can change the panel long after
+  // the window resize event. Track the actual canvas container as well.
+  const viewport=document.getElementById('viewport');
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(onResize).observe(viewport);
   onResize();
   on('viewport:resize', onResize);
   window.addEventListener('resize', onResize);
@@ -254,20 +259,17 @@ export function initScene() {
 }
 
 export function onResize() {
-  if (state.lowResEnabled) {
-    // In low-res mode, only update aspect ratio — don't resize canvas
-    const container = document.getElementById('viewport');
-    state.camera.aspect = container.clientWidth / container.clientHeight;
-    state.camera.updateProjectionMatrix();
-    return;
-  }
   const container = document.getElementById('viewport');
   const w = container.clientWidth;
   const h = container.clientHeight;
   if (!w || !h) return;
   state.camera.aspect = w / h;
   state.camera.updateProjectionMatrix();
-  state.renderer.setSize(w, h);
+  // CSS fills the viewport immediately, including when switching between
+  // side-by-side and stacked panels. Keep PSX's 320 × 240 drawing buffer.
+  if (state.lowResEnabled) return;
+  const size=state.renderer.getSize(new THREE.Vector2());
+  if(size.x!==w||size.y!==h)state.renderer.setSize(w,h,false);
 }
 
 // ── Bones Visualization ─────────────────────────────────────────
@@ -397,14 +399,25 @@ if (typeof document !== 'undefined') {
   clock.connect(document);
 }
 
+let lastGenerationFrame = -Infinity;
 function animate(timestamp) {
   requestAnimationFrame(animate);
+  // During Flash runs the viewport is read-only. Keep CPU/GPU time available
+  // for inference and MCP while still drawing incoming edits and animations.
+  if (state.generationId) {
+    if (timestamp - lastGenerationFrame < 100) return;
+    lastGenerationFrame = timestamp;
+  }
   clock.update(timestamp);
   const delta = clock.getDelta();
   // Avoid drawing the editor behind an independent stage or object preview.
-  if (document.body.dataset.workspace === 'speech' || document.getElementById('object-studio')?.open) return;
+  if (document.body.dataset.workspace === 'speech'
+    || document.getElementById('object-studio')?.open
+    || document.getElementById('cast-studio')?.open
+    || document.getElementById('console-templates')?.open) return;
   state.orbitControls.update();
   updateAnimationMixer(delta);
   updateBones();
+  state.stage.shadows.update(state.stage.lighting);
   retroRender();
 }

@@ -1,3 +1,4 @@
+import { finishIndex, injectFinish } from '../retro/shading.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { emit } from '../../event-bus.js';
@@ -199,8 +200,18 @@ export function retroRender() {
 // Must be called BEFORE the material is first used, or after setting
 // material.needsUpdate = true + changing customProgramCacheKey.
 
+const installed = new WeakSet();
+const finish = { value: 0 };
+
 export function applyRetroShaderMods(material) {
-  if (!material) return;
+  if (!material || installed.has(material)) return;
+  installed.add(material);
+  const lit = material.isMeshLambertMaterial || material.isMeshStandardMaterial || material.isMeshPhongMaterial;
+  if (lit) {
+    material.onBeforeRender = (renderer, scene) => {
+      finish.value = scene === state.scene ? finishIndex(state.stage?.lighting) : 0;
+    };
+  }
 
   const origKey = material.customProgramCacheKey
     ? material.customProgramCacheKey.bind(material)
@@ -213,6 +224,7 @@ export function applyRetroShaderMods(material) {
   };
 
   material.onBeforeCompile = (shader) => {
+    if (lit) injectFinish(shader,finish);
     if (state.vertexJitterEnabled) {
       shader.vertexShader = shader.vertexShader.replace(
         '#include <project_vertex>',

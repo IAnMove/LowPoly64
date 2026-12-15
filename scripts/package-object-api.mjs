@@ -1,0 +1,121 @@
+import { build } from 'vite';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, relative } from 'node:path';
+import JSZip from 'jszip';
+import { capabilities, decorate, renderViews, renderCatalog, repair, matchReference, revise } from '../object-api.js';
+import { wheelDesign, bandDesign, printDesign, radioDesign, radioReference } from '../tests/fixtures/object-bridge.js';
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const dir = join(root,'artifacts','scene-reactor');
+const portable = join(dir,'retrovisor-object-v1');
+const result = await build({
+  configFile:false, root, publicDir:false, logLevel:'error',
+  build:{ write:false, minify:false, target:'node22',
+    lib:{entry:'object-api.js',formats:['es']},
+    rolldownOptions:{platform:'node',external:/^node:/},
+  },
+});
+const files = [result].flat()[0].output;
+const chunk = files.find((item)=>item.type==='chunk');
+if (files.length !== 1 || chunk.dynamicImports.length || chunk.imports.some((id)=>!id.startsWith('node:')))
+  throw Error('Expected a standalone Node module using builtins only.');
+const modules = Object.keys(chunk.modules);
+const dependencies = new Set(modules.map((path)=>path.replaceAll('\\','/').split('/node_modules/').at(1)?.split('/')[0]).filter(Boolean));
+if (modules.some((p)=>/\.css$|template-registry|object-preview|browser-bridge/.test(p)))
+  throw Error('A browser module leaked into the portable API.');
+const read = (file)=>readFile(join(root,file),'utf8');
+const zip = new JSZip();
+const checksums = {};
+async function add(path, data) {
+  const full = join(portable,path);
+  await mkdir(dirname(full),{recursive:true});
+  await writeFile(full,data);
+  zip.file(path,data,{date:new Date('2026-01-01T12:00:00Z'),createFolders:false});
+  checksums[path] = createHash('sha256').update(data).digest('hex');
+}
+async function json(path, data) { await add(path, JSON.stringify(data,null,2)+'\n'); }
+await add('object-api.mjs',chunk.code);
+await add('object-bridge.mjs',(await read('scripts/object-bridge.mjs')).replace('../object-api.js','./object-api.mjs'));
+await add('verify.mjs',await read('scripts/object-kit/verify.mjs'));
+await add('README.md',await read('docs/object-api.md'));
+await add('example.py',await read('scripts/object-kit/example.py'));
+await add('blender_example.py',await read('scripts/object-kit/blender_example.py'));
+await add('verify_blender.py',await read('scripts/object-kit/verify_blender.py'));
+await json('catalog.json',capabilities({schema:true,workshop:true}));
+const index=capabilities({compact:true});
+await json('index.json',index);
+const componentIDs=index.components.map((c)=>c.id);
+const sheets={
+  shapes:{shapes:index.shapes},
+  'components-1':{components:componentIDs.slice(0,20)},
+  'components-2':{components:componentIDs.slice(20),start:21},
+  templates:{templates:index.templates.map((t)=>t.id)},
+};
+const pages={};
+for (const [page,options] of Object.entries(sheets)) {
+  const {ok,issues,data,items}=renderCatalog(options);
+  if (!ok) throw Error(JSON.stringify(issues));
+  const file='catalog-'+page+'.png';
+  await add(file,Buffer.from(data,'base64'));
+  pages[file]=items;
+}
+await json('catalog-images.json',pages);
+const [rack,door]=capabilities({workshop:true}).workshop.examples;
+await json('examples/rack.json',rack);
+await json('examples/door.json',door);
+await json('radio-reference.json',radioReference);
+const proposal=matchReference(radioDesign,radioReference).proposal;
+const fittedRadio=revise(radioDesign,proposal.patch).design;
+for (const [name,design] of [['radio',radioDesign],['radio-fitted',fittedRadio]]) {
+  await json('examples/'+name+'.json',design);
+  const view=renderViews(design,{views:['front'],width:480,height:260}).views[0];
+  await add('examples/'+name+'.png',Buffer.from(view.data,'base64'));
+}
+let notices = 'Retrovisor 3D · bundled dependencies\n';
+for (const name of [...dependencies].sort()) {
+  const meta = JSON.parse(await read('node_modules/'+name+'/package.json'));
+  notices += '\n'+name+' '+meta.version+'\n'+await read('node_modules/'+name+'/LICENSE')+'\n';
+}
+await add('THIRD-PARTY-NOTICES.txt',notices);
+for (const [id, design] of Object.entries({'mount-gap':wheelDesign, stripe:bandDesign})) {
+  await json('examples/'+id+'.json',design);
+  const fixed = repair(design);
+  await json('examples/'+id+'-repaired.json',fixed.design);
+  for (const view of renderViews(fixed.design,{width:320}).views)
+    await add('examples/'+id+'-'+view.id+'.png',Buffer.from(view.data,'base64'));
+}
+await json('examples/print.json', printDesign);
+for (const view of renderViews(printDesign,{width:480}).views)
+  await add('examples/print-'+view.id+'.png',Buffer.from(view.data,'base64'));
+const demos=JSON.parse(await read('src/data/psx/object-plans.json'));
+// Keep model-authored source and local corrections separate and replayable.
+// The portable bundle never includes the provider log, session or machine paths.
+await json('flash-programs.json',Object.fromEntries(Object.entries(demos).map(([id,item])=>[
+  id,{model:item.model,variant:item.variant,prompt:item.prompt,usage:item.usage,draft:item.draft,
+    source:{name:item.design.name,program:item.program},options:item.options,changes:item.changes,
+    appliedOnInsert:item.appliedOnInsert},
+])));
+for (const [id, item] of Object.entries(demos)) {
+  await json('examples/'+id+'.json',item.design);
+  const preview=renderViews(item.design,{width:480,views:['three-quarter']});
+  await add('examples/'+id+'.png',Buffer.from(preview.views[0].data,'base64'));
+}
+const kiosk = decorate(demos['flash-quiosco'].design).design;
+await json('examples/flash-quiosco-psx.json',kiosk);
+for (const [i,time] of [0,1.5].entries()) {
+  const view=renderViews(kiosk,{width:512,height:480,time,focus:['body','roof','awning'],
+    views:['three-quarter']}).views[0];
+  await add('examples/flash-quiosco-psx-'+(i ? 'open':'rest')+'.png',Buffer.from(view.data,'base64'));
+}
+await json('sha256.json',checksums);
+const smoke=execFileSync(process.execPath,['verify.mjs'],{cwd:portable,encoding:'utf8'});
+const pipe=execFileSync(process.execPath,['object-bridge.mjs'],{cwd:portable,encoding:'utf8',
+  input:JSON.stringify({version:1,op:'inspect',design:{template:'fan'}})+'\n'});
+if (JSON.parse(pipe).triangles!==792) throw Error('Portable JSONL bridge mismatch.');
+const bytes = await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:7}});
+const dest = join(dir,'retrovisor-object-v1.zip');
+await writeFile(dest,bytes);
+console.log(smoke.trim(),relative(root,dest),bytes.length+' bytes');

@@ -11,7 +11,8 @@ const validate = new Ajv({ allErrors: true }).compile(OBJECT_SCHEMA);
 export function isObjectRecipe(value) {
   return (
     value?.format === 'retrovisor-object' ||
-    (value?.format === undefined && Array.isArray(value?.parts) && !value.pieces)
+    (value?.format === undefined && (Array.isArray(value?.parts) || typeof value?.template === 'string'
+      || typeof value?.program === 'string') && !value.pieces)
   );
 }
 
@@ -29,7 +30,7 @@ export function reviseObject(base, changes, remove = []) {
     modules.set(module.name, module);
   }
   for (const name of remove) {
-    if (!parts.delete(name)) invalid('/remove', 'Unknown part ' + name);
+    if (!parts.delete(name)) invalid('/remove', 'Unknown part ' + name,undefined,'UNKNOWN_PART');
   }
   const changed = new Set();
   for (const part of changes.parts || []) {
@@ -50,6 +51,8 @@ export function reviseObject(base, changes, remove = []) {
 function geometryFor(part, path) {
   const [width, height, depth] = part.size;
   if (part.profile && part.shape !== 'lathe') invalid(path + '/profile', 'Only lathe uses a profile.');
+  if (part.chamfer !== undefined && part.shape !== 'bevel') invalid(path + '/chamfer','Only bevel uses a chamfer.');
+  if (part.colors && !part.repeat && !part.radial) invalid(path + '/colors','Provide a row, grid or radial array to cycle colors.');
   const shape = (type, params, scale) => ({ geometry: { type, params }, ...(scale ? { scale } : {}) });
   switch (part.shape) {
     case 'solid':
@@ -61,7 +64,7 @@ function geometryFor(part, path) {
     case 'box':
       return shape('cube', { width, height, depth });
     case 'bevel':
-      return { geometry: bevel(part.size) };
+      return { geometry: bevel(part.size,part.chamfer) };
     case 'wedge':
       return shape('wedge', { width, height, depth });
     case 'pyramid':
@@ -136,7 +139,10 @@ export function compileObject(recipe) {
     const errors = recipeErrors(validate.errors, recipe).map((error) => ({
       path:
         (error.instancePath || '') +
-          (error.params.additionalProperty ? '/' + error.params.additionalProperty : '') || '/',
+          (error.params.additionalProperty !== undefined
+            ? '/' + error.params.additionalProperty.replaceAll('~','~0').replaceAll('/','~1') : '') || '/',
+      keyword: error.keyword,
+      params: error.params,
       message:
         error.message +
         (error.params.allowedValues ? ' (' + error.params.allowedValues.join(', ') + ')' : ''),
@@ -150,12 +156,14 @@ export function compileObject(recipe) {
     if (targets.size !== drives.length)
       invalid('/motion/followers', 'Each moving assembly needs a unique target.');
     let cost = 0;
-    drives.forEach(({ target, pivot, kind, amount, independent }, index) => {
+    drives.forEach(({ target, pivot, pivotFace, kind, amount, independent }, index) => {
       const path = index ? '/motion/followers/' + (index - 1) : '/motion';
       const row = assembled.layout.find((item) => item.name === target);
       if (!row) invalid(path + '/target', 'Choose an existing root part.');
       if (pivot && !assembled.layout.some((item) => item.name === pivot))
         invalid(path + '/pivot', 'Choose an existing root part.');
+      if (pivotFace && !['hinge','swing','spin'].includes(kind))
+        invalid(path+'/pivotFace','A face pivot supports hinge, swing and spin.');
       if (pivot && (independent || (pivot !== target && targets.has(pivot))))
         invalid(path + '/pivot', 'Use a stationary pivot or independent centers.');
       if (kind === 'orbit' && (!pivot || pivot === target))
@@ -166,9 +174,9 @@ export function compileObject(recipe) {
           invalid(path + '/pivot', 'Choose a pivot off the orbit axis.');
       }
       cost += row.pieces * (kind === 'lift' || kind === 'orbit' ? 1 : 2);
-      if (cost > 64) invalid(path + '/target', 'Choose a smaller assembly (64 tracks maximum).');
+      if (cost > 64) invalid(path + '/target', 'Choose a smaller assembly (64 tracks maximum).',undefined,'GEOMETRY_LIMIT');
       if (amount === 0 || (kind === 'lift' && Math.abs(amount) > 100))
-        invalid(path + '/amount', 'Use a nonzero amount. Maximum travel is 100.');
+        invalid(path + '/amount', 'Use a nonzero amount. Maximum travel is 100.',undefined,'OUT_OF_RANGE');
     });
   }
   return assembled;

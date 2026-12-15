@@ -6,7 +6,7 @@ import {
   disposeObject,
   previewAngles,
   previewScene,
-} from './object-review.js';
+} from './object-preview.js';
 
 // Keep one isolated renderer per dialog. Draw only when the camera or model changes.
 // Picking resolves an expanded mesh back to its editable root part, including copies.

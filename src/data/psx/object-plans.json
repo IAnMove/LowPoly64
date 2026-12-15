@@ -1,0 +1,4503 @@
+{
+  "flash-gramofono": {
+    "prompt": "Quiero un gramófono antiguo de sobremesa, con caja de madera labrada, un disco negro que gira, manivela lateral y una gran trompeta de latón curvada que se abra como una flor. Estilo juego de PS2.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "variant": "low",
+    "usage": {
+      "input": 18648,
+      "output": 2077,
+      "reasoning": 14377,
+      "cacheRead": 23808,
+      "cacheWrite": 0,
+      "total": 58910,
+      "tools": 2
+    },
+    "draft": "last",
+    "program": "plinth=bevel(6.6,0.5,5.6) | at(0,0.3,0) | paint(#3a2112)\nbody=box(6.2,2.2,5.2) | at(0,1.75,0) | paint(#6b4226)\ntoplip=bevel(6.8,0.35,5.8) | at(0,2.95,0) | paint(#4a2c17)\nplatter=cylinder(4.3,0.22,4.3) | at(0,3.2,0) | paint(#b08d3f)\ndisc=cylinder(4.0,0.16,4.0) | at(0,3.39,0) | paint(#141414) | spin(4s,y)\nlabel=cylinder(1.1,0.06,1.1) | at(0,3.5,0) | paint(#8f2b22) | spin(4s,y)\nspindle=cylinder(0.1,0.4,0.1) | at(0,3.55,0) | paint(#d9c07a)\nframe=bevel(4.9,1.35,0.16) | at(0,1.75,2.66) | paint(#8a5a2b)\npanel=box(4.2,0.95,0.1) | at(0,1.75,2.74) | paint(#2e1b0d)\nmedallion=cylinder(0.7,0.06,0.7) | rotate(90,0,0) | at(0,1.75,2.81) | paint(#c9a227)\ngoldline=box(4.6,0.05,0.05) | at(0,2.56,2.62) | paint(#c9a227)\nsideframeR=bevel(0.16,1.2,4.0) | at(3.13,1.75,0) | paint(#8a5a2b)\nsidepanelR=box(0.08,0.8,3.3) | at(3.16,1.75,0) | paint(#2e1b0d)\nsideframeL=bevel(0.16,1.2,4.0) | at(-3.13,1.75,0) | paint(#8a5a2b)\nsidepanelL=box(0.08,0.8,3.3) | at(-3.16,1.75,0) | paint(#2e1b0d)\ncolL=cylinder(0.3,2.5,0.3) | at(-2.95,1.75,2.5) | paint(#7a4a22)\ncolR=cylinder(0.3,2.5,0.3) | at(2.95,1.75,2.5) | paint(#7a4a22)\nshaft=cylinder(0.13,0.7,0.13) | rotate(0,0,90) | at(3.3,1.7,0.9) | paint(#b08d3f)\ncrankArm=box(0.14,0.9,0.14) | at(3.6,2.15,0.9) | paint(#8a6a2a)\nhandle=cylinder(0.1,0.55,0.1) | rotate(0,0,90) | at(3.9,2.55,0.9) | paint(#b08d3f)\nknob=sphere(0.32,0.32,0.32) | at(4.18,2.55,0.9) | paint(#2b1a0e)\ncollar=cylinder(0.7,0.5,0.7) | at(0,3.0,-2.15) | paint(#b08d3f)\nhorn=sweep(0,3.05,-2.1,0.45, 0,3.6,-2.35,0.5, 0,4.5,-2.3,0.65, 0,5.4,-2.0,0.9, 0,6.2,-1.5,1.25, 0,6.9,-0.8,1.75, 0,7.4,-0.05,2.35, 0,7.7,0.6,3.0, 0,7.9,1.2,3.6) | paint(#c9a227)\ntonearm=sweep(0.4,3.15,-1.85,0.16, 0.3,3.25,-1.2,0.15, 0.15,3.4,-0.6,0.13, 0.2,3.5,0.0,0.07) | paint(#c9a227)\nmouth=cylinder(3.2,0.05,3.2) | rotate(73,0,0) | at(0,7.9,1.24) | paint(#1b1208)\npetal0=petal(1.0,0.3,1.7) | at(0,9.42,1.3) | rotate(22,0,0) | paint(#d9b23a)\npetal36=petal(1.0,0.3,1.7) | at(0.974,9.24,1.3) | rotate(22,0,-36) | paint(#e6c75a)\npetal72=petal(1.0,0.3,1.7) | at(1.575,8.412,1.3) | rotate(22,0,-72) | paint(#d9b23a)\npetal108=petal(1.0,0.3,1.7) | at(1.575,7.388,1.3) | rotate(22,0,-108) | paint(#e6c75a)\npetal144=petal(1.0,0.3,1.7) | at(0.974,6.56,1.3) | rotate(22,0,-144) | paint(#d9b23a)\npetal180=petal(1.0,0.3,1.7) | at(0,6.244,1.3) | rotate(22,0,-180) | paint(#e6c75a)\npetal216=petal(1.0,0.3,1.7) | at(-0.974,6.56,1.3) | rotate(22,0,-216) | paint(#d9b23a)\npetal252=petal(1.0,0.3,1.7) | at(-1.575,7.388,1.3) | rotate(22,0,-252) | paint(#e6c75a)\npetal288=petal(1.0,0.3,1.7) | at(-1.575,8.412,1.3) | rotate(22,0,-288) | paint(#d9b23a)\npetal324=petal(1.0,0.3,1.7) | at(-0.974,9.24,1.3) | rotate(22,0,-324) | paint(#e6c75a)",
+    "options": {
+      "meshTolerance": 0.04
+    },
+    "original": {
+      "name": "antique_gramophone",
+      "parts": [
+        {
+          "name": "plinth",
+          "shape": "bevel",
+          "size": [
+            6.6,
+            0.5,
+            5.6
+          ],
+          "at": [
+            0,
+            0.3,
+            0
+          ],
+          "color": "#3a2112"
+        },
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            6.2,
+            2.2,
+            5.2
+          ],
+          "at": [
+            0,
+            1.75,
+            0
+          ],
+          "color": "#6b4226"
+        },
+        {
+          "name": "toplip",
+          "shape": "bevel",
+          "size": [
+            6.8,
+            0.35,
+            5.8
+          ],
+          "at": [
+            0,
+            2.95,
+            0
+          ],
+          "color": "#4a2c17"
+        },
+        {
+          "name": "platter",
+          "shape": "cylinder",
+          "size": [
+            4.3,
+            0.22,
+            4.3
+          ],
+          "at": [
+            0,
+            3.2,
+            0
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "disc",
+          "shape": "cylinder",
+          "size": [
+            4,
+            0.16,
+            4
+          ],
+          "at": [
+            0,
+            3.39,
+            0
+          ],
+          "color": "#141414"
+        },
+        {
+          "name": "label",
+          "shape": "cylinder",
+          "size": [
+            1.1,
+            0.06,
+            1.1
+          ],
+          "at": [
+            0,
+            3.5,
+            0
+          ],
+          "color": "#8f2b22"
+        },
+        {
+          "name": "spindle",
+          "shape": "cylinder",
+          "size": [
+            0.1,
+            0.4,
+            0.1
+          ],
+          "at": [
+            0,
+            3.55,
+            0
+          ],
+          "color": "#d9c07a"
+        },
+        {
+          "name": "frame",
+          "shape": "bevel",
+          "size": [
+            4.9,
+            1.35,
+            0.16
+          ],
+          "at": [
+            0,
+            1.75,
+            2.66
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "panel",
+          "shape": "box",
+          "size": [
+            4.2,
+            0.95,
+            0.1
+          ],
+          "at": [
+            0,
+            1.75,
+            2.74
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "medallion",
+          "shape": "cylinder",
+          "size": [
+            0.7,
+            0.06,
+            0.7
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            1.75,
+            2.81
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "goldline",
+          "shape": "box",
+          "size": [
+            4.6,
+            0.05,
+            0.05
+          ],
+          "at": [
+            0,
+            2.56,
+            2.62
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "sideframeR",
+          "shape": "bevel",
+          "size": [
+            0.16,
+            1.2,
+            4
+          ],
+          "at": [
+            3.13,
+            1.75,
+            0
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "sidepanelR",
+          "shape": "box",
+          "size": [
+            0.08,
+            0.8,
+            3.3
+          ],
+          "at": [
+            3.16,
+            1.75,
+            0
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "sideframeL",
+          "shape": "bevel",
+          "size": [
+            0.16,
+            1.2,
+            4
+          ],
+          "at": [
+            -3.13,
+            1.75,
+            0
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "sidepanelL",
+          "shape": "box",
+          "size": [
+            0.08,
+            0.8,
+            3.3
+          ],
+          "at": [
+            -3.16,
+            1.75,
+            0
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "colL",
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            2.5,
+            0.3
+          ],
+          "at": [
+            -2.95,
+            1.75,
+            2.5
+          ],
+          "color": "#7a4a22"
+        },
+        {
+          "name": "colR",
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            2.5,
+            0.3
+          ],
+          "at": [
+            2.95,
+            1.75,
+            2.5
+          ],
+          "color": "#7a4a22"
+        },
+        {
+          "name": "shaft",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.7,
+            0.13
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            3.3,
+            1.7,
+            0.9
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "crankArm",
+          "shape": "box",
+          "size": [
+            0.14,
+            0.9,
+            0.14
+          ],
+          "at": [
+            3.6,
+            2.15,
+            0.9
+          ],
+          "color": "#8a6a2a"
+        },
+        {
+          "name": "handle",
+          "shape": "cylinder",
+          "size": [
+            0.1,
+            0.55,
+            0.1
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            3.9,
+            2.55,
+            0.9
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "knob",
+          "shape": "sphere",
+          "size": [
+            0.32,
+            0.32,
+            0.32
+          ],
+          "at": [
+            4.18,
+            2.55,
+            0.9
+          ],
+          "color": "#2b1a0e"
+        },
+        {
+          "name": "collar",
+          "shape": "cylinder",
+          "size": [
+            0.7,
+            0.5,
+            0.7
+          ],
+          "at": [
+            0,
+            3,
+            -2.15
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "horn",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              3.05,
+              -2.1,
+              0.45
+            ],
+            [
+              0,
+              3.6,
+              -2.35,
+              0.5
+            ],
+            [
+              0,
+              4.5,
+              -2.3,
+              0.65
+            ],
+            [
+              0,
+              5.4,
+              -2,
+              0.9
+            ],
+            [
+              0,
+              6.2,
+              -1.5,
+              1.25
+            ],
+            [
+              0,
+              6.9,
+              -0.8,
+              1.75
+            ],
+            [
+              0,
+              7.4,
+              -0.05,
+              2.35
+            ],
+            [
+              0,
+              7.7,
+              0.6,
+              3
+            ],
+            [
+              0,
+              7.9,
+              1.2,
+              3.6
+            ]
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "tonearm",
+          "shape": "sweep",
+          "path": [
+            [
+              0.4,
+              3.15,
+              -1.85,
+              0.16
+            ],
+            [
+              0.3,
+              3.25,
+              -1.2,
+              0.15
+            ],
+            [
+              0.15,
+              3.4,
+              -0.6,
+              0.13
+            ],
+            [
+              0.2,
+              3.5,
+              0,
+              0.07
+            ]
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "mouth",
+          "shape": "cylinder",
+          "size": [
+            3.2,
+            0.05,
+            3.2
+          ],
+          "rotation": [
+            73,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            7.9,
+            1.24
+          ],
+          "color": "#1b1208"
+        },
+        {
+          "name": "petal0",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0,
+            9.42,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            0
+          ],
+          "palette": {
+            "body": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal36",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0.974,
+            9.24,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -36
+          ],
+          "palette": {
+            "body": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal72",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            1.575,
+            8.412,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -72
+          ],
+          "palette": {
+            "body": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal108",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            1.575,
+            7.388,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -108
+          ],
+          "palette": {
+            "body": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal144",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0.974,
+            6.56,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -144
+          ],
+          "palette": {
+            "body": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal180",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0,
+            6.244,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -180
+          ],
+          "palette": {
+            "body": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal216",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -0.974,
+            6.56,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -216
+          ],
+          "palette": {
+            "body": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal252",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -1.575,
+            7.388,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -252
+          ],
+          "palette": {
+            "body": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal288",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -1.575,
+            8.412,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -288
+          ],
+          "palette": {
+            "body": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal324",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -0.974,
+            9.24,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -324
+          ],
+          "palette": {
+            "body": "#e6c75a"
+          }
+        }
+      ],
+      "motion": {
+        "target": "disc",
+        "kind": "spin",
+        "axis": "y",
+        "seconds": 4,
+        "followers": [
+          {
+            "target": "label",
+            "kind": "spin",
+            "axis": "y",
+            "cycles": 1
+          }
+        ]
+      },
+      "format": "retrovisor-object",
+      "version": 1
+    },
+    "appliedOnInsert": false,
+    "design": {
+      "format": "retrovisor-object",
+      "version": 1,
+      "name": "antique_gramophone",
+      "parts": [
+        {
+          "name": "plinth",
+          "shape": "bevel",
+          "size": [
+            6.6,
+            0.5,
+            5.6
+          ],
+          "at": [
+            0,
+            0.3,
+            0
+          ],
+          "color": "#3a2112"
+        },
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            6.2,
+            2.2,
+            5.2
+          ],
+          "at": [
+            0,
+            1.75,
+            0
+          ],
+          "color": "#6b4226"
+        },
+        {
+          "name": "toplip",
+          "shape": "bevel",
+          "size": [
+            6.8,
+            0.35,
+            5.8
+          ],
+          "at": [
+            0,
+            2.95,
+            0
+          ],
+          "color": "#4a2c17"
+        },
+        {
+          "name": "platter",
+          "shape": "cylinder",
+          "size": [
+            4.3,
+            0.22,
+            4.3
+          ],
+          "at": [
+            0,
+            3.2,
+            0
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "disc",
+          "shape": "cylinder",
+          "size": [
+            4,
+            0.16,
+            4
+          ],
+          "at": [
+            0,
+            3.39,
+            0
+          ],
+          "color": "#141414"
+        },
+        {
+          "name": "label",
+          "shape": "cylinder",
+          "size": [
+            1.1,
+            0.06,
+            1.1
+          ],
+          "at": [
+            0,
+            3.5,
+            0
+          ],
+          "color": "#8f2b22"
+        },
+        {
+          "name": "spindle",
+          "shape": "cylinder",
+          "size": [
+            0.1,
+            0.4,
+            0.1
+          ],
+          "at": [
+            0,
+            3.55,
+            0
+          ],
+          "color": "#d9c07a"
+        },
+        {
+          "name": "frame",
+          "shape": "bevel",
+          "size": [
+            4.9,
+            1.35,
+            0.16
+          ],
+          "at": [
+            0,
+            1.75,
+            2.66
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "panel",
+          "shape": "box",
+          "size": [
+            4.2,
+            0.95,
+            0.1
+          ],
+          "at": [
+            0,
+            1.75,
+            2.74
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "medallion",
+          "shape": "cylinder",
+          "size": [
+            0.7,
+            0.06,
+            0.7
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            1.75,
+            2.81
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "goldline",
+          "shape": "box",
+          "size": [
+            4.6,
+            0.05,
+            0.05
+          ],
+          "at": [
+            0,
+            2.56,
+            2.62
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "sideframeR",
+          "shape": "bevel",
+          "size": [
+            0.16,
+            1.2,
+            4
+          ],
+          "at": [
+            3.13,
+            1.75,
+            0
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "sidepanelR",
+          "shape": "box",
+          "size": [
+            0.08,
+            0.8,
+            3.3
+          ],
+          "at": [
+            3.16,
+            1.75,
+            0
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "sideframeL",
+          "shape": "bevel",
+          "size": [
+            0.16,
+            1.2,
+            4
+          ],
+          "at": [
+            -3.13,
+            1.75,
+            0
+          ],
+          "color": "#8a5a2b"
+        },
+        {
+          "name": "sidepanelL",
+          "shape": "box",
+          "size": [
+            0.08,
+            0.8,
+            3.3
+          ],
+          "at": [
+            -3.16,
+            1.75,
+            0
+          ],
+          "color": "#2e1b0d"
+        },
+        {
+          "name": "colL",
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            2.5,
+            0.3
+          ],
+          "at": [
+            -2.95,
+            1.75,
+            2.5
+          ],
+          "color": "#7a4a22"
+        },
+        {
+          "name": "colR",
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            2.5,
+            0.3
+          ],
+          "at": [
+            2.95,
+            1.75,
+            2.5
+          ],
+          "color": "#7a4a22"
+        },
+        {
+          "name": "shaft",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.7,
+            0.13
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            3.3,
+            1.7,
+            0.9
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "crankArm",
+          "shape": "box",
+          "size": [
+            0.14,
+            0.9,
+            0.14
+          ],
+          "at": [
+            3.6,
+            2.15,
+            0.9
+          ],
+          "color": "#8a6a2a"
+        },
+        {
+          "name": "handle",
+          "shape": "cylinder",
+          "size": [
+            0.1,
+            0.55,
+            0.1
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            3.9,
+            2.55,
+            0.9
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "knob",
+          "shape": "sphere",
+          "size": [
+            0.32,
+            0.32,
+            0.32
+          ],
+          "at": [
+            4.18,
+            2.55,
+            0.9
+          ],
+          "color": "#2b1a0e"
+        },
+        {
+          "name": "collar",
+          "shape": "cylinder",
+          "size": [
+            0.7,
+            0.5,
+            0.7
+          ],
+          "at": [
+            0,
+            3,
+            -2.15
+          ],
+          "color": "#b08d3f"
+        },
+        {
+          "name": "horn",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              3.05,
+              -2.1,
+              0.45
+            ],
+            [
+              0,
+              3.6,
+              -2.35,
+              0.5
+            ],
+            [
+              0,
+              4.5,
+              -2.3,
+              0.65
+            ],
+            [
+              0,
+              5.4,
+              -2,
+              0.9
+            ],
+            [
+              0,
+              6.2,
+              -1.5,
+              1.25
+            ],
+            [
+              0,
+              6.9,
+              -0.8,
+              1.75
+            ],
+            [
+              0,
+              7.4,
+              -0.05,
+              2.35
+            ],
+            [
+              0,
+              7.7,
+              0.6,
+              3
+            ],
+            [
+              0,
+              7.9,
+              1.2,
+              3.6
+            ]
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "tonearm",
+          "shape": "sweep",
+          "path": [
+            [
+              0.4,
+              3.15,
+              -1.85,
+              0.16
+            ],
+            [
+              0.3,
+              3.25,
+              -1.2,
+              0.15
+            ],
+            [
+              0.15,
+              3.4,
+              -0.6,
+              0.13
+            ],
+            [
+              0.2,
+              3.5,
+              0,
+              0.07
+            ]
+          ],
+          "color": "#c9a227"
+        },
+        {
+          "name": "mouth",
+          "shape": "cylinder",
+          "size": [
+            3.2,
+            0.05,
+            3.2
+          ],
+          "rotation": [
+            73,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            7.9,
+            1.24
+          ],
+          "color": "#1b1208"
+        },
+        {
+          "name": "petal0",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0.0055186,
+            9.397029,
+            1.2907191
+          ],
+          "rotation": [
+            22,
+            0,
+            0
+          ],
+          "palette": {
+            "accent": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal36",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0.974,
+            9.24,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -36
+          ],
+          "palette": {
+            "accent": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal72",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            1.575,
+            8.412,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -72
+          ],
+          "palette": {
+            "accent": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal108",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            1.575,
+            7.388,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -108
+          ],
+          "palette": {
+            "accent": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal144",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0.974,
+            6.56,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -144
+          ],
+          "palette": {
+            "accent": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal180",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            0,
+            6.244,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -180
+          ],
+          "palette": {
+            "accent": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal216",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -0.974,
+            6.56,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -216
+          ],
+          "palette": {
+            "accent": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal252",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -1.575,
+            7.388,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -252
+          ],
+          "palette": {
+            "accent": "#e6c75a"
+          }
+        },
+        {
+          "name": "petal288",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -1.575,
+            8.412,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -288
+          ],
+          "palette": {
+            "accent": "#d9b23a"
+          }
+        },
+        {
+          "name": "petal324",
+          "use": "petal",
+          "size": [
+            1,
+            0.3,
+            1.7
+          ],
+          "at": [
+            -0.974,
+            9.24,
+            1.3
+          ],
+          "rotation": [
+            22,
+            0,
+            -324
+          ],
+          "palette": {
+            "accent": "#e6c75a"
+          }
+        }
+      ],
+      "motion": {
+        "target": "disc",
+        "kind": "spin",
+        "axis": "y",
+        "seconds": 4,
+        "followers": [
+          {
+            "target": "label",
+            "kind": "spin",
+            "axis": "y",
+            "cycles": 1
+          }
+        ]
+      },
+      "origin": [
+        0.4699999523162841,
+        0.04999999999999999,
+        0
+      ]
+    },
+    "changes": [
+      "petal0"
+    ]
+  },
+  "flash-trolebus": {
+    "prompt": "Un trolebús soviético azul y crema de los años 80 como los que cruzaban la ciudad nevada. Quiero reconocer el frontal, las ventanillas, las puertas, las ruedas, la caja del letrero y las dos pértigas del techo. Estilo juego de PS2.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "variant": "low",
+    "usage": {
+      "input": 7722,
+      "output": 1559,
+      "reasoning": 4107,
+      "cacheRead": 27264,
+      "cacheWrite": 0,
+      "total": 40652,
+      "tools": 4
+    },
+    "draft": "first",
+    "program": "body=box(2.3,2.1,8.6)|at(0,1.85,0)|paint(#e8e2d0)\nskirt=box(2.34,.85,8.6)|at(0,1.25,0)|paint(#2f5fa8)\nstripe=box(2.36,.14,8.62)|at(0,1.74,0)|paint(#2f5fa8)\nroof=bevel(2.3,.4,8.6)|at(0,2.98,0)|paint(#e8e2d0)\nwshield=box(2.0,.85,.06)|at(0,2.45,4.31)|paint(#16232b)\nrwin=box(.06,.62,1.0)|at(1.16,2.45,0)|repeat(5,0,0,1.35)|paint(#16232b)\nlwin=box(.06,.62,1.0)|at(-1.16,2.45,0)|repeat(5,0,0,1.35)|paint(#16232b)\ndoorF=box(.06,1.5,1.0)|at(1.18,1.6,3.2)|paint(#3a4a55)\ndoorFg=box(.07,.55,.85)|at(1.19,2.35,3.2)|paint(#16232b)\ndoorR=box(.06,1.5,1.1)|at(1.18,1.6,-1.6)|paint(#3a4a55)\ndoorRg=box(.07,.55,.95)|at(1.19,2.35,-1.6)|paint(#16232b)\nwheelF=cylinder(.55,.4,.55)|rotate(0,0,90)|at(1.15,.55,2.6)|paint(#161616)\nwheelFL=cylinder(.55,.4,.55)|rotate(0,0,90)|at(-1.15,.55,2.6)|paint(#161616)\nwheelR=cylinder(.55,.4,.55)|rotate(0,0,90)|at(1.15,.55,-2.4)|paint(#161616)\nwheelRL=cylinder(.55,.4,.55)|rotate(0,0,90)|at(-1.15,.55,-2.4)|paint(#161616)\nsignbox=box(1.5,.4,.14)|at(0,3.1,4.28)|paint(#1d2b36)\nsignglow=box(1.3,.26,.04)|at(0,3.1,4.37)|paint(#ffd46a)\npoleR=beam(.55,3.1,-.6,.55,4.3,1.8,.06)|paint(#2a2a2a)\npoleL=beam(-.55,3.1,-.6,-.55,4.3,1.8,.06)|paint(#2a2a2a)\nshoeR=box(.12,.06,.3)|at(.55,4.32,1.8)|paint(#888888)\nshoeL=box(.12,.06,.3)|at(-.55,4.32,1.8)|paint(#888888)\nbumperF=box(2.2,.25,.16)|at(0,.9,4.32)|paint(#b8c2cc)\nbumperR=box(2.2,.25,.16)|at(0,.9,-4.32)|paint(#b8c2cc)\nheadR=cylinder(.13,.12,.13)|rotate(90,0,0)|at(.75,1.35,4.34)|paint(#fff4c0)\nheadL=cylinder(.13,.12,.13)|rotate(90,0,0)|at(-.75,1.35,4.34)|paint(#fff4c0)",
+    "options": {
+      "meshTolerance": 0.04
+    },
+    "original": {
+      "name": "trolleybus82",
+      "parts": [
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            2.3,
+            2.1,
+            8.6
+          ],
+          "at": [
+            0,
+            1.85,
+            0
+          ],
+          "color": "#e8e2d0"
+        },
+        {
+          "name": "skirt",
+          "shape": "box",
+          "size": [
+            2.34,
+            0.85,
+            8.6
+          ],
+          "at": [
+            0,
+            1.25,
+            0
+          ],
+          "color": "#2f5fa8"
+        },
+        {
+          "name": "stripe",
+          "shape": "box",
+          "size": [
+            2.36,
+            0.14,
+            8.62
+          ],
+          "at": [
+            0,
+            1.74,
+            0
+          ],
+          "color": "#2f5fa8"
+        },
+        {
+          "name": "roof",
+          "shape": "bevel",
+          "size": [
+            2.3,
+            0.4,
+            8.6
+          ],
+          "at": [
+            0,
+            2.98,
+            0
+          ],
+          "color": "#e8e2d0"
+        },
+        {
+          "name": "wshield",
+          "shape": "box",
+          "size": [
+            2,
+            0.85,
+            0.06
+          ],
+          "at": [
+            0,
+            2.45,
+            4.31
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "rwin",
+          "shape": "box",
+          "size": [
+            0.3,
+            0.62,
+            7.4
+          ],
+          "at": [
+            1.05,
+            2.45,
+            0
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "lwin",
+          "shape": "box",
+          "size": [
+            0.3,
+            0.62,
+            7.4
+          ],
+          "at": [
+            -1.05,
+            2.45,
+            0
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "doorF",
+          "shape": "box",
+          "size": [
+            0.06,
+            1.5,
+            1
+          ],
+          "at": [
+            1.18,
+            1.6,
+            3.2
+          ],
+          "color": "#3a4a55"
+        },
+        {
+          "name": "doorFg",
+          "shape": "box",
+          "size": [
+            0.07,
+            0.55,
+            0.85
+          ],
+          "at": [
+            1.19,
+            2.35,
+            3.2
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "doorR",
+          "shape": "box",
+          "size": [
+            0.06,
+            1.5,
+            1.1
+          ],
+          "at": [
+            1.18,
+            1.6,
+            -1.6
+          ],
+          "color": "#3a4a55"
+        },
+        {
+          "name": "doorRg",
+          "shape": "box",
+          "size": [
+            0.07,
+            0.55,
+            0.95
+          ],
+          "at": [
+            1.19,
+            2.35,
+            -1.6
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "wheelF",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            1.15,
+            0.55,
+            2.6
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelFL",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            -1.15,
+            0.55,
+            2.6
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelR",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            1.15,
+            0.55,
+            -2.4
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelRL",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            -1.15,
+            0.55,
+            -2.4
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "signbox",
+          "shape": "box",
+          "size": [
+            1.5,
+            0.4,
+            0.14
+          ],
+          "at": [
+            0,
+            3.1,
+            4.28
+          ],
+          "color": "#1d2b36"
+        },
+        {
+          "name": "signglow",
+          "shape": "box",
+          "size": [
+            1.3,
+            0.26,
+            0.04
+          ],
+          "at": [
+            0,
+            3.1,
+            4.37
+          ],
+          "color": "#ffd46a"
+        },
+        {
+          "name": "poleR",
+          "shape": "beam",
+          "from": [
+            0.55,
+            3.1,
+            -0.6
+          ],
+          "to": [
+            0.55,
+            4.3,
+            1.8
+          ],
+          "width": 0.06,
+          "color": "#2a2a2a"
+        },
+        {
+          "name": "poleL",
+          "shape": "beam",
+          "from": [
+            -0.55,
+            3.1,
+            -0.6
+          ],
+          "to": [
+            -0.55,
+            4.3,
+            1.8
+          ],
+          "width": 0.06,
+          "color": "#2a2a2a"
+        },
+        {
+          "name": "shoeR",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.06,
+            0.3
+          ],
+          "at": [
+            0.55,
+            4.32,
+            1.8
+          ],
+          "color": "#888888"
+        },
+        {
+          "name": "shoeL",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.06,
+            0.3
+          ],
+          "at": [
+            -0.55,
+            4.32,
+            1.8
+          ],
+          "color": "#888888"
+        },
+        {
+          "name": "bumperF",
+          "shape": "box",
+          "size": [
+            2.2,
+            0.25,
+            0.16
+          ],
+          "at": [
+            0,
+            0.9,
+            4.32
+          ],
+          "color": "#b8c2cc"
+        },
+        {
+          "name": "bumperR",
+          "shape": "box",
+          "size": [
+            2.2,
+            0.25,
+            0.16
+          ],
+          "at": [
+            0,
+            0.9,
+            -4.32
+          ],
+          "color": "#b8c2cc"
+        },
+        {
+          "name": "headR",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.12,
+            0.13
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            0.75,
+            1.35,
+            4.34
+          ],
+          "color": "#fff4c0"
+        },
+        {
+          "name": "headL",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.12,
+            0.13
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            -0.75,
+            1.35,
+            4.34
+          ],
+          "color": "#fff4c0"
+        }
+      ],
+      "format": "retrovisor-object",
+      "version": 1
+    },
+    "appliedOnInsert": false,
+    "originalProgram": "body=box(2.3,2.1,8.6)|at(0,1.85,0)|paint(#e8e2d0)\nskirt=box(2.34,.85,8.6)|at(0,1.25,0)|paint(#2f5fa8)\nstripe=box(2.36,.14,8.62)|at(0,1.74,0)|paint(#2f5fa8)\nroof=bevel(2.3,.4,8.6)|at(0,2.98,0)|paint(#e8e2d0)\nwshield=box(2.0,.85,.06)|at(0,2.45,4.31)|paint(#16232b)\nrwin=box(.3,.62,7.4)|at(1.05,2.45,0)|paint(#16232b)\nlwin=box(.3,.62,7.4)|at(-1.05,2.45,0)|paint(#16232b)\ndoorF=box(.06,1.5,1.0)|at(1.18,1.6,3.2)|paint(#3a4a55)\ndoorFg=box(.07,.55,.85)|at(1.19,2.35,3.2)|paint(#16232b)\ndoorR=box(.06,1.5,1.1)|at(1.18,1.6,-1.6)|paint(#3a4a55)\ndoorRg=box(.07,.55,.95)|at(1.19,2.35,-1.6)|paint(#16232b)\nwheelF=cylinder(.55,.4,.55)|rotate(0,0,90)|at(1.15,.55,2.6)|paint(#161616)\nwheelFL=cylinder(.55,.4,.55)|rotate(0,0,90)|at(-1.15,.55,2.6)|paint(#161616)\nwheelR=cylinder(.55,.4,.55)|rotate(0,0,90)|at(1.15,.55,-2.4)|paint(#161616)\nwheelRL=cylinder(.55,.4,.55)|rotate(0,0,90)|at(-1.15,.55,-2.4)|paint(#161616)\nsignbox=box(1.5,.4,.14)|at(0,3.1,4.28)|paint(#1d2b36)\nsignglow=box(1.3,.26,.04)|at(0,3.1,4.37)|paint(#ffd46a)\npoleR=beam(.55,3.1,-.6,.55,4.3,1.8,.06)|paint(#2a2a2a)\npoleL=beam(-.55,3.1,-.6,-.55,4.3,1.8,.06)|paint(#2a2a2a)\nshoeR=box(.12,.06,.3)|at(.55,4.32,1.8)|paint(#888888)\nshoeL=box(.12,.06,.3)|at(-.55,4.32,1.8)|paint(#888888)\nbumperF=box(2.2,.25,.16)|at(0,.9,4.32)|paint(#b8c2cc)\nbumperR=box(2.2,.25,.16)|at(0,.9,-4.32)|paint(#b8c2cc)\nheadR=cylinder(.13,.12,.13)|rotate(90,0,0)|at(.75,1.35,4.34)|paint(#fff4c0)\nheadL=cylinder(.13,.12,.13)|rotate(90,0,0)|at(-.75,1.35,4.34)|paint(#fff4c0)",
+    "design": {
+      "format": "retrovisor-object",
+      "version": 1,
+      "name": "trolleybus82",
+      "parts": [
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            2.3,
+            2.1,
+            8.6
+          ],
+          "at": [
+            0,
+            1.85,
+            0
+          ],
+          "color": "#e8e2d0"
+        },
+        {
+          "name": "skirt",
+          "shape": "box",
+          "size": [
+            2.34,
+            0.85,
+            8.6086
+          ],
+          "at": [
+            0,
+            1.25,
+            0
+          ],
+          "color": "#2f5fa8"
+        },
+        {
+          "name": "stripe",
+          "shape": "box",
+          "size": [
+            2.36,
+            0.14,
+            8.62
+          ],
+          "at": [
+            0,
+            1.74,
+            0
+          ],
+          "color": "#2f5fa8"
+        },
+        {
+          "name": "roof",
+          "shape": "bevel",
+          "size": [
+            2.3,
+            0.4,
+            8.6
+          ],
+          "at": [
+            0,
+            2.98,
+            0
+          ],
+          "color": "#e8e2d0"
+        },
+        {
+          "name": "wshield",
+          "shape": "box",
+          "size": [
+            2,
+            0.85,
+            0.06
+          ],
+          "at": [
+            0,
+            2.45,
+            4.31
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "rwin",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.62,
+            1
+          ],
+          "at": [
+            1.16,
+            2.45,
+            -2.7
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0,
+              0,
+              1.35
+            ]
+          },
+          "color": "#16232b"
+        },
+        {
+          "name": "lwin",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.62,
+            1
+          ],
+          "at": [
+            -1.16,
+            2.45,
+            -2.7
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0,
+              0,
+              1.35
+            ]
+          },
+          "color": "#16232b"
+        },
+        {
+          "name": "doorF",
+          "shape": "box",
+          "size": [
+            0.06,
+            1.5,
+            1
+          ],
+          "at": [
+            1.18,
+            1.6,
+            3.2
+          ],
+          "color": "#3a4a55"
+        },
+        {
+          "name": "doorFg",
+          "shape": "box",
+          "size": [
+            0.07,
+            0.55,
+            0.85
+          ],
+          "at": [
+            1.19,
+            2.35,
+            3.2
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "doorR",
+          "shape": "box",
+          "size": [
+            0.06,
+            1.5,
+            1.1
+          ],
+          "at": [
+            1.18,
+            1.6,
+            -1.6
+          ],
+          "color": "#3a4a55"
+        },
+        {
+          "name": "doorRg",
+          "shape": "box",
+          "size": [
+            0.07,
+            0.55,
+            0.95
+          ],
+          "at": [
+            1.19,
+            2.35,
+            -1.6
+          ],
+          "color": "#16232b"
+        },
+        {
+          "name": "wheelF",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            1.15,
+            0.55,
+            2.6
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelFL",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            -1.15,
+            0.55,
+            2.6
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelR",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            1.15,
+            0.55,
+            -2.4
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "wheelRL",
+          "shape": "cylinder",
+          "size": [
+            0.55,
+            0.4,
+            0.55
+          ],
+          "rotation": [
+            0,
+            0,
+            90
+          ],
+          "at": [
+            -1.15,
+            0.55,
+            -2.4
+          ],
+          "color": "#161616"
+        },
+        {
+          "name": "signbox",
+          "shape": "box",
+          "size": [
+            1.5,
+            0.4,
+            0.14
+          ],
+          "at": [
+            0,
+            3.1,
+            4.28
+          ],
+          "color": "#1d2b36"
+        },
+        {
+          "name": "signglow",
+          "shape": "box",
+          "size": [
+            1.3,
+            0.26,
+            0.04
+          ],
+          "at": [
+            0,
+            3.1,
+            4.37
+          ],
+          "color": "#ffd46a"
+        },
+        {
+          "name": "poleR",
+          "shape": "beam",
+          "from": [
+            0.55,
+            3.1,
+            -0.6
+          ],
+          "to": [
+            0.55,
+            4.3,
+            1.8
+          ],
+          "width": 0.06,
+          "color": "#2a2a2a"
+        },
+        {
+          "name": "poleL",
+          "shape": "beam",
+          "from": [
+            -0.55,
+            3.1,
+            -0.6
+          ],
+          "to": [
+            -0.55,
+            4.3,
+            1.8
+          ],
+          "width": 0.06,
+          "color": "#2a2a2a"
+        },
+        {
+          "name": "shoeR",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.06,
+            0.3
+          ],
+          "at": [
+            0.55,
+            4.32,
+            1.8
+          ],
+          "color": "#888888"
+        },
+        {
+          "name": "shoeL",
+          "shape": "box",
+          "size": [
+            0.12,
+            0.06,
+            0.3
+          ],
+          "at": [
+            -0.55,
+            4.32,
+            1.8
+          ],
+          "color": "#888888"
+        },
+        {
+          "name": "bumperF",
+          "shape": "box",
+          "size": [
+            2.2,
+            0.25,
+            0.16
+          ],
+          "at": [
+            0,
+            0.9,
+            4.32
+          ],
+          "color": "#b8c2cc"
+        },
+        {
+          "name": "bumperR",
+          "shape": "box",
+          "size": [
+            2.2,
+            0.25,
+            0.16
+          ],
+          "at": [
+            0,
+            0.9,
+            -4.32
+          ],
+          "color": "#b8c2cc"
+        },
+        {
+          "name": "headR",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.12,
+            0.13
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            0.75,
+            1.35,
+            4.34
+          ],
+          "color": "#fff4c0"
+        },
+        {
+          "name": "headL",
+          "shape": "cylinder",
+          "size": [
+            0.13,
+            0.12,
+            0.13
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "at": [
+            -0.75,
+            1.35,
+            4.34
+          ],
+          "color": "#fff4c0"
+        }
+      ],
+      "origin": [
+        0,
+        0.2749999999999999,
+        0.7500000008940697
+      ]
+    },
+    "changes": [
+      "skirt",
+      "rwin",
+      "lwin"
+    ]
+  },
+  "flash-pez": {
+    "prompt": "Un pez abisal azul verdoso de videojuego PS2, con la boca abierta, dientes de marfil, ojos enormes, aletas, una cola que se mueva y una antena curva con una bolita amarilla luminosa. Que se reconozca de perfil y de frente.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "variant": "low",
+    "usage": {
+      "input": 10582,
+      "output": 1932,
+      "reasoning": 5832,
+      "cacheRead": 54400,
+      "cacheWrite": 0,
+      "total": 72746,
+      "tools": 6
+    },
+    "draft": "last",
+    "program": "body=sweep(0,0,-1.55,0.22, 0,0,-0.95,0.6, 0,0,-0.35,0.92, 0,0,0.35,1.0, 0,0,0.8,0.82, 0,0,1.1,0.6) | paint(#2e8b84)\ncavity=cone(0.95,0.7,0.95) | rotate(-90,0,0) | at(0,0,1.28) | paint(#3d0a10)\nlip=ring(1.1,1.1,0.26) | at(0,0,1.3) | paint(#1f6d68)\njawU=bevel(1.0,0.4,0.5) | at(0,0.42,1.05) | paint(#2e8b84)\njawL=bevel(0.95,0.35,0.5) | at(0,-0.42,1.0) | paint(#2e8b84)\nteethU=cone(0.09,0.3,0.09) | rotate(180,0,0) | at(0,0.5,1.3) | row(5,x,0.17) | paint(#f2ecd2)\nteethL=cone(0.09,0.3,0.09) | at(0,-0.5,1.3) | row(5,x,0.17) | paint(#f2ecd2)\neyeL=sphere(0.44,0.44,0.44) | at(0.6,0.4,0.62) | paint(#f7f7f7)\npupL=sphere(0.24,0.24,0.24) | at(0.92,0.4,0.78) | paint(#060608)\neyeR=sphere(0.44,0.44,0.44) | at(-0.6,0.4,0.62) | paint(#f7f7f7)\npupR=sphere(0.24,0.24,0.24) | at(-0.92,0.4,0.78) | paint(#060608)\nfinL=bevel(0.08,0.45,0.75) | at(0.95,-0.2,0.05) | rotate(0,0,-22) | paint(#1f6d68)\nfinR=bevel(0.08,0.45,0.75) | at(-0.95,-0.2,0.05) | rotate(0,0,22) | paint(#1f6d68)\ndorsal=bevel(0.08,0.65,0.55) | at(0,0.98,-0.35) | paint(#1f6d68)\ntail=bevel(0.1,1.15,0.6) | at(0,0,-1.72) | paint(#1f6d68) | hinge(2.4s,y,tjoint,20)\nant=sweep(0,0.8,0.85,0.08, 0,1.35,0.65,0.07, 0,1.6,0.15,0.06, 0,1.55,0.75,0.055, 0,1.38,1.12,0.05) | paint(#2e8b84)\nbulb=sphere(0.24,0.24,0.24) | at(0,1.36,1.22) | paint(#ffe14d)\ntjoint=sphere(0.12,0.12,0.12) | at(0,0,-1.55) | paint(#1f6d68)",
+    "options": {
+      "meshTolerance": 0.5
+    },
+    "original": {
+      "name": "AbyssalAnglerFish",
+      "parts": [
+        {
+          "name": "body",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              0,
+              -1.55,
+              0.22
+            ],
+            [
+              0,
+              0,
+              -0.95,
+              0.6
+            ],
+            [
+              0,
+              0,
+              -0.35,
+              0.92
+            ],
+            [
+              0,
+              0,
+              0.35,
+              1
+            ],
+            [
+              0,
+              0,
+              0.8,
+              0.82
+            ],
+            [
+              0,
+              0,
+              1.1,
+              0.6
+            ]
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "cavity",
+          "shape": "cone",
+          "size": [
+            0.95,
+            0.7,
+            0.95
+          ],
+          "rotation": [
+            -90,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            0,
+            1.28
+          ],
+          "color": "#3d0a10"
+        },
+        {
+          "name": "lip",
+          "shape": "ring",
+          "size": [
+            1.1,
+            1.1,
+            0.26
+          ],
+          "at": [
+            0,
+            0,
+            1.3
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "jawU",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.4,
+            0.5
+          ],
+          "at": [
+            0,
+            0.42,
+            1.05
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "jawL",
+          "shape": "bevel",
+          "size": [
+            0.95,
+            0.35,
+            0.5
+          ],
+          "at": [
+            0,
+            -0.42,
+            1
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "teethU",
+          "shape": "cone",
+          "size": [
+            0.09,
+            0.3,
+            0.09
+          ],
+          "rotation": [
+            180,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            0.5,
+            1.3
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0.17,
+              0,
+              0
+            ],
+            "centered": true
+          },
+          "color": "#f2ecd2"
+        },
+        {
+          "name": "teethL",
+          "shape": "cone",
+          "size": [
+            0.09,
+            0.3,
+            0.09
+          ],
+          "at": [
+            0,
+            -0.5,
+            1.3
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0.17,
+              0,
+              0
+            ],
+            "centered": true
+          },
+          "color": "#f2ecd2"
+        },
+        {
+          "name": "eyeL",
+          "shape": "sphere",
+          "size": [
+            0.44,
+            0.44,
+            0.44
+          ],
+          "at": [
+            0.6,
+            0.4,
+            0.62
+          ],
+          "color": "#f7f7f7"
+        },
+        {
+          "name": "pupL",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            0.92,
+            0.4,
+            0.78
+          ],
+          "color": "#060608"
+        },
+        {
+          "name": "eyeR",
+          "shape": "sphere",
+          "size": [
+            0.44,
+            0.44,
+            0.44
+          ],
+          "at": [
+            -0.6,
+            0.4,
+            0.62
+          ],
+          "color": "#f7f7f7"
+        },
+        {
+          "name": "pupR",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            -0.92,
+            0.4,
+            0.78
+          ],
+          "color": "#060608"
+        },
+        {
+          "name": "finL",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.45,
+            0.75
+          ],
+          "at": [
+            0.95,
+            -0.2,
+            0.05
+          ],
+          "rotation": [
+            0,
+            0,
+            -22
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "finR",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.45,
+            0.75
+          ],
+          "at": [
+            -0.95,
+            -0.2,
+            0.05
+          ],
+          "rotation": [
+            0,
+            0,
+            22
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "dorsal",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.65,
+            0.55
+          ],
+          "at": [
+            0,
+            0.98,
+            -0.35
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "tail",
+          "shape": "bevel",
+          "size": [
+            0.1,
+            1.15,
+            0.6
+          ],
+          "at": [
+            0,
+            0,
+            -1.72
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "ant",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              0.8,
+              0.85,
+              0.08
+            ],
+            [
+              0,
+              1.35,
+              0.65,
+              0.07
+            ],
+            [
+              0,
+              1.6,
+              0.15,
+              0.06
+            ],
+            [
+              0,
+              1.55,
+              0.75,
+              0.055
+            ],
+            [
+              0,
+              1.38,
+              1.12,
+              0.05
+            ]
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "bulb",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            0,
+            1.36,
+            1.22
+          ],
+          "color": "#ffe14d"
+        },
+        {
+          "name": "tjoint",
+          "shape": "sphere",
+          "size": [
+            0.12,
+            0.12,
+            0.12
+          ],
+          "at": [
+            0,
+            0,
+            -1.55
+          ],
+          "color": "#1f6d68"
+        }
+      ],
+      "motion": {
+        "target": "tail",
+        "kind": "hinge",
+        "axis": "y",
+        "pivot": "tjoint",
+        "amount": 20,
+        "seconds": 2.4
+      },
+      "format": "retrovisor-object",
+      "version": 1
+    },
+    "appliedOnInsert": false,
+    "design": {
+      "format": "retrovisor-object",
+      "version": 1,
+      "name": "AbyssalAnglerFish",
+      "parts": [
+        {
+          "name": "body",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              0,
+              -1.55,
+              0.22
+            ],
+            [
+              0,
+              0,
+              -0.95,
+              0.6
+            ],
+            [
+              0,
+              0,
+              -0.35,
+              0.92
+            ],
+            [
+              0,
+              0,
+              0.35,
+              1
+            ],
+            [
+              0,
+              0,
+              0.8,
+              0.82
+            ],
+            [
+              0,
+              0,
+              1.1,
+              0.6
+            ]
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "cavity",
+          "shape": "cone",
+          "size": [
+            0.95,
+            0.7,
+            0.95
+          ],
+          "rotation": [
+            -90,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            0,
+            1.28
+          ],
+          "color": "#3d0a10"
+        },
+        {
+          "name": "lip",
+          "shape": "ring",
+          "size": [
+            1.1,
+            1.1,
+            0.26
+          ],
+          "at": [
+            0,
+            0,
+            1.3
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "jawU",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.4,
+            0.5
+          ],
+          "at": [
+            0,
+            0.42,
+            1.05
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "jawL",
+          "shape": "bevel",
+          "size": [
+            0.95,
+            0.35,
+            0.5
+          ],
+          "at": [
+            0,
+            -0.42,
+            1
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "teethU",
+          "shape": "cone",
+          "size": [
+            0.09,
+            0.3,
+            0.09
+          ],
+          "rotation": [
+            180,
+            0,
+            0
+          ],
+          "at": [
+            0,
+            0.5,
+            1.3
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0.17,
+              0,
+              0
+            ],
+            "centered": true
+          },
+          "color": "#f2ecd2"
+        },
+        {
+          "name": "teethL",
+          "shape": "cone",
+          "size": [
+            0.09,
+            0.3,
+            0.09
+          ],
+          "at": [
+            0,
+            -0.5,
+            1.3
+          ],
+          "repeat": {
+            "count": 5,
+            "step": [
+              0.17,
+              0,
+              0
+            ],
+            "centered": true
+          },
+          "color": "#f2ecd2"
+        },
+        {
+          "name": "eyeL",
+          "shape": "sphere",
+          "size": [
+            0.44,
+            0.44,
+            0.44
+          ],
+          "at": [
+            0.5835635,
+            0.4,
+            0.6444365
+          ],
+          "color": "#f7f7f7"
+        },
+        {
+          "name": "pupL",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            0.8751127,
+            0.4,
+            0.7614071
+          ],
+          "color": "#060608"
+        },
+        {
+          "name": "eyeR",
+          "shape": "sphere",
+          "size": [
+            0.44,
+            0.44,
+            0.44
+          ],
+          "at": [
+            -0.5835635,
+            0.4,
+            0.6444365
+          ],
+          "color": "#f7f7f7"
+        },
+        {
+          "name": "pupR",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            -0.8751127,
+            0.4,
+            0.7614071
+          ],
+          "color": "#060608"
+        },
+        {
+          "name": "finL",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.45,
+            0.75
+          ],
+          "at": [
+            0.5307701,
+            -0.0306201,
+            0.05
+          ],
+          "rotation": [
+            0,
+            0,
+            -22
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "finR",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.45,
+            0.75
+          ],
+          "at": [
+            -0.5307701,
+            -0.0306201,
+            0.05
+          ],
+          "rotation": [
+            0,
+            0,
+            22
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "dorsal",
+          "shape": "bevel",
+          "size": [
+            0.08,
+            0.65,
+            0.55
+          ],
+          "at": [
+            0,
+            0.7368635,
+            -0.3379679
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "tail",
+          "shape": "bevel",
+          "size": [
+            0.1,
+            1.15,
+            0.6
+          ],
+          "at": [
+            0,
+            0,
+            -1.72
+          ],
+          "color": "#1f6d68"
+        },
+        {
+          "name": "ant",
+          "shape": "sweep",
+          "path": [
+            [
+              0,
+              0.6318383,
+              0.9045554,
+              0.08
+            ],
+            [
+              0,
+              1.1818383,
+              0.7045554,
+              0.07
+            ],
+            [
+              0,
+              1.4318383,
+              0.2045554,
+              0.06
+            ],
+            [
+              0,
+              1.3818383,
+              0.8045554,
+              0.055
+            ],
+            [
+              0,
+              1.2118383,
+              1.1745554,
+              0.05
+            ]
+          ],
+          "color": "#2e8b84"
+        },
+        {
+          "name": "bulb",
+          "shape": "sphere",
+          "size": [
+            0.24,
+            0.24,
+            0.24
+          ],
+          "at": [
+            0,
+            1.1918383,
+            1.2745554
+          ],
+          "color": "#ffe14d"
+        },
+        {
+          "name": "tjoint",
+          "shape": "sphere",
+          "size": [
+            0.12,
+            0.12,
+            0.12
+          ],
+          "at": [
+            0,
+            0,
+            -1.55
+          ],
+          "color": "#1f6d68"
+        }
+      ],
+      "motion": {
+        "target": "tail",
+        "kind": "hinge",
+        "axis": "y",
+        "pivot": "tjoint",
+        "amount": 20,
+        "seconds": 2.4
+      },
+      "origin": [
+        0,
+        -0.6500000059604645,
+        -0.19500000894069647
+      ]
+    },
+    "changes": [
+      "eyeL",
+      "eyeR",
+      "pupL",
+      "pupR",
+      "ant",
+      "bulb",
+      "dorsal",
+      "finL",
+      "finR"
+    ]
+  },
+  "flash-quiosco": {
+    "prompt": "Un quiosco de prensa de los años 90 en una ciudad nevada. Verde oscuro, con revistas de colores a ambos lados, ventanilla de venta, mostrador, rótulo y una visera que se abra. Estética de juego de PS2.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "variant": "low",
+    "usage": {
+      "input": 12458,
+      "output": 4590,
+      "reasoning": 5485,
+      "cacheRead": 38912,
+      "cacheWrite": 0,
+      "total": 61445,
+      "tools": 4
+    },
+    "draft": "last",
+    "program": "ground=box(7,0.12,7) | paint(#dfe8ee) | at(0,-0.06,0)\nplinth=box(3.2,0.2,2.2) | paint(#0f1c15) | at(0,0.1,0)\nbody=box(3,2.4,2) | paint(#1f4a33) | at(0,1.4,0)\nroof=box(3.4,0.22,2.4) | paint(#183a28) | at(0,2.71,0)\nsnowroof=bevel(3.45,0.16,2.45) | paint(#eef4f8) | at(0,2.9,0)\nsnowlump=bevel(1.2,0.2,0.9) | paint(#f5f9fb) | at(-0.9,2.98,0.6)\nsnowlump2=bevel(1.0,0.18,0.8) | paint(#f5f9fb) | at(0.95,2.98,-0.5)\nsign=box(2.6,0.5,0.12) | paint(#143325) | print(sign,PRENSA) | at(0,2.42,1.05)\nglass=box(2.4,0.95,0.05) | paint(#08170f) | at(0,1.8,1.01)\nsill=box(2.6,0.08,0.22) | paint(#2e5d40) | at(0,1.3,1.06)\npostL=box(0.1,1.1,0.14) | paint(#2e5d40) | at(-1.25,1.85,1.05)\npostR=box(0.1,1.1,0.14) | paint(#2e5d40) | at(1.25,1.85,1.05)\nheader=box(2.6,0.1,0.16) | paint(#2e5d40) | at(0,2.26,1.05)\ncounter=box(3.2,0.14,0.55) | paint(#2e5d40) | at(0,1.15,1.2)\ncounterfront=box(3.1,0.9,0.08) | paint(#1a3d2a) | at(0,0.65,1.42)\nm1=box(0.28,0.36,0.05) | paint(#c0392b) | at(-0.8,1.42,1.16)\nm2=box(0.28,0.36,0.05) | paint(#2980b9) | at(-0.45,1.42,1.16)\nm3=box(0.28,0.36,0.05) | paint(#f1c40f) | at(-0.1,1.42,1.16)\nm4=box(0.28,0.36,0.05) | paint(#e67e22) | at(0.25,1.42,1.16)\nm5=box(0.28,0.36,0.05) | paint(#8e44ad) | at(0.6,1.42,1.16)\nm6=box(0.28,0.36,0.05) | paint(#16a085) | at(0.95,1.42,1.16)\nrackL=box(0.1,1.5,1.8) | paint(#143325) | at(-1.56,1.5,0)\nrackR=box(0.1,1.5,1.8) | paint(#143325) | at(1.56,1.5,0)\nL1=box(0.06,0.34,0.4) | paint(#c0392b) | at(-1.64,0.95,-0.55)\nL2=box(0.06,0.34,0.4) | paint(#2980b9) | at(-1.64,0.95,0.55)\nL3=box(0.06,0.34,0.4) | paint(#f1c40f) | at(-1.64,1.45,-0.55)\nL4=box(0.06,0.34,0.4) | paint(#e67e22) | at(-1.64,1.45,0.55)\nL5=box(0.06,0.34,0.4) | paint(#8e44ad) | at(-1.64,1.95,-0.55)\nL6=box(0.06,0.34,0.4) | paint(#16a085) | at(-1.64,1.95,0.55)\nR1=box(0.06,0.34,0.4) | paint(#e67e22) | at(1.64,0.95,-0.55)\nR2=box(0.06,0.34,0.4) | paint(#c0392b) | at(1.64,0.95,0.55)\nR3=box(0.06,0.34,0.4) | paint(#16a085) | at(1.64,1.45,-0.55)\nR4=box(0.06,0.34,0.4) | paint(#f1c40f) | at(1.64,1.45,0.55)\nR5=box(0.06,0.34,0.4) | paint(#2980b9) | at(1.64,1.95,-0.55)\nR6=box(0.06,0.34,0.4) | paint(#8e44ad) | at(1.64,1.95,0.55)\nstack=box(0.55,0.14,0.38) | paint(#eae6da) | at(1.05,1.3,1.35)\nawning=box(3.0,0.09,0.9) | paint(#2e5d40) | at(0,2.22,1.5) | hinge(3s,x,edge_back,-70)\ntrim=box(3.0,0.03,0.9) | paint(#dfe8ee) | at(0,2.28,1.5) | hinge(3s,x,edge_back,-70)\npile1=bevel(1.0,0.3,0.6) | paint(#f5f9fb) | at(-1.7,0.15,1.7)\npile2=bevel(0.9,0.28,0.55) | paint(#f5f9fb) | at(1.75,0.14,1.65)\nbld1=box(1.6,1.4,1.4) | paint(#3a4a55) | at(-3.2,0.7,-2.6)\nsnowb1=bevel(1.7,0.18,1.5) | paint(#eef4f8) | at(-3.2,1.48,-2.6)\nbld2=box(1.4,1.0,1.3) | paint(#4a3f45) | at(3.3,0.5,-2.7)\nsnowb2=bevel(1.5,0.16,1.4) | paint(#eef4f8) | at(3.3,1.08,-2.7)",
+    "options": {
+      "meshTolerance": 0.04
+    },
+    "original": {
+      "name": "kiosco_prensa_90s",
+      "parts": [
+        {
+          "name": "ground",
+          "shape": "box",
+          "size": [
+            7,
+            0.12,
+            7
+          ],
+          "color": "#dfe8ee",
+          "at": [
+            0,
+            -0.06,
+            0
+          ]
+        },
+        {
+          "name": "plinth",
+          "shape": "box",
+          "size": [
+            3.2,
+            0.2,
+            2.2
+          ],
+          "color": "#0f1c15",
+          "at": [
+            0,
+            0.1,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            3,
+            2.4,
+            2
+          ],
+          "color": "#1f4a33",
+          "at": [
+            0,
+            1.4,
+            0
+          ]
+        },
+        {
+          "name": "roof",
+          "shape": "box",
+          "size": [
+            3.4,
+            0.22,
+            2.4
+          ],
+          "color": "#183a28",
+          "at": [
+            0,
+            2.71,
+            0
+          ]
+        },
+        {
+          "name": "snowroof",
+          "shape": "bevel",
+          "size": [
+            3.45,
+            0.16,
+            2.45
+          ],
+          "color": "#eef4f8",
+          "at": [
+            0,
+            2.9,
+            0
+          ]
+        },
+        {
+          "name": "snowlump",
+          "shape": "bevel",
+          "size": [
+            1.2,
+            0.2,
+            0.9
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            -0.9,
+            2.98,
+            0.6
+          ]
+        },
+        {
+          "name": "snowlump2",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.18,
+            0.8
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            0.95,
+            2.98,
+            -0.5
+          ]
+        },
+        {
+          "name": "sign",
+          "shape": "box",
+          "size": [
+            2.6,
+            0.5,
+            0.12
+          ],
+          "color": "#143325",
+          "print": {
+            "pattern": "sign",
+            "text": "PRENSA"
+          },
+          "at": [
+            0,
+            2.42,
+            1.05
+          ]
+        },
+        {
+          "name": "glass",
+          "shape": "box",
+          "size": [
+            2.4,
+            0.95,
+            0.05
+          ],
+          "color": "#08170f",
+          "at": [
+            0,
+            1.8,
+            1.01
+          ]
+        },
+        {
+          "name": "sill",
+          "shape": "box",
+          "size": [
+            2.6,
+            0.08,
+            0.22
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            1.3,
+            1.06
+          ]
+        },
+        {
+          "name": "postL",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.1,
+            0.14
+          ],
+          "color": "#2e5d40",
+          "at": [
+            -1.25,
+            1.85,
+            1.05
+          ]
+        },
+        {
+          "name": "postR",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.1,
+            0.14
+          ],
+          "color": "#2e5d40",
+          "at": [
+            1.25,
+            1.85,
+            1.05
+          ]
+        },
+        {
+          "name": "header",
+          "shape": "box",
+          "size": [
+            2.6,
+            0.1,
+            0.16
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            2.26,
+            1.05
+          ]
+        },
+        {
+          "name": "counter",
+          "shape": "box",
+          "size": [
+            3.2,
+            0.14,
+            0.55
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            1.15,
+            1.2
+          ]
+        },
+        {
+          "name": "counterfront",
+          "shape": "box",
+          "size": [
+            3.1,
+            0.9,
+            0.08
+          ],
+          "color": "#1a3d2a",
+          "at": [
+            0,
+            0.65,
+            1.42
+          ]
+        },
+        {
+          "name": "m1",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#c0392b",
+          "at": [
+            -0.8,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m2",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#2980b9",
+          "at": [
+            -0.45,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m3",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#f1c40f",
+          "at": [
+            -0.1,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m4",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#e67e22",
+          "at": [
+            0.25,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m5",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#8e44ad",
+          "at": [
+            0.6,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m6",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#16a085",
+          "at": [
+            0.95,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "rackL",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.5,
+            1.8
+          ],
+          "color": "#143325",
+          "at": [
+            -1.56,
+            1.5,
+            0
+          ]
+        },
+        {
+          "name": "rackR",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.5,
+            1.8
+          ],
+          "color": "#143325",
+          "at": [
+            1.56,
+            1.5,
+            0
+          ]
+        },
+        {
+          "name": "L1",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#c0392b",
+          "at": [
+            -1.64,
+            0.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "L2",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#2980b9",
+          "at": [
+            -1.64,
+            0.95,
+            0.55
+          ]
+        },
+        {
+          "name": "L3",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#f1c40f",
+          "at": [
+            -1.64,
+            1.45,
+            -0.55
+          ]
+        },
+        {
+          "name": "L4",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#e67e22",
+          "at": [
+            -1.64,
+            1.45,
+            0.55
+          ]
+        },
+        {
+          "name": "L5",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#8e44ad",
+          "at": [
+            -1.64,
+            1.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "L6",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#16a085",
+          "at": [
+            -1.64,
+            1.95,
+            0.55
+          ]
+        },
+        {
+          "name": "R1",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#e67e22",
+          "at": [
+            1.64,
+            0.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "R2",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#c0392b",
+          "at": [
+            1.64,
+            0.95,
+            0.55
+          ]
+        },
+        {
+          "name": "R3",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#16a085",
+          "at": [
+            1.64,
+            1.45,
+            -0.55
+          ]
+        },
+        {
+          "name": "R4",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#f1c40f",
+          "at": [
+            1.64,
+            1.45,
+            0.55
+          ]
+        },
+        {
+          "name": "R5",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#2980b9",
+          "at": [
+            1.64,
+            1.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "R6",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#8e44ad",
+          "at": [
+            1.64,
+            1.95,
+            0.55
+          ]
+        },
+        {
+          "name": "stack",
+          "shape": "box",
+          "size": [
+            0.55,
+            0.14,
+            0.38
+          ],
+          "color": "#eae6da",
+          "at": [
+            1.05,
+            1.3,
+            1.35
+          ]
+        },
+        {
+          "name": "awning",
+          "shape": "box",
+          "size": [
+            3,
+            0.09,
+            0.9
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            2.22,
+            1.5
+          ]
+        },
+        {
+          "name": "trim",
+          "shape": "box",
+          "size": [
+            3,
+            0.03,
+            0.9
+          ],
+          "color": "#dfe8ee",
+          "at": [
+            0,
+            2.28,
+            1.5
+          ]
+        },
+        {
+          "name": "pile1",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.3,
+            0.6
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            -1.7,
+            0.15,
+            1.7
+          ]
+        },
+        {
+          "name": "pile2",
+          "shape": "bevel",
+          "size": [
+            0.9,
+            0.28,
+            0.55
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            1.75,
+            0.14,
+            1.65
+          ]
+        },
+        {
+          "name": "bld1",
+          "shape": "box",
+          "size": [
+            1.6,
+            1.4,
+            1.4
+          ],
+          "color": "#3a4a55",
+          "at": [
+            -3.2,
+            0.7,
+            -2.6
+          ]
+        },
+        {
+          "name": "snowb1",
+          "shape": "bevel",
+          "size": [
+            1.7,
+            0.18,
+            1.5
+          ],
+          "color": "#eef4f8",
+          "at": [
+            -3.2,
+            1.48,
+            -2.6
+          ]
+        },
+        {
+          "name": "bld2",
+          "shape": "box",
+          "size": [
+            1.4,
+            1,
+            1.3
+          ],
+          "color": "#4a3f45",
+          "at": [
+            3.3,
+            0.5,
+            -2.7
+          ]
+        },
+        {
+          "name": "snowb2",
+          "shape": "bevel",
+          "size": [
+            1.5,
+            0.16,
+            1.4
+          ],
+          "color": "#eef4f8",
+          "at": [
+            3.3,
+            1.08,
+            -2.7
+          ]
+        }
+      ],
+      "motion": {
+        "target": "awning",
+        "kind": "hinge",
+        "axis": "x",
+        "pivotFace": "back",
+        "amount": -70,
+        "seconds": 3,
+        "followers": [
+          {
+            "target": "trim",
+            "kind": "hinge",
+            "axis": "x",
+            "pivotFace": "back",
+            "amount": -70,
+            "cycles": 1
+          }
+        ]
+      },
+      "format": "retrovisor-object",
+      "version": 1
+    },
+    "appliedOnInsert": true,
+    "design": {
+      "format": "retrovisor-object",
+      "version": 1,
+      "name": "kiosco_prensa_90s",
+      "parts": [
+        {
+          "name": "ground",
+          "shape": "box",
+          "size": [
+            7,
+            0.12,
+            7
+          ],
+          "color": "#dfe8ee",
+          "at": [
+            0,
+            -0.06,
+            0
+          ]
+        },
+        {
+          "name": "plinth",
+          "shape": "box",
+          "size": [
+            3.2,
+            0.2,
+            2.2
+          ],
+          "color": "#0f1c15",
+          "at": [
+            0,
+            0.1,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "shape": "box",
+          "size": [
+            3,
+            2.4,
+            2
+          ],
+          "color": "#1f4a33",
+          "at": [
+            0,
+            1.4,
+            0
+          ]
+        },
+        {
+          "name": "roof",
+          "shape": "box",
+          "size": [
+            3.4,
+            0.22,
+            2.4
+          ],
+          "color": "#183a28",
+          "at": [
+            0,
+            2.71,
+            0
+          ]
+        },
+        {
+          "name": "snowroof",
+          "shape": "bevel",
+          "size": [
+            3.45,
+            0.16,
+            2.45
+          ],
+          "color": "#eef4f8",
+          "at": [
+            0,
+            2.9,
+            0
+          ]
+        },
+        {
+          "name": "snowlump",
+          "shape": "bevel",
+          "size": [
+            1.2,
+            0.2,
+            0.9
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            -0.9,
+            2.98,
+            0.6
+          ]
+        },
+        {
+          "name": "snowlump2",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.18,
+            0.8
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            0.95,
+            2.98,
+            -0.5
+          ]
+        },
+        {
+          "name": "sign",
+          "shape": "box",
+          "size": [
+            2.6,
+            0.5,
+            0.12
+          ],
+          "color": "#143325",
+          "print": {
+            "pattern": "sign",
+            "text": "PRENSA"
+          },
+          "at": [
+            0,
+            2.42,
+            1.05
+          ]
+        },
+        {
+          "name": "glass",
+          "shape": "box",
+          "size": [
+            2.4,
+            0.95,
+            0.05
+          ],
+          "color": "#08170f",
+          "at": [
+            0,
+            1.8,
+            1.01
+          ]
+        },
+        {
+          "name": "sill",
+          "shape": "box",
+          "size": [
+            2.6,
+            0.08,
+            0.22
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            1.3,
+            1.06
+          ]
+        },
+        {
+          "name": "postL",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.1,
+            0.14
+          ],
+          "color": "#2e5d40",
+          "at": [
+            -1.25,
+            1.85,
+            1.05
+          ]
+        },
+        {
+          "name": "postR",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.1,
+            0.14
+          ],
+          "color": "#2e5d40",
+          "at": [
+            1.25,
+            1.85,
+            1.05
+          ]
+        },
+        {
+          "name": "header",
+          "shape": "box",
+          "size": [
+            2.6026,
+            0.1,
+            0.16
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            2.26,
+            1.05
+          ]
+        },
+        {
+          "name": "counter",
+          "shape": "box",
+          "size": [
+            3.2,
+            0.14,
+            0.55
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            1.15,
+            1.2
+          ]
+        },
+        {
+          "name": "counterfront",
+          "shape": "box",
+          "size": [
+            3.1,
+            0.9,
+            0.08
+          ],
+          "color": "#1a3d2a",
+          "at": [
+            0,
+            0.65,
+            1.42
+          ]
+        },
+        {
+          "name": "m1",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#c0392b",
+          "at": [
+            -0.8,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m2",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#2980b9",
+          "at": [
+            -0.45,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m3",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#f1c40f",
+          "at": [
+            -0.1,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m4",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#e67e22",
+          "at": [
+            0.25,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m5",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#8e44ad",
+          "at": [
+            0.6,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "m6",
+          "shape": "box",
+          "size": [
+            0.28,
+            0.36,
+            0.05
+          ],
+          "color": "#16a085",
+          "at": [
+            0.95,
+            1.42,
+            1.16
+          ]
+        },
+        {
+          "name": "rackL",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.5,
+            1.8
+          ],
+          "color": "#143325",
+          "at": [
+            -1.55,
+            1.5,
+            0
+          ]
+        },
+        {
+          "name": "rackR",
+          "shape": "box",
+          "size": [
+            0.1,
+            1.5,
+            1.8
+          ],
+          "color": "#143325",
+          "at": [
+            1.55,
+            1.5,
+            0
+          ]
+        },
+        {
+          "name": "L1",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#c0392b",
+          "at": [
+            -1.63,
+            0.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "L2",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#2980b9",
+          "at": [
+            -1.63,
+            0.95,
+            0.55
+          ]
+        },
+        {
+          "name": "L3",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#f1c40f",
+          "at": [
+            -1.63,
+            1.45,
+            -0.55
+          ]
+        },
+        {
+          "name": "L4",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#e67e22",
+          "at": [
+            -1.63,
+            1.45,
+            0.55
+          ]
+        },
+        {
+          "name": "L5",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#8e44ad",
+          "at": [
+            -1.63,
+            1.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "L6",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#16a085",
+          "at": [
+            -1.63,
+            1.95,
+            0.55
+          ]
+        },
+        {
+          "name": "R1",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#e67e22",
+          "at": [
+            1.63,
+            0.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "R2",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#c0392b",
+          "at": [
+            1.63,
+            0.95,
+            0.55
+          ]
+        },
+        {
+          "name": "R3",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#16a085",
+          "at": [
+            1.63,
+            1.45,
+            -0.55
+          ]
+        },
+        {
+          "name": "R4",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#f1c40f",
+          "at": [
+            1.63,
+            1.45,
+            0.55
+          ]
+        },
+        {
+          "name": "R5",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#2980b9",
+          "at": [
+            1.63,
+            1.95,
+            -0.55
+          ]
+        },
+        {
+          "name": "R6",
+          "shape": "box",
+          "size": [
+            0.06,
+            0.34,
+            0.4
+          ],
+          "color": "#8e44ad",
+          "at": [
+            1.63,
+            1.95,
+            0.55
+          ]
+        },
+        {
+          "name": "stack",
+          "shape": "box",
+          "size": [
+            0.55,
+            0.14,
+            0.38
+          ],
+          "color": "#eae6da",
+          "at": [
+            1.05,
+            1.3,
+            1.35
+          ]
+        },
+        {
+          "name": "awning",
+          "shape": "box",
+          "size": [
+            3,
+            0.09,
+            0.9
+          ],
+          "color": "#2e5d40",
+          "at": [
+            0,
+            2.22,
+            1.5
+          ]
+        },
+        {
+          "name": "trim",
+          "shape": "box",
+          "size": [
+            3,
+            0.03,
+            0.9
+          ],
+          "color": "#dfe8ee",
+          "at": [
+            0,
+            2.28,
+            1.5
+          ]
+        },
+        {
+          "name": "pile1",
+          "shape": "bevel",
+          "size": [
+            1,
+            0.3,
+            0.6
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            -1.7,
+            0.15,
+            1.7
+          ]
+        },
+        {
+          "name": "pile2",
+          "shape": "bevel",
+          "size": [
+            0.9,
+            0.28,
+            0.55
+          ],
+          "color": "#f5f9fb",
+          "at": [
+            1.75,
+            0.14,
+            1.65
+          ]
+        },
+        {
+          "name": "bld1",
+          "shape": "box",
+          "size": [
+            1.6,
+            1.4,
+            1.4
+          ],
+          "color": "#3a4a55",
+          "at": [
+            -3.2,
+            0.7,
+            -2.6
+          ]
+        },
+        {
+          "name": "snowb1",
+          "shape": "bevel",
+          "size": [
+            1.7,
+            0.18,
+            1.5
+          ],
+          "color": "#eef4f8",
+          "at": [
+            -3.2,
+            1.48,
+            -2.6
+          ]
+        },
+        {
+          "name": "bld2",
+          "shape": "box",
+          "size": [
+            1.4,
+            1,
+            1.3
+          ],
+          "color": "#4a3f45",
+          "at": [
+            3.3,
+            0.5,
+            -2.7
+          ]
+        },
+        {
+          "name": "snowb2",
+          "shape": "bevel",
+          "size": [
+            1.5,
+            0.16,
+            1.4
+          ],
+          "color": "#eef4f8",
+          "at": [
+            3.3,
+            1.08,
+            -2.7
+          ]
+        }
+      ],
+      "motion": {
+        "target": "awning",
+        "kind": "hinge",
+        "axis": "x",
+        "pivotFace": "back",
+        "amount": -70,
+        "seconds": 3,
+        "followers": [
+          {
+            "target": "trim",
+            "kind": "hinge",
+            "axis": "x",
+            "pivotFace": "back",
+            "amount": -70,
+            "cycles": 1
+          }
+        ]
+      },
+      "origin": [
+        -1.1920929132713809e-8,
+        -0.11999999865889549,
+        0
+      ]
+    },
+    "changes": [
+      "header",
+      "rackL",
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "rackR",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6"
+    ]
+  }
+}

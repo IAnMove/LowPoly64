@@ -4,6 +4,11 @@ Esta guía explica cómo conectar Retrovisor con Codex, Grok Build, Kimi Code u
 otro cliente MCP local, qué información recibe el modelo, qué puede hacer hoy y
 cómo medir sus limitaciones.
 
+Para crear escenas desde cero con pocas herramientas, consulta [DeepSeek Flash y el perfil de escenas](docs/flash-mcp.md).
+Conecta el cliente a `/mcp?profile=scene` para colocar lotes de piezas editables en coordenadas mundiales.
+
+Para crear un objeto original con una herramienta MCP, usa `/mcp?profile=object`. Para integrar otro controlador, la [API de objetos en Node y Blender](docs/object-api.md) permite compilar, comprobar y reparar piezas sin abrir el editor.
+
 Para objetos, empieza por [la guía de recetas y revisión 3D](docs/objects.md).
 El modelo puede explorar plantillas, generar tres vistas, corregir piezas por nombre
 y colocar la versión elegida en una sola acción. También puede devolver un GLB.

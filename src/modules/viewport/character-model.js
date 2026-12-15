@@ -492,7 +492,7 @@ export function piecesToCharacterModel(pieces, metadata) {
   if (animationProfile) model.animationProfile = animationProfile;
   if (skeletonId) model.skeletonId = skeletonId;
   if (slotBindings) model.slotBindings = cloneOptionalValue(slotBindings);
-  for (const key of ['avatarRecipe', 'retroCharacterRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale', 'animations', 'transform']) {
+  for (const key of ['avatarRecipe', 'retroCharacterRecipe', 'castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale', 'animations', 'transform']) {
     if (metadata[key] !== undefined) model[key] = cloneOptionalValue(metadata[key]);
   }
 

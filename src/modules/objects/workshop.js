@@ -1,9 +1,10 @@
 import { invalid } from './object-assembly.js';
+import { formStatement } from './workshop-forms.js';
 import { compileObject, reviseObject } from './object-design.js';
 import { COMPONENTS } from './object-components.js';
 import { machinePlan, machines } from './mechanism-plan.js';
 import { buildMachine } from './mechanisms.js';
-import { FACES, SHAPES } from './object-schema.js';
+import { DEFAULT_PALETTE, FACES, SHAPES } from './object-schema.js';
 
 export const workshopSamples = {
   mill: ['build(windmill,shaft=right,glazing=front,blades=6)', 'tejado | paint(#ae3b29)'],
@@ -42,9 +43,13 @@ export const workshopGuide = [
   'One statement per line. name = shape(width,height,depth) or name = component() then optional | commands. Y up, +Z front. No JavaScript.',
   'on(parent) under(parent) front(parent,u,v) back(parent) left(parent) right(parent) attach(parent,face,u,v) mount(axle). Optional u,v -1..1. Earlier parents only.',
   'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) radial(n,axis,pivot). Group reusable parts between module name and end.',
-  'Connect earlier parts with bar = beam(a,top,b,bottom,.1) or rod(a,right,b,left,.1).',
+  'Connect earlier parts with beam(a,top,b,bottom,.1) or rod(x,y,z,x,y,z,width). Use sweep(x,y,z,diameter,...) for bent tubes.',
+  'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz, extrude with XY pairs and optional | hole(x,y,...).',
+  'band(body,.3,.5) wraps a stripe around the Y profile. After on/left/etc, use self(face), pin(child), copy(number), gap(clearance) or surface().',
   'Box only: cut(box(w,h,d),x,y,z) add(box(w,h,d),x,y,z) intersect(box(w,h,d),x,y,z) shell(face,wall). Or bevel(top|bottom|vertical,r) drill(front|top|right,diameter,u,v).',
-  'name | spin(4s,z,pivot) or hinge(4s,x,pin,-90), swing, lift, orbit. Use self or each instead of pivot. All drives share a period or divide it by 2..6.',
+  'row(6,x,.4) or grid(6,3,xy,.34,.45) centers an array. colors(#ad3049,#2786af,trim) alternates primitive paint.',
+  'Print on a box with print(sign,HELLO), print(cover,TITLE), print(pane), panel, boards, tile, brick, vent, stripe or mosaic(0110,1001,0110). Default front, optional face and #ink.',
+  'name | spin(4s,z,pivot) or hinge(4s,x,edge_back,-90), swing, lift, orbit. Pivot can be a root, self, each or edge_FACE. Followers use the same period or divide it by 2..6.',
 ].join('\n');
 
 const number = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
@@ -64,7 +69,9 @@ function readCall(input) {
   const args = text.trim() ? text.split(',').map((a) => a.trim()) : [];
   if (
     args.some(
-      (a) => !ident.test(a) && !number.test(a) && !/^#[0-9a-f]{3,6}$/i.test(a) && !/^\d+(\.\d+)?s$/.test(a),
+      (a) => !(op==='print' && /^[a-zA-Z0-9À-ÿА-Яа-яЁё .:+!?&_-]{1,20}$/.test(a)) &&
+        !(op==='mosaic' && /^[0-9a-fA-F]{2,32}$/.test(a)) &&
+        !ident.test(a) && !number.test(a) && !/^#[0-9a-f]{3,6}$/i.test(a) && !/^\d+(\.\d+)?s$/.test(a),
     )
   )
     fail('Invalid argument in ' + op);
@@ -158,6 +165,7 @@ function animate(recipe, target, kind, args) {
   const [seconds] = values([time.replace(/s$/, '')]);
   const drive = { target, kind, axis };
   if (pivot === 'each') drive.independent = true;
+  else if (pivot.startsWith('edge_') && FACES.includes(pivot.slice(5))) drive.pivotFace = pivot.slice(5);
   else if (pivot !== 'self') drive.pivot = pivot;
   if (amount !== undefined) drive.amount = values([amount])[0];
   if (!recipe.motion) recipe.motion = { ...drive, seconds };
@@ -183,14 +191,58 @@ function modify(part, { op, args }, context) {
     part[op === 'rotate' ? 'rotation' : op] = values(args);
   } else if (op === 'paint') {
     arity(op, args, 1, 2);
-    if (part.use) part.palette = { ...part.palette, [b || 'body']: a };
-    else {
-      arity(op, args, 1);
+    if (part.use) {
+      // Some components only use trim, accent or shadow. A one-argument
+      // paint should still be visible on a single-color part such as a petal.
+      const source = context.recipe.modules?.find((m) => m.name === part.use) ??
+        (Object.hasOwn(COMPONENTS, part.use) && COMPONENTS[part.use]);
+      const slots = new Set((source?.parts ?? []).map((p) => p.color ?? 'body'));
+      const slot = slots.size === 1 ? [...slots][0] : 'body';
+      part.palette = { ...part.palette, [b || (slot.startsWith('#') ? 'body' : slot)]: a };
+    } else {
+      // A primitive has a single paint surface. Accept an explicit slot
+      // from the component syntax but keep the requested color on this part.
+      if (b && !Object.hasOwn(DEFAULT_PALETTE,b)) fail('Unknown paint slot '+b+'.');
       part.color = a;
     }
+  } else if (op === 'print') {
+    arity(op,args,1,2,3,4,5);
+    const print={pattern:a};
+    for (const arg of args.slice(1)) {
+      if (arg.startsWith('#')) print.ink=arg;
+      else if (FACES.includes(arg) || arg==='all' || arg==='sides') print.face=arg;
+      else if ((a==='sign' || a==='cover') && print.text===undefined) print.text=arg.replaceAll('_',' ');
+      else if (number.test(arg)) print.seed=Number(arg);
+      else fail('Use print(pattern,text,face,ink,seed). Text is for sign or cover.');
+    }
+    part.print=print;
+  } else if (op === 'mosaic') {
+    part.print={pattern:'pixels',rows:args};
+  } else if (op === 'hole' && part.shape === 'extrude') {
+    if (args.length < 6 || args.length > 96 || args.length % 2) fail('Use 3..48 XY pairs for a hole.');
+    const xy = values(args);
+    (part.holes ??= []).push(Array.from({ length: xy.length/2 }, (_,i) => xy.slice(i*2,i*2+2)));
   } else if (op === 'mirror') {
-    arity(op, args, 1);
+    arity(op, args, 1, 2);
     part.mirror = a;
+    if (b) part.mirrorAbout = b;
+  } else if (op === 'colors') {
+    part.colors=args;
+  } else if (op === 'grid') {
+    arity(op,args,5);
+    const [count,rows,dx,dy]=values([a,b,args[3],args[4]]);
+    if (!/^(xy|xz|yx|yz|zx|zy)$/.test(c)) fail('Use grid(columns,rows,xy,step,spacing) with two different axes.');
+    const step=[0,0,0], rowStep=[0,0,0];
+    step['xyz'.indexOf(c[0])]=dx;
+    rowStep['xyz'.indexOf(c[1])]=dy;
+    part.repeat={count,rows,step,rowStep,centered:true};
+  } else if (op === 'row') {
+    arity(op, args, 3);
+    const [count, spacing] = values([a,c]);
+    if (!['x','y','z'].includes(b)) fail('Use row(count,axis,spacing).');
+    const step = [0,0,0];
+    step['xyz'.indexOf(b)] = spacing;
+    part.repeat = { count, step, centered:true };
   } else if (op === 'repeat') {
     arity(op, args, 4);
     const [count, ...step] = values(args);
@@ -211,6 +263,9 @@ function modify(part, { op, args }, context) {
     if (!FACES.includes(face)) fail('Unknown face ' + face);
     part.attach = { to: a, face, ...(args.length > start ? { align: values(args.slice(start)) } : {}) };
     if (part.use && !part.rotation && facing[face]) part.rotation = [...facing[face]];
+  } else if (['self','copy','pin','gap'].includes(op) && part.attach) {
+    arity(op, args, 1);
+    part.attach[op] = op === 'copy' || op === 'gap' ? values(args)[0] : a;
   } else if (op === 'surface' && part.attach) {
     arity(op, args, 0);
     part.attach.surface = true;
@@ -278,25 +333,19 @@ export function compileWorkshop(source, base, remove = []) {
       if (call !== undefined) {
         if (part) fail('Duplicate part ' + name + '. Use ' + name + ' | command(...) to edit.');
         const { op, args } = readCall(call);
-        if (op === 'beam' || op === 'rod') {
-          arity(op, args, 5);
-          part = {
-            name,
-            shape: op,
-            from: { to: args[0], face: args[1] },
-            to: { to: args[2], face: args[3] },
-            width: values([args[4]])[0],
-          };
-        } else {
-          const shape = SHAPES.includes(op) && op !== 'lathe';
+        part = formStatement(name, op, args, values, fail);
+        if (!part) {
+          const shape = SHAPES.includes(op);
           if (!shape && !Object.hasOwn(COMPONENTS, op) && !recipe.modules?.some((m) => m.name === op))
             fail('Unknown component ' + op);
-          if (shape) arity(op, args, 3);
+          if (op==='bevel') arity(op,args,3,4);
+          else if (shape) arity(op, args, 3);
           else arity(op, args, 0, 3);
           part = {
             name,
             ...(shape ? { shape: op } : { use: op }),
-            ...(args.length ? { size: values(args) } : {}),
+            ...(args.length ? { size: values(args.slice(0,3)) } : {}),
+            ...(args.length===4 ? {chamfer:values([args[3]])[0]} : {}),
           };
         }
         parts.push(part);

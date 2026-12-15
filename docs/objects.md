@@ -1,5 +1,7 @@
 # Objetos 3D con Astra y otros modelos
 
+Para integrar un controlador como Scene Reactor, consulta la [API local de objetos para Node y Blender](object-api.md). Permite montar y revisar piezas sin navegador, comparar las medidas de una referencia y corregir una sola parte. Para que Flash diseñe un objeto desde piezas, prueba [AI → Objeto](flash-mcp.md#objetos-originales-por-piezas).
+
 ## Crear con un modelo pequeño
 
 1. Ejecuta `npm run agent:dev` y abre [Retrovisor](http://127.0.0.1:5176/). En **AGENT → Ollama · local**, escribe la IP de tu equipo con Ollama, pulsa **MODELOS** y elige uno. En este equipo puedes usar `127.0.0.1:11434` y `deepseek-r1:1.5b` si está instalado.

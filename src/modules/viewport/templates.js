@@ -11,46 +11,19 @@ import { compileAnimation } from '../animation/animation.js';
 import { resolveAnimationProfile } from '../animation/animation-profiles.js';
 import { buildBoneToTargetMap, translateAnimForMesh } from '../animation/mesh-animation-translation.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
-import {
-  cloneGeometryParams,
-  normalizeGeometryDefinition,
-} from './custom-geometries.js';
-import { applyVertexColors } from './vertex-colors.js';
+import { buildPieceGroups } from './piece-groups.js';
 import { applyFaceColors } from './retro-effects.js';
 import { configureTexture, applyTextureTransform, rememberTextureTransform } from '../shared/textures.js';
 import { applyFaceDecalTexture } from '../texture/texture-generator.js';
 import { ensureDefaultFaceMode } from './face-mode.js';
 import { findTemplateSpawnPosition } from './template-spawn.js';
 
-import { GEOMETRY_BUILDERS } from './geometry-builders.js';
-
-const MAX_TEMPLATE_PARENT_DEPTH = 12;
 const FACE_DECAL_TEXTURE_TRANSFORM = Object.freeze({
   offset: [0, 1],
   repeat: [1, -1],
   rotation: 0,
   center: [0.5, 0.5],
 });
-
-function cloneMetadataValue(value) {
-  if (Array.isArray(value)) return value.map((entry) => cloneMetadataValue(entry));
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, cloneMetadataValue(entry)])
-    );
-  }
-  return value;
-}
-
-function applyTemplatePieceMetadata(target, piece) {
-  if (!target?.userData || !piece || typeof piece !== 'object') return;
-  if (typeof piece.role === 'string' && piece.role.trim()) {
-    target.userData.role = piece.role.trim();
-  }
-  if (piece.featureSlab && typeof piece.featureSlab === 'object') {
-    target.userData.featureSlab = cloneMetadataValue(piece.featureSlab);
-  }
-}
 
 function applyFaceUVs(mesh, faceUVs) {
   if (!mesh?.geometry?.attributes?.uv || !Array.isArray(faceUVs) || mesh.userData.geometryType !== 'cube') return;
@@ -147,122 +120,20 @@ function mergeAnimationDefs(baseAnimations = [], extraAnimations = [], namePrefi
 }
 
 export function buildGroupFromDefinition(def, { compileAnimations = true } = {}) {
-  const group = new THREE.Group();
-  group.userData.name = def.name || 'GROUP';
-
-  // First pass: create all PivotGroups flat
-  const pivotMap = new Map(); // name → pivotGroup
-  const pieces = def.pieces || [];
-
-  pieces.forEach((piece, i) => {
-    const geometryDef = normalizeGeometryDefinition(piece.geometry);
-    const geoType = geometryDef.type;
-    const builder = GEOMETRY_BUILDERS[geoType];
-    if (!builder) {
-      console.warn(`Unknown geometry type: ${geoType}`);
-      return;
-    }
-
-    const pieceName = piece.name || `PIECE_${i + 1}`;
-    const pos = piece.position || [0, 0, 0];
-    const pivot = piece.pivot || pos;
-
-    // Create PivotGroup at pivot point
-    const pivotGroup = new THREE.Group();
-    pivotGroup.userData.name = pieceName;
-    pivotGroup.userData.isPivot = true;
-    pivotGroup.name = pieceName;
-    pivotGroup.position.set(pivot[0], pivot[1], pivot[2]);
-    applyTemplatePieceMetadata(pivotGroup, piece);
-
-    // Create mesh with offset from pivot
-    if (geoType !== 'label') {
-      const geometry = builder(geometryDef.params);
-      // Apply face colors first (converts to non-indexed), then vertex colors
-      const hasFC = piece.faceColors && applyFaceColors(geometry, piece.faceColors);
-      const hasVC = (piece.vertexColors && applyVertexColors(geometry, piece.vertexColors)) || hasFC;
-      const mat = createMaterial(['Basic', 'Lambert', 'Phong', 'Standard'].includes(piece.materialType) ? piece.materialType : state.currentMaterialType, {
-        color: piece.color || '#ffcc00',
-        vertexColors: hasVC,
-        opacity: piece.opacity !== undefined ? piece.opacity : 1,
-      });
-      const mesh = new THREE.Mesh(geometry, mat);
-      if (geoType === 'plane') {
-        mesh.userData.svgRenderMode = 'plane';
-        mesh.material.side = THREE.DoubleSide;
-        if (pieceName === 'FACE_DECAL' || piece.decal) {
-          mesh.material.transparent = true;
-          mesh.material.alphaTest = 0.01;
-        }
-        mesh.material.needsUpdate = true;
-      }
-      mesh.userData.geometryType = geoType;
-      mesh.userData.geometryParams = cloneGeometryParams(geometry.parameters || geometryDef.params);
-      applyTemplatePieceMetadata(mesh, piece);
-      if (hasVC) mesh.userData.vertexColors = piece.vertexColors;
-      if (hasFC) mesh.userData.faceColorArray = piece.faceColors;
+  const group = buildPieceGroups(def, {
+    currentMaterialType: state.currentMaterialType,
+    createMaterial,
+    applyFaceColors,
+    decorate(mesh, piece, pieceName) {
       const resolvedTextureDef = resolveSerializedTextureDefinition(pieceName, piece.texture);
       if (resolvedTextureDef) mesh.userData.textureDefinition = cloneTextureDefinition(resolvedTextureDef);
-      mesh.position.set(pos[0] - pivot[0], pos[1] - pivot[1], pos[2] - pivot[2]);
       if (piece.decal) {
         applyFaceDecalTexture(mesh, piece.decal);
       } else if (resolvedTextureDef) {
         applySerializedTexture(mesh, resolvedTextureDef);
       }
-      pivotGroup.add(mesh);
-    } else {
-      pivotGroup.userData.geometryType = 'label';
-      pivotGroup.userData.geometryParams = {};
-    }
-
-    if (piece.rotation) {
-      pivotGroup.rotation.set(piece.rotation[0], piece.rotation[1], piece.rotation[2]);
-    }
-    if (piece.scale) {
-      pivotGroup.scale.set(piece.scale[0], piece.scale[1], piece.scale[2]);
-    }
-
-    group.add(pivotGroup);
-    pivotMap.set(pieceName, pivotGroup);
+    },
   });
-
-  // Second pass: re-parent pieces with `parent` field
-  pieces.forEach((piece) => {
-    if (!piece.parent) return;
-    const pieceName = piece.name;
-    const child = pivotMap.get(pieceName);
-    const parent = pivotMap.get(piece.parent);
-    if (!child || !parent) {
-      if (!parent) console.warn(`Parent "${piece.parent}" not found for piece "${pieceName}"`);
-      return;
-    }
-    // Depth check: count ancestors
-    let depth = 0;
-    let ancestor = parent;
-    while (ancestor && ancestor.userData.isPivot) {
-      depth++;
-      ancestor = ancestor.parent?.userData?.isPivot ? ancestor.parent : null;
-    }
-    if (depth >= MAX_TEMPLATE_PARENT_DEPTH) {
-      console.warn(`Nesting too deep for piece "${pieceName}", max ${MAX_TEMPLATE_PARENT_DEPTH} levels. Skipping re-parent.`);
-      return;
-    }
-    // Compute parent's accumulated position in root-group space
-    function absPos(node) {
-      const p = new THREE.Vector3();
-      let c = node;
-      while (c && c !== group) { p.add(c.position); c = c.parent; }
-      return p;
-    }
-    const childAbsPos = child.position.clone();
-    const parentAbsPos = absPos(parent);
-    // Re-parent: remove from root group, add to parent pivotGroup
-    group.remove(child);
-    parent.add(child);
-    // Convert child position from root-space to parent-local-space
-    child.position.copy(childAbsPos).sub(parentAbsPos);
-  });
-
   if (compileAnimations && Array.isArray(def.animations) && def.animations.length > 0) {
     group.userData.animations = def.animations.map((anim) => ({ ...anim }));
     group.userData.animationClips = group.userData.animations
@@ -1313,6 +1184,26 @@ function getSubsectionGroups(category, templates) {
 
 export function generateTemplateListUI(container) {
   container.innerHTML = '';
+  const consoles = document.createElement('section');
+  consoles.className = 'grid grid-cols-2 gap-2 mb-4';
+  const es = getLang() === 'es';
+  for (const [id, system, title] of [
+    ['n64', 'N64', es ? 'Isla Bellota' : 'Acorn Island'],
+    ['ps1', 'PS1', es ? 'Andén 07' : 'Platform 07'],
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'retro-button bg-zinc-900 border border-zinc-600 hover:border-[#ffcc00] min-w-0';
+    button.dataset.consoleTemplate = id;
+    button.innerHTML = `<img src="/console-previews/${id}.webp" alt="" loading="lazy" class="w-full">
+      <span class="block py-1 text-[10px] text-[#ffcc00]">▶ ${system}</span>
+      <span class="block pb-2 text-[8px] leading-4">${title}</span>`;
+    button.onclick = () => window.openConsoleTemplate(id);
+    consoles.append(button);
+  }
+  const shortcuts = document.getElementById('console-shortcuts');
+  if (shortcuts) shortcuts.replaceChildren(consoles);
+  else container.append(consoles);
   const categories = getCategories();
 
   categories.forEach((templates, category) => {
@@ -1397,4 +1288,31 @@ export function generateTemplateListUI(container) {
     section.appendChild(body);
     container.appendChild(section);
   });
+  const search = document.getElementById('template-search');
+  if (!search) return;
+  const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  search.oninput = () => {
+    const terms = fold(search.value.trim()).split(/\s+/);
+    let matches = 0;
+    for (const section of container.querySelectorAll(':scope > div')) {
+      const body = section.lastElementChild;
+      const category = section.firstElementChild.textContent;
+      let total = 0;
+      for (const sub of body.children) {
+        let count = 0;
+        for (const item of sub.querySelectorAll('[data-template-id]')) {
+          const label = fold([item.dataset.templateId, item.title, item.textContent, category].join(' '));
+          item.hidden = !terms.every(term => label.includes(term));
+          if (!item.hidden) count++;
+        }
+        sub.hidden = !count;
+        total += count;
+      }
+      section.hidden = !total;
+      if (search.value && total && body.classList.contains('hidden')) section.firstElementChild.click();
+      matches += total;
+    }
+    document.getElementById('template-empty').hidden = matches > 0;
+  };
+  if (search.value) search.oninput();
 }

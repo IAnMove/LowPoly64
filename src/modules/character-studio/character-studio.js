@@ -428,7 +428,17 @@ function createStudioModal(initialRecipe) {
     modalState.close();
     (await import('./speech/speech-studio.js')).openSpeechStudio();
   });
-  controlsColumn.append(heroButton, marioButton, speechLink);
+  const castButton = createElement('button', {
+    type: 'button', 'data-open-cast': 'true',
+    textContent: getLang() === 'es' ? 'REPARTO RETRO · N64 / PS1' : 'RETRO CAST · N64 / PS1',
+    style: { padding: '13px 8px', background: '#7ae6c4', color: '#111827', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' },
+  });
+  castButton.addEventListener('click', async () => {
+    const { openCastStudio } = await import('./cast/studio.js');
+    modalState.close();
+    openCastStudio();
+  });
+  controlsColumn.append(castButton, heroButton, marioButton, speechLink);
   const fields = {};
   const addSelect = (key, labelKey, options) => {
     const label = createElement('label', { style: { display: 'grid', gap: '4px', fontSize: '11px', color: '#c8c0d8' } });

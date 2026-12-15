@@ -1,0 +1,271 @@
+.rv-console {
+  --accent: #ffe05a;
+  --tone: #28774f;
+  --line: #414565;
+  --dark: #101427;
+  box-sizing: border-box;
+  color-scheme: dark;
+  width: min(1000px, 96vw, max(630px, calc((100dvh - 210px) * 1.7778)));
+  max-width: 96vw;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: #f3f2eb;
+  border: 2px solid #626789;
+  border-radius: 12px;
+  background: var(--dark);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  box-shadow: 0 28px 95px #0009;
+}
+.rv-console::backdrop {
+  background: #070918de;
+  backdrop-filter: blur(4px);
+}
+.rv-console * {
+  box-sizing: border-box;
+}
+.rv-console [hidden] {
+  display: none !important;
+}
+.rv-console :is(header, footer, nav, .rv-controls, .rv-goal, .rv-export) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rv-console :is(header, footer, .rv-controls, .rv-goal) {
+  padding: 10px 15px;
+}
+.rv-console :is(header, footer) {
+  background: #1c2036;
+}
+.rv-console header {
+  border-bottom: 1px solid var(--line);
+}
+.rv-console header strong {
+  color: #ffda54;
+  text-shadow: 0 3px #844330;
+  font:
+    700 14px/1.45 'Press Start 2P',
+    monospace;
+  letter-spacing: 0.08em;
+  margin-right: auto;
+}
+.rv-console :is(button, select) {
+  color: #f3f2eb;
+  background: #2a304e;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
+  font: 600 13px/1.3 system-ui;
+  padding: 7px 11px;
+  min-width: 0;
+}
+.rv-console :is(button, select):focus-visible,
+.rv-console :is(button, select):hover {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.rv-console :is(button[aria-pressed='true'], button[data-install]) {
+  background: var(--accent);
+  color: #161427;
+  border-color: transparent;
+}
+.rv-console button[data-close] {
+  margin-left: 5px;
+}
+.rv-console select {
+  background: #12152a;
+  max-width: 190px;
+}
+.rv-console .rv-goal {
+  background: linear-gradient(110deg, var(--tone), var(--dark) 60%);
+  gap: 14px;
+}
+.rv-console h2 {
+  font:
+    bold 19px/1.4 system-ui,
+    sans-serif;
+  color: white;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.rv-console .rv-apply {
+  width: min(460px, 90vw);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--dark);
+  color: white;
+  margin: auto;
+  padding: 18px;
+}
+.rv-console .rv-apply::backdrop {
+  background: #080b1bbb;
+}
+.rv-console .rv-apply p {
+  margin: 10px 0;
+}
+.rv-console .rv-instruction {
+  display: block;
+  margin: 12px 0;
+}
+.rv-console .rv-apply [data-brief] {
+  color: #f3f2eb;
+  font: 14px/1.4 system-ui;
+  margin-top: 6px;
+}
+.rv-console .rv-apply [data-provider] {
+  color: #aaaeca;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rv-console .rv-prompts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rv-console .rv-prompts [data-generate] {
+  color: var(--accent);
+  margin-left: auto;
+}
+.rv-console .rv-apply [role='alert'] {
+  overflow-wrap: anywhere;
+  color: #ffa9b6;
+}
+.rv-console .rv-apply textarea {
+  display: block;
+  width: 100%;
+  background: #080c18;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font: 14px/1.45 monospace;
+  padding: 10px;
+  border-radius: 6px;
+}
+.rv-console .rv-apply [data-apply] {
+  color: #14182d;
+  background: var(--accent);
+  float: right;
+}
+.rv-console [data-variant] {
+  margin-left: auto;
+}
+.rv-console output {
+  background: #131425;
+  border-radius: 6px;
+  color: var(--accent);
+  font: 700 17px monospace;
+  padding: 4px 12px;
+}
+.rv-console.rv-won [data-goal] {
+  color: var(--accent);
+  font-weight: bold;
+}
+.rv-console .rv-surface {
+  position: relative;
+  aspect-ratio: 16/9;
+  isolation: isolate;
+  overflow: hidden;
+  background: #16162f;
+}
+.rv-console canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+.rv-console .rv-pickup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max(6%, 28px);
+  aspect-ratio: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.rv-console .rv-pickup:hover {
+  outline: 2px dashed #fff9;
+}
+.rv-console .rv-controls {
+  color: #bdc3dd;
+  font-size: 13px;
+}
+.rv-console .rv-controls span {
+  margin-right: auto;
+}
+.rv-console footer {
+  border-top: 1px solid var(--line);
+}
+.rv-console .rv-export {
+  margin-left: auto;
+}
+.rv-console [data-status] {
+  padding: 8px 15px;
+  color: var(--accent);
+}
+@media (max-width: 840px) {
+  .rv-console :is(header, footer, .rv-controls, .rv-goal) {
+    padding: 9px;
+    gap: 6px;
+  }
+  .rv-console :is(button, select) {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .rv-console .rv-export {
+    margin: 0;
+  }
+  .rv-console footer [data-install] {
+    margin-left: auto;
+  }
+}
+@media (max-width: 560px) {
+  .rv-console :is(header, footer, .rv-controls) {
+    justify-content: space-between;
+  }
+  .rv-console header strong {
+    font: 700 12px monospace;
+    letter-spacing: 0;
+  }
+  .rv-console nav {
+    gap: 4px;
+  }
+  .rv-console h2 {
+    font-size: 16px;
+  }
+  .rv-console .rv-controls span {
+    width: 100%;
+  }
+  .rv-console .rv-goal {
+    gap: 5px;
+  }
+  .rv-console output {
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+  .rv-console .rv-goal [data-goal] {
+    order: 3;
+    width: 100%;
+  }
+  .rv-console [data-install] {
+    flex: 1 0 100%;
+  }
+  .rv-console .rv-export {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .rv-console footer select {
+    flex: 1;
+    max-width: 50%;
+  }
+  .rv-console header button[data-close] {
+    margin: 0;
+  }
+}

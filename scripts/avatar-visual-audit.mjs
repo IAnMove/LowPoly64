@@ -96,12 +96,15 @@ async function main() {
     const page = await runPhase(
       'Audit page creation',
       () => browser.newPage({ viewport: { width: 1024, height: 768 } }),
-      30000,
+      90000,
     );
     await runPhase(
       'Application load',
-      () => page.goto(BASE_URL, { waitUntil: 'load', timeout: 30000 }),
-      45000,
+      async () => {
+        await page.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 90000 });
+        await page.waitForFunction(() => window.__LOWPOLY64_READY__ === true, null, { timeout: 30000 });
+      },
+      125000,
     );
     fs.rmSync(AUDIT_ROOT, { recursive: true, force: true });
     const auditOptions = {

@@ -22,6 +22,7 @@ import { togglePSXMode, toggleVertexJitter, toggleDithering, toggleLowRes, toggl
 import { toggleLang, t } from './modules/shared/i18n.js';
 import { toggleObjectList, refreshObjectList, updateSelectedOverlay } from './modules/viewport/object-list.js';
 import { on } from './event-bus.js';
+import { showEditorWorkspace } from './modules/shared/editor-workspaces.js';
 
 const loadTemplateTools = () => import('./modules/viewport/templates.js');
 const loadTextureEditorTools = () => import('./modules/texture/texture-editor.js');
@@ -42,6 +43,17 @@ let workspaceRequest = 0;
 window.openSceneWorkspace = async () => {
   ++workspaceRequest;
   if (document.body.dataset.workspace === 'speech') await (await import('./modules/character-studio/speech/speech-studio.js')).closeSpeechStudio();
+  else showEditorWorkspace('scene');
+};
+window.openAIWorkspace = async () => {
+  if (state.animationMode) { showToast('Cierra el modo animación para abrir AI.'); return; }
+  const request = ++workspaceRequest;
+  if (document.body.dataset.workspace === 'speech') {
+    await (await import('./modules/character-studio/speech/speech-studio.js')).closeSpeechStudio();
+  }
+  if (request !== workspaceRequest) return;
+  showEditorWorkspace('ai');
+  document.getElementById('workspace-ai-tab')?.focus();
 };
 window.openSpeechStudio = async () => {
   const request = ++workspaceRequest;
@@ -49,7 +61,12 @@ window.openSpeechStudio = async () => {
   if (request !== workspaceRequest) return;
   return studio.openSpeechStudio();
 };
-window.openCharacterStudio = async () => (await import('./modules/character-studio/character-studio.js')).openCharacterStudio();
+window.openConsoleTemplate = async (id, options) => (await import('./modules/consoles/studio.js')).openConsoleTemplate(id, options);
+window.openCastStudio = async (options) => (await import('./modules/character-studio/cast/studio.js')).openCastStudio(options);
+window.openCharacterStudio = async () => {
+  if (state.selectedMesh?.userData.castRecipe) return window.openCastStudio({ target: state.selectedMesh });
+  return (await import('./modules/character-studio/character-studio.js')).openCharacterStudio();
+};
 window.openCompatibleAnimationImport = async () => (await import('./modules/animation/compatible-animation-ui.js')).openCompatibleAnimationImport();
 
 // ── Event bus listeners ──────────────────────────────────────────
@@ -74,7 +91,11 @@ on('rig:assign-requested', (group) => {
   void loadAssignRigTools().then(({ openAssignRigModal }) => openAssignRigModal(group));
 });
 on('bone:attach', (pivot) => attachBone(pivot));
-on('scene:objects-changed', () => refreshSceneObjectList());
+on('scene:objects-changed', () => {
+  refreshSceneObjectList();
+  refreshObjectList();
+  updateSelectedOverlay();
+});
 
 // ── Scene object list ────────────────────────────────────────────
 export function refreshSceneObjectList() {

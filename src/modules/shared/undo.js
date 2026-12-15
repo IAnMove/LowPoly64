@@ -1,8 +1,9 @@
 import { showToast } from './ui-helpers.js';
 
 const MAX_HISTORY = 50;
-const undoStack = [];
-const redoStack = [];
+let undoStack = [];
+let redoStack = [];
+let grouping = false;
 
 function disposeAction(action) {
   try {
@@ -19,11 +20,39 @@ function disposeStack(stack) {
 export function pushAction(action) {
   // action: { type: string, undo: () => void, redo: () => void, dispose?: () => void }
   undoStack.push(action);
-  if (undoStack.length > MAX_HISTORY) {
+  if (!grouping && undoStack.length > MAX_HISTORY) {
     disposeAction(undoStack.shift());
   }
   // New action clears redo stack
   disposeStack(redoStack);
+}
+
+// Keep an agent's intermediate undos inside its own turn. An aborted run
+// restores the original redo branch and never consumes the user's history.
+export function beginActionGroup(type) {
+  if (grouping) throw new Error('An edit is already in progress.');
+  const previous = { undoStack, redoStack };
+  undoStack = [];
+  redoStack = [];
+  grouping = true;
+  let closed = false;
+  return function finish(commit, afterChange = () => {}, beforeChange = () => {}) {
+    if (closed) return;
+    closed = true;
+    const actions = undoStack;
+    disposeStack(redoStack);
+    undoStack = previous.undoStack;
+    redoStack = previous.redoStack;
+    grouping = false;
+    const group = {
+      type,
+      undo: () => { beforeChange(false); for (const action of [...actions].reverse()) action.undo(); afterChange(false); },
+      redo: () => { beforeChange(true); for (const action of actions) action.redo(); afterChange(true); },
+      dispose: () => disposeStack(actions),
+    };
+    if (commit && actions.length) pushAction(group);
+    else { group.undo(); group.dispose(); }
+  };
 }
 
 export function undo() {

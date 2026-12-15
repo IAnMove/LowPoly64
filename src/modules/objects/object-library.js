@@ -1,7 +1,7 @@
 import { COMPONENTS } from './object-components.js';
 import { getComponentList, compileObject } from './object-design.js';
-import { FACES } from './object-schema.js';
-import { renderComponentThumbnails } from './object-review.js';
+import { copyCount, FACES } from './object-schema.js';
+import { renderComponentThumbnails } from './object-preview.js';
 
 let images;
 const faceLabels = ['Arriba', 'Abajo', 'Izquierda', 'Derecha', 'Frente', 'Detrás'];
@@ -101,8 +101,7 @@ export function setupLibrary(panel, lang, { review, accept, cancel }) {
   }
   function chooseTarget() {
     const part = base?.parts.find((p) => p.name === target.value);
-    const copies =
-      (part?.repeat?.count || part?.radial?.count || 1) * (part?.mirror === 'xz' ? 4 : part?.mirror ? 2 : 1);
+    const copies=copyCount(part);
     find('[data-copies]').hidden = copies === 1;
     copy.replaceChildren(new Option(lang('Todas', 'All'), ''));
     for (let i = 1; i <= copies; i++) copy.add(new Option(String(i), String(i)));

@@ -36,7 +36,7 @@ async function retryPageEvaluate(page, callback, arg = undefined, timeout = 4500
 
 test('loads the editor shell and help page', async ({ page }) => {
   await bootstrapApp(page);
-  await expect(page.locator('h1')).toContainText(/LOWPOLY64/i);
+  await expect(page.locator('h1')).toContainText(/RETROVISOR/i);
   await expect(page.locator('#left-panel')).toBeVisible();
   await expect(page.locator('#right-panel')).toBeVisible();
 

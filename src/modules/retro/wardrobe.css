@@ -1,0 +1,96 @@
+.ai-wardrobe,.ai-swing,.ai-fits { border-top:1px solid #335153; margin-top:10px; padding-top:9px; }
+.ai-wardrobe details { margin-top:10px; }
+.ai-wardrobe details summary { color:#d5e7ee; }
+.ai-wardrobe .ai-choices label { min-width:0; }
+.ai-wardrobe :is(select,input[type=range],input[type=color]) { width:100%; min-width:0; }
+.ai-wardrobe :is(input[type=checkbox],input[type=range]) { accent-color:var(--mint); vertical-align:middle; }
+.ai-wardrobe input[type=range] { margin:5px 0 0; }
+.ai-wardrobe input[type=color] { display:block; margin:4px 0; height:28px; cursor:pointer; padding:0; border:1px solid #476263; background:#10161b; }
+.ai-wardrobe span { color:var(--mint); font-weight:normal; }
+.wardrobe-colors,.wardrobe-gear { display:grid; gap:5px 8px; margin-top:9px; }
+.wardrobe-colors { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.wardrobe-iris > div { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end; margin-top:7px; }
+.wardrobe-iris label:last-child { margin-bottom:7px; }
+.wardrobe-gear { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.wardrobe-gear label:has(input:disabled) { opacity:.58; }
+.ai-wardrobe label:has(input[type=checkbox]) { cursor:pointer; min-height:22px; display:flex; align-items:center; gap:5px; }
+.ai-wardrobe input[type=checkbox] { margin:0; }
+.ai-texture { margin-top:10px; padding-top:9px; border-top:1px solid #335153; }
+.ai-texture>div:not([hidden]) { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.58fr); gap:12px; margin:9px 0; align-items:center; }
+.ai-texture canvas { max-width:100%; width:128px; height:auto; image-rendering:pixelated; }
+.ai-texture select { display:block; width:100%; min-width:0; padding:6px; font-size:13px; background:#10161b; border:1px solid #476263; color:#f1f3fc; }
+.ai-texture span { display:block; margin:7px 0; }
+.ai-texture a { color:var(--mint); }
+.ai-swing>label { display:block; margin-top:9px; }
+.ai-swing input[type=number] {
+  box-sizing:border-box; width:100%; min-width:0; margin-top:4px;
+  background:#10161b; border:1px solid #476263; color:#f1f3fc; padding:6px; font-size:13px;
+}
+.ai-swing input[type=range] { width:100%; accent-color:var(--mint); }
+.ai-swing span { color:var(--mint); }
+.ai-swing-controls { display:flex; flex-wrap:wrap; gap:6px; }
+.ai-swing-controls button { flex:1 1 115px; }
+.ai-swing button[aria-pressed=true] { outline:1px solid var(--mint); }
+.ai-fits ul { list-style:none; margin:4px 0 8px; padding:0; max-height:235px; overflow:auto; }
+.ai-fits li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 6px; align-items:center; padding:6px 0; }
+.ai-fits li+li { border-top:1px solid #293d42; }
+.ai-fits strong { color:#d5e7ee; overflow-wrap:anywhere; }
+.ai-fits li span { grid-column:1; line-height:1.4; }
+.ai-fits li > button { grid-column:2; grid-row:1/3; align-self:center; padding:5px 8px; }
+.ai-fits [data-save] { flex-basis:135px; }
+
+.ai-turn-members { margin:10px 0; }
+.ai-turn-members>div { max-height:190px; overflow:auto; padding:2px 6px; border-left:2px solid #335153; }
+.ai-turn-members>div label {
+  display:flex; align-items:center; gap:8px; padding:5px 0; min-height:30px; cursor:pointer;
+}
+.ai-turn-members>div label input[type=checkbox] {
+  flex:0 0 16px; height:16px; width:16px; margin:0; accent-color:var(--mint);
+}
+.ai-turn-members>div label span { min-width:0; overflow-wrap:anywhere; }
+.ai-turn-members>div label input:not(:checked)+span { color:inherit; }
+.ai-turn-members>div small { margin-left:auto; white-space:nowrap; }
+
+.ai-swing [hidden] { display:none; }
+.ai-slide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:9px 0; }
+.ai-slide label { min-width:0; font-size:12px; }
+.ai-slide small { grid-column:1/-1; color:#b5c5ce; }
+.ai-slide input { min-width:0; width:100%; box-sizing:border-box; }
+
+.ai-atmos { border-top:1px solid #335153; margin-top:10px; padding-top:9px; }
+.ai-atmos[hidden] { display:none; }
+.ai-atmos summary span { color:#bcd3da; font-weight:normal; }
+.ai-atmos label { min-width:0; }
+.ai-atmos .ai-choices label:last-child { grid-column:1/-1; }
+.ai-palettes,.ai-atmos-actions { display:grid; gap:6px; margin-top:9px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ai-atmos-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ai-plan .ai-atmos button { font:600 12px system-ui; padding:6px 3px; border:1px solid #426364; color:#e7f2f1; background:#0f1d23; }
+.ai-plan .ai-atmos button:disabled { opacity:.48; }
+.ai-plan .ai-atmos button:not(:disabled):hover { border-color:#70a6a4; }
+.ai-palettes [data-palette]::before { content:''; display:block; height:15px; margin:0 2px 6px; background:var(--sky); }
+.ai-palettes [data-palette=gold] { --sky:linear-gradient(170deg,#483572,#b57391 45%,#ffcc7b); }
+.ai-palettes [data-palette=neon] { --sky:linear-gradient(170deg,#221b58,#2788af 40%,#fa77ca); }
+.ai-palettes [data-palette=meadow] { --sky:linear-gradient(170deg,#305daa,#7cd5e0 45%,#e0e882); }
+.ai-palettes [data-palette=copper] { --sky:linear-gradient(170deg,#552d49,#c15750 45%,#ffab5c); }
+.ai-palettes [data-palette=coast] { --sky:linear-gradient(170deg,#0e3276,#39aec9 42%,#e3efda); }
+.ai-palettes [data-palette=jade] { --sky:linear-gradient(170deg,#071645,#127486 40%,#a6f7d8); }
+.ai-palettes [data-palette=rose] { --sky:linear-gradient(170deg,#7051ac,#efa5c2 48%,#ffe2d8); }
+.ai-palettes [data-palette=ash] { --sky:linear-gradient(170deg,#27283b,#887e83 55%,#efd8bd); }
+.ai-palettes [data-palette=moon] { --sky:linear-gradient(170deg,#191845,#7269be 55%,#f1a9c5); }
+.ai-plan .ai-palettes button[aria-pressed=true] { border-color:var(--mint); color:var(--mint); background:#1b3c3b; }
+.ai-atmos .ai-mist { display:grid; grid-template-columns:auto 1fr; gap:4px; margin-block:8px; }
+.ai-atmos output { text-align:right; color:var(--mint); font-weight:600; }
+.ai-atmos input { grid-column:1/-1; width:100%; min-width:0; accent-color:var(--mint); }
+
+.ai-atmos .ai-reflect:not([hidden]) { display:flex; align-items:center; gap:7px; }
+.ai-atmos .ai-reflect[hidden] { display:none; }
+.ai-atmos .ai-reflect input { width:auto; margin:0; }
+
+/* Keep the only commit button in reach while tuning a long scene. */
+.ai-studio:has(.ai-plan[open]) { scroll-padding-bottom:62px; }
+.ai-plan[open] > button {
+  position:sticky; bottom:0; z-index:2;
+  box-shadow:0 6px 0 6px #142429, 0 -7px 12px #142429d6;
+}
+.ai-plan[open] > button:disabled { background:#446662; color:#f0fffa; }
+.ai-plan[open] > [role=status] { position:relative; }

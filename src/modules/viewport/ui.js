@@ -116,6 +116,8 @@ export function updatePropertiesPanel() {
 
   // UV controls
   updateUVDisplay(childMesh || mesh);
+  const psx = document.getElementById('psx-textures');
+  if (psx?.open) psx.dispatchEvent(new Event('psx-selection'));
 
   // Group buttons visibility
   const ungroupBtn = document.getElementById('btn-ungroup');
@@ -174,7 +176,7 @@ export function updatePropertiesPanel() {
   }
 
   const editCharacterBtn = document.getElementById('btn-edit-character');
-  if (editCharacterBtn) editCharacterBtn.classList.toggle('hidden', !mesh.userData?.retroCharacterRecipe);
+  if (editCharacterBtn) editCharacterBtn.classList.toggle('hidden', !mesh.userData?.retroCharacterRecipe && !mesh.userData?.castRecipe);
   const compatibleAnimationBtn = document.getElementById('btn-compatible-animation');
   if (compatibleAnimationBtn) compatibleAnimationBtn.classList.toggle('hidden', !isEditableRetroCharacter(mesh));
   const editAvatarBtn = document.getElementById('btn-edit-avatar');
@@ -210,7 +212,7 @@ function updateUVDisplay(mesh) {
     document.getElementById('uv-rotation').value = THREE.MathUtils.radToDeg(tex.rotation).toFixed(1);
 
     if (preview && tex.image) {
-      preview.src = tex.image.src || '';
+      preview.src = tex.image.src || tex.image.toDataURL?.('image/png') || '';
       preview.classList.remove('hidden');
     }
   } else {

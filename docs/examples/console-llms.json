@@ -1,0 +1,199 @@
+[
+  {
+    "model": "deepseek-r1:1.5b",
+    "brief": "Mantén a Pipa en su isla, en otoño, con trenzas y chaqueta azul.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "n64",
+      "variant": "autumn",
+      "cast": {
+        "base": "pipa",
+        "mouth": "smile",
+        "skin": "honey",
+        "hair": "braids",
+        "outfit": "jacket",
+        "jacket": "blue"
+      }
+    },
+    "tokens": 41,
+    "fixed": [
+      "base",
+      "hair",
+      "outfit",
+      "jacket"
+    ]
+  },
+  {
+    "model": "deepseek-r1:1.5b",
+    "brief": "Vega en el andén nevado. Chaqueta verde y sin mochila.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "ps1",
+      "variant": "snow",
+      "cast": {
+        "base": "vega",
+        "outfit": "jacket",
+        "jacket": "green",
+        "pack": "none"
+      }
+    },
+    "tokens": 40,
+    "fixed": [
+      "base",
+      "outfit",
+      "pack",
+      "jacket"
+    ]
+  },
+  {
+    "model": "deepseek-r1:1.5b",
+    "brief": "Primavera. Usa la base Tilo y ponle gorra, gafas redondas y botas marrones.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "n64",
+      "variant": "spring",
+      "cast": {
+        "base": "tilo",
+        "mouth": "smile",
+        "skin": "honey",
+        "hat": "cap",
+        "glasses": "round",
+        "jacket": "red",
+        "badge": "sun"
+      }
+    },
+    "tokens": 50,
+    "fixed": [
+      "base",
+      "hat",
+      "glasses"
+    ]
+  },
+  {
+    "model": "deepseek-r1:1.5b",
+    "brief": "Keep the rain. Use Vera as the base, with a radio backpack and a pink jacket.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "ps1",
+      "variant": "rain",
+      "cast": {
+        "base": "vera",
+        "skin": "honey",
+        "outfit": "jacket",
+        "jacket": "pink",
+        "pack": "radio"
+      }
+    },
+    "tokens": 40,
+    "fixed": [
+      "base",
+      "outfit",
+      "pack",
+      "jacket"
+    ]
+  },
+  {
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "brief": "Mantén a Pipa en su isla, en otoño, con trenzas y chaqueta azul.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "n64",
+      "variant": "autumn",
+      "cast": {
+        "base": "pipa",
+        "mouth": "smile",
+        "skin": "olive",
+        "hair": "braids",
+        "outfit": "jacket",
+        "jacket": "blue",
+        "scarf": "teal"
+      }
+    },
+    "tokens": 28,
+    "fixed": [
+      "base",
+      "hair",
+      "outfit",
+      "jacket"
+    ]
+  },
+  {
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "brief": "Vega en el andén nevado. Chaqueta verde y sin mochila.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "ps1",
+      "variant": "snow",
+      "cast": {
+        "base": "vega",
+        "eyes": "wide",
+        "mouth": "smile",
+        "skin": "peach",
+        "outfit": "jacket",
+        "jacket": "green",
+        "scarf": "none",
+        "pack": "none",
+        "badge": "star"
+      }
+    },
+    "tokens": 27,
+    "fixed": [
+      "base",
+      "outfit",
+      "pack",
+      "jacket"
+    ]
+  },
+  {
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "brief": "Primavera. Usa la base Tilo y ponle gorra, gafas redondas y botas marrones.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "n64",
+      "variant": "spring",
+      "cast": {
+        "base": "tilo",
+        "eyes": "wide",
+        "mouth": "smile",
+        "hat": "cap",
+        "glasses": "round",
+        "jacket": "navy",
+        "pants": "black",
+        "scarf": "teal",
+        "badge": "wheel"
+      }
+    },
+    "tokens": 34,
+    "fixed": [
+      "base",
+      "hat",
+      "glasses"
+    ]
+  },
+  {
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "brief": "Keep the rain. Use Vera as the base, with a radio backpack and a pink jacket.",
+    "recipe": {
+      "format": "retrovisor-console",
+      "console": "ps1",
+      "variant": "rain",
+      "cast": {
+        "base": "vera",
+        "eyes": "wide",
+        "mouth": "smile",
+        "outfit": "jacket",
+        "jacket": "pink",
+        "scarf": "teal",
+        "pack": "radio",
+        "badge": "star"
+      }
+    },
+    "tokens": 28,
+    "fixed": [
+      "base",
+      "outfit",
+      "pack",
+      "jacket"
+    ]
+  }
+]

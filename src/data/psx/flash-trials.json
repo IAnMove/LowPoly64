@@ -1,0 +1,3026 @@
+{
+  "flash-alfarera": {
+    "prompt": "Una alfarera con delantal azul modela con ambas manos un jarrón de terracota en un torno que da vueltas completas sin parar. Está sentada en su taller, con estantes de cerámica detrás. Estilo PS2, plano cercano.",
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps2",
+        "light": "warm",
+        "seed": 1427,
+        "ground": "wood",
+        "swing": {
+          "pivot": "torno",
+          "axis": "yaw",
+          "degrees": 360,
+          "seconds": 7
+        },
+        "camera": [
+          2.05,
+          1.46,
+          2.2,
+          0,
+          1,
+          0.25
+        ],
+        "fov": 32,
+        "items": [
+          {
+            "kind": "room",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "size": [
+              5.8,
+              3.1,
+              5
+            ],
+            "color": "#c8b195",
+            "label": "taller"
+          },
+          {
+            "kind": "box",
+            "def": "estanteria",
+            "x": -1.38,
+            "z": 0,
+            "y": 1.72,
+            "size": [
+              0.07,
+              1.72,
+              0.42
+            ],
+            "color": "#6b4b35",
+            "material": "timber",
+            "repeat": 2,
+            "step": [
+              2.76,
+              0,
+              0
+            ]
+          },
+          {
+            "kind": "box",
+            "def": "estanteria",
+            "x": 0,
+            "z": 0,
+            "y": 1,
+            "size": [
+              2.84,
+              0.055,
+              0.44
+            ],
+            "color": "#7a563d",
+            "material": "timber",
+            "repeat": 4,
+            "step": [
+              0,
+              0.42,
+              0
+            ]
+          },
+          {
+            "kind": "copy",
+            "of": "estanteria",
+            "x": 0.15,
+            "z": -2.17,
+            "y": 0,
+            "label": "estantes"
+          },
+          {
+            "kind": "cylinder",
+            "def": "tornoPieza",
+            "x": 0,
+            "z": 0,
+            "y": 0.17,
+            "size": [
+              0.52,
+              0.34,
+              0.52
+            ],
+            "color": "#3f474e",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "def": "tornoPieza",
+            "x": 0,
+            "z": 0,
+            "y": 0.385,
+            "size": [
+              0.26,
+              0.12,
+              0.26
+            ],
+            "color": "#5d666e",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "def": "tornoPieza",
+            "x": 0,
+            "z": 0,
+            "y": 0.475,
+            "size": [
+              0.72,
+              0.06,
+              0.72
+            ],
+            "color": "#71797f",
+            "material": "metal",
+            "finish": {
+              "pattern": "dots",
+              "ink": "#4a5157",
+              "tiles": 8,
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "sphere",
+            "def": "tornoPieza",
+            "x": 0.3,
+            "z": 0,
+            "y": 0.516,
+            "size": [
+              0.05,
+              0.035,
+              0.07
+            ],
+            "color": "#b96545",
+            "repeat": 4,
+            "around": [
+              0,
+              0
+            ]
+          },
+          {
+            "kind": "lathe",
+            "def": "tornoPieza",
+            "x": 0,
+            "z": 0,
+            "y": 0.505,
+            "profile": [
+              [
+                0.1,
+                0
+              ],
+              [
+                0.165,
+                0.03
+              ],
+              [
+                0.23,
+                0.14
+              ],
+              [
+                0.255,
+                0.26
+              ],
+              [
+                0.24,
+                0.37
+              ],
+              [
+                0.16,
+                0.51
+              ],
+              [
+                0.125,
+                0.56
+              ],
+              [
+                0.138,
+                0.59
+              ]
+            ],
+            "wall": 0.018,
+            "color": "#b96545",
+            "material": "ceramic",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#8f452d",
+              "tiles": 8,
+              "wear": 0.25
+            },
+            "label": "jarron"
+          },
+          {
+            "kind": "copy",
+            "of": "tornoPieza",
+            "x": 0,
+            "z": 0.54,
+            "y": 0,
+            "label": "torno"
+          },
+          {
+            "kind": "lathe",
+            "x": 0,
+            "z": 0.54,
+            "y": 0.335,
+            "profile": [
+              [
+                0.38,
+                0
+              ],
+              [
+                0.47,
+                0.09
+              ],
+              [
+                0.5,
+                0.13
+              ]
+            ],
+            "wall": 0.025,
+            "color": "#515b64",
+            "material": "metal",
+            "label": "goma"
+          },
+          {
+            "kind": "chair",
+            "x": 0,
+            "z": -0.34,
+            "y": 0,
+            "yaw": 0,
+            "color": "#6d4b34",
+            "label": "taburete"
+          },
+          {
+            "kind": "box",
+            "x": 0.42,
+            "z": 0.18,
+            "y": 0.05,
+            "size": [
+              0.22,
+              0.08,
+              0.3
+            ],
+            "color": "#34373b",
+            "material": "metal",
+            "bevel": 0.025,
+            "label": "pedal"
+          },
+          {
+            "kind": "lamp",
+            "x": 0,
+            "z": 0.15,
+            "y": 2.52,
+            "color": "#e6c07a",
+            "label": "lampara"
+          },
+          {
+            "kind": "lathe",
+            "def": "tarro",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "profile": [
+              [
+                0.085,
+                0
+              ],
+              [
+                0.135,
+                0.03
+              ],
+              [
+                0.155,
+                0.12
+              ],
+              [
+                0.145,
+                0.22
+              ],
+              [
+                0.095,
+                0.28
+              ],
+              [
+                0.09,
+                0.31
+              ]
+            ],
+            "wall": 0.012,
+            "material": "ceramic"
+          },
+          {
+            "kind": "lathe",
+            "def": "cuenco",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "profile": [
+              [
+                0.055,
+                0
+              ],
+              [
+                0.1,
+                0.015
+              ],
+              [
+                0.155,
+                0.08
+              ],
+              [
+                0.175,
+                0.115
+              ]
+            ],
+            "wall": 0.012,
+            "material": "ceramic"
+          },
+          {
+            "kind": "lathe",
+            "def": "jarra",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "profile": [
+              [
+                0.08,
+                0
+              ],
+              [
+                0.13,
+                0.03
+              ],
+              [
+                0.16,
+                0.16
+              ],
+              [
+                0.12,
+                0.27
+              ],
+              [
+                0.075,
+                0.3
+              ]
+            ],
+            "wall": 0.012,
+            "material": "ceramic"
+          },
+          {
+            "kind": "pipe",
+            "def": "jarra",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "profile": [
+              [
+                0.12,
+                0.25,
+                0
+              ],
+              [
+                0.2,
+                0.24,
+                0
+              ],
+              [
+                0.215,
+                0.15,
+                0
+              ],
+              [
+                0.14,
+                0.08,
+                0
+              ]
+            ],
+            "radius": 0.018,
+            "material": "ceramic"
+          },
+          {
+            "kind": "lathe",
+            "def": "vasoAlto",
+            "x": 0,
+            "z": 0,
+            "y": 0,
+            "profile": [
+              [
+                0.06,
+                0
+              ],
+              [
+                0.1,
+                0.03
+              ],
+              [
+                0.125,
+                0.2
+              ],
+              [
+                0.095,
+                0.36
+              ],
+              [
+                0.055,
+                0.42
+              ],
+              [
+                0.065,
+                0.45
+              ]
+            ],
+            "wall": 0.012,
+            "material": "ceramic"
+          },
+          {
+            "kind": "copy",
+            "of": "vasoAlto",
+            "x": -0.95,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#4f7f9e",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#d9c7a3",
+              "tiles": 6
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": -0.55,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#b96545"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": -0.2,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": 0.15,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#6f927a"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 0.55,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#d9c7a3",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#4f7f9e",
+              "tiles": 5
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "vasoAlto",
+            "x": 0.95,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#b96545"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": 1.3,
+            "z": -2.15,
+            "y": 2.2875,
+            "color": "#4f7f9e"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": -1,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#bf7a4f"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": -0.6,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#496e86"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": -0.25,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": 0.08,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#c28b3f"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 0.42,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#a84f35"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": 0.8,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#486f8a"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 1.2,
+            "z": -2.15,
+            "y": 1.8675,
+            "color": "#d9c7a3",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#4f7f9e",
+              "tiles": 6
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": -1,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": -0.66,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#4f7f9e"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": -0.3,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#b96545"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 0.08,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#6f927a"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": 0.42,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": 0.82,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#c28b3f"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 1.2,
+            "z": -2.15,
+            "y": 1.4475,
+            "color": "#4f7f9e"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": -1.02,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#b96545"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": -0.68,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#486f8a"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": -0.34,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": 0.02,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#a84f35"
+          },
+          {
+            "kind": "copy",
+            "of": "tarro",
+            "x": 0.42,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#d9c7a3"
+          },
+          {
+            "kind": "copy",
+            "of": "cuenco",
+            "x": 0.78,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#6f927a"
+          },
+          {
+            "kind": "copy",
+            "of": "jarra",
+            "x": 1.15,
+            "z": -2.15,
+            "y": 1.0275,
+            "color": "#4f7f9e"
+          },
+          {
+            "kind": "box",
+            "def": "mesita",
+            "x": 0,
+            "z": 0,
+            "y": 0.74,
+            "size": [
+              0.84,
+              0.06,
+              0.55
+            ],
+            "color": "#7a563d",
+            "material": "timber",
+            "bevel": 0.015
+          },
+          {
+            "kind": "box",
+            "def": "mesita",
+            "x": 0.34,
+            "z": 0.2,
+            "y": 0.36,
+            "size": [
+              0.06,
+              0.72,
+              0.06
+            ],
+            "color": "#6b4b35",
+            "material": "timber",
+            "repeat": 4,
+            "around": [
+              0,
+              0
+            ]
+          },
+          {
+            "kind": "copy",
+            "of": "mesita",
+            "x": -1.12,
+            "z": 0.42,
+            "y": 0,
+            "label": "mesa"
+          },
+          {
+            "kind": "lathe",
+            "x": -1.25,
+            "z": 0.4,
+            "y": 0.772,
+            "profile": [
+              [
+                0.08,
+                0
+              ],
+              [
+                0.14,
+                0.04
+              ],
+              [
+                0.18,
+                0.11
+              ],
+              [
+                0.185,
+                0.125
+              ]
+            ],
+            "wall": 0.015,
+            "color": "#d9c7a3",
+            "material": "ceramic",
+            "label": "palangana"
+          },
+          {
+            "kind": "cylinder",
+            "x": -1.25,
+            "z": 0.4,
+            "y": 0.874,
+            "size": [
+              0.3,
+              0.012,
+              0.3
+            ],
+            "color": "#5d9db3",
+            "material": "glass",
+            "label": "agua"
+          },
+          {
+            "kind": "box",
+            "x": -0.92,
+            "z": 0.3,
+            "y": 0.7975,
+            "size": [
+              0.15,
+              0.055,
+              0.1
+            ],
+            "color": "#d8ae4c",
+            "material": "wool",
+            "bevel": 0.02,
+            "label": "esponja"
+          },
+          {
+            "kind": "sphere",
+            "x": -0.9,
+            "z": 0.52,
+            "y": 0.827,
+            "size": [
+              0.16,
+              0.11,
+              0.14
+            ],
+            "color": "#b96545",
+            "material": "ceramic",
+            "repeat": 2,
+            "step": [
+              0.12,
+              0,
+              0.04
+            ],
+            "label": "pella"
+          },
+          {
+            "kind": "box",
+            "x": -1.02,
+            "z": 0.62,
+            "y": 0.792,
+            "size": [
+              0.17,
+              0.018,
+              0.07
+            ],
+            "color": "#c9a16f",
+            "material": "timber",
+            "bevel": 0.006,
+            "label": "costilla"
+          },
+          {
+            "kind": "lathe",
+            "x": 1.22,
+            "z": -0.62,
+            "y": 0,
+            "profile": [
+              [
+                0.16,
+                0
+              ],
+              [
+                0.19,
+                0.34
+              ]
+            ],
+            "wall": 0.015,
+            "color": "#5d6b75",
+            "material": "metal",
+            "label": "cubo"
+          },
+          {
+            "kind": "copy",
+            "of": "vasoAlto",
+            "x": 0.95,
+            "z": -1.05,
+            "y": 0,
+            "color": "#c28b3f",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#7a3e28",
+              "tiles": 5
+            }
+          }
+        ],
+        "actors": [
+          {
+            "name": "Alfarera",
+            "x": 0,
+            "z": -0.08,
+            "y": 0,
+            "yaw": 0,
+            "skin": "warm",
+            "face": "gentle",
+            "frame": "regular",
+            "build": "regular",
+            "hair": "auburn",
+            "cut": "bun",
+            "hat": "hair",
+            "sleeves": "rolled",
+            "outfit": "coverall",
+            "color": "#4b78ae",
+            "accent": "#2f537c",
+            "pants": "#3e5f86",
+            "gear": [
+              "apron"
+            ],
+            "pose": "sit",
+            "lean": 19,
+            "nod": 23,
+            "look": -5,
+            "expression": "focused",
+            "features": {
+              "marks": [
+                "freckles",
+                "blush"
+              ]
+            },
+            "stance": {
+              "width": 0.3,
+              "stride": 0.22
+            },
+            "targets": {
+              "rightHand": [
+                -0.252,
+                0.885,
+                0.54
+              ],
+              "leftHand": [
+                0.252,
+                0.885,
+                0.54
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "usage": {
+      "input": 21819,
+      "output": 4352,
+      "cacheRead": 9856,
+      "cacheWrite": 0,
+      "reasoning": 10943,
+      "total": 46970,
+      "tools": 1
+    },
+    "session": {
+      "id": "torno-r2",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nUna alfarera con delantal azul modela con ambas manos un jarrón de terracota en un torno que da vueltas completas sin parar. Está sentada en su taller, con estantes de cerámica detrás. Estilo PS2, plano cercano.",
+      "glbSha256": "569f8a4fa2cc7d8d46f91162912947d838971f68befc9bc26c3dd575964106c3"
+    }
+  },
+  "flash-mecanico": {
+    "prompt": "Un mecánico de verde mueve con la mano derecha la manivela de un carrete de cable rojo de eje horizontal. La bobina da vueltas completas sin parar y la mano acompaña el giro. Taller de puerto, estilo PS1.",
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps1",
+        "light": "warm",
+        "seed": 20261214,
+        "snap": false,
+        "ground": "concrete",
+        "swing": {
+          "pivot": "reel",
+          "axis": "roll",
+          "degrees": 360,
+          "seconds": 3.2
+        },
+        "camera": [
+          1.7,
+          1.78,
+          3.45,
+          0.12,
+          1.28,
+          -1.05
+        ],
+        "fov": 49,
+        "items": [
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": -0.105,
+            "size": [
+              0.62,
+              0.05,
+              0.62
+            ],
+            "pitch": 90,
+            "color": "#8f2c24",
+            "material": "metal",
+            "finish": {
+              "pattern": "rust",
+              "ink": "#3d1d18",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.105,
+            "size": [
+              0.62,
+              0.05,
+              0.62
+            ],
+            "pitch": 90,
+            "color": "#8f2c24",
+            "material": "metal",
+            "finish": {
+              "pattern": "rust",
+              "ink": "#3d1d18",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "size": [
+              0.34,
+              0.16,
+              0.34
+            ],
+            "pitch": 90,
+            "color": "#7e231e",
+            "material": "metal",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": -0.063,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#cf3d33",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": -0.042,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#a82721",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": -0.021,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#cf3d33",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#a82721",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.021,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#cf3d33",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.042,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#a82721",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.063,
+            "radius": 0.19,
+            "thickness": 0.017,
+            "color": "#cf3d33",
+            "finish": {
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.155,
+            "size": [
+              0.13,
+              0.06,
+              0.13
+            ],
+            "pitch": 90,
+            "color": "#303638",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "def": "reel",
+            "x": 0,
+            "y": 0.06,
+            "z": 0.168,
+            "size": [
+              0.05,
+              0.15,
+              0.034
+            ],
+            "bevel": 0.012,
+            "color": "#2d3335",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0,
+            "z": 0.19,
+            "size": [
+              0.085,
+              0.05,
+              0.085
+            ],
+            "pitch": 90,
+            "color": "#3b4143",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "def": "reel",
+            "x": 0,
+            "y": 0.12,
+            "z": 0.245,
+            "size": [
+              0.06,
+              0.16,
+              0.06
+            ],
+            "pitch": 90,
+            "color": "#c69a58",
+            "material": "timber",
+            "label": "grip"
+          },
+          {
+            "kind": "sphere",
+            "def": "reel",
+            "x": 0,
+            "y": 0.12,
+            "z": 0.33,
+            "size": [
+              0.07,
+              0.07,
+              0.07
+            ],
+            "color": "#2a2e30",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.07,
+            "z": -0.18,
+            "size": [
+              1.15,
+              0.14,
+              0.72
+            ],
+            "bevel": 0.04,
+            "color": "#343a3c",
+            "material": "metal",
+            "finish": {
+              "wear": 0.45
+            }
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0.1,
+            "z": -0.4,
+            "end": [
+              0,
+              1.22,
+              -0.4
+            ],
+            "radius": 0.085,
+            "color": "#363c3e",
+            "material": "metal"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0.12,
+            "z": -0.53,
+            "end": [
+              0,
+              1.03,
+              -0.4
+            ],
+            "radius": 0.045,
+            "color": "#363c3e",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 1.25,
+            "z": -0.24,
+            "size": [
+              0.24,
+              0.13,
+              0.24
+            ],
+            "pitch": 90,
+            "color": "#2d3234",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": 0,
+            "y": 1.25,
+            "z": -0.165,
+            "size": [
+              0.09,
+              0.1,
+              0.09
+            ],
+            "pitch": 90,
+            "color": "#565c5e",
+            "material": "metal"
+          },
+          {
+            "kind": "copy",
+            "of": "reel",
+            "x": 0,
+            "y": 1.25,
+            "z": 0,
+            "label": "reel"
+          },
+          {
+            "kind": "ring",
+            "def": "rope_coil",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.31,
+            "thickness": 0.05,
+            "pitch": 90,
+            "color": "#c6a36a",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "rope_coil",
+            "x": 0,
+            "y": 0.072,
+            "z": 0,
+            "radius": 0.22,
+            "thickness": 0.045,
+            "pitch": 90,
+            "color": "#ad8a55",
+            "finish": {
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "rope_coil",
+            "x": 0,
+            "y": 0.118,
+            "z": 0,
+            "radius": 0.13,
+            "thickness": 0.04,
+            "pitch": 90,
+            "color": "#c6a36a",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "rope_coil",
+            "x": 1.15,
+            "y": 0.06,
+            "z": 0.95
+          },
+          {
+            "kind": "sphere",
+            "def": "buoy",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "size": [
+              0.44,
+              0.44,
+              0.44
+            ],
+            "color": "#e0672d",
+            "finish": {
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "buoy",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.225,
+            "thickness": 0.028,
+            "arc": 360,
+            "color": "#eadfc4",
+            "finish": {
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "cylinder",
+            "def": "buoy",
+            "x": 0,
+            "y": 0.24,
+            "z": 0,
+            "size": [
+              0.07,
+              0.1,
+              0.07
+            ],
+            "color": "#333839",
+            "material": "metal"
+          },
+          {
+            "kind": "copy",
+            "of": "buoy",
+            "x": 4.1,
+            "y": 0.24,
+            "z": -1.15
+          },
+          {
+            "kind": "ring",
+            "def": "cable_coil",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.15,
+            "thickness": 0.022,
+            "pitch": 90,
+            "color": "#cf3a2e",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "cable_coil",
+            "x": 0,
+            "y": 0.045,
+            "z": 0,
+            "radius": 0.09,
+            "thickness": 0.02,
+            "pitch": 90,
+            "color": "#b12e26",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "cable_coil",
+            "x": 3.75,
+            "y": 0.79,
+            "z": -4.15
+          },
+          {
+            "kind": "room",
+            "x": 0,
+            "y": 0,
+            "z": -0.5,
+            "size": [
+              11,
+              4.3,
+              9
+            ],
+            "color": "#58615f",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#3d4644",
+              "wear": 0.4
+            }
+          },
+          {
+            "kind": "beam",
+            "x": -5.3,
+            "y": 4.05,
+            "z": -3.8,
+            "end": [
+              5.3,
+              4.05,
+              -3.8
+            ],
+            "radius": 0.085,
+            "color": "#3a3530",
+            "material": "timber"
+          },
+          {
+            "kind": "beam",
+            "x": -5.3,
+            "y": 4.05,
+            "z": -1.6,
+            "end": [
+              5.3,
+              4.05,
+              -1.6
+            ],
+            "radius": 0.085,
+            "color": "#3a3530",
+            "material": "timber"
+          },
+          {
+            "kind": "beam",
+            "x": -5.3,
+            "y": 4.05,
+            "z": 0.6,
+            "end": [
+              5.3,
+              4.05,
+              0.6
+            ],
+            "radius": 0.085,
+            "color": "#3a3530",
+            "material": "timber"
+          },
+          {
+            "kind": "beam",
+            "x": -5.3,
+            "y": 4.05,
+            "z": 2.5,
+            "end": [
+              5.3,
+              4.05,
+              2.5
+            ],
+            "radius": 0.085,
+            "color": "#3a3530",
+            "material": "timber"
+          },
+          {
+            "kind": "lamp",
+            "x": -0.25,
+            "y": 3.45,
+            "z": 0.5,
+            "scale": 1.2,
+            "color": "#d8c28e"
+          },
+          {
+            "kind": "lamp",
+            "x": 2.7,
+            "y": 3.1,
+            "z": -3.4,
+            "color": "#d8c28e"
+          },
+          {
+            "kind": "window",
+            "x": -2.85,
+            "y": 1.2,
+            "z": -4.93,
+            "size": [
+              3.3,
+              2.1,
+              0.12
+            ],
+            "color": "#c68b55"
+          },
+          {
+            "kind": "beam",
+            "x": -3.85,
+            "y": 1.2,
+            "z": -4.83,
+            "end": [
+              -3.85,
+              3.3,
+              -4.83
+            ],
+            "radius": 0.04,
+            "color": "#2e2c29",
+            "material": "timber"
+          },
+          {
+            "kind": "beam",
+            "x": -1.85,
+            "y": 1.2,
+            "z": -4.83,
+            "end": [
+              -1.85,
+              3.3,
+              -4.83
+            ],
+            "radius": 0.04,
+            "color": "#2e2c29",
+            "material": "timber"
+          },
+          {
+            "kind": "beam",
+            "x": -4.5,
+            "y": 2.25,
+            "z": -4.83,
+            "end": [
+              -1.2,
+              2.25,
+              -4.83
+            ],
+            "radius": 0.045,
+            "color": "#2e2c29",
+            "material": "timber"
+          },
+          {
+            "kind": "box",
+            "x": -2.85,
+            "y": 1.14,
+            "z": -4.78,
+            "size": [
+              3.5,
+              0.1,
+              0.28
+            ],
+            "bevel": 0.02,
+            "color": "#6a533b",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#433225",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "sign",
+            "x": 2.75,
+            "y": 2.9,
+            "z": -4.94,
+            "size": [
+              2.8,
+              0.55,
+              0.08
+            ],
+            "color": "#1f3d32",
+            "finish": {
+              "text": "TALLER PUERTO",
+              "ink": "#e6d4a3"
+            }
+          },
+          {
+            "kind": "ring",
+            "x": -0.5,
+            "y": 2.58,
+            "z": -4.89,
+            "radius": 0.28,
+            "thickness": 0.075,
+            "arc": 360,
+            "color": "#d94a31",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#efe4c8",
+              "tiles": 6,
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "box",
+            "x": 2.7,
+            "y": 2,
+            "z": -4.96,
+            "size": [
+              2.7,
+              1.1,
+              0.06
+            ],
+            "bevel": 0.01,
+            "color": "#5b655f",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#39423d",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "box",
+            "x": 1.85,
+            "y": 1.95,
+            "z": -4.9,
+            "size": [
+              0.05,
+              0.5,
+              0.03
+            ],
+            "bevel": 0.015,
+            "color": "#b8bfc0",
+            "material": "metal"
+          },
+          {
+            "kind": "ring",
+            "x": 1.85,
+            "y": 2.255,
+            "z": -4.9,
+            "radius": 0.075,
+            "thickness": 0.022,
+            "color": "#b8bfc0",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "x": 2.45,
+            "y": 1.92,
+            "z": -4.9,
+            "size": [
+              0.045,
+              0.42,
+              0.03
+            ],
+            "bevel": 0.012,
+            "color": "#a7afb0",
+            "material": "metal"
+          },
+          {
+            "kind": "ring",
+            "x": 2.45,
+            "y": 2.185,
+            "z": -4.9,
+            "radius": 0.065,
+            "thickness": 0.02,
+            "color": "#a7afb0",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "x": 3.1,
+            "y": 1.92,
+            "z": -4.9,
+            "size": [
+              0.045,
+              0.5,
+              0.03
+            ],
+            "bevel": 0.012,
+            "color": "#9c6b3e",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#5c3f25",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "box",
+            "x": 3.1,
+            "y": 2.2,
+            "z": -4.89,
+            "size": [
+              0.24,
+              0.09,
+              0.075
+            ],
+            "bevel": 0.02,
+            "color": "#4a5052",
+            "material": "metal"
+          },
+          {
+            "kind": "ring",
+            "x": 3.75,
+            "y": 2.14,
+            "z": -4.9,
+            "radius": 0.14,
+            "thickness": 0.025,
+            "color": "#c9a15b",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "box",
+            "x": 2.7,
+            "y": 1.39,
+            "z": -4.81,
+            "size": [
+              2.5,
+              0.05,
+              0.28
+            ],
+            "bevel": 0.015,
+            "color": "#6b5137",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#3f2c1c",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "cylinder",
+            "x": 1.8,
+            "y": 1.5,
+            "z": -4.81,
+            "size": [
+              0.16,
+              0.18,
+              0.16
+            ],
+            "color": "#3f7a55",
+            "material": "metal",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "cylinder",
+            "x": 2.3,
+            "y": 1.49,
+            "z": -4.81,
+            "size": [
+              0.14,
+              0.15,
+              0.14
+            ],
+            "color": "#d8c9a3",
+            "material": "metal",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "cylinder",
+            "x": 3.6,
+            "y": 1.51,
+            "z": -4.81,
+            "size": [
+              0.18,
+              0.2,
+              0.18
+            ],
+            "color": "#496b86",
+            "material": "metal",
+            "finish": {
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "table",
+            "x": 1.95,
+            "y": 0,
+            "z": -4.28,
+            "color": "#7b5b3b",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#4d3624",
+              "wear": 0.4
+            }
+          },
+          {
+            "kind": "table",
+            "x": 3.35,
+            "y": 0,
+            "z": -4.28,
+            "color": "#7b5b3b",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#4d3624",
+              "wear": 0.4
+            }
+          },
+          {
+            "kind": "radio",
+            "x": 1.15,
+            "y": 0.78,
+            "z": -4.2,
+            "yaw": -12,
+            "scale": 0.9,
+            "color": "#3b3f42"
+          },
+          {
+            "kind": "cup",
+            "x": 1.58,
+            "y": 0.78,
+            "z": -4.12,
+            "color": "#d8ceb7"
+          },
+          {
+            "kind": "box",
+            "x": 2.3,
+            "y": 0.91,
+            "z": -4.28,
+            "size": [
+              0.62,
+              0.26,
+              0.32
+            ],
+            "bevel": 0.035,
+            "color": "#a83226",
+            "material": "metal",
+            "finish": {
+              "pattern": "rust",
+              "ink": "#4a211b",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "beam",
+            "x": 2.14,
+            "y": 1.045,
+            "z": -4.28,
+            "end": [
+              2.46,
+              1.045,
+              -4.28
+            ],
+            "radius": 0.024,
+            "color": "#2c3133",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "x": 3.08,
+            "y": 0.8,
+            "z": -4.2,
+            "size": [
+              0.46,
+              0.07,
+              0.3
+            ],
+            "bevel": 0.025,
+            "color": "#555d5f",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": 2.98,
+            "y": 0.86,
+            "z": -4.22,
+            "size": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "color": "#b8b3a0",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": 3.08,
+            "y": 0.86,
+            "z": -4.16,
+            "size": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "color": "#b8b3a0",
+            "material": "metal"
+          },
+          {
+            "kind": "cylinder",
+            "x": 3.17,
+            "y": 0.86,
+            "z": -4.25,
+            "size": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "color": "#b8b3a0",
+            "material": "metal"
+          },
+          {
+            "kind": "box",
+            "x": 3.15,
+            "y": 0.29,
+            "z": -0.35,
+            "size": [
+              0.78,
+              0.58,
+              0.64
+            ],
+            "bevel": 0.035,
+            "yaw": -8,
+            "color": "#8a6844",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#5a4028",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "box",
+            "x": 3.12,
+            "y": 0.78,
+            "z": -0.36,
+            "size": [
+              0.58,
+              0.4,
+              0.48
+            ],
+            "bevel": 0.03,
+            "yaw": 9,
+            "color": "#9b7850",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#60452c",
+              "wear": 0.45,
+              "text": "PESCA"
+            }
+          },
+          {
+            "kind": "cylinder",
+            "x": 4.75,
+            "y": 0.46,
+            "z": -2.7,
+            "size": [
+              0.62,
+              0.92,
+              0.62
+            ],
+            "color": "#3f6d79",
+            "material": "metal",
+            "finish": {
+              "pattern": "rust",
+              "ink": "#5a3324",
+              "wear": 0.55
+            }
+          },
+          {
+            "kind": "cylinder",
+            "x": 4.72,
+            "y": 0.44,
+            "z": -1.75,
+            "size": [
+              0.58,
+              0.88,
+              0.58
+            ],
+            "color": "#8a3a28",
+            "material": "metal",
+            "finish": {
+              "pattern": "rust",
+              "ink": "#4a2b20",
+              "wear": 0.6
+            }
+          }
+        ],
+        "paths": [
+          {
+            "kind": "strip",
+            "points": [
+              [
+                -2.6,
+                1.15
+              ],
+              [
+                3.5,
+                1.15
+              ]
+            ],
+            "width": 0.09,
+            "height": 0.012,
+            "color": "#c9a23b"
+          }
+        ],
+        "actors": [
+          {
+            "name": "Mecanico",
+            "x": -0.45,
+            "y": 0,
+            "z": -0.05,
+            "yaw": 90,
+            "frame": "broad",
+            "build": "stocky",
+            "skin": "warm",
+            "hair": "brown",
+            "cut": "short",
+            "hat": "cap",
+            "face": "moustache",
+            "expression": "focused",
+            "noseShape": "broad",
+            "nod": 8,
+            "look": 0,
+            "lean": 4,
+            "outfit": "coverall",
+            "color": "#2f7a4f",
+            "accent": "#1f4d36",
+            "pants": "#254033",
+            "gear": [
+              "gloves",
+              "belt"
+            ],
+            "stance": {
+              "width": 0.28,
+              "stride": 0.06
+            },
+            "pose": "stand",
+            "targets": {
+              "rightHand": "reel/grip"
+            }
+          }
+        ]
+      }
+    },
+    "usage": {
+      "input": 40944,
+      "output": 9443,
+      "cacheRead": 46464,
+      "cacheWrite": 0,
+      "reasoning": 28404,
+      "total": 125255,
+      "tools": 2
+    },
+    "session": {
+      "id": "carrete-r2",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nUn mecánico de verde mueve con la mano derecha la manivela de un carrete de cable rojo de eje horizontal. La bobina da vueltas completas sin parar y la mano acompaña el giro. Taller de puerto, estilo PS1.",
+      "glbSha256": "c6aecb7da8fd47611f71ef73828d86793ab1852d00a285c267e124337d309ec3"
+    }
+  },
+  "flash-molino": {
+    "prompt": "Un molino de piedra junto al mar al atardecer. Sus cuatro aspas de tela dan vueltas completas sin parar. Un pastor con capa roja contempla el mar con su perro. Escena de videojuego PS1.",
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps1",
+        "light": "dusk",
+        "seed": 1997,
+        "snap": false,
+        "ground": "grass",
+        "swing": {
+          "pivot": "sails",
+          "axis": "roll",
+          "degrees": 360,
+          "seconds": 9
+        },
+        "camera": [
+          6.5,
+          4.3,
+          14.5,
+          -1.2,
+          2.7,
+          -4.5
+        ],
+        "fov": 48,
+        "items": [
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "size": [
+              0.62,
+              0.62,
+              0.56
+            ],
+            "color": "#6b4a2f",
+            "label": "sailRig",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "end": [
+              0,
+              3.9,
+              0
+            ],
+            "radius": 0.11,
+            "color": "#b38a5c",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "end": [
+              3.9,
+              0,
+              0
+            ],
+            "radius": 0.11,
+            "color": "#b38a5c",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "end": [
+              0,
+              -3.9,
+              0
+            ],
+            "radius": 0.11,
+            "color": "#b38a5c",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "end": [
+              -3.9,
+              0,
+              0
+            ],
+            "radius": 0.11,
+            "color": "#b38a5c",
+            "def": "sailRig"
+          },
+          {
+            "kind": "box",
+            "x": 0.68,
+            "y": 2.25,
+            "z": 0.05,
+            "size": [
+              1.15,
+              2.4,
+              0.07
+            ],
+            "color": "#efe1c2",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#b37e52",
+              "tiles": 8
+            },
+            "def": "sailRig"
+          },
+          {
+            "kind": "box",
+            "x": 2.25,
+            "y": -0.68,
+            "z": 0.05,
+            "size": [
+              2.4,
+              1.15,
+              0.07
+            ],
+            "color": "#efe1c2",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#b37e52",
+              "tiles": 8
+            },
+            "def": "sailRig"
+          },
+          {
+            "kind": "box",
+            "x": -0.68,
+            "y": -2.25,
+            "z": 0.05,
+            "size": [
+              1.15,
+              2.4,
+              0.07
+            ],
+            "color": "#efe1c2",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#b37e52",
+              "tiles": 8
+            },
+            "def": "sailRig"
+          },
+          {
+            "kind": "box",
+            "x": -2.25,
+            "y": 0.68,
+            "z": 0.05,
+            "size": [
+              2.4,
+              1.15,
+              0.07
+            ],
+            "color": "#efe1c2",
+            "finish": {
+              "pattern": "stripe",
+              "ink": "#b37e52",
+              "tiles": 8
+            },
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 1.26,
+            "y": 1.05,
+            "z": 0.07,
+            "end": [
+              1.26,
+              3.45,
+              0.07
+            ],
+            "radius": 0.045,
+            "color": "#8a623e",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": 1.05,
+            "y": -1.26,
+            "z": 0.07,
+            "end": [
+              3.45,
+              -1.26,
+              0.07
+            ],
+            "radius": 0.045,
+            "color": "#8a623e",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": -1.26,
+            "y": -3.45,
+            "z": 0.07,
+            "end": [
+              -1.26,
+              -1.05,
+              0.07
+            ],
+            "radius": 0.045,
+            "color": "#8a623e",
+            "def": "sailRig"
+          },
+          {
+            "kind": "beam",
+            "x": -3.45,
+            "y": 1.26,
+            "z": 0.07,
+            "end": [
+              -1.05,
+              1.26,
+              0.07
+            ],
+            "radius": 0.045,
+            "color": "#8a623e",
+            "def": "sailRig"
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.55,
+            "z": 0,
+            "size": [
+              0.36,
+              0.38,
+              0.82
+            ],
+            "bevel": 0.16,
+            "color": "#8a5a32",
+            "def": "dog"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 0.58,
+            "z": 0.3,
+            "size": [
+              0.38,
+              0.44,
+              0.38
+            ],
+            "color": "#a36b3d",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.76,
+            "z": 0.36,
+            "size": [
+              0.25,
+              0.28,
+              0.25
+            ],
+            "bevel": 0.1,
+            "color": "#8a5a32",
+            "def": "dog"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 0.87,
+            "z": 0.52,
+            "size": [
+              0.36,
+              0.34,
+              0.38
+            ],
+            "color": "#8a5a32",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": 0,
+            "y": 0.8,
+            "z": 0.72,
+            "size": [
+              0.22,
+              0.17,
+              0.24
+            ],
+            "bevel": 0.07,
+            "color": "#d8b992",
+            "def": "dog"
+          },
+          {
+            "kind": "sphere",
+            "x": 0,
+            "y": 0.84,
+            "z": 0.85,
+            "size": [
+              0.1,
+              0.08,
+              0.08
+            ],
+            "color": "#1c1512",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": -0.16,
+            "y": 0.98,
+            "z": 0.46,
+            "size": [
+              0.11,
+              0.2,
+              0.1
+            ],
+            "bevel": 0.04,
+            "roll": 14,
+            "color": "#5e3b20",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": 0.16,
+            "y": 0.98,
+            "z": 0.46,
+            "size": [
+              0.11,
+              0.2,
+              0.1
+            ],
+            "bevel": 0.04,
+            "roll": -14,
+            "color": "#5e3b20",
+            "def": "dog"
+          },
+          {
+            "kind": "sphere",
+            "x": -0.09,
+            "y": 0.92,
+            "z": 0.69,
+            "size": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "color": "#16100c",
+            "def": "dog"
+          },
+          {
+            "kind": "sphere",
+            "x": 0.09,
+            "y": 0.92,
+            "z": 0.69,
+            "size": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "color": "#16100c",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": -0.13,
+            "y": 0.24,
+            "z": 0.27,
+            "size": [
+              0.11,
+              0.48,
+              0.13
+            ],
+            "bevel": 0.04,
+            "color": "#7a4d2b",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": 0.13,
+            "y": 0.24,
+            "z": 0.27,
+            "size": [
+              0.11,
+              0.48,
+              0.13
+            ],
+            "bevel": 0.04,
+            "color": "#7a4d2b",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": -0.13,
+            "y": 0.24,
+            "z": -0.27,
+            "size": [
+              0.11,
+              0.48,
+              0.13
+            ],
+            "bevel": 0.04,
+            "color": "#7a4d2b",
+            "def": "dog"
+          },
+          {
+            "kind": "box",
+            "x": 0.13,
+            "y": 0.24,
+            "z": -0.27,
+            "size": [
+              0.11,
+              0.48,
+              0.13
+            ],
+            "bevel": 0.04,
+            "color": "#7a4d2b",
+            "def": "dog"
+          },
+          {
+            "kind": "beam",
+            "x": 0,
+            "y": 0.68,
+            "z": -0.38,
+            "end": [
+              0,
+              0.96,
+              -0.7
+            ],
+            "radius": 0.055,
+            "color": "#8a5a32",
+            "def": "dog"
+          },
+          {
+            "kind": "ring",
+            "x": 0,
+            "y": 0.76,
+            "z": 0.34,
+            "radius": 0.17,
+            "thickness": 0.035,
+            "pitch": 90,
+            "color": "#b3262a",
+            "def": "dog"
+          },
+          {
+            "kind": "lathe",
+            "x": -2.4,
+            "y": 0,
+            "z": -1.2,
+            "profile": [
+              [
+                3.3,
+                0
+              ],
+              [
+                3.15,
+                0.55
+              ],
+              [
+                2.8,
+                3.2
+              ],
+              [
+                2.58,
+                4.9
+              ],
+              [
+                2.72,
+                5.25
+              ],
+              [
+                2.58,
+                5.45
+              ]
+            ],
+            "wall": 0.45,
+            "material": "stone",
+            "color": "#a69c88",
+            "finish": {
+              "pattern": "brick",
+              "ink": "#6d6559",
+              "tiles": 7,
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "lathe",
+            "x": -2.4,
+            "y": 5.32,
+            "z": -1.2,
+            "profile": [
+              [
+                3,
+                0
+              ],
+              [
+                2.55,
+                0.7
+              ],
+              [
+                1.75,
+                1.6
+              ],
+              [
+                0.9,
+                2.35
+              ],
+              [
+                0.2,
+                2.8
+              ],
+              [
+                0.03,
+                2.95
+              ]
+            ],
+            "wall": 0.02,
+            "material": "timber",
+            "color": "#6c4033",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#3d2622",
+              "tiles": 8,
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "box",
+            "x": -2.4,
+            "y": 0.85,
+            "z": 1.92,
+            "size": [
+              1.05,
+              1.7,
+              0.16
+            ],
+            "bevel": 0.08,
+            "color": "#7a4e2f",
+            "finish": {
+              "pattern": "wood",
+              "ink": "#3f2a1d",
+              "tiles": 6
+            }
+          },
+          {
+            "kind": "box",
+            "x": -2.4,
+            "y": 0.07,
+            "z": 2.42,
+            "size": [
+              1.7,
+              0.14,
+              0.75
+            ],
+            "bevel": 0.05,
+            "color": "#817c73",
+            "finish": {
+              "pattern": "brick",
+              "ink": "#625e57",
+              "tiles": 4
+            }
+          },
+          {
+            "kind": "box",
+            "x": -2.35,
+            "y": 3.55,
+            "z": 1.43,
+            "size": [
+              0.72,
+              1,
+              0.12
+            ],
+            "color": "#ffd47d",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#3d3128",
+              "tiles": 1
+            }
+          },
+          {
+            "kind": "box",
+            "x": -0.78,
+            "y": 3.25,
+            "z": 1.06,
+            "yaw": 36,
+            "size": [
+              0.7,
+              0.95,
+              0.13
+            ],
+            "color": "#ffd47d",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#3d3128",
+              "tiles": 1
+            }
+          },
+          {
+            "kind": "beam",
+            "x": -2.4,
+            "y": 5,
+            "z": 1.38,
+            "end": [
+              -2.4,
+              5,
+              1.98
+            ],
+            "radius": 0.22,
+            "color": "#6b4b31"
+          },
+          {
+            "kind": "box",
+            "x": -1.35,
+            "y": 1.55,
+            "z": 1.72,
+            "size": [
+              0.24,
+              0.34,
+              0.24
+            ],
+            "color": "#ffd27a",
+            "finish": {
+              "pattern": "panel",
+              "ink": "#5b432c",
+              "tiles": 1
+            }
+          },
+          {
+            "kind": "beam",
+            "x": -1.62,
+            "y": 1.72,
+            "z": 1.55,
+            "end": [
+              -1.35,
+              1.72,
+              1.72
+            ],
+            "radius": 0.035,
+            "color": "#2b2420"
+          },
+          {
+            "kind": "copy",
+            "of": "sailRig",
+            "x": -2.4,
+            "y": 5,
+            "z": 1.97,
+            "label": "sails"
+          },
+          {
+            "kind": "cylinder",
+            "x": -18,
+            "y": -0.05,
+            "z": -47,
+            "size": [
+              110,
+              0.22,
+              86
+            ],
+            "color": "#1f5f73",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#2f7e8d",
+              "tiles": 8,
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "sphere",
+            "x": -19,
+            "y": 3.8,
+            "z": -66,
+            "size": [
+              7.6,
+              7.6,
+              7.6
+            ],
+            "color": "#ffc56b"
+          },
+          {
+            "kind": "sphere",
+            "x": -31,
+            "y": 6.5,
+            "z": -62,
+            "size": [
+              17,
+              1.6,
+              3
+            ],
+            "color": "#d78a70"
+          },
+          {
+            "kind": "sphere",
+            "x": -9,
+            "y": 8,
+            "z": -64,
+            "size": [
+              14,
+              1.2,
+              2.5
+            ],
+            "color": "#e7a070"
+          },
+          {
+            "kind": "sphere",
+            "x": -41,
+            "y": 5.2,
+            "z": -54,
+            "size": [
+              12,
+              1.1,
+              2.5
+            ],
+            "color": "#b76f7a"
+          },
+          {
+            "kind": "sphere",
+            "x": -1,
+            "y": 6.4,
+            "z": -56,
+            "size": [
+              10,
+              1,
+              2.2
+            ],
+            "color": "#f0b07a"
+          },
+          {
+            "kind": "box",
+            "x": -18,
+            "y": 0.09,
+            "z": -28,
+            "size": [
+              3.6,
+              0.03,
+              24
+            ],
+            "color": "#f2a65c",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#ffd089",
+              "tiles": 8
+            }
+          },
+          {
+            "kind": "box",
+            "x": -19.5,
+            "y": 0.09,
+            "z": -49,
+            "size": [
+              5,
+              0.03,
+              12
+            ],
+            "color": "#e79862",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#ffd79a",
+              "tiles": 6
+            }
+          },
+          {
+            "kind": "extrude",
+            "x": 2.25,
+            "y": 0.65,
+            "z": 1.66,
+            "profile": [
+              [
+                -0.42,
+                0.95
+              ],
+              [
+                0.42,
+                0.95
+              ],
+              [
+                0.5,
+                0.2
+              ],
+              [
+                0.56,
+                0
+              ],
+              [
+                0,
+                -0.14
+              ],
+              [
+                -0.56,
+                0
+              ],
+              [
+                -0.5,
+                0.2
+              ]
+            ],
+            "depth": 0.07,
+            "material": "wool",
+            "color": "#a8232a",
+            "finish": {
+              "pattern": "fold",
+              "ink": "#70151b",
+              "tiles": 5,
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "sphere",
+            "x": 2.25,
+            "y": 1.59,
+            "z": 1.7,
+            "size": [
+              0.16,
+              0.12,
+              0.07
+            ],
+            "color": "#e2b758"
+          },
+          {
+            "kind": "copy",
+            "of": "dog",
+            "x": 3.35,
+            "y": 0,
+            "z": 0.95,
+            "yaw": 180
+          },
+          {
+            "kind": "pine",
+            "x": -10.2,
+            "z": -2.1,
+            "scale": 1.2,
+            "color": "#1f4538"
+          },
+          {
+            "kind": "pine",
+            "x": 9,
+            "z": -2.2,
+            "scale": 0.95,
+            "color": "#1f4538"
+          },
+          {
+            "kind": "pine",
+            "x": -14,
+            "z": -1.5,
+            "scale": 1.4,
+            "color": "#193c32"
+          },
+          {
+            "kind": "sphere",
+            "x": -7.6,
+            "y": 0.32,
+            "z": -2.7,
+            "size": [
+              1.7,
+              0.8,
+              1.2
+            ],
+            "color": "#6f7074"
+          },
+          {
+            "kind": "sphere",
+            "x": -6.3,
+            "y": 0.18,
+            "z": -2.9,
+            "size": [
+              0.9,
+              0.45,
+              0.7
+            ],
+            "color": "#5f6268"
+          },
+          {
+            "kind": "sphere",
+            "x": 6.6,
+            "y": 0.26,
+            "z": -2.6,
+            "size": [
+              1.4,
+              0.65,
+              1
+            ],
+            "color": "#6f7074"
+          },
+          {
+            "kind": "sphere",
+            "x": 5.2,
+            "y": 0.14,
+            "z": -2.9,
+            "size": [
+              0.8,
+              0.4,
+              0.6
+            ],
+            "color": "#5f6268"
+          },
+          {
+            "kind": "lamp",
+            "x": 0.2,
+            "z": 3.3,
+            "color": "#ffd58a"
+          }
+        ],
+        "paths": [
+          {
+            "kind": "strip",
+            "points": [
+              [
+                -50,
+                -3.8
+              ],
+              [
+                50,
+                -3.8
+              ]
+            ],
+            "width": 3.4,
+            "height": 0.18,
+            "color": "#d8ba86"
+          },
+          {
+            "kind": "walk",
+            "points": [
+              [
+                2.2,
+                13.2
+              ],
+              [
+                1.2,
+                8
+              ],
+              [
+                0.1,
+                4.6
+              ],
+              [
+                -1.6,
+                3.1
+              ],
+              [
+                -2.35,
+                3
+              ]
+            ],
+            "width": 1.25,
+            "color": "#b3936d"
+          },
+          {
+            "kind": "fence",
+            "points": [
+              [
+                -14,
+                -2.35
+              ],
+              [
+                -9.5,
+                -2.55
+              ],
+              [
+                -5.5,
+                -2.75
+              ]
+            ],
+            "width": 0.12,
+            "height": 0.85,
+            "color": "#6f4c33"
+          }
+        ],
+        "actors": [
+          {
+            "name": "Pastor",
+            "x": 2.25,
+            "z": 1.35,
+            "yaw": 180,
+            "pose": "stand",
+            "skin": "warm",
+            "face": "beard",
+            "expression": "smile",
+            "hair": "grey",
+            "build": "regular",
+            "outfit": "overcoat",
+            "color": "#6e1a1f",
+            "accent": "#d8aa4a",
+            "pants": "#3a2c28",
+            "hat": "cap",
+            "gear": [
+              "scarf"
+            ],
+            "look": -25,
+            "nod": -3,
+            "stance": {
+              "width": 0.28,
+              "stride": 0.1
+            }
+          }
+        ]
+      }
+    },
+    "usage": {
+      "input": 26921,
+      "output": 5065,
+      "cacheRead": 92672,
+      "cacheWrite": 0,
+      "reasoning": 14667,
+      "total": 139325,
+      "tools": 4
+    },
+    "session": {
+      "id": "molino-r3",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nUn molino de piedra junto al mar al atardecer. Sus cuatro aspas de tela dan vueltas completas sin parar. Un pastor con capa roja contempla el mar con su perro. Escena de videojuego PS1.",
+      "glbSha256": "2c889cbb21d09c7c3126b409f28a8caf4debacea7dd2c72abb727046128edd41"
+    }
+  }
+}

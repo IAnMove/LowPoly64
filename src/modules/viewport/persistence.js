@@ -20,6 +20,8 @@ import {
   serializeGeometryDefinition,
 } from './custom-geometries.js';
 import { applyVertexColors, serializeVertexColors } from './vertex-colors.js';
+import { surfaceValues } from '../shared/materials.js';
+import { readSceneSettings, restoreSceneSettings, sceneSettings } from './scene-settings.js';
 import { applyFaceColors, serializeFaceColors } from './retro-effects.js';
 import { applyFaceDecalTexture, cloneFaceDecalSpec } from '../texture/texture-generator.js';
 import { piecesToCharacterModel } from './character-model.js';
@@ -371,6 +373,7 @@ function serializeTextureData(mesh) {
   if (!dataURL) return null;
   const data = {
     dataURL,
+    ...(mesh.material.map?.userData.psx ? { psx: mesh.material.map.userData.psx } : {}),
     colorBeforeTexture: mesh.userData.colorBeforeTexture !== undefined
       ? '#' + new THREE.Color(mesh.userData.colorBeforeTexture).getHexString()
       : null,
@@ -401,6 +404,7 @@ async function restoreTexture(mesh, texData) {
     img.onload = () => {
       const texture = new THREE.Texture(img);
       configureTexture(texture);
+      if (typeof texData.psx === 'string') texture.userData.psx = texData.psx.slice(0,164);
       if (texData.transform) {
         applyTextureTransform(texture, texData.transform);
       }
@@ -499,8 +503,10 @@ function serializeObject(obj) {
       data.mesh = {
         agentId: childMesh.userData?.agentId,
         geometryType: childMesh.userData.geometryType || getGeometryType(childMesh),
+        ...(childMesh.userData.isTerrain ? { terrain: true } : {}),
         geometryParams: getGeometryParams(childMesh),
         materialType: getMaterialType(childMesh),
+        ...surfaceValues(childMesh.material),
         color: childMesh.userData.textureEnabled && childMesh.userData.colorBeforeTexture !== undefined
           ? '#' + new THREE.Color(childMesh.userData.colorBeforeTexture).getHexString()
           : (childMesh.material && childMesh.material.color ? '#' + childMesh.material.color.getHexString() : '#ffcc00'),
@@ -554,7 +560,7 @@ function serializeObject(obj) {
       if (obj.userData.slotBindings) data.slotBindings = obj.userData.slotBindings;
       if (obj.userData.avatarRecipe) data.avatarRecipe = cloneStructuredValue(obj.userData.avatarRecipe);
       if (obj.userData.retroCharacterRecipe) data.retroCharacterRecipe = cloneStructuredValue(obj.userData.retroCharacterRecipe);
-      for (const key of ['characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (obj.userData[key] !== undefined) data[key] = cloneStructuredValue(obj.userData[key]);
+      for (const key of ['castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (obj.userData[key] !== undefined) data[key] = cloneStructuredValue(obj.userData[key]);
     }
     return data;
   }
@@ -564,8 +570,10 @@ function serializeObject(obj) {
       agentId: obj.userData?.agentId,
       name: obj.userData.name || 'Mesh',
       geometryType: obj.userData.geometryType || getGeometryType(obj),
+      ...(obj.userData.isTerrain ? { terrain: true } : {}),
       geometryParams: getGeometryParams(obj),
       materialType: getMaterialType(obj),
+      ...surfaceValues(obj.material),
       color: obj.userData.textureEnabled && obj.userData.colorBeforeTexture !== undefined
         ? '#' + new THREE.Color(obj.userData.colorBeforeTexture).getHexString()
         : (obj.material && obj.material.color ? '#' + obj.material.color.getHexString() : '#ffcc00'),
@@ -702,6 +710,7 @@ async function deserializeObject(data) {
       const hasFC = data.mesh.faceColors && applyFaceColors(geometry, data.mesh.faceColors);
       const hasVC = (data.mesh.vertexColors && applyVertexColors(geometry, data.mesh.vertexColors)) || hasFC;
       const material = createMaterial(data.mesh.materialType, {
+        roughness: data.mesh.roughness, metalness: data.mesh.metalness,
         color: data.mesh.color,
         vertexColors: hasVC,
         opacity: data.mesh.opacity !== undefined ? data.mesh.opacity : 1,
@@ -710,6 +719,7 @@ async function deserializeObject(data) {
       mesh.userData.geometryType = normalizeGeometryType(data.mesh.geometryType) || data.mesh.geometryType;
       mesh.userData.geometryParams = cloneGeometryParams(data.mesh.geometryParams || geometry.parameters || {});
       setRestoredAgentId(mesh, data.mesh.agentId);
+      if (data.mesh.terrain === true && mesh.userData.geometryType === 'custom') mesh.userData.isTerrain = true;
       if (hasVC) mesh.userData.vertexColors = data.mesh.vertexColors;
       if (hasFC) mesh.userData.faceColorArray = data.mesh.faceColors;
       mesh.position.fromArray(data.mesh.position);
@@ -804,7 +814,7 @@ async function deserializeObject(data) {
       if (data.slotBindings) group.userData.slotBindings = data.slotBindings;
       if (data.avatarRecipe) group.userData.avatarRecipe = cloneStructuredValue(data.avatarRecipe);
       if (data.retroCharacterRecipe) group.userData.retroCharacterRecipe = cloneStructuredValue(data.retroCharacterRecipe);
-      for (const key of ['characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) group.userData[key] = cloneStructuredValue(data[key]);
+      for (const key of ['castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) group.userData[key] = cloneStructuredValue(data[key]);
       if (!group.userData.animationClips?.length && (data.skeletonId || data.animationProfile)) rebuildRigAnimationsForGroup(group, { skeletonId: data.skeletonId, animationProfile: data.animationProfile });
     }
     return group;
@@ -814,6 +824,7 @@ async function deserializeObject(data) {
     const hasFC = data.faceColors && applyFaceColors(geometry, data.faceColors);
     const hasVC = (data.vertexColors && applyVertexColors(geometry, data.vertexColors)) || hasFC;
     const material = createMaterial(data.materialType, {
+      roughness: data.roughness, metalness: data.metalness,
       color: data.color,
       vertexColors: hasVC,
       opacity: data.opacity !== undefined ? data.opacity : 1,
@@ -822,6 +833,7 @@ async function deserializeObject(data) {
     mesh.userData.name = data.name;
     mesh.name = data.name;
     mesh.userData.geometryType = normalizeGeometryType(data.geometryType) || data.geometryType;
+    if (data.terrain === true && mesh.userData.geometryType === 'custom') mesh.userData.isTerrain = true;
     mesh.userData.geometryParams = cloneGeometryParams(data.geometryParams || geometry.parameters || {});
     if (data.pngModelRole) mesh.userData.pngModelRole = data.pngModelRole;
     setRestoredAgentId(mesh, data.agentId);
@@ -993,7 +1005,7 @@ export function serializeGroupAsImportJSON(obj, { format = 'legacy' } = {}) {
       data.avatarRecipe = cloneStructuredValue(obj.userData.avatarRecipe);
     }
     if (obj.userData.retroCharacterRecipe) data.retroCharacterRecipe = cloneStructuredValue(obj.userData.retroCharacterRecipe);
-    for (const key of ['characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (obj.userData[key] !== undefined) data[key] = cloneStructuredValue(obj.userData[key]);
+    for (const key of ['castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (obj.userData[key] !== undefined) data[key] = cloneStructuredValue(obj.userData[key]);
   }
 
   const attachments = collectSvgAttachments(obj);
@@ -1018,6 +1030,7 @@ function serializeAsCharacterModel(obj) {
     slotBindings: obj.userData.slotBindings,
     avatarRecipe: obj.userData.avatarRecipe,
     retroCharacterRecipe: obj.userData.retroCharacterRecipe,
+    castRecipe: obj.userData.castRecipe,
     characterDesignRecipe: obj.userData.characterDesignRecipe,
     characterDesignRevision: obj.userData.characterDesignRevision,
     characterDesignHeadJointScale: obj.userData.characterDesignHeadJointScale,
@@ -1205,7 +1218,7 @@ export function serializeScene() {
     const data = serializeObject(child);
     if (data) objects.push(data);
   });
-  return { version: 2, objects };
+  return { version: 2, objects, ...sceneSettings() };
 }
 
 export async function deserializeScene(json) {
@@ -1214,10 +1227,12 @@ export async function deserializeScene(json) {
     throw new Error(t('sceneInvalidData'));
   }
 
+  const settings = readSceneSettings(json);
   const rebuiltObjects = (await Promise.all(json.objects.map((data) => deserializeObject(data)))).filter(Boolean);
   const avatarHeadMigrationCount = countAvatarHeadMigrations(rebuiltObjects);
   clearUserObjects();
   rebuiltObjects.forEach((obj) => state.userObjects.add(obj));
+  restoreSceneSettings(settings);
   normalizeAgentIds(state.userObjects);
   return { avatarHeadMigrationCount };
 }

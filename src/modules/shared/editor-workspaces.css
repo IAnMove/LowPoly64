@@ -15,7 +15,27 @@
 #workspace-tabs button:hover { color: #000; border-color: var(--retro-yellow); background: var(--retro-yellow); }
 #workspace-tabs button:focus-visible { outline: 2px solid var(--retro-cyan); outline-offset: -5px; }
 body[data-workspace=speech] #main-workspace, body[data-workspace=speech] [data-scene-toolbar], #speech-workspace[hidden], #main-workspace[hidden] { display: none !important; }
-#editor-topbar { min-width: 0; }
+#editor-topbar { min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--retro-yellow) #000; }
+#editor-topbar .retro-button { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+#selected-indicator { min-width: 0; max-width: 15rem; flex-shrink: 1; }
+#selected-indicator > :first-child { flex: none; }
+#selected-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1650px) {
+  #editor-topbar { padding-inline: 12px; gap: 10px; }
+  #editor-topbar h1 { font-size: 16px; letter-spacing: 2px; }
+  #editor-topbar > div:not(#selected-indicator) { gap: 6px; margin-left: 0; }
+  #editor-topbar .retro-button { padding: 7px 10px; font-size: 10px; }
+  #selected-indicator { padding-inline: 8px; max-width: 12rem; }
+}
+@media (max-width: 1240px) {
+  #editor-topbar { gap: 6px; padding-inline: 8px; }
+  #editor-topbar h1 { font-size: 13px; letter-spacing: 1px; }
+  #editor-topbar .retro-button { padding-inline: 6px; font-size: 9px; }
+}
+@media (max-width: 1050px) {
+  #editor-topbar { height: auto; min-height: 48px; flex-wrap: wrap; padding-block: 6px; }
+  #editor-topbar > div:not(#selected-indicator) { flex-wrap: wrap; }
+}
 body[data-workspace=speech] #editor-topbar>div:nth-child(3) { margin-left: auto; }
 @media (max-width: 700px) {
   #workspace-tabs { padding: 5px 8px 0; gap: 5px; }

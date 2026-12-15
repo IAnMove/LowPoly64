@@ -89,8 +89,10 @@ export function summarizeObject(object, detail = 'compact') {
   };
   result.appearance = material ? {
     material: materialType(material),
+    ...(material.map?.userData.psx ? { texture: material.map.userData.psx } : {}),
     color: material.color ? `#${material.color.getHexString()}` : null,
     opacity: rounded(material.opacity ?? 1),
+    ...(material.isMeshStandardMaterial ? { roughness: material.roughness, metalness: material.metalness } : {}),
     transparent: Boolean(material.transparent),
   } : null;
   result.geometry = object.isMesh ? {

@@ -2,6 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { bootstrapApp } from './helpers/app.js';
+import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+
+test.beforeEach(async ({page}) => { await limitSoftwareRendering(page); });
 
 test('agent panel previews full images, downloads complete JSON and identifies the current editor', async ({ page }) => {
   test.setTimeout(120000);
@@ -22,12 +25,13 @@ test('agent panel previews full images, downloads complete JSON and identifies t
     await route.fulfill({ contentType: 'application/x-ndjson', body: events.map(event => JSON.stringify(event)).join('\n') + '\n' });
   });
   await bootstrapApp(page, '/', { requireEditorModals: false });
-  await page.getByRole('button', { name: 'AGENT', exact: true }).click();
+  await page.getByRole('tab', { name: 'AI', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat y objetos', exact: true }).click();
   await page.getByRole('button', { name: 'COMPROBAR', exact: true }).click();
   await expect(page.locator('.rv-agent-capabilities')).toContainText('visión ✗');
   await page.locator('.rv-agent-input').fill('Guarda el personaje');
   await page.locator('.rv-agent-send').click();
-  await expect(page.locator('.rv-agent-artifact')).toHaveCount(2);
+  await expect(page.locator('.rv-agent-artifact')).toHaveCount(2, {timeout: 20000});
   await expect(page.locator('.rv-agent-artifact img')).toBeVisible();
   await expect(page.locator('.rv-agent-messages')).toContainText('revisión');
   await expect(page.locator('.rv-agent-assistant').last()).toHaveText('Archivos preparados para la prueba del panel.');
@@ -60,11 +64,12 @@ test('agent remembers the current object across preview, placement and follow-up
     await route.fulfill({ contentType: 'application/x-ndjson', body: events.map(line => JSON.stringify(line)).join('\n') });
   });
   await bootstrapApp(page, '/', { requireEditorModals: false });
-  await page.getByRole('button', { name: 'AGENT', exact: true }).click();
+  await page.getByRole('tab', { name: 'AI', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat y objetos', exact: true }).click();
   const request = async text => {
     await page.locator('.rv-agent-input').fill(text);
     await page.locator('.rv-agent-send').click();
-    await expect(page.locator('.rv-agent-assistant').last()).toHaveText('Listo.');
+    await expect(page.locator('.rv-agent-assistant').last()).toHaveText('Listo.', {timeout: 20000});
     await expect(page.locator('.rv-agent-send')).toBeEnabled();
   };
   await request('Muéstrame una radio');

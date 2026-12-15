@@ -1,0 +1,135 @@
+import { Box3, Triangle, Vector3 } from 'three';
+
+// Exact nearest features for pairs already known to be separated. Limit the
+// optional search independently of the compiler budget. If it cannot finish,
+// keep the ordinary disconnected warning rather than suggesting a bad move.
+const axes = ['x','y','z'];
+function lowerBound(a,b) {
+  let total = 0;
+  for (const k of axes) total += Math.max(0, b.min[k]-a.max[k], a.min[k]-b.max[k]) ** 2;
+  return total;
+}
+
+function facets(pivot) {
+  const mesh = pivot.children[0], geometry = mesh.geometry;
+  const pos = geometry.attributes.position;
+  const points = Array.from({length:pos.count},(_,i) =>
+    new Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
+  const vertex = (i) => points[geometry.index?.getX(i) ?? i];
+  const count = geometry.index?.count ?? pos.count;
+  const triangles = [];
+  for (let i=0;i<count;i+=3) {
+    const vs = [vertex(i),vertex(i+1),vertex(i+2)];
+    const face = new Triangle(...vs);
+    if (face.getArea() > 1e-13) triangles.push({ vs, face, box:new Box3().setFromPoints(vs) });
+  }
+  return triangles;
+}
+
+function closest(features, target, best, budget) {
+  const closest = new Vector3(), u = new Vector3(), v = new Vector3(), w = new Vector3();
+  const first = new Vector3(), second = new Vector3();
+  function record(a,b) {
+    const distance = a.distanceToSquared(b);
+    if (distance < best.squared) {
+      best.squared = distance;
+      best.from.copy(a);
+      best.to.copy(b);
+    }
+  }
+  for (const a of features) for (const b of target) {
+    if (--budget.pairs < 0) return false;
+    if (lowerBound(a.box,b.box) >= best.squared) continue;
+    for (const p of a.vs) record(p,b.face.closestPointToPoint(p,closest));
+    for (const p of b.vs) record(a.face.closestPointToPoint(p,closest),p);
+    // Endpoints are covered by the vertex-vs-triangle checks above.
+    // Two skew edges can have their shortest segment in both interiors.
+    for (let i=0;i<3;i++) for (let j=0;j<3;j++) {
+      const p=a.vs[i], q=b.vs[j];
+      u.subVectors(a.vs[(i+1)%3],p);
+      v.subVectors(b.vs[(j+1)%3],q);
+      w.subVectors(p,q);
+      const uu=u.lengthSq(), vv=v.lengthSq(), uv=u.dot(v);
+      const den=uu*vv-uv*uv;
+      if (den <= 1e-12*uu*vv) continue;
+      const s=(uv*v.dot(w)-vv*u.dot(w))/den;
+      const t=(uu*v.dot(w)-uv*u.dot(w))/den;
+      if (s>0 && s<1 && t>0 && t<1) record(first.copy(p).addScaledVector(u,s),second.copy(q).addScaledVector(v,t));
+    }
+  }
+  return true;
+}
+
+const clean = (x) => +x.toFixed(7) || 0;
+const point = (p) => p.toArray().map(clean);
+
+// A floating island can contain a frame, a curved cable and a bulb. Treat
+// it as one rigid translation, including all the points of a swept tube.
+function movePatch({part,path}, delta) {
+  if (part.attach || part.from || part.shape === 'band' || delta.length() > 0.5) return;
+  const xyz = (v) => point(new Vector3(...v).add(delta));
+  const inside = (v) => v.slice(0,3).every((n) => Math.abs(n) <= 500);
+  if (part.path) {
+    const value = part.path.map((v) => [...xyz(v),v[3]]);
+    if (value.every(inside)) return {op:'replace',path:path+'/path',value};
+  } else {
+    const value = xyz(part.at ?? [0,0,0]);
+    if (inside(value)) return {op:part.at ? 'replace':'add',path:path+'/at',value};
+  }
+}
+
+export function meshGaps(rows, connected, known, touching) {
+  const budget = { pairs: 180000 };
+  const supported = [], source = new Set(), result = [];
+  let i = 0;
+  const faces = (entry) => (entry.facets ??= facets(entry.pivot));
+  for (const row of rows) {
+    const free = [];
+    for (const pivot of row.children) {
+      const entry = { pivot, row, index:i, box:new Box3().setFromObject(pivot,true) };
+      if (connected.has(i++)) supported.push(entry);
+      else free.push(entry);
+    }
+    const p = row.part;
+    if (free.length === row.children.length && row.boxes.length === 1 && !p.attach?.gap &&
+      !known.some((issue) => issue.piece === p.name)) source.add(free);
+  }
+  while (source.size && result.length < 12) {
+    const first = source.values().next().value;
+    source.delete(first);
+    const island = [first];
+    for (const earlier of island) for (const next of source) {
+      if (!earlier.some((a) => next.some((b) => touching(a.index,b.index)))) continue;
+      island.push(next);
+      source.delete(next);
+    }
+    const free = island.flat();
+    const pairs = free.flatMap((entry) => supported.map((other) =>
+      ({ entry,other,min:lowerBound(entry.box,other.box) }))).sort((a,b)=>a.min-b.min);
+    const best = { squared:Infinity, from:new Vector3(), to:new Vector3() };
+    for (const {entry,other,min} of pairs) {
+      if (min >= best.squared) break;
+      const old = best.squared;
+      if (!closest(faces(entry),faces(other),best,budget)) return result;
+      if (best.squared < old) best.support = other;
+    }
+    if (!best.support || best.squared < 1e-12) continue;
+    const delta = best.to.clone().sub(best.from);
+    const members = island.map((group) => group[0].row);
+    const patches = members.map((row) => movePatch(row,delta));
+    const canMove = patches.every(Boolean);
+    const together = members.map((m)=>m.part.name);
+    members.forEach(({part,path}, index) => {
+      const patch = canMove && patches[index];
+      result.push({
+        code:'MESH_GAP', piece:part.name, related:best.support.row.part.name, severity:'warning',
+        path:patch ? patch.path : path,
+        measure:{ value:clean(delta.length()),unit:'scene unit',delta:point(delta),from:point(best.from),to:point(best.to),
+          ...(together.length > 1 ? {together} : {}) },
+        suggestion:'Nearest supported surface. Check the translation vector or declare an intentional attach.gap.',
+        ...(patch ? {patch} : {}),
+      });
+    });
+  }
+  return result;
+}

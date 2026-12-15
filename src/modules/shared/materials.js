@@ -23,7 +23,11 @@ export function createMaterial(type, options = {}) {
       material = new THREE.MeshPhongMaterial({ color, flatShading: flat, wireframe: wire, shininess: 2, vertexColors: useVertexColors, transparent, opacity });
       break;
     case 'Standard':
-      material = new THREE.MeshStandardMaterial({ color, flatShading: flat, wireframe: wire, vertexColors: useVertexColors, transparent, opacity });
+      material = new THREE.MeshStandardMaterial({
+        color, flatShading: flat, wireframe: wire, vertexColors: useVertexColors, transparent, opacity,
+        roughness: Number.isFinite(options.roughness) ? THREE.MathUtils.clamp(options.roughness, 0, 1) : 1,
+        metalness: Number.isFinite(options.metalness) ? THREE.MathUtils.clamp(options.metalness, 0, 1) : 0,
+      });
       break;
     case 'Lambert':
     default:
@@ -42,6 +46,20 @@ export function createMaterial(type, options = {}) {
   }
   applyRetroShaderMods(material);
   return material;
+}
+
+export function surfaceValues(material) {
+  return material?.isMeshStandardMaterial
+    ? { roughness: material.roughness, metalness: material.metalness } : {};
+}
+
+export function applySurface(mesh, options) {
+  const standard = options.roughness != null || options.metalness != null;
+  const type = standard ? 'Standard' : options.material;
+  if (type && mesh.material.type !== 'Mesh' + type + 'Material') updateMaterialType(mesh, type);
+  if (options.roughness != null) mesh.material.roughness = options.roughness;
+  if (options.metalness != null) mesh.material.metalness = options.metalness;
+  if (options.opacity != null) setOpacity(mesh, options.opacity);
 }
 
 export function updateMaterialType(mesh, newType) {

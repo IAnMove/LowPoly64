@@ -1,5 +1,7 @@
 # Prompt para generar CharacterModel humanoide
 
+Para un modelo pequeño puedes empezar con [Reparto retro](docs/reparto-retro.md). Prueba `{"base":"vera","hat":"cap","jacket":"teal"}` en **Reparto retro · IA → IA y recetas → Aplicar JSON**. En ese panel, **Copiar guía para LLM** incluye el catálogo, ejemplos y el personaje actual. El formato CharacterModel de abajo sirve para definir piezas y articulaciones individualmente.
+
 Copia este prompt en un LLM externo cuando quieras un personaje completo para Retrovisor.
 
 ```text

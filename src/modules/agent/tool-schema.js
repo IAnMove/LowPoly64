@@ -1,5 +1,7 @@
 import { CHARACTER_TOOL_SCHEMAS } from './character-tool-schema.js';
 import { OBJECT_TOOL_SCHEMAS } from '../objects/object-schema.js';
+import { finishes, sceneSchemas, texture } from './scene-schema.js';
+import { retroSchemas } from '../retro/contract.js';
 
 export const AGENT_ID_PATTERN = '^rv_[A-Za-z0-9_-]{8,80}$';
 export const MAX_COMMAND_BYTES = 1_000_000;
@@ -59,6 +61,25 @@ export const OPTIONAL_TRANSFORM_SCHEMA = nullable(TRANSFORM_SCHEMA);
 export const TOOL_INPUT_SCHEMAS = Object.freeze({
   ...CHARACTER_TOOL_SCHEMAS,
   ...OBJECT_TOOL_SCHEMAS,
+  ...sceneSchemas,
+  ...retroSchemas,
+  review_scene: object({
+    ids: { ...ID_LIST_SCHEMA, description: 'Optional top-level subject IDs. Exposure always describes the current view.' },
+  }),
+  polish_scene: object({
+    ids: { ...ID_LIST_SCHEMA, description: 'Top-level subjects. Omit for all visible scene objects.' },
+    ground: { type: 'boolean', description: 'Correct small floor gaps and shallow burial. Default true.' },
+    fill: { type: 'boolean', description: 'Lift severely underlit subjects with soft fill. Default true for the whole scene, false with ids.' },
+    frame: { type: 'boolean', description: 'Fit the specified subjects to the camera, retaining direction. Requires ids. Default false.' },
+  }),
+  commit_object: {
+    ...OBJECT_TOOL_SCHEMAS.commit_object,
+    properties: {
+      ...OBJECT_TOOL_SCHEMAS.commit_object.properties, finishes,
+      ground_stride: { type: 'integer', minimum: 1, maximum: 240,
+        description: 'Optional number of consecutive parts per assembly to rest on terrain as a unit.' },
+    },
+  },
   get_application_status: EMPTY_INPUT_SCHEMA,
   get_scene_summary: object({
     include_bounds: { type: 'boolean', default: true },
@@ -112,6 +133,9 @@ export const TOOL_INPUT_SCHEMAS = Object.freeze({
   }, ['id']),
   update_object_appearance: object({
     id: AGENT_ID_SCHEMA,
+    texture: nullable(texture),
+    roughness: nullable({ type: 'number', minimum: 0, maximum: 1 }),
+    metalness: nullable({ type: 'number', minimum: 0, maximum: 1 }),
     name: nullable({ type: 'string', minLength: 1, maxLength: 120 }),
     color: nullable(COLOR_SCHEMA),
     material: nullable(MATERIAL_SCHEMA),

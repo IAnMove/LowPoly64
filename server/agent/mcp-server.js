@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
+import { callSet, withSetRetry } from './set-drafts.js';
+import { makeObject, objectInstructions, objectTool } from './object-profile.js';
+import { callSceneTool, sceneInstructions, sceneTools } from './scene-profile.js';
+import { composePsx, psxInstructions, psxTool } from './psx-profile.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { MCP_TOOLS, OBJECT_INSTRUCTIONS } from '../../src/modules/agent/tool-catalog.js';
+import { MCP_TOOLS, OBJECT_INSTRUCTIONS, retroTools, toMcpTool } from '../../src/modules/agent/tool-catalog.js';
 import {
   compactArtifactResult,
   extractLosslessArtifacts,
@@ -80,18 +84,41 @@ export function mcpResult(result) {
     isError: result?.ok === false,
   };
 }
-export function createRetrovisorMcpServer(callCommand) {
+export function createRetrovisorMcpServer(callCommand, profile = 'full') {
+  const scene = profile === 'scene';
+  const object = profile === 'object';
+  const psx = profile === 'psx';
+  const retro = retroTools.get(profile);
+  if (!object && !retro && !psx && !scene && profile !== 'full') throw new Error('Unknown Retrovisor MCP profile.');
   const server = new Server(
     { name: 'retrovisor-local', version },
     {
       capabilities: { tools: { listChanged: false } },
-      instructions: MCP_SERVER_INSTRUCTIONS,
+      instructions: object ? objectInstructions : retro ? 'Use '+retro.name+' once, then finish in one sentence.' : psx ? psxInstructions : scene ? sceneInstructions : MCP_SERVER_INSTRUCTIONS,
     },
   );
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: MCP_TOOLS }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: object ? [objectTool] : retro ? [withSetRetry(toMcpTool(retro))] : psx ? [psxTool] : scene ? sceneTools : MCP_TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const name = request.params.name;
     try {
+      if (object) {
+        if (name !== objectTool.name) throw Error('Only make_object is available.');
+        return mcpResult(await makeObject(callCommand, request.params.arguments ?? {}));
+      }
+      if (retro) {
+        if (name !== retro.name) throw new Error('Only '+retro.name+' is available.');
+        const raw=request.params.arguments??{};
+        if(name==='compose_set')return mcpResult(await callSet(callCommand,raw));
+        return mcpResult(await callCommand(name,validateToolArguments(name,raw)));
+      }
+      if (psx) {
+        if (name !== psxTool.name) throw new Error('Only compose_psx is available.');
+        const plan = request.params.arguments ?? {};
+        const result = await composePsx(callCommand, plan);
+        if (result.ok && plan.street && !plan.rows) callCommand.onStreetPlan?.(plan);
+        return mcpResult(result);
+      }
+      if (scene) return mcpResult(await callSceneTool(callCommand, name, request.params.arguments ?? {}));
       const args = validateToolArguments(name, request.params.arguments || {});
       const result = await callCommand(name, args);
       return mcpResult(result);

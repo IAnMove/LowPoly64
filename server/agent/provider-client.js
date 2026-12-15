@@ -1,5 +1,6 @@
 import { LOCAL_CHAT_TOOLS } from './local-tool-schema.js';
 import { normalizeOllamaEndpoint } from '../../src/modules/agent/ollama-endpoint.js';
+import { constrainCast, finishCastPlan } from '../../src/modules/character-studio/cast/planner.js';
 import { constrainPlan, planInstructions, validatePlan } from '../../src/modules/objects/design-plan.js';
 import { constrainMachine, validateMachine } from '../../src/modules/objects/mechanism-plan.js';
 
@@ -552,7 +553,7 @@ async function requestOllama(config, model, messages, options, signal) {
 }
 
 // This path has no tool catalogue, scene history, credentials or editor access.
-export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
+export async function requestObjectPlan({ model, baseUrl, brief, kind }, signal) {
   if (typeof model !== 'string' || !model.trim() || model.length > 300
       || typeof brief !== 'string' || !brief.trim() || brief.length > 4000) {
     throw makeError('INVALID_DESIGN_INPUT', 'Selecciona un modelo de Ollama y describe el objeto (máximo 4000 caracteres).');
@@ -560,13 +561,14 @@ export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
   const config = getProviderConfig('ollama', model.trim(), baseUrl);
   const deadline = signalWithTimeout(signal, timeoutMsFromEnv());
   try {
-    const machine = constrainMachine(brief);
-    const instructions = machine?.instructions || planInstructions;
+    const character = kind === 'cast' ? constrainCast(brief) : null;
+    const machine = character ? null : constrainMachine(brief);
+    const instructions = character?.instructions || machine?.instructions || planInstructions;
     const messages = [
       { role: 'system', content: instructions },
       { role: 'user', content: brief.trim() },
     ];
-    const { schema, fixed } = machine || constrainPlan(brief);
+    const { schema, fixed } = character || machine || constrainPlan(brief);
     const params = {
       format: schema, stream: false, think: false,
       options: { num_ctx: 2048, num_predict: 180, temperature: 0.15, seed: 42 },
@@ -585,8 +587,8 @@ export async function requestObjectPlan({ model, baseUrl, brief }, signal) {
     await ensureResponseOk(response, config.provider);
     const body = await readResponseBody(response);
     const raw = JSON.parse((r1 ? body.response : body.message?.content) || 'null');
-    const plan = machine ? validateMachine({ ...raw, ...fixed }) : validatePlan(raw);
-    return { plan: { ...plan, ...fixed }, fixed: Object.keys(fixed), model: config.model,
+    const plan = character ? finishCastPlan(raw, character) : machine ? validateMachine({ ...raw, ...fixed }) : validatePlan(raw);
+    return { plan: character ? plan : { ...plan, ...fixed }, ...(character ? { kind: 'cast', choices: raw } : {}), fixed: Object.keys(fixed), model: config.model,
       inputTokens: body.prompt_eval_count, outputTokens: body.eval_count };
   } catch (error) {
     if (deadline.timedOut()) throw makeError('PROVIDER_TIMEOUT', 'Ollama tardó demasiado. Revisa la conexión o prueba otro modelo.');

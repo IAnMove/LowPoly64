@@ -1,5 +1,6 @@
 
 import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
+import { mountFlashWorkspace } from './flash-workspace.js';
 
 const OLLAMA_SETTINGS = 'retrovisor.agent.ollama.v1';
 const CONFIG_URL = import.meta.env.VITE_RETROVISOR_AGENT_URL
@@ -17,7 +18,8 @@ function injectStyles() {
   const style = document.createElement('style');
   style.id = 'retrovisor-agent-styles';
   style.textContent = [
-    '.rv-agent-launcher{position:fixed;right:16px;bottom:16px;z-index:70;border:2px solid #ffcc00;background:#18181b;color:#ffcc00;padding:9px 13px;font:700 12px monospace;box-shadow:4px 4px 0 #000}',
+    '.rv-agent-generators:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 12px 0}.rv-agent-generators button.rv-agent-create,.rv-agent-cast{padding:10px 4px;margin:0;font:700 13px system-ui;cursor:pointer}.rv-agent-cast{background:#ffda54;color:#201c24;border:1px solid #ffeb9e}.rv-agent-cast:hover{background:#ffe893}',
+    'body>.rv-agent-launcher{position:fixed;right:16px;bottom:16px;z-index:70;border:2px solid #ffcc00;background:#18181b;color:#ffcc00;padding:9px 13px;font:700 12px monospace;box-shadow:4px 4px 0 #000}',
     '.rv-agent-panel{position:fixed;right:16px;bottom:62px;z-index:70;width:min(430px,calc(100vw - 32px));height:min(680px,calc(100vh - 90px));display:flex;flex-direction:column;background:#18181b;border:2px solid #ffcc00;color:#e4e4e7;box-shadow:8px 8px 0 rgba(0,0,0,.65);font:12px/1.45 monospace}',
     '.rv-agent-hidden{display:none!important}.rv-agent-header,.rv-agent-config,.rv-agent-actions{display:flex;align-items:center;gap:7px;padding:8px;border-bottom:1px solid #3f3f46}',
     '.rv-agent-create{margin:10px 10px 0;padding:9px;border:1px solid #9de8d2;background:#9de8d2;color:#10191e;font:bold 13px monospace;cursor:pointer}.rv-agent-create:disabled{opacity:.5}.rv-agent-create:hover{background:#c1fbe9}.rv-agent-create[hidden]{display:none}.rv-agent-panel{overflow:auto}',
@@ -119,6 +121,10 @@ export function initAssistantPanel(options = {}) {
   config.append(providerRow, server, model, picker, probe, capabilities, note);
 
   const create = element('button', 'rv-agent-create', 'Crear objeto 3D');
+  const cast = element('button', 'rv-agent-cast', 'Crear personaje');
+  cast.title = 'Reparto retro · usa el modelo seleccionado con recetas cortas.';
+  const generators = element('div', 'rv-agent-generators');
+  generators.append(create, cast);
   create.hidden = true;
   create.title = 'Abre el estudio con el modelo elegido. No requiere herramientas ni visión.';
   const messages = element('div', 'rv-agent-messages');
@@ -133,16 +139,24 @@ export function initAssistantPanel(options = {}) {
   const clear = element('button', '', 'LIMPIAR');
   const send = element('button', 'rv-agent-send', 'ENVIAR');
   actions.append(input, stop, clear, send);
-  panel.append(header, config, create, messages, actions);
-  document.body.append(panel, launcher);
+  panel.append(header, config, generators, messages, actions);
+  const host = document.getElementById('ai-workspace');
+  const dock = host && mountFlashWorkspace(host, panel, {
+    connect: () => connect(), chatBusy: () => Boolean(controller || probeController),
+  });
+  if (!dock) document.body.append(panel, launcher);
+  const closePanel = () => {
+    if (dock) void window.openSceneWorkspace();
+    else panel.classList.add('rv-agent-hidden');
+  };
   const showIntro = () => {
     const local = provider.value === 'ollama';
     intro.replaceChildren(element('b', '', 'Chat con la escena'));
     intro.append(local
-      ? 'Para cambiar la escena por chat, pulsa COMPROBAR. Para crear un objeto basta con elegir el modelo.'
+      ? 'Para cambiar la escena por chat, pulsa COMPROBAR. Para crear objetos o personajes basta con elegir el modelo.'
       : 'Describe qué quieres cambiar o empieza con una de estas preguntas.');
     intro.append(element('div'));
-    for (const prompt of ['¿Qué hay en la escena?', 'Revisa la selección antes de exportar.']) {
+    for (const prompt of ['¿Qué hay en la escena?', 'Revisa la escena y corrige el contacto con el suelo y la luz. Conserva el encuadre.', 'Revisa la selección antes de exportar.']) {
       const example = element('button', '', prompt);
       example.onclick = () => { input.value = prompt; input.focus(); };
       intro.append(example);
@@ -244,7 +258,7 @@ export function initAssistantPanel(options = {}) {
     manualModel();
     checked = null;
     server.hidden = note.hidden = provider.value !== 'ollama';
-    create.hidden = server.hidden;
+    generators.hidden = create.hidden = server.hidden;
     address.placeholder = providerStatus?.ollama?.baseUrl || 'http://127.0.0.1:11434';
     model.value = (!server.hidden && (ollamaModel || address.value))
       ? ollamaModel : providerStatus?.[provider.value]?.defaultModel || '';
@@ -257,7 +271,7 @@ export function initAssistantPanel(options = {}) {
   };
   const setBusy = () => {
     const busy = Boolean(probeController || controller);
-    for (const control of [address, list, reset, provider, model, picker, send, create]) control.disabled = busy;
+    for (const control of [address, list, reset, provider, model, picker, send, create, cast]) control.disabled = busy;
     probe.disabled = Boolean(controller);
     stop.disabled = !controller;
   };
@@ -288,6 +302,7 @@ export function initAssistantPanel(options = {}) {
       const statusResponse = await fetch(assistantBase + '/status', { cache: 'no-store' });
       if (!statusResponse.ok) throw new Error('estado del asistente no disponible');
       const body = await statusResponse.json();
+      dock?.setStatus(assistantBase, body.flash);
       providerStatus = body.providers || {};
       const configured = Object.entries(providerStatus).filter(([, value]) => value.configured);
       if (!initialized) {
@@ -302,6 +317,7 @@ export function initAssistantPanel(options = {}) {
       setBusy();
     } catch (error) {
       assistantBase = null;
+      dock?.setStatus(null);
       probe.disabled = true;
       status.textContent = 'INICIA npm run agent:dev';
       status.title = error.message || 'El editor funciona sin el asistente. Inicia el compañero local para conectar agentes.';
@@ -385,7 +401,7 @@ export function initAssistantPanel(options = {}) {
           catch { saved = 'Conectado solo para esta sesión.'; }
           showNote(saved + (body.manualReviewRequired ? ' Revisa tú las vistas 3D.' : ''));
         } else {
-          showNote('Para objetos usa Crear objeto 3D. El chat necesita un modelo con herramientas.');
+          showNote('Elige Crear objeto 3D o Crear personaje. El chat necesita un modelo con herramientas.');
         }
       }
     } catch (error) {
@@ -513,7 +529,7 @@ export function initAssistantPanel(options = {}) {
           provider: provider.value,
           model: model.value.trim() || null,
           ...endpoint,
-          sessionId: (() => { try { return sessionStorage.getItem('retrovisor-agent-session'); } catch { return null; } })(),
+          sessionId: document.documentElement.dataset.editorTarget || null,
           // Keep the latest ID across turns even if the answer only describes
           // the design. Replacing it removes stale IDs after placement.
           messages: objectContext
@@ -554,6 +570,7 @@ export function initAssistantPanel(options = {}) {
   });
   window.addEventListener('retrovisor:configure-ollama', () => {
     if (controller || probeController) return;
+    if (dock) { void window.openAIWorkspace(); dock.showChat(); }
     panel.classList.remove('rv-agent-hidden');
     expandSettings(true);
     provider.value = 'ollama';
@@ -561,6 +578,13 @@ export function initAssistantPanel(options = {}) {
     invalidateCheck();
     address.focus();
     void connect();
+  });
+  cast.addEventListener('click', async () => {
+    try {
+      const { openCastStudio } = await import('../character-studio/cast/studio.js');
+      openCastStudio({ connection: { ...endpointOptions(), model: model.value.trim() }, brief: input.value.trim(), assistant: true });
+      closePanel();
+    } catch (error) { showNote(error.message, true); }
   });
   create.addEventListener('click', async () => {
     if (!model.value.trim()) {
@@ -573,10 +597,10 @@ export function initAssistantPanel(options = {}) {
       const connection = { ...endpointOptions(), model: model.value.trim() };
       const { openObjectStudio } = await import('../objects/object-studio.js');
       openObjectStudio({ connection, brief: input.value.trim() });
-      panel.classList.add('rv-agent-hidden');
+      closePanel();
     } catch (error) { showNote(error.message, true); }
   });
-  close.addEventListener('click', () => panel.classList.add('rv-agent-hidden'));
+  close.addEventListener('click', closePanel);
   provider.addEventListener('change', () => {
     selectProvider();
     invalidateCheck();

@@ -1,0 +1,424 @@
+{
+  "command": "compose_set",
+  "args": {
+    "era": "ps2",
+    "ground": "none",
+    "light": "studio",
+    "fov": 38,
+    "camera": [
+      2.6,
+      1.58,
+      2.4,
+      0.53,
+      0.8,
+      0.41
+    ],
+    "actors": [
+      {
+        "name": "Goblin cartero",
+        "x": 0.7,
+        "z": 0.05,
+        "yaw": 90,
+        "skinColor": "#5a7d3f",
+        "build": "stocky",
+        "frame": "compact",
+        "scale": 0.9,
+        "headScale": 1.18,
+        "armScale": 0.95,
+        "legScale": 0.85,
+        "ears": "pointed",
+        "noseShape": "hooked",
+        "jaw": "square",
+        "expression": "tired",
+        "cut": "buzz",
+        "hat": "cap",
+        "outfit": "work",
+        "color": "#3f5a7a",
+        "pants": "#4a4038",
+        "sleeves": "rolled",
+        "gear": [
+          "backpack"
+        ],
+        "pose": "stand",
+        "lean": 6,
+        "look": -22,
+        "stance": {
+          "width": 0.34,
+          "stride": 0.12
+        },
+        "targets": {
+          "rightHand": "bici/direccion/manillar"
+        },
+        "attach": [
+          {
+            "slot": "pack",
+            "of": "Carga 1"
+          }
+        ]
+      }
+    ],
+    "items": [
+      {
+        "kind": "ring",
+        "x": 0,
+        "y": 0.34,
+        "z": 0.75,
+        "radius": 0.34,
+        "thickness": 0.045,
+        "spokes": 8,
+        "color": "#3a3a3a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#7a3f1f",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "ring",
+        "x": 0.15,
+        "y": -0.63,
+        "z": 0,
+        "radius": 0.34,
+        "thickness": 0.045,
+        "spokes": 8,
+        "color": "#3a3a3a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#7a3f1f",
+          "wear": 0.8
+        },
+        "def": "horquilla"
+      },
+      {
+        "kind": "beam",
+        "x": 0.2,
+        "y": 0.9,
+        "z": 0.75,
+        "end": [
+          0.88,
+          0.94,
+          0.75
+        ],
+        "radius": 0.035,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "beam",
+        "x": 0.85,
+        "y": 0.88,
+        "z": 0.75,
+        "end": [
+          0.45,
+          0.33,
+          0.75
+        ],
+        "radius": 0.035,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "beam",
+        "x": 0.22,
+        "y": 0.9,
+        "z": 0.75,
+        "end": [
+          0.42,
+          0.33,
+          0.75
+        ],
+        "radius": 0.035,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "beam",
+        "x": 0.42,
+        "y": 0.33,
+        "z": 0.75,
+        "end": [
+          0,
+          0.34,
+          0.75
+        ],
+        "radius": 0.03,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "beam",
+        "x": 0.23,
+        "y": 0.87,
+        "z": 0.75,
+        "end": [
+          0,
+          0.34,
+          0.75
+        ],
+        "radius": 0.03,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "cuadro"
+      },
+      {
+        "kind": "beam",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "end": [
+          0.15,
+          -0.63,
+          0
+        ],
+        "radius": 0.035,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "finish": {
+          "pattern": "rust",
+          "ink": "#5c3317",
+          "wear": 0.8
+        },
+        "def": "horquilla"
+      },
+      {
+        "kind": "beam",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "end": [
+          0.06,
+          0.13,
+          0
+        ],
+        "radius": 0.03,
+        "color": "#8a4a2a",
+        "material": "rust",
+        "def": "horquilla"
+      },
+      {
+        "kind": "beam",
+        "x": 0.06,
+        "y": 0.13,
+        "z": -0.06,
+        "end": [
+          0.06,
+          0.13,
+          0.2
+        ],
+        "radius": 0.028,
+        "color": "#6b3a20",
+        "material": "rust",
+        "def": "horquilla"
+      },
+      {
+        "kind": "beam",
+        "x": 0.06,
+        "y": 0.13,
+        "z": -0.2,
+        "end": [
+          0.06,
+          0.13,
+          -0.06
+        ],
+        "radius": 0.028,
+        "color": "#6b3a20",
+        "material": "rust",
+        "def": "horquilla",
+        "label": "manillar"
+      },
+      {
+        "kind": "box",
+        "x": 0.16,
+        "y": 0.96,
+        "z": 0.75,
+        "size": [
+          0.26,
+          0.05,
+          0.16
+        ],
+        "color": "#2f2a26",
+        "material": "leather",
+        "def": "cuadro"
+      },
+      {
+        "kind": "sphere",
+        "x": 0.43,
+        "y": 0.33,
+        "z": 0.75,
+        "radius": 0.06,
+        "color": "#555555",
+        "material": "rust",
+        "def": "cuadro"
+      },
+      {
+        "kind": "box",
+        "x": 0.18,
+        "y": 0.01,
+        "z": 0,
+        "size": [
+          0.28,
+          0.18,
+          0.32
+        ],
+        "color": "#7a4a28",
+        "material": "timber",
+        "finish": {
+          "pattern": "wood",
+          "ink": "#4a2b14",
+          "wear": 0.7
+        },
+        "def": "horquilla"
+      },
+      {
+        "kind": "box",
+        "x": 0.18,
+        "y": 0.12,
+        "z": -0.07,
+        "size": [
+          0.18,
+          0.14,
+          0.02
+        ],
+        "yaw": 18,
+        "color": "#efe3c2",
+        "def": "horquilla"
+      },
+      {
+        "kind": "box",
+        "x": 0.16,
+        "y": 0.12,
+        "z": 0.04,
+        "size": [
+          0.18,
+          0.14,
+          0.02
+        ],
+        "yaw": -22,
+        "pitch": 12,
+        "color": "#e6d6ae",
+        "def": "horquilla"
+      },
+      {
+        "kind": "box",
+        "x": 0.2,
+        "y": 0.12,
+        "z": -0.01,
+        "size": [
+          0.18,
+          0.14,
+          0.02
+        ],
+        "yaw": 4,
+        "pitch": -8,
+        "color": "#f4ebce",
+        "def": "horquilla"
+      },
+      {
+        "kind": "box",
+        "x": 0.05555555555555547,
+        "y": 0.09460820999035097,
+        "z": -0.04454317854796997,
+        "size": [
+          0.2,
+          0.26,
+          0.02
+        ],
+        "yaw": 15.103808939748898,
+        "pitch": 9.610082315583234,
+        "color": "#efe3c2",
+        "scale": 1.1111111111111112,
+        "roll": 5.849129086100605,
+        "def": "Carga 1"
+      },
+      {
+        "kind": "box",
+        "x": -0.05555555555555566,
+        "y": 0.10350604504221489,
+        "z": -0.038214336364143314,
+        "size": [
+          0.2,
+          0.26,
+          0.02
+        ],
+        "yaw": -27.309741539176635,
+        "pitch": -8.786915828527258,
+        "color": "#e6d6ae",
+        "scale": 1.1111111111111112,
+        "roll": 5.358617723095198,
+        "def": "Carga 1"
+      },
+      {
+        "kind": "box",
+        "x": -0.0111111111111112,
+        "y": 0.08357656757590964,
+        "z": -0.050872020731796565,
+        "size": [
+          0.2,
+          0.26,
+          0.02
+        ],
+        "yaw": -5.9141773189094495,
+        "pitch": 17.480999081358146,
+        "color": "#f4ebce",
+        "scale": 1.1111111111111112,
+        "roll": 6.276275420937028,
+        "def": "Carga 1"
+      },
+      {
+        "def": "cuadro",
+        "kind": "copy",
+        "of": "horquilla",
+        "label": "direccion",
+        "x": 0.9,
+        "y": 0.97,
+        "z": 0.75,
+        "yaw": 0
+      },
+      {
+        "kind": "copy",
+        "of": "cuadro",
+        "label": "bici",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "swing": {
+      "pivot": "bici/direccion",
+      "axis": "yaw",
+      "degrees": 36,
+      "seconds": 4
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { buildCastGroup } from '../character-studio/cast/builder.js';
+import { bases, cast, roles, compactCast, resolveCast, validateCast, castExamples } from '../character-studio/cast/catalog.js';
 import { glbArtifact } from './glb-artifact.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { state } from '../shared/state.js';
@@ -35,7 +37,11 @@ export const CHARACTER_STARTERS = Object.freeze([
 ]);
 
 function catalog() {
-  return [...CHARACTER_STARTERS, ...AVATAR_HERO_PRESETS.map(preset => ({ id: `forge:${preset.id}`, engine: 'avatar-forge', label: preset.labels?.es || preset.labels?.en || preset.recipe.label, tags: ['avatar', 'forge', preset.recipe.bodyPresetId], recipe: preset.recipe }))];
+  const originals = bases.map(base => ({
+    id: 'cast:' + base, engine: 'cast', label: cast[base].name + ' · ' + roles[base][0],
+    tags: [...roles[base], resolveCast({ base }).body, 'retro', 'original'], recipe: { cast: { base } },
+  }));
+  return [...CHARACTER_STARTERS, ...originals, ...AVATAR_HERO_PRESETS.map(preset => ({ id: `forge:${preset.id}`, engine: 'avatar-forge', label: preset.labels?.es || preset.labels?.en || preset.recipe.label, tags: ['avatar', 'forge', preset.recipe.bodyPresetId], recipe: preset.recipe }))];
 }
 function catalogEntry(id) {
   return catalog().find(entry => entry.id === id) || fail('CATALOG_NOT_FOUND', 'Unknown character preset. Use search_character_catalog to obtain an exact catalog_id.', { catalogId: id });
@@ -113,11 +119,27 @@ function cloneEditable(group) {
 }
 
 function recipeFor(group) {
+  if (group.userData.castRecipe) return { engine: 'cast', recipe: { cast: compactCast(group.userData.castRecipe) } };
   if (group.userData.characterDesignRecipe) return { engine: 'studio', recipe: copy(group.userData.characterDesignRecipe) };
   if (group.userData.avatarRecipe) return { engine: 'avatar-forge', recipe: copy(group.userData.avatarRecipe) };
   const legacy = group.userData.retroCharacterRecipe;
   if (legacy) return { engine: 'studio', recipe: validated({ name: legacy.label, style: legacy.style, body: { height: legacy.bodyHeight, width: legacy.bodyWidth }, head: { style: legacy.headStyle, scale: legacy.headScale }, hair: { style: legacy.hair, color: legacy.colors.hair }, skin: legacy.colors.skin, outfit: { shirt: legacy.colors.shirt, pants: legacy.colors.pants, shoes: legacy.colors.shoes } }) };
   fail('CHARACTER_RECIPE_REQUIRED', 'This object has no editable character recipe. Start from Character Studio or an Avatar Forge catalog preset.');
+}
+
+function castDraft(patch, source) {
+  if (!patch.cast || Object.keys(patch).length !== 1 || !validateCast(patch.cast).ok)
+    fail('INVALID_CHARACTER_RECIPE', 'Use recipe.cast or patch.cast alone. Supply a base or changed fields.', validateCast(patch.cast).errors);
+  const old = source?.userData.castRecipe;
+  const start = patch.cast.base && patch.cast.base !== old?.base ? {} : old;
+  const plan = resolveCast({ ...start, ...patch.cast });
+  const group = buildCastGroup(plan, source);
+  return { group, recipe: { cast: compactCast(plan) } };
+}
+function patchDraft(engine, current, recipe, patch) {
+  if (engine === 'cast') return castDraft(patch, current);
+  if (patch.cast) fail('INVALID_CHARACTER_RECIPE', 'Create a separate cast draft to use this generator.');
+  return engine === 'studio' ? patchStudio(current, recipe, patch) : patchForge(current, recipe, patch);
 }
 
 function requireSource(id) {
@@ -331,7 +353,9 @@ async function buildDraft(args) {
   } else if (args.catalog_id) {
     const entry = catalogEntry(args.catalog_id);
     engine = entry.engine;
-    if (engine === 'avatar-forge') {
+    if (engine === 'cast') {
+      ({ group, recipe } = castDraft(entry.recipe));
+    } else if (engine === 'avatar-forge') {
       const { buildAvatarGroup } = await import('../avatar/avatar-builder.js');
       group = await buildAvatarGroup(copy(entry.recipe));
       recipe = copy(group.userData.avatarRecipe);
@@ -339,13 +363,16 @@ async function buildDraft(args) {
       recipe = validated(entry.recipe);
       group = buildCharacterDesignGroup(recipe);
     }
+  } else if (args.recipe?.cast) {
+    engine = 'cast';
+    ({ group, recipe } = castDraft(args.recipe));
   } else {
     recipe = validated(args.recipe || {});
     group = buildCharacterDesignGroup(recipe);
   }
   try {
     if (args.recipe && (args.source_id || args.catalog_id)) {
-      const result = engine === 'studio' ? patchStudio(group, recipe, args.recipe) : patchForge(group, recipe, args.recipe);
+      const result = patchDraft(engine, group, recipe, args.recipe);
       disposeGroup(group);
       ({ group, recipe } = result);
     }
@@ -395,7 +422,7 @@ async function renderViews(group, size) {
   const display = cloneEditable(group);
   // Scene translation does not affect framing. Keep the model's authored facing.
   display.position.set(0, 0, 0);
-  display.rotation.set(0, display.userData.avatarRecipe || display.userData.sourceAvatarRecipe ? Math.PI : 0, 0);
+  display.rotation.set(0, display.userData.castRecipe || display.userData.avatarRecipe || display.userData.sourceAvatarRecipe ? Math.PI : 0, 0);
   runtime.scene.add(display);
   runtime.renderer.setSize(size, size, false);
   runtime.camera.aspect = 1;
@@ -432,6 +459,7 @@ export function createCharacterCommandHandlers({ syncUi, selectObject, deselectA
     get_character_capabilities: async () => success('get_character_capabilities', {
       version: 1, schema: CHARACTER_DESIGN_SCHEMA, engines: [
         { id: 'studio', styles: ['psx', 'n64'], parts: ['body', 'head', 'hair', 'outfit', 'equipment.sword', 'equipment.pauldron'], recipeSchema: 'See the complete schema artifact and the tool input fields.' },
+        { id: 'cast', catalog: 'search_character_catalog engine=cast', examples: castExamples.slice(0, 3).map(e => ({ cast: e.plan })), edit: 'Use patch.cast with changed keys only. Changing base starts from a new outfit.' },
         { id: 'avatar-forge', catalog: 'search_character_catalog engine=avatar-forge', draftEdits: ['name', 'head.scale'], detailedEdits: 'Use the Avatar Forge panel for its face, hair and body controls.' },
       ],
       coordinates: { units: 'Retrovisor scene units; default body height about 4', up: '+Y', front: '+Z in the Studio model', left: '-X in Studio local coordinates (named anatomical side)', angles: 'degrees in agent transform tools, radians in saved model transforms', equipment: 'Generated relative to HAND_R and the chosen shoulder joint; do not detach them.' },
@@ -439,6 +467,7 @@ export function createCharacterCommandHandlers({ syncUi, selectObject, deselectA
       maxCorrections: 3, maxOpenDrafts: 6, drafts: [...characterDrafts.drafts.values()].map(draft => characterDrafts.describe(draft)),
       examples: CHARACTER_STARTERS,
       quickStart: {
+        original: { recipe: { cast: { base: 'tilo', jacket: 'green' } }, operation_id: 'create-pilot-001' },
         build: { catalog_id: 'studio:psx-swordsman', operation_id: 'create-swordsman-unique-001' },
         readCatalog: { catalog_id: 'studio:psx-swordsman' },
         addSword: { equipment: { sword: { enabled: true, width: 0.58 } } },
@@ -461,14 +490,19 @@ export function createCharacterCommandHandlers({ syncUi, selectObject, deselectA
       const resolved = target(args);
       return success('get_character_recipe', { id: args.id, draftId: args.draft_id, engine: resolved.engine, revision: resolved.revision, recipe: resolved.recipe, ...(resolved.draft ? { revisions: resolved.draft.versions.map((_, index) => index) } : {}) });
     },
-    validate_character_recipe: async args => success('validate_character_recipe', validateCharacterDesign(args.recipe)),
+    validate_character_recipe: async args => {
+      if (!args.recipe.cast) return success('validate_character_recipe', validateCharacterDesign(args.recipe));
+      const checked = validateCast(args.recipe.cast);
+      if (Object.keys(args.recipe).length !== 1) return success('validate_character_recipe', { ok: false, errors: [{ path: 'cast', message: 'Use cast alone.' }] });
+      return success('validate_character_recipe', checked.ok ? { ...checked, recipe: { cast: compactCast(checked.recipe) } } : checked);
+    },
     build_character_draft: args => characterDrafts.once('build_character_draft', args, async () => success('build_character_draft', await buildDraft(args))),
     patch_character_draft: args => characterDrafts.once('patch_character_draft', args, async () => {
       const draft = characterDrafts.get(args.draft_id, args.expected_revision);
       if (draft.revision >= characterDrafts.maxCorrections) fail('CORRECTION_LIMIT', 'Review and commit the best of the four existing revisions, or discard the draft.');
       if (!Object.keys(args.patch).length) fail('EMPTY_CHARACTER_PATCH', 'Supply at least one recipe field to change.');
       const current = characterDrafts.version(draft);
-      const updated = draft.engine === 'studio' ? patchStudio(current.group, current.recipe, args.patch) : patchForge(current.group, current.recipe, args.patch);
+      const updated = patchDraft(draft.engine, current.group, current.recipe, args.patch);
       characterDrafts.append(draft, updated);
       return success('patch_character_draft', characterDrafts.describe(draft));
     }),

@@ -14,6 +14,17 @@ export function configureTexture(texture) {
   texture.needsUpdate = true;
 }
 
+// The retro art director can request a particular sampler. Preserve that
+// choice through cloning, native projects and texture transform edits.
+export function setRetroFilter(texture,mode) {
+  if (!['soft','crisp','mipmap'].includes(mode)) return;
+  texture.userData.retroFilter=mode;
+  texture.minFilter=mode==='crisp' ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+  if (mode!=='mipmap') texture.magFilter=mode==='crisp' ? THREE.NearestFilter : THREE.LinearFilter;
+  texture.anisotropy=mode==='crisp'?1:4;
+  texture.needsUpdate=true;
+}
+
 export function cloneImageToCanvas(image, fallbackSize = 256) {
   if (!image) return null;
   const canvas = document.createElement('canvas');
@@ -46,6 +57,7 @@ export function getTextureTransform(texture) {
     return { offset: [0, 0], repeat: [1, 1], rotation: 0, center: [0.5, 0.5] };
   }
   return {
+    ...(texture.userData?.retroFilter?{retroFilter:texture.userData.retroFilter}:{}),
     offset: [texture.offset.x, texture.offset.y],
     repeat: [texture.repeat.x, texture.repeat.y],
     rotation: texture.rotation || 0,
@@ -55,6 +67,7 @@ export function getTextureTransform(texture) {
 
 export function applyTextureTransform(texture, transform) {
   if (!texture || !transform) return;
+  setRetroFilter(texture,transform.retroFilter);
   const offset = transform.offset || [0, 0];
   const repeat = transform.repeat || [1, 1];
   const center = transform.center || [0.5, 0.5];

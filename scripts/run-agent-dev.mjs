@@ -5,6 +5,13 @@ import path from 'node:path';
 import { DEFAULT_AGENT_ALLOWED_ORIGINS, DEFAULT_APP_PORT } from '../server/agent/config.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const appPort = Number(process.env.RETROVISOR_APP_PORT || DEFAULT_APP_PORT);
+const agentPort = Number(process.env.RETROVISOR_AGENT_PORT || 47831);
+if (![appPort, agentPort].every(n => Number.isInteger(n) && n >= 1 && n <= 65535) || appPort === agentPort) {
+  throw new Error('Choose two different TCP ports for Retrovisor and its companion.');
+}
+const origins = appPort === DEFAULT_APP_PORT ? DEFAULT_AGENT_ALLOWED_ORIGINS
+  : ['http://127.0.0.1:' + appPort, 'http://localhost:' + appPort];
 const configuredToken = process.env.RETROVISOR_AGENT_TOKEN;
 if (configuredToken && configuredToken.length < 20) {
   process.stderr.write(
@@ -23,15 +30,16 @@ const environment = {
   ...process.env,
   RETROVISOR_AGENT_TOKEN: token,
   RETROVISOR_AGENT_HOST: process.env.RETROVISOR_AGENT_HOST || '127.0.0.1',
-  RETROVISOR_AGENT_PORT: process.env.RETROVISOR_AGENT_PORT || '47831',
+  RETROVISOR_AGENT_PORT: String(agentPort),
+  VITE_RETROVISOR_AGENT_URL: process.env.VITE_RETROVISOR_AGENT_URL || 'http://127.0.0.1:' + agentPort + '/agent/config',
   RETROVISOR_AGENT_ALLOWED_ORIGINS: process.env.RETROVISOR_AGENT_ALLOWED_ORIGINS
-    || DEFAULT_AGENT_ALLOWED_ORIGINS.join(','),
+    || origins.join(','),
 };
 const viteEntry = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
 const companionEntry = path.join(root, 'server', 'agent', 'companion.js');
 const children = [
   spawn(process.execPath, [companionEntry], { cwd: root, env: environment, stdio: 'inherit' }),
-  spawn(process.execPath, [viteEntry, '--host', '127.0.0.1', '--port', String(DEFAULT_APP_PORT), '--strictPort'], {
+  spawn(process.execPath, [viteEntry, '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], {
     cwd: root,
     env: environment,
     stdio: 'inherit',

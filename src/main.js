@@ -3,6 +3,7 @@
 // Domain logic lives in modules/viewport/, modules/texture/, modules/animation/.
 
 import { initScene } from './modules/viewport/scene.js';
+import { initSceneWorkbench } from './modules/viewport/scene-workbench.js';
 import { onMouseDown, onDoubleClick } from './modules/viewport/selection.js';
 import { onKeyDown } from './modules/viewport/shortcuts.js';
 import { setupTextureDragDrop } from './modules/shared/textures.js';
@@ -19,7 +20,7 @@ import { injectPngModelHTML } from './modules/png-model/png-model-html.js';
 import { injectAvatarHTML } from './modules/avatar/avatar-html.js';
 
 // Load all window.xxx bindings and event bus listeners
-import './bindings.js';
+import { refreshSceneObjectList } from './bindings.js';
 
 async function renderTemplateList(templateList) {
   const { generateTemplateListUI } = await import('./modules/viewport/templates.js');
@@ -50,8 +51,35 @@ document.addEventListener('DOMContentLoaded', () => {
     .catch(error => console.warn('Retrovisor assistant panel', error));
   initI18n();
   initEditorWorkspaces();
-  if (new URLSearchParams(window.location.search).get('studio') === 'speech') {
+  initSceneWorkbench();
+  const params = new URLSearchParams(window.location.search);
+  const studio = params.get('studio');
+  if (studio === 'n64' || studio === 'ps1') {
+    void window.openConsoleTemplate(studio).catch(error => console.error('Console template', error));
+  } else if (studio === 'speech') {
     void window.openSpeechStudio().catch(error => console.error('Speech studio:', error));
+  } else {
+    if (studio === 'ai') void window.openAIWorkspace();
+    const demo = params.get('demo');
+    if (['neon','flash-psx','flash-compact','flash-street'].includes(demo)) {
+      void import('./modules/viewport/neon-demo.js').then(({openNeonDemo}) => {
+        openNeonDemo(demo);
+        refreshObjectList();
+        refreshSceneObjectList();
+        updateExportButtonText();
+      }).catch(error => console.error('Retrovisor neon', error));
+    }
+    if (['campamento', 'bosque', 'faro', 'observatorio'].includes(demo)) {
+      void fetch('/demos/' + demo + '.json').then(async response => {
+        if (!response.ok) throw new Error('Demo unavailable');
+        const data = await response.json();
+        const { deserializeScene } = await import('./modules/viewport/persistence.js');
+        if (state.userObjects.children.length || state.generationId) return;
+        await deserializeScene(data);
+        refreshObjectList();
+        refreshSceneObjectList();
+      }).catch(error => console.error('Retrovisor demo', error));
+    }
   }
 
   // Canvas events
@@ -65,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Keyboard
-  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keydown', e => { if (!state.generationId) onKeyDown(e); });
 
   // Generate template list dynamically
   const templateList = document.getElementById('template-list');
@@ -76,6 +104,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Setup texture drag-drop zone
   const texDropZone = document.getElementById('texture-drop-zone');
+  document.getElementById('psx-textures')?.addEventListener('toggle', async event => {
+    if (event.target.open) (await import('./modules/texture/psx-picker.js')).openPsxPicker();
+  });
   if (texDropZone) setupTextureDragDrop(texDropZone);
 
   // Palette color picker — apply color on change

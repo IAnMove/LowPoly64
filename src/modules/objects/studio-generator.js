@@ -1,11 +1,9 @@
-import { normalizeOllamaEndpoint } from '../agent/ollama-endpoint.js';
+import { requestStudioDesign, savedOllama } from '../agent/design-client.js';
 import { planChoices } from './design-plan.js';
 import { machines, machinePlan, isMachine } from './mechanism-plan.js';
 import { COMPONENTS } from './object-components.js';
 import { assemblePlan } from './plan-assembly.js';
 
-const settingsKey = 'retrovisor.agent.ollama.v1';
-const configUrl = import.meta.env.VITE_RETROVISOR_AGENT_URL || 'http://127.0.0.1:47831/agent/config';
 const names = {
   windmill: 'Molino',
   locomotive: 'Locomotora',
@@ -143,13 +141,7 @@ export function setupGenerator(dialog, connection, lang, apply) {
     shortcuts.append(start);
   }
   let request;
-  if (!connection) {
-    try {
-      connection = JSON.parse(localStorage.getItem(settingsKey));
-    } catch {
-      /* Optional storage. */
-    }
-  }
+  connection ||= savedOllama();
   const ready = Boolean(connection?.model);
   advanced.open = !ready;
   button.hidden = !ready;
@@ -227,17 +219,7 @@ export function setupGenerator(dialog, connection, lang, apply) {
     button.textContent = lang('Cancelar', 'Cancel');
     note.textContent = lang('Diseñando con ', 'Designing with ') + connection.model + '…';
     try {
-      const { assistantUrl } = await (await fetch(configUrl, { signal, cache: 'no-store' })).json();
-      const settings = { model: connection.model };
-      if (connection.baseUrl) settings.baseUrl = normalizeOllamaEndpoint(connection.baseUrl);
-      const response = await fetch(assistantUrl + '/design', {
-        method: 'POST',
-        signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...settings, brief: brief.value.trim() }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || 'Ollama');
+      const data = await requestStudioDesign(connection, brief.value.trim(), signal);
       if (signal.aborted || !dialog.open) return;
       if (find('#os-json').value !== initial || !find('.os-library').hidden)
         throw new Error(
@@ -247,11 +229,7 @@ export function setupGenerator(dialog, connection, lang, apply) {
           ),
         );
       apply(assemblePlan(data.plan), data.plan);
-      try {
-        localStorage.setItem(settingsKey, JSON.stringify(settings));
-      } catch {
-        /* Session only. */
-      }
+
     } catch (error) {
       note.textContent = signal.aborted
         ? lang('Cancelado.', 'Cancelled.')

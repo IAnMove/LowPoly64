@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { state } from '../shared/state.js';
+import { attachSceneSettings } from './scene-settings.js';
 import { compileAnimation } from '../animation/animation.js';
 import { cloneTexture } from '../shared/textures.js';
 import { t } from '../shared/i18n.js';
@@ -160,6 +161,11 @@ function cloneObjectForExport(object) {
   };
   pairNodes(object, clone);
   for (const [source, target] of pairs) {
+    // A Three light clones its target separately, even if it is also a
+    // child. Reuse the mapped child so glTF exports the original -Z axis.
+    if ((source.isDirectionalLight || source.isSpotLight) && clonedNodes.has(source.target)) {
+      target.target = clonedNodes.get(source.target);
+    }
     if (!source.userData?.nativeGltf) continue;
     target.userData.gltfAnimations = getNativeAnimationJSON(source);
     // Bind native tracks within their own character. Multiple characters can
@@ -507,7 +513,7 @@ function getExportSource() {
     group.add(cloneObjectForExport(state.selectedMesh));
     return group;
   }
-  return cloneObjectForExport(state.userObjects);
+  return attachSceneSettings(cloneObjectForExport(state.userObjects));
 }
 
 function prepareForExport(exportGroup) {
@@ -561,6 +567,7 @@ function prepareForExport(exportGroup) {
 
 export function prepareObjectForGlbExport(object) {
   const exportObject = cloneObjectForExport(object);
+  if (object === state.userObjects) attachSceneSettings(exportObject);
   const clips = prepareForExport(exportObject);
   return { object: exportObject, clips };
 }

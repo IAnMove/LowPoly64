@@ -1,6 +1,8 @@
 import { state } from '../shared/state.js';
 import { isObjectRecipe } from '../objects/object-design.js';
-import { buildObject, frameFirstObject } from '../objects/object-review.js';
+import { buildObject, disposeObject, frameFirstObject } from '../objects/object-preview.js';
+import { applySceneFinish } from '../texture/psx-map.js';
+import { groundCopies } from './landscape.js';
 import { findTemplateSpawnPosition } from './template-spawn.js';
 import { parseGlbGroup, deserializeNativeGltfGroup, MAX_GLB_BYTES } from './native-gltf.js';
 import { t } from '../shared/i18n.js';
@@ -351,7 +353,7 @@ function normalizeObjectDefinition(data) {
   }
 
   if (data.retroCharacterRecipe) normalized.retroCharacterRecipe = cloneJsonValue(data.retroCharacterRecipe);
-  for (const key of ['characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) normalized[key] = cloneJsonValue(data[key]);
+  for (const key of ['castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) normalized[key] = cloneJsonValue(data[key]);
   if (data.transform) normalized.transform = cloneJsonValue(data.transform);
   return normalized;
 }
@@ -584,7 +586,7 @@ function applyImportedRigMetadata(group, data = {}) {
   }
 
   if (data.retroCharacterRecipe) group.userData.retroCharacterRecipe = cloneJsonValue(data.retroCharacterRecipe);
-  for (const key of ['characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) group.userData[key] = cloneJsonValue(data[key]);
+  for (const key of ['castRecipe', 'characterDesignRecipe', 'characterDesignRevision', 'characterDesignHeadJointScale']) if (data[key] !== undefined) group.userData[key] = cloneJsonValue(data[key]);
   if (group.userData.skeletonId || group.userData.animationProfile) {
     rebuildRigAnimationsForGroup(group, {
       skeletonId: group.userData.skeletonId,
@@ -666,7 +668,7 @@ function warnStyleBudgetOverage(group) {
   setTimeout(() => showToast(message, 4000), 2200);
 }
 
-function registerImportedGroup(group, name) {
+export function registerImportedGroup(group, name) {
   state.userObjects.add(group);
   selectMesh(group);
 
@@ -728,12 +730,26 @@ async function importPngModelDefinition(data) {
   }
 }
 
-export function insertObjectRecipe(data, position) {
+export function insertObjectRecipe(data, position, { finishes, groundStride } = {}) {
   const group = buildObject(data);
+  if (finishes) {
+    const meshes = [];
+    group.traverse(node => { if (node.isMesh) meshes.push(node); });
+    if (finishes.length !== meshes.length) {
+      disposeObject(group);
+      throw Object.assign(new Error('Provide exactly one finish per mesh, expected ' + meshes.length),
+        { code: 'VALIDATION_ERROR' });
+    }
+    meshes.forEach((mesh, i) => applySceneFinish(mesh, finishes[i], i));
+  }
   if (position) group.position.fromArray(position);
   else group.position.copy(findTemplateSpawnPosition(group, state.userObjects.children));
+  if (groundStride) {
+    try { groundCopies(group, groundStride, state.userObjects); }
+    catch (error) { disposeObject(group); throw error; }
+  }
   registerImportedGroup(group, group.name);
-  if (state.userObjects.children.length === 1 && !state.animationMode) {
+  if (state.userObjects.children.length === 1 && !state.animationMode && !state.stage?.cameraSet) {
     frameFirstObject(group, state.camera, state.orbitControls);
   }
   return group;
@@ -754,9 +770,21 @@ export async function importObjectFromJSON(jsonString) {
   }
 
   try {
+    if (data?.format === 'retrovisor-console') {
+      const { installConsole } = await import('../consoles/build.js');
+      installConsole(data);
+      return { success: true };
+    }
     if (isObjectRecipe(data)) {
       insertObjectRecipe(data);
       return { success: true };
+    }
+    const plainCast = !data?.format && typeof data?.base === 'string' && !data.pieces
+      && (await import('../character-studio/cast/catalog.js')).bases.includes(data.base);
+    if (plainCast || data?.format === 'retrovisor-cast' || (data?.cast && Object.keys(data).length === 1)) {
+      const { buildCastGroup } = await import('../character-studio/cast/builder.js');
+      const group = buildCastGroup(plainCast ? data : data.cast);
+      return registerImportedGroup(group, group.userData.name);
     }
     if (data?.format === 'retrovisor-character-design') {
       const { buildCharacterDesignGroup } = await import('../agent/character-commands.js');
@@ -843,7 +871,7 @@ export async function handleImportSubmit() {
 
   const format = detectFormat(data);
 
-  if (isObjectRecipe(data) || data?.format === 'retrovisor-character-design'
+  if (isObjectRecipe(data) || data?.format === 'retrovisor-character-design' || data?.format === 'retrovisor-console'
     || ['legacy', 'character-model', 'native-gltf', 'retro-character', 'avatar-recipe'].includes(format)) {
     const result = await importObjectFromJSON(text);
     if (result.success) {
@@ -882,6 +910,7 @@ async function importCharacterModel(data) {
     skeletonId: data.skeletonId, animationProfile: data.animationProfile,
     slotBindings: data.slotBindings, animations: data.animations,
     avatarRecipe: data.avatarRecipe, retroCharacterRecipe: data.retroCharacterRecipe,
+    castRecipe: data.castRecipe,
     characterDesignRecipe: data.characterDesignRecipe,
     characterDesignRevision: data.characterDesignRevision,
     characterDesignHeadJointScale: data.characterDesignHeadJointScale,

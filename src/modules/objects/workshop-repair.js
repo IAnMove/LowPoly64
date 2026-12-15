@@ -1,4 +1,5 @@
 import { DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
+import { repair } from './object-fix.js';
 import { buildObject, disposeObject, inspectObject } from './object-review.js';
 
 const simple = (p) => !p.repeat && !p.radial && !p.mirror && !p.rotation && !p.attach && !p.use;
@@ -43,6 +44,12 @@ function closeGaps(recipe, report, changes) {
 }
 
 export function repairObject(recipe, before) {
+  if (before.issues.some((issue) => issue.patch)) {
+    const fixed = repair(recipe);
+    if (fixed.ok && fixed.changes.length) {
+      return { recipe: fixed.design, changes: fixed.changes.map((change) => change.piece), triangles: fixed.triangles };
+    }
+  }
   const next = structuredClone(recipe);
   const changes = [];
   const deleted = new Set();

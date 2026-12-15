@@ -16,9 +16,11 @@ import {
 } from './http-utils.js';
 import { EditorSessionRegistry } from './session-registry.js';
 import { createRetrovisorMcpServer } from './mcp-server.js';
+import { objectIntent } from './object-profile.js';
 import { validateToolArguments } from '../../src/modules/agent/tool-validation.js';
 import { ApprovalManager } from './approval-manager.js';
 import { createAssistantHttpHandler } from './assistant-http.js';
+import { createFlashScenes } from './flash-scenes.js';
 
 function corsHeaders(origin) {
   return {
@@ -43,7 +45,8 @@ export function createCompanionServer(overrides = {}) {
   const config = loadAgentConfig(overrides);
   const registry = new EditorSessionRegistry(config);
   const approvals = new ApprovalManager();
-  const handleAssistant = createAssistantHttpHandler({ config, registry, approvals });
+  const flash = createFlashScenes(registry, overrides.launchFlash);
+  const handleAssistant = createAssistantHttpHandler({ config, registry, approvals, flash });
   const wsServer = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_WS_PAYLOAD_BYTES,
@@ -55,8 +58,13 @@ export function createCompanionServer(overrides = {}) {
     return registry.routeCommand(name, args, sessionId);
   };
 
-  const handleMcp = async (request, response) => {
-    if (!tokenMatches(config.token, bearerToken(request))) {
+  // A single-brief controller can use the same intent checks as the AI workspace.
+  if (typeof overrides.objectBrief==='string') routeCommand.objectIntent=objectIntent(overrides.objectBrief);
+
+  const handleMcp = async (request, response, profile) => {
+    const token = bearerToken(request);
+    const scoped = flash.resolve(token, profile);
+    if (!scoped && !tokenMatches(config.token, token)) {
       sendJson(response, 401, { error: 'Unauthorized' });
       return;
     }
@@ -68,9 +76,13 @@ export function createCompanionServer(overrides = {}) {
       }, { allow: 'POST' });
       return;
     }
+    if (!['full','scene','psx','actor','set','object'].includes(profile)) {
+      sendJson(response, 400, { error: 'Unknown Retrovisor MCP profile.' });
+      return;
+    }
     const body = await readJsonBody(request);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    const mcpServer = createRetrovisorMcpServer(routeCommand);
+    const mcpServer = createRetrovisorMcpServer(scoped || routeCommand, profile);
     await mcpServer.connect(transport);
     response.on('close', () => {
       void transport.close();
@@ -122,7 +134,7 @@ export function createCompanionServer(overrides = {}) {
       }
 
       if (url.pathname === '/mcp') {
-        await handleMcp(request, response);
+        await handleMcp(request, response, url.searchParams.get('profile') ?? 'full');
         return;
       }
 
@@ -229,6 +241,7 @@ export function createCompanionServer(overrides = {}) {
       return server.address();
     },
     async close() {
+      flash.close();
       clearInterval(cleanupTimer);
       for (const session of registry.sessions.values()) session.socket.terminate();
       await new Promise((resolve) => wsServer.close(() => resolve()));

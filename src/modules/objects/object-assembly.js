@@ -3,7 +3,8 @@ import { GEOMETRY_BUILDERS } from '../viewport/geometry-builders.js';
 import { normalizeGeometryDefinition } from '../viewport/custom-geometries.js';
 import { COMPONENTS } from './object-components.js';
 import { sweep } from './object-sweep.js';
-import { DEFAULT_PALETTE, MAX_DEPTH, MAX_PARTS, MAX_PIECES } from './object-schema.js';
+import { DEFAULT_PALETTE, MAX_DEPTH, MAX_PARTS, MAX_PIECES, MAX_TRIANGLES } from './object-schema.js';
+import { surfaceBand } from './surface-band.js';
 
 const axes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const faces = {
@@ -21,9 +22,10 @@ const xyz = (v) => v.toArray().map((n) => (Math.abs(n) < 1e-10 ? 0 : n));
 const rounded = (v) => v.toArray().map((n) => (Math.abs(n) < 0.000005 ? 0 : +n.toFixed(5)));
 const translation = (v) => new Matrix4().makeTranslation(v.x, v.y, v.z);
 
-export function invalid(path, message, details = [{ path, message }]) {
+export function invalid(path, message, details = [{ path, message }], issueCode = 'INVALID_DESIGN') {
   const error = new Error(path + ' ' + message);
   error.code = 'INVALID_OBJECT_RECIPE';
+  error.issueCode = issueCode;
   error.details = details;
   throw error;
 }
@@ -82,8 +84,14 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
   let { leaves, bounds, perCopy } = target;
   if (ref.copy !== undefined) {
     if (ref.copy > leaves.length / perCopy)
-      invalid(path + '/copy', 'Choose a copy from 1 to ' + leaves.length / perCopy + '.');
+      invalid(path + '/copy', 'Choose a copy from 1 to ' + leaves.length / perCopy + '.',undefined,'OUT_OF_RANGE');
     leaves = leaves.slice((ref.copy - 1) * perCopy, ref.copy * perCopy);
+    bounds = boundsOf(leaves);
+  }
+  if (ref.pin) {
+    const suffix = '__' + ref.pin;
+    leaves = leaves.filter((leaf) => leaf.name.endsWith(suffix));
+    if (!leaves.length) invalid(path + '/pin', 'Unknown anchor ' + ref.pin + '.', undefined, 'UNKNOWN_ANCHOR');
     bounds = boundsOf(leaves);
   }
   const [axis, sign] = faces[ref.face];
@@ -95,6 +103,7 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
   });
   point[axis] = sign > 0 ? bounds.max[axis] : bounds.min[axis];
   if (ref.surface) surfacePoint(leaves, point, axis, sign, path);
+  point[axis] += sign * (ref.gap ?? 0);
   const origin = center(box);
   origin[axis] = (sign > 0 ? box.min[axis] : box.max[axis]) - offset[axis];
   return point.sub(origin);
@@ -113,6 +122,7 @@ function flatten(leaf, palette) {
     position: xyz(position),
     color: palette[color] || color,
     materialType: 'Lambert',
+    ...(leaf.print ? {print:leaf.print} : {}),
     vertexColors: { top: '#ffffff', bottom: '#d9dce6' },
   };
   const scale = new Vector3().setFromMatrixScale(matrix);
@@ -126,6 +136,7 @@ function flatten(leaf, palette) {
     result.geometry = geometry;
     if (leaf.scaled || scale.toArray().some((n) => Math.abs(n - 1) > 1e-8)) result.scale = scale.toArray();
   } else {
+    if (leaf.print) invalid(path+'/print','Keep printed boxes free of shear when scaling a module.');
     const local = matrix.clone().setPosition(0, 0, 0);
     const vertices = leaf.surface.points.map((v) => xyz(v.clone().applyMatrix4(local)));
     if (vertices.some((v) => v.some((n) => !Number.isFinite(n) || Math.abs(n) > 1000)))
@@ -155,8 +166,25 @@ function span(part, path, siblings) {
 }
 
 function primitiveLeaf(part, geometryFor, path, siblings) {
-  if (part.shape === 'sweep') {
-    const { at, geometry } = sweep(part.path, path + '/path', invalid);
+  if (part.print) {
+    const {pattern,rows,text}=part.print;
+    if (part.shape!=='box') invalid(path+'/print','Print on a box. A thin box can act as a separate sign.');
+    if (pattern==='pixels') {
+      if (!rows || rows.some((s)=>s.length!==rows[0].length))
+        invalid(path+'/print/rows','Use equally wide rows of palette indices.');
+    } else if (rows) invalid(path+'/print/rows','Use rows with pattern pixels only.');
+    if (pattern==='sign' && !text?.trim()) invalid(path+'/print/text','Give the sign a title.');
+    if (text && !['sign','cover'].includes(pattern)) invalid(path+'/print/text','Text is for sign or cover.');
+  }
+  if (part.shape === 'band') {
+    const { at, matrix, geometry } = surfaceBand(part, siblings.get(part.on), path, invalid);
+    return {
+      leaves: [{ name: '', geometry, surface: surface(geometry), matrix, asymmetric: true, color: part.color || 'accent' }],
+      line: { at },
+    };
+  }
+  if (part.shape === 'sweep' || part.shape === 'tube') {
+    const { at, geometry } = sweep(part.path, path + '/path', invalid, part.wall);
     return {
       leaves: [
         {
@@ -183,6 +211,7 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
         surface: surface(geometry),
         matrix,
         scaled: !!scale,
+        ...(part.print ? {print:part.print} : {}),
         asymmetric,
         color: part.color || 'body',
       },
@@ -191,10 +220,22 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
   };
 }
 
+// Public to the headless reference fitter so a mounted axis is never guessed.
+export function placementRotation(part) {
+  const rotation = new Quaternion().setFromEuler(new Euler(...(part.rotation || [0, 0, 0]).map(MathUtils.degToRad)));
+  if (part.attach?.self) {
+    const normal = (face) => {
+      const [axis, sign] = faces[face];
+      return axes[axis].clone().multiplyScalar(sign);
+    };
+    const sourceFace = normal(part.attach.self).applyQuaternion(rotation);
+    rotation.premultiply(new Quaternion().setFromUnitVectors(sourceFace, normal(part.attach.face).negate()));
+  }
+  return rotation;
+}
+
 function place(part, source, siblings, path) {
-  const rotation =
-    source.line?.rotation ||
-    new Quaternion().setFromEuler(new Euler(...(part.rotation || [0, 0, 0]).map(MathUtils.degToRad)));
+  const rotation = source.line?.rotation || placementRotation(part);
   const transform = new Matrix4().makeRotationFromQuaternion(rotation);
   if (part.use) {
     if (part.size) transform.scale(vec(part.size).divide(size(source.bounds)));
@@ -212,23 +253,35 @@ function place(part, source, siblings, path) {
   }
   const ref = part.radial?.pivot;
   if (ref && !siblings.has(ref)) invalid(path+'/radial/pivot', 'Choose an earlier part.');
-  return { leaves, offset, pivot:ref && center(siblings.get(ref).bounds) };
+  if (part.mirrorAbout && (!part.mirror || !siblings.has(part.mirrorAbout)))
+    invalid(path + '/mirrorAbout', 'Choose an earlier sibling and a mirror axis.');
+  return {
+    leaves, offset, pivot: ref && center(siblings.get(ref).bounds),
+    origin: part.mirrorAbout && center(siblings.get(part.mirrorAbout).bounds),
+  };
 }
 
 function copies(part, placed, path, remaining) {
   const { leaves, offset } = placed;
-  const count = part.repeat?.count || part.radial?.count || 1;
+  const columns = part.repeat?.count || part.radial?.count || 1;
+  const rows = part.repeat?.rows ?? 1, count = rows*columns;
   const step = vec(part.repeat?.step || [0, 0, 0]);
+  const rowStep=vec(part.repeat?.rowStep ?? [0,0,0]);
+  if ((rows>1)!==Boolean(part.repeat?.rowStep) || (rows>1 && !step.clone().cross(rowStep).lengthSq()))
+    invalid(path+'/repeat/rowStep','Use rows and a second non-parallel step together.');
   if (part.repeat && part.radial) invalid(path + '/radial', 'Choose repeat or radial, not both.');
   if (part.repeat && !step.lengthSq()) invalid(path + '/repeat/step', 'Use a non-zero step.');
   const xs = part.mirror?.includes('x') ? [1, -1] : [1];
   const zs = part.mirror?.includes('z') ? [1, -1] : [1];
   if (leaves.length * count * xs.length * zs.length > remaining)
-    invalid(path, 'Reduce repeats or mirrors. Maximum ' + MAX_PIECES + ' pieces.');
+    invalid(path, 'Reduce repeats or mirrors. Maximum ' + MAX_PIECES + ' pieces.', undefined, 'GEOMETRY_LIMIT');
   const result = [],
     seen = new Set();
   for (let i = 0; i < count; i++) {
-    const motion = translation(offset.clone().addScaledVector(step, i));
+    const centered = part.repeat?.centered;
+    const col = i%columns - (centered ? (columns-1)/2 : 0);
+    const row = Math.floor(i/columns) - (centered ? (rows-1)/2 : 0);
+    const motion = translation(offset.clone().addScaledVector(step,col).addScaledVector(rowStep,row));
     if (placed.pivot) motion.premultiply(translation(placed.pivot.clone().negate()));
     if (part.radial)
       motion.premultiply(new Matrix4().makeRotationAxis(axes[part.radial.axis], (2 * Math.PI * i) / count));
@@ -237,6 +290,10 @@ function copies(part, placed, path, remaining) {
       for (const z of zs) {
         const reflect = new Matrix4().makeScale(x, 1, z);
         const placement = reflect.clone().multiply(motion);
+        if (placed.origin) {
+          const { x: cx, z: cz } = placed.origin;
+          placement.premultiply(translation(new Vector3((1 - x) * cx, 0, (1 - z) * cz)));
+        }
         const key = rounded(new Vector3().setFromMatrixPosition(placement)).join(',');
         if (seen.has(key))
           invalid(
@@ -253,11 +310,40 @@ function copies(part, placed, path, remaining) {
             invalid(path + '/name', 'Shorten nested names. The expanded name exceeds 80 characters: ' + name);
           const matrix = placement.clone().multiply(leaf.matrix);
           if (!leaf.asymmetric) matrix.multiply(reflect);
-          result.push({ ...leaf, name, matrix });
+          const color=part.colors ? part.colors[i%part.colors.length] : leaf.color;
+          const vary=leaf.print && i && ['cover','boards','brick','tile'].includes(leaf.print.pattern);
+          result.push({ ...leaf, name, matrix, color,
+            ...(vary ? {print:{...leaf.print,seed:((leaf.print.seed ?? 0)+i)%65536}} : {}) });
         }
       }
   }
   return result;
+}
+
+// Report cycles separately from a missing sibling or an out-of-order mount.
+function checkReferences(parts, base) {
+  const sources = new Map(parts.map((part, i) => [part.name, i]));
+  const visiting = new Set(), done = new Set();
+  function visit(index) {
+    if (done.has(index)) return;
+    visiting.add(index);
+    const p = parts[index];
+    const refs = {
+      'attach/to': p.attach?.to, 'from/to': p.from?.to, 'to/to': p.to?.to,
+      on: p.on, 'radial/pivot': p.radial?.pivot, mirrorAbout: p.mirrorAbout,
+    };
+    for (const [field, name] of Object.entries(refs)) {
+      if (!name) continue;
+      const path = base + '/parts/' + index + '/' + field;
+      if (!sources.has(name)) invalid(path, 'Use an earlier sibling name. Cannot attach to ' + name + '.', undefined, 'UNKNOWN_PART');
+      const next = sources.get(name);
+      if (visiting.has(next)) invalid(path, 'Circular attachment to ' + name + '.', undefined, 'REFERENCE_CYCLE');
+      visit(next);
+    }
+    visiting.delete(index);
+    done.add(index);
+  }
+  parts.forEach((_, i) => visit(i));
 }
 
 export function assemble(recipe, geometryFor) {
@@ -280,12 +366,12 @@ export function assemble(recipe, geometryFor) {
   }
   function resolve(name, path) {
     if (complete.has(name)) return complete.get(name);
-    if (visiting.has(name)) invalid(path, 'Circular module reference: ' + [...visiting, name].join(' → '));
+    if (visiting.has(name)) invalid(path, 'Circular module reference: ' + [...visiting, name].join(' → '), undefined, 'REFERENCE_CYCLE');
     if (visiting.size >= MAX_DEPTH) invalid(path, 'Maximum module depth is ' + MAX_DEPTH + '.');
     const def =
       definitions.get(name) ||
       (Object.hasOwn(COMPONENTS, name) && { parts: COMPONENTS[name].parts, path: '/components/' + name });
-    if (!def) invalid(path, 'Unknown module ' + name + '. Define it in modules or use a built-in component.');
+    if (!def) invalid(path, 'Unknown module ' + name + '. Define it in modules or use a built-in component.', undefined, 'UNKNOWN_COMPONENT');
     visiting.add(name);
     const result = scope(def.parts, def.path);
     visiting.delete(name);
@@ -298,7 +384,8 @@ export function assemble(recipe, geometryFor) {
       siblings = new Map(),
       names = new Set(),
       layout = [];
-    let depth = 0;
+    let depth = 0, cost = 0;
+    checkReferences(parts, base);
     for (const [index, part] of parts.entries()) {
       const path = base + '/parts/' + index;
       if (siblings.has(part.name)) invalid(path + '/name', 'Duplicate part ' + part.name);
@@ -309,6 +396,12 @@ export function assemble(recipe, geometryFor) {
       if (depth > MAX_DEPTH) invalid(path + '/use', 'Maximum module depth is ' + MAX_DEPTH + '.');
       const placed = place(part, source, siblings, path);
       const expanded = copies(part, placed, path, MAX_PIECES - leaves.length);
+      const triangles = expanded.reduce(
+        (sum, { surface }) => sum + (surface.indices?.length ?? surface.points.length) / 3, 0,
+      );
+      cost += triangles;
+      if (cost > MAX_TRIANGLES)
+        invalid(path, 'Reduce geometry to at most ' + MAX_TRIANGLES + ' triangles.', undefined, 'GEOMETRY_LIMIT');
       for (const leaf of expanded) {
         if (names.has(leaf.name)) invalid(path + '/name', 'Duplicate expanded name ' + leaf.name);
         names.add(leaf.name);
@@ -317,10 +410,6 @@ export function assemble(recipe, geometryFor) {
       const box = boundsOf(expanded);
       siblings.set(part.name, { bounds: box, leaves: expanded, perCopy: source.leaves.length });
       if (!base) {
-        const triangles = expanded.reduce(
-          (sum, { surface }) => sum + (surface.indices?.length ?? surface.points.length) / 3,
-          0,
-        );
         layout.push({
           name: part.name,
           ...(part.use ? { use: part.use } : {}),

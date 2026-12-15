@@ -119,8 +119,10 @@ export function objectCapabilities(example = 'stool', component) {
     examples: Object.keys(OBJECT_EXAMPLES),
     palette: DEFAULT_PALETTE,
     shapes: SHAPES,
-    formShapes: FORM_SHAPES,
-    pathShapes: ['beam', 'rod', 'sweep'],
+    formShapes: [...FORM_SHAPES, 'band'],
+    band: 'A surface stripe costs one row. {name:"stripe",shape:"band",on:"vase",range:[0.5,0.6],color:"accent"} follows a single earlier cone, cylinder, taper, sphere, box, loft or lathe. Range is local height from 0 to 1.',
+    mounts: 'attach.self turns the named local face toward the support, e.g. wheel attach:{to:"body",face:"right",self:"back"}. gap is deliberate clearance. pin targets a named component child. mirrorAbout centers mirror copies on a sibling.',
+    pathShapes: ['beam', 'rod', 'sweep', 'tube'],
     limits: {
       parts: MAX_PARTS,
       expanded: MAX_PIECES,

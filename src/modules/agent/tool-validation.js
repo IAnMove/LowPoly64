@@ -1,4 +1,6 @@
 import Ajv from 'ajv';
+import { validTexture } from './scene-schema.js';
+import { checkSet, validPrint } from '../retro/contract.js';
 import { recipeErrors } from '../objects/object-schema.js';
 import {
   MAX_COMMAND_BYTES,
@@ -69,12 +71,34 @@ export function validateToolArguments(name, args = {}) {
       formatAjvErrors(name==='preview_object' ? recipeErrors(validate.errors,cloned) : validate.errors),
     );
   }
+  if ((name==='update_object_appearance' && cloned.texture && !validTexture(cloned.texture))
+    || (name==='commit_object' && cloned.finishes?.some(f=>f.texture && !validTexture(f.texture))))
+    throw new AgentCommandError('VALIDATION_ERROR','Use a short sign label or a filled 32x32 SVG path.');
+  if (name==='design_actor'&&!validPrint(cloned.fabric))
+    throw new AgentCommandError('VALIDATION_ERROR','Use a filled 32x32 SVG path for art.');
+  if (name==='compose_set') {
+    const error=checkSet(cloned);
+    if (error) throw new AgentCommandError('VALIDATION_ERROR',error);
+  }
   if (definition.requiresConfirmation && cloned.confirm !== true) {
     throw new AgentCommandError(
       'CONFIRMATION_REQUIRED',
       `${name} requires explicit confirm=true.`,
       { command: name },
     );
+  }
+  if (name === 'polish_scene' && cloned.frame && !cloned.ids)
+    throw new AgentCommandError('VALIDATION_ERROR', 'Choose top-level subject ids to frame.');
+  if (name === 'set_camera') {
+    const distance = Math.hypot(...cloned.position.map((v, i) => v - cloned.target[i]));
+    if (distance < 0.1 || distance > 1500)
+      throw new AgentCommandError('VALIDATION_ERROR', 'Camera distance must be between 0.1 and 1500.');
+  }
+  if (name === 'set_lighting') {
+    if (cloned.fog && cloned.fog[0] >= cloned.fog[1])
+      throw new AgentCommandError('VALIDATION_ERROR', 'Fog far distance must exceed near distance.');
+    if (cloned.sun_position && Math.hypot(...cloned.sun_position) < 0.001)
+      throw new AgentCommandError('VALIDATION_ERROR', 'Choose a nonzero sun direction.');
   }
   if (name === 'update_object_transform'
     && ['position', 'rotation_degrees', 'scale'].every((key) => cloned[key] == null)) {
@@ -84,7 +108,7 @@ export function validateToolArguments(name, args = {}) {
     );
   }
   if (name === 'update_object_appearance'
-    && ['name', 'color', 'material', 'opacity'].every((key) => cloned[key] == null)) {
+    && ['name', 'color', 'material', 'opacity', 'roughness', 'metalness', 'texture'].every((key) => cloned[key] == null)) {
     throw new AgentCommandError(
       'VALIDATION_ERROR',
       'update_object_appearance requires at least one appearance field.',

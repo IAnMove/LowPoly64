@@ -21,10 +21,11 @@ function removeDefaults(schema) {
   Object.values(schema).forEach(value => { if (Array.isArray(value)) value.forEach(removeDefaults); else removeDefaults(value); });
 }
 removeDefaults(patch);
+patch.properties.cast = { ...castSchema, description: 'Original retro character. Use this field alone. Start with {base: "nima"} or {base: "vera", jacket: "teal"}. Omit unchanged fields.' };
 
 export const CHARACTER_TOOL_SCHEMAS = Object.freeze({
   get_character_capabilities: object(),
-  search_character_catalog: object({ query: { type: 'string', maxLength: 120, default: '' }, engine: { type: 'string', enum: ['all', 'studio', 'avatar-forge'], default: 'all' }, limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 } }),
+  search_character_catalog: object({ query: { type: 'string', maxLength: 120, default: '' }, engine: { type: 'string', enum: ['all', 'studio', 'avatar-forge', 'cast'], default: 'all' }, limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 } }),
   get_character_recipe: object({ ...target, catalog_id: catalogId }),
   validate_character_recipe: object({ recipe: patch }, ['recipe']),
   build_character_draft: object({ source_id: id, catalog_id: catalogId, recipe: patch, operation_id: operationId }, ['operation_id']),
@@ -35,3 +36,4 @@ export const CHARACTER_TOOL_SCHEMAS = Object.freeze({
   discard_character_draft: object({ draft_id: draftId, expected_revision: revision, operation_id: operationId }, ['draft_id', 'expected_revision', 'operation_id']),
   export_character_asset: object({ ...target, format: { type: 'string', enum: ['json', 'glb', 'recipe'], default: 'json' } }),
 });
+import { castSchema } from '../character-studio/cast/catalog.js';

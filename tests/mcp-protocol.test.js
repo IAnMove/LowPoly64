@@ -9,7 +9,7 @@ import { createCompanionServer } from '../server/agent/companion.js';
 const TOKEN = 'mcp-test-token-with-enough-entropy-123456';
 const ORIGIN = 'http://127.0.0.1:5173';
 
-async function testRig(t) {
+async function testRig(t, profile = 'full') {
   const companion = createCompanionServer({
     host: '127.0.0.1',
     port: 0,
@@ -39,7 +39,11 @@ async function testRig(t) {
   editor.on('message', (raw) => {
     const message = JSON.parse(raw.toString());
     if (message.type !== 'command') return;
-    const data = message.name === 'capture_viewport'
+    const data = message.name === 'preview_object'
+      ? { previewId: 'preview_12345678', baseCenter: [7, 0, -2], size: [2, 3, 4], triangles: 24, issues: [] }
+      : message.name === 'commit_object'
+      ? { id: 'rv_12345678', name: 'pair', totalParts: 2 }
+      : message.name === 'capture_viewport'
       ? {
         mimeType: 'image/png',
         width: 1,
@@ -62,7 +66,7 @@ async function testRig(t) {
   });
 
   const transport = new StreamableHTTPClientTransport(
-    new URL(`http://127.0.0.1:${address.port}/mcp`),
+    new URL(`http://127.0.0.1:${address.port}/mcp` + (profile === 'full' ? '' : '?profile=' + profile)),
     { requestInit: { headers: { authorization: `Bearer ${TOKEN}` } } },
   );
   const client = new Client({ name: 'retrovisor-test-client', version: '1.0.0' });
@@ -75,10 +79,59 @@ async function testRig(t) {
   return client;
 }
 
+test('object MCP retains bad lines across transports and only publishes valid, original designs', async (t) => {
+  const client = await testRig(t,'object');
+  const tool = 'make_object';
+  const ask = (args) => client.callTool({name:tool, arguments:args});
+  assert.deepEqual((await client.listTools()).tools.map((t) => t.name),[tool]);
+  const first = await ask({ name:'Cazo', program:'pot=cone(1,2,1)\nrim=band(pot,.8,.2)' });
+  const result = first.structuredContent.data;
+  assert.equal(result.line,2);
+  assert.equal(result.inserted,false);
+  const review = (await ask({draft:result.draft,replace:[{line:2,text:'rim=band(pot,.2,.3)'}],review:true})).structuredContent.data;
+  assert.equal(review.pieces,2);
+  assert.equal(review.inserted,false);
+  assert.equal(review.centers[0][0],'pot');
+  const second = await ask({draft:review.draft,accept:true});
+  assert.equal(second.structuredContent.data.inserted,true);
+  assert.equal((await ask({draft:review.draft})).isError,true);
+  assert.equal((await ask({program:'build(windmill)'})).isError,true);
+  assert.equal((await ask({program:'x=box(1,1,1)',url:'https://example.invalid'})).isError,true);
+  assert.equal((await client.callTool({name:'commit_object',arguments:{}})).isError,true);
+});
+
+test('scene MCP exposes a short catalog, validates shape batches and restricts other calls', async t => {
+  const client = await testRig(t, 'scene');
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 14);
+  for (const name of ['set_camera', 'set_lighting', 'add_terrain', 'review_scene', 'polish_scene'])
+    assert.ok(tools.some(t => t.name === name));
+  assert.ok(tools.some(tool => tool.name === 'place_parts' && !tool.annotations.readOnlyHint));
+  assert.ok(!tools.some(tool => tool.name === 'add_template'));
+  const args = { name: 'pair', parts: [
+    { shape: 'box', size: [2, 3, 4], at: [6, 1.5, -2], color: '#abc' },
+  ], copies: [[2, 0, 0]] };
+  const result = await client.callTool({ name: 'place_parts', arguments: args });
+  assert.equal(result.isError, false);
+  assert.equal(result.structuredContent.command, 'place_parts');
+  assert.equal(result.structuredContent.data.totalParts, 2);
+  for (const invalid of [
+    { ...args, copies: [[0, 0, 0]] }, { ...args, copies: [[500, 0, 0]] },
+    { ...args, parts: Array(49).fill(args.parts[0]) }, { ...args, code: 'x' },
+    { ...args, parts: [{ ...args.parts[0], size: [0, 1, 1] }] },
+  ]) {
+    const rejected = await client.callTool({ name: 'place_parts', arguments: invalid });
+    assert.equal(rejected.isError, true);
+    assert.equal(rejected.structuredContent.error.code, 'VALIDATION_ERROR');
+  }
+  const blocked = await client.callTool({ name: 'add_template', arguments: { template_id: 'sample' } });
+  assert.equal(blocked.structuredContent.error.code, 'UNKNOWN_COMMAND');
+});
+
 test('MCP initialize and tools/list expose the shared scene and character catalog', async (t) => {
   const client = await testRig(t);
   const tools = await client.listTools();
-  assert.equal(tools.tools.length, 35);
+  assert.equal(tools.tools.length, 40);
   assert.equal(tools.tools.find(tool => tool.name === 'preview_object').annotations.readOnlyHint, true);
   assert.equal(tools.tools.find(tool => tool.name === 'commit_object').annotations.readOnlyHint, false);
   assert.ok(tools.tools.every((tool) => tool.inputSchema.additionalProperties === false));
@@ -142,7 +195,9 @@ test('STDIO adapter initializes and forwards a real tools/call to the companion'
     port: 0,
     token: TOKEN,
     allowedOrigins: [ORIGIN],
-    commandTimeoutMs: 1_000,
+    // The test editor has no heartbeat loop while the child process starts.
+    heartbeatTimeoutMs: 120_000,
+    commandTimeoutMs: 10_000,
   });
   const address = await companion.listen();
   const editor = new WebSocket(
@@ -199,7 +254,8 @@ test('STDIO adapter initializes and forwards a real tools/call to the companion'
     editor.close();
     await companion.close();
   });
-  assert.equal((await client.listTools()).tools.length, 35);
+  assert.equal((await client.listTools()).tools.length, 40);
   const summary = await client.callTool({ name: 'get_scene_summary', arguments: {} });
+  assert.equal(summary.isError, false, JSON.stringify(summary.structuredContent.error));
   assert.equal(summary.structuredContent.data.objectCount, 3);
 });

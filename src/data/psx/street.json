@@ -1,0 +1,18 @@
+{
+  "street": {
+    "style": "hotel",
+    "signs": [
+      "九龍冰室|KOWLOON CAFE",
+      "金龍藥行|GOLDEN DRAGON",
+      "夜港酒吧|NIGHT PORT",
+      "永安旅館|WING ON"
+    ],
+    "hero": "coupe",
+    "paint": "#c8ccd0",
+    "accent": "#e8306a",
+    "traffic": "light",
+    "wet": true,
+    "seed": 1997
+  },
+  "light": "night"
+}

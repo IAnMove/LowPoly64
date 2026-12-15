@@ -31,7 +31,7 @@ function boundedProbeInput(body) {
   };
 }
 
-export function createAssistantHttpHandler({ config, registry, approvals }) {
+export function createAssistantHttpHandler({ config, registry, approvals, flash }) {
   return async function handleAssistant(request, response, url) {
     const origin = request.headers.origin;
     if (!isAllowedOrigin(config, origin)) {
@@ -44,8 +44,32 @@ export function createAssistantHttpHandler({ config, registry, approvals }) {
         ok: true,
         connectedEditors: registry.sessions.size,
         providers: getProviderStatus(),
+        flash: flash?.status(),
         instructions: 'Para Ollama indica la IP, pulsa MODELOS y elige uno. Usa Crear objeto 3D para diseñar o COMPROBAR para habilitar el chat. Para OpenAI o xAI configura OPENAI_API_KEY o XAI_API_KEY en el servidor.',
       }, assistantCors(origin));
+      return true;
+    }
+
+    if (request.method === 'POST' && url.pathname === '/assistant/scene') {
+      const abort = new AbortController();
+      response.once('close', () => { if (!response.writableEnded) abort.abort(); });
+      try {
+        const body = await readJsonBody(request, 24_000);
+        const host = config.host === '::1' ? '[::1]' : config.host;
+        const mcp = 'http://' + host + ':' + request.socket.localPort + '/mcp?profile=scene';
+        response.writeHead(200, {
+          'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', ...assistantCors(origin),
+        });
+        response.flushHeaders();
+        await flash.generate(body, mcp, abort.signal, event => {
+          if (!response.destroyed) writeEvent(response, event);
+        });
+      } catch (error) {
+        const message = error?.code?.startsWith('FLASH_') || error?.code === 'SCENE_BUSY'
+          ? error.message : 'No se pudo iniciar la generación en esta pestaña. Vuelve a conectar el editor.';
+        if (!response.headersSent) sendJson(response, 400, { error: { message } }, assistantCors(origin));
+        else if (!response.destroyed) writeEvent(response, { type: 'error', message });
+      } finally { if (!response.writableEnded) response.end(); }
       return true;
     }
 
