@@ -1,34 +1,36 @@
 import template from './deepseek-box.html?raw';
 
-const messages = {
-  400:'DeepSeek rechazó la petición. Simplifica la descripción.',
-  401:'DeepSeek rechazó la clave. Usa una clave API de DeepSeek, no la contraseña de tu cuenta.',
-  402:'La cuenta de la API de DeepSeek no tiene saldo suficiente.',
-  403:'DeepSeek ha denegado el acceso a la API.',
-  422:'DeepSeek no pudo validar la petición. Revisa la descripción.',
-  429:'Se ha alcanzado el límite de peticiones de DeepSeek. Espera antes de volver a intentarlo.',
-  500:'Hay un problema temporal en DeepSeek.',
-  503:'DeepSeek está ocupado. Vuelve a intentarlo más tarde.',
-  timeout:'DeepSeek ha tardado más de tres minutos. La petición podría haberse facturado.',
-  input:'Revisa tu descripción. Evita incluir claves o datos privados en el encargo.',
-  length:'Flash agotó los tokens disponibles. Prueba con menos elementos.',
-  invalid:'DeepSeek no devolvió un plano JSON completo y válido.',
-  network:'No se pudo contactar directamente con api.deepseek.com. Revisa tu conexión y los permisos del navegador.',
-};
-
-export function directError(code) {
-  return Object.hasOwn(messages, code) ? messages[code] : 'DeepSeek no pudo completar la petición.';
+export function directError(code,target) {
+  const who=target.provider;
+  const messages = {
+    400:'Petición rechazada. Comprueba el modelo y que admita Chat Completions.',
+    401:who+' rechazó la clave. Usa la clave API de ese servicio.',
+    402:'La cuenta de '+who+' no tiene saldo suficiente.',
+    403:'El proveedor ha denegado el acceso a la API o al modelo.',
+    404:'No se encontró el endpoint o el modelo. Revisa los dos campos.',
+    405:'El endpoint debe aceptar POST de Chat Completions.',
+    422:'El proveedor no pudo validar la petición. Revisa la descripción y el modelo.',
+    429:'Se ha alcanzado el límite de peticiones. Espera antes de volver a intentarlo.',
+    500:'Hay un problema temporal en '+who+'.',
+    503:'El proveedor está ocupado. Vuelve a intentarlo más tarde.',
+    timeout:'La solicitud ha tardado más de tres minutos. La petición podría haberse facturado.',
+    input:'Revisa tu descripción. Evita incluir claves o datos privados en el encargo.',
+    length:'El modelo agotó los tokens disponibles. Prueba con menos elementos.',
+    invalid:'El modelo no devolvió un plano JSON completo y válido.',
+    network:'No se pudo conectar directamente con '+target.host+'. Revisa el endpoint y los permisos CORS del proveedor. También puedes copiar y pegar el JSON sin clave.',
+  };
+  return Object.hasOwn(messages, code) ? messages[code] : 'El proveedor no pudo completar la petición.';
 }
 
 // The button, password and authenticated fetch all live in an opaque sandbox.
 // Transfer a single private channel. No document-wide result/credential events.
-export function mountKeyBox(slot, submit) {
+export function mountKeyBox(slot, target, submit) {
   if (!window.isSecureContext || window !== window.top) {
     slot.textContent = 'Para usar una clave, abre Retrovisor directamente por HTTPS o en localhost.';
     return null;
   }
   const frame = document.createElement('iframe');
-  frame.title = 'Clave y envío directo a DeepSeek';
+  frame.title = 'Clave y envío directo a '+target.provider;
   frame.setAttribute('sandbox','allow-scripts');
   frame.setAttribute('referrerpolicy','no-referrer');
   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");
@@ -58,7 +60,11 @@ export function mountKeyBox(slot, submit) {
       active?.finish(data);
     }
   };
-  frame.srcdoc = template.replaceAll('__NONCE__',nonce);
+  // Bind destination, model and credentials to one frame. A change discards
+  // the entire frame. The channel cannot override its target or its CSP.
+  frame.srcdoc = template.replaceAll('__NONCE__',nonce)
+    .replace('__ENDPOINT__',()=>target.endpoint)
+    .replace('__CONFIG__',()=>btoa(JSON.stringify(target)));
   slot.replaceChildren(frame);
 
   function cancel() {

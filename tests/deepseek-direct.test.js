@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { localAgentEnabled } from '../src/modules/agent/agent-origin.js';
 import { directInstructions, prepareDirect } from '../src/modules/agent/deepseek-plan.js';
 
+import { directTarget, DEEPSEEK_ENDPOINT, DEEPSEEK_MODEL, resemblesSecret } from '../src/modules/agent/direct-target.js';
+
 const fixtures = name=>Object.values(JSON.parse(readFileSync(new URL('../src/data/psx/'+name+'.json',import.meta.url))));
 const guides = ['actor','object','set'];
 
@@ -99,4 +101,49 @@ test('small JSON spelling differences are fixed locally without guessing shapes 
   assert.throws(()=>prepareDirect('actor',{face:'young',outfit:'knit',scale:'999'}),/máximo/);
   assert.throws(()=>prepareDirect('actor',{face:null,outfit:'knit'}));
   assert.throws(()=>prepareDirect('object',{program:'```retrovisorbuild(windmill)```'}));
+});
+
+
+const localPage = new URL('http://127.0.0.1:5194/es/?studio=ai&provider=deepseek');
+const publicPage = new URL('https://editor.example.org/es/');
+
+test('client settings resolve a base or full Chat Completions URL and preserve the exact model ID',()=>{
+  const direct=directTarget(' https://api.deepseek.com/ ',DEEPSEEK_MODEL,publicPage);
+  assert.equal(direct.endpoint,DEEPSEEK_ENDPOINT);
+  assert.equal(direct.model,'deepseek-flash');
+  assert.equal(direct.official,true);
+  assert.ok(Object.isFrozen(direct));
+  assert.equal(directTarget(DEEPSEEK_ENDPOINT,'deepseek-v4-pro',publicPage).label,'DeepSeek V4 Pro');
+  for(const endpoint of ['https://provider.test/api/v1','https://PROVIDER.test/api/v1/','https://provider.test/api/v1/chat/completions/']) {
+    const target=directTarget(endpoint,' team/Qwen-3.5:free ',publicPage);
+    assert.equal(target.model,'team/Qwen-3.5:free');
+    assert.equal(target.endpoint,'https://provider.test/api/v1/chat/completions');
+    assert.equal(target.provider,'provider.test');
+    assert.equal(target.official,false);
+    assert.equal(target.local,false);
+  }
+  assert.equal(directTarget('https://api.openai.com','my_model',publicPage).endpoint,'https://api.openai.com/v1/chat/completions');
+  assert.equal(directTarget('http://localhost:11434','qwen3:4b',localPage).endpoint,'http://localhost:11434/v1/chat/completions');
+  assert.equal(directTarget('http://127.0.0.1:8080/v1','model-0',localPage).local,true);
+  assert.equal(directTarget('https://api.deepseek.com.example.org',DEEPSEEK_MODEL,publicPage).official,false);
+});
+
+test('the client refuses ambiguous, insecure, secret-bearing or same-site destinations',()=>{
+  for (const address of [
+    '', 'ftp://example.com','/chat/completions','//example.org','javascript:alert(1)','data:text/html,test',
+    'http://remote.test/v1','http://192.168.10.8:8080/v1','http://localhost:11434/v1','https://127.0.0.1:8443/v1',
+    'https://editor.example.org/submit','https://editor.example.org:8443/v1','https://editor.example.org./v1',
+    'https://provider.test/v1?key=x','https://provider.test/v1#token','https://user:test@provider.test/v1',
+    'https://provider.test/a/../v1','https://provider.test/%2Ftest','https://provider.test/a b',
+    'https://provider.test/"injection','https://provider.test/;','https://provider.test/<script>',
+    'https://provider.test/v1/responses','https://provider.test/v1/messages','https://provider.test/api/chat',
+    'https://provider.test/sk-unwantedsecret','https://provider.test/v1/models',
+  ]) assert.throws(()=>directTarget(address,'test',publicPage), {field:'endpoint'});
+  assert.throws(()=>directTarget(localPage.origin+'/v1','test',localPage),{field:'endpoint'});
+  assert.throws(()=>directTarget('http://localhost:5194/v1','test',localPage),{field:'endpoint'});
+  assert.throws(()=>directTarget('http://[::1]:11434/v1','test',localPage),/127\.0\.0\.1/);
+  for (const model of [' ','bad model','\n\t','a'.repeat(201),'https://other.example','sk-test-key-not-a-model','<button>']) {
+    assert.throws(()=>directTarget('https://other.test',model,publicPage),{field:'model'});
+  }
+  assert.ok(resemblesSecret('Bearer abcdefghijklmnop'));
 });

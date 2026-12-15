@@ -174,7 +174,7 @@ export function mountPlan(panel,busy,onResult) {
   };
   const world=mountWorld(panel.querySelector('.ai-atmos'),parse,write,message);
   const wardrobe=mountWardrobe(panel.querySelector('.ai-wardrobe'),part,parse,write,message);
-  let command,initialSnap;
+  let command,initialSnap,fromFlash;
   panel.querySelector('[data-save-plan]').onclick=()=>{
     try{
       downloadPlan({command,args:parse()});
@@ -269,15 +269,17 @@ export function mountPlan(panel,busy,onResult) {
       const frame=data.framing;
       const framing=frame?.detail&&!frame.changed?' No se ha encontrado una vista despejada del motivo.':frame?.tried?' '+(frame.changed?'Reencuadre local.':'Se conserva el encuadre.')+
         ' Cámaras evaluadas '+frame.tried+'.':frame?' Se conservó la cámara original por el tamaño de la escena.':'';
-      message.textContent='Aplicado sin llamar a Flash.'+framing+fixes+cargo+filled+room+rail+note+turn;
+      message.textContent=(fromFlash?'Aplicado sin llamar a Flash.':'Aplicado en local sin llamar al modelo.')+framing+fixes+cargo+filled+room+rail+note+turn;
       return true;
     }catch(e){message.textContent=e.message;return false;}
     finally{button.disabled=false;}
   }
-  return (plan,original=plan)=>{
+  return (plan,original=plan,flash=true)=>{
     review.invalidate();
     panel.hidden=!plan;
     if(!plan)return;
+    fromFlash=flash;
+    panel.querySelector('[name=snap] [value=false]').textContent=flash?'Literal de Flash':'Posiciones originales';
     command=plan.command;
     initialSnap=plan.args.snap;
     part.selectedIndex=0;

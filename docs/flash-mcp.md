@@ -4,7 +4,7 @@ Para fantasía retro y escenas de barrio entra en [Escena libre y ambientes](ret
 
 ## Con tu clave en la web
 
-En el sitio HTTPS abre **AI**. En desarrollo elige **AI → Mi clave**. [Prueba la versión estática y revisa cómo se usa la clave](agent-providers.md#deepseek-flash-con-tu-propia-clave). Cada encargo hace una llamada a DeepSeek desde el navegador. El modelo recibe la descripción y la guía de construcción. En este modo puedes generar un plano nuevo, modificarlo localmente y exportarlo. El acceso a la escena por MCP y la edición asistida de objetos existentes están en el modo local.
+En el sitio HTTPS abre **AI**. En desarrollo elige **AI → Mi clave**. [Prueba la versión estática y revisa cómo se usa la clave](agent-providers.md#deepseek-flash-con-tu-propia-clave). Cada encargo hace una llamada directa al proveedor desde el navegador. El endpoint y el nombre del modelo son editables. Vienen configurados para DeepSeek Flash. El modelo recibe la descripción y la guía de construcción. En este modo puedes generar un plano nuevo, modificarlo localmente y exportarlo. El acceso a la escena por MCP y la edición asistida de objetos existentes están en el modo local.
 
 ## Con la sesión local de OpenCode Go
 

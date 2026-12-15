@@ -12,7 +12,8 @@ loopback authentication token.
 
 The [direct DeepSeek mode](agent-providers.md#deepseek-flash-con-tu-propia-clave)
 uses an isolated, single-use key field in the browser. The browser sends the brief
-and a construction guide directly to DeepSeek. This mode has no MCP access.
+and a construction guide directly to the chosen Chat Completions endpoint. Changing
+the address or the model discards that key field. This mode has no MCP access.
 Public origins skip companion discovery, as does a local preview opened with
 `?studio=ai&provider=deepseek`.
 

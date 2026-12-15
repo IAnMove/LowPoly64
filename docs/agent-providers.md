@@ -1,6 +1,6 @@
 # Proveedores del asistente
 
-El panel **AI** ofrece dos formas de conectar. En la web, la petición a DeepSeek sale del navegador de cada visitante. En una instalación local también se puede elegir **OpenCode Go** o **Chat local** para hablar con el proceso auxiliar.
+El panel **AI** ofrece dos formas de conectar. En la web, cada visitante se conecta desde su navegador al endpoint elegido. La opción inicial es DeepSeek. En una instalación local también se puede elegir **OpenCode Go** o **Chat local** para hablar con el proceso auxiliar.
 
 ## DeepSeek Flash con tu propia clave
 
@@ -16,20 +16,34 @@ npm run preview:deepseek
 Abre [AI con DeepSeek](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). El segundo comando solo sirve los ficheros compilados de `dist/` en la interfaz de bucle local. No necesita OpenCode, Ollama, un servidor MCP ni variables de entorno. Para cerrarlo, pulsa Ctrl+C en esa terminal. Con el servidor de desarrollo también puedes añadir `?studio=ai&provider=deepseek` o ir a **AI → Mi clave**.
 
 1. Elige **Escena libre**, **Personaje** u **Objeto**. Prueba «Una vieja estación de montaña entre abetos, con un reloj de cobre y una viajera de abrigo rojo. PS1 al amanecer».
-2. Pega una [clave de la API de DeepSeek](https://platform.deepseek.com/api_keys) en el campo enmascarado. La API consume el saldo de esa cuenta. Una sesión de OpenCode Go o de un chat no sirve como clave.
+2. Deja **Endpoint** y **Modelo** con los valores iniciales para usar Flash. Pega una [clave de la API de DeepSeek](https://platform.deepseek.com/api_keys) en el campo enmascarado. La API consume el saldo de esa cuenta. Una sesión de OpenCode Go o de un chat no sirve como clave.
 3. Pulsa **Crear escena**. Un envío solicita una respuesta a [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/) con `deepseek-flash` y un máximo de 8192 tokens de salida. Se cobran también los tokens de entrada según las [tarifas vigentes](https://api-docs.deepseek.com/quick_start/pricing). El contador muestra los tokens comunicados por el proveedor. No hay reintentos automáticos. Una petición ya enviada puede facturarse aunque la canceles.
 4. Si el plano es válido, Retrovisor lo monta en una escena nueva. Puedes retocar el resultado en local o volver con **Ctrl+Z**. Si un plano JSON tiene errores, puedes corregirlo y pulsar **Construir en local** sin hacer otra petición.
 
 Para probar sin pagar, abre **Ejemplos · 0 tokens**. Son planos ya guardados. También puedes abrir **Usar otro chat sin clave**, copiar el encargo y pegar la respuesta JSON de tu chat. Así solo compartes la descripción y las instrucciones con el chat que elijas.
 
+### Cambiar de modelo y proveedor
+
+**Endpoint** y **Modelo** se pueden editar antes de introducir la clave. Los campos conservan los cambios durante la sesión de la página. **Restablecer DeepSeek** recupera los valores iniciales. Al recargar se abre siempre la configuración predeterminada. El editor ignora destinos y modelos en la URL de la página.
+
+| Servicio | Endpoint | Modelo |
+| --- | --- | --- |
+| [DeepSeek](https://api-docs.deepseek.com/) | `https://api.deepseek.com/chat/completions` | `deepseek-flash` o `deepseek-v4-pro` |
+| [OpenRouter](https://openrouter.ai/docs/api_reference/overview) | `https://openrouter.ai/api/v1/chat/completions` | Copia el ID completo del catálogo, incluido el prefijo del proveedor. |
+| [Ollama en el mismo equipo](https://docs.ollama.com/api/openai-compatibility) | `http://localhost:11434/v1/chat/completions` | Usa el nombre instalado, por ejemplo `qwen3:4b`. |
+
+- Puedes pegar una URL base como `https://proveedor.example/v1`. Al salir del campo aparece la ruta final de Chat Completions. Comprueba el dominio de destino junto a la clave y usa las credenciales de ese servicio. Los proveedores compatibles deben admitir `POST`, autenticación Bearer y una respuesta en `choices[0].message.content`. El modelo debe seguir instrucciones JSON. Otros protocolos como Responses y Messages necesitan un adaptador.
+- Se exige HTTPS para servicios remotos. Usa la versión local del editor para un modelo que escuche en el mismo equipo. En localhost la clave es opcional. Para Ollama en otra IP puedes seguir usando **Chat local** con el asistente de Node.
+- El proveedor debe aceptar llamadas CORS desde el origen opaco del campo aislado. Un servicio que funciona en la terminal puede bloquear al navegador. Si sucede con OpenCode Go, usa la [conexión local de OpenCode](flash-mcp.md#con-la-sesión-local-de-opencode-go). Las claves y los precios dependen del servicio.
+
 ### Privacidad y publicación
 
-- Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` a `https://api.deepseek.com/chat/completions`. La petición contiene la guía del tipo de creación y la descripción. No incluye capturas, historial ni el proyecto abierto. El editor solo recibe el plano, contadores y códigos de error filtrados.
-- La clave se retira del campo al enviar y al salir del panel. No se guarda en el navegador, el proyecto, la URL o el servidor de Retrovisor. No la pongas en una variable `VITE_*`, en archivos publicados, en mensajes, en capturas o en el texto del encargo.
+- Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` únicamente al destino visible. El marco queda limitado a ese endpoint y ese modelo. Se descarta en cuanto editas cualquiera de los dos. La petición contiene la guía del tipo de creación y la descripción. No incluye capturas, historial ni el proyecto abierto. El editor solo recibe el plano, contadores y códigos de error filtrados.
+- La clave se retira del campo al enviar, al cambiar la configuración y al salir del panel. No se guarda en el navegador, el proyecto, la URL o el servidor de Retrovisor. No la pongas en una variable `VITE_*`, en archivos publicados, en mensajes, en capturas o en el texto del encargo.
 - Usa una clave independiente y revocable en una copia de confianza. Una página manipulada, extensiones con acceso al navegador o una captura de red de las herramientas de desarrollo pueden revelar secretos. Evita compartir HAR y trazas con cabeceras reales. Consulta las recomendaciones de [OWASP sobre almacenamiento en el navegador](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html).
 - Para publicar, sirve **solo el contenido de `dist/`** en la raíz de un sitio HTTPS. En un dominio público basta con `/es/?studio=ai`. No inicies un proceso de IA en el servidor. La interfaz web omite la búsqueda de servicios locales. La entrada de clave se desactiva en páginas no seguras o incrustadas dentro de otra web.
-- Evita scripts de terceros, analítica y grabación de sesiones. Si el host usa [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), autoriza la conexión a `https://api.deepseek.com/chat/completions` para el marco y comprueba la política heredada del documento. Evita que otros sitios incrusten la página con `frame-ancestors 'none'` como cabecera HTTP. Si la red o [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) bloquean el envío, usa la opción de copiar y pegar. La aplicación nunca reenvía la clave mediante un proxy.
-- Comprueba cada despliegue con una clave inventada y el inspector de red. Tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
+- Evita scripts de terceros, analítica y grabación de sesiones. Si el host usa [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), incluye los endpoints HTTPS que quieras admitir en `connect-src` y comprueba la política que hereda el marco. Cada marco restringe su propia conexión al endpoint seleccionado. Evita que otros sitios incrusten la página con `frame-ancestors 'none'` como cabecera HTTP. Si la red o [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) bloquean el envío, usa la opción de copiar y pegar. La aplicación nunca reenvía la clave mediante un proxy.
+- Comprueba cada despliegue con una clave inventada y el inspector de red. Con los valores iniciales, tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
 
 ## El asistente local
 

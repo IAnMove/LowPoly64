@@ -311,7 +311,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       current.textContent='Plano local · '+result.pieces+' piezas';
       outcome.textContent='Abierto sin llamar a Flash. Ctrl+Z recupera la escena anterior.';
       back.hidden=false;
-      showPlan(plan);
+      showPlan(plan,plan,false);
     }catch(error){
       current.textContent=before||'No se pudo abrir el plano';
       outcome.textContent=error.message;
@@ -375,7 +375,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   // replay path as a saved plan applies a successful result as one undo step.
   let previous, elapsed, applying=false;
   const keyFlow = directWorkspace(el,{
-    begin(local) {
+    begin(local,target) {
       if (!direct || opening || blocked() || document.body.dataset.workspace!=='ai') return;
       previous = [remix,planPanel,objectPanel,back].map(node=>node.hidden);
       for (const node of [remix,planPanel,objectPanel,back,usage]) node.hidden=true;
@@ -384,11 +384,11 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       steps.replaceChildren();
       outcome.textContent='';
       progress.dataset.state='running';
-      current.textContent=local ? 'Comprobando el plano…' : 'DeepSeek Flash está diseñando…';
-      connection.textContent=local ? 'Construcción local' : 'Una petición directa a DeepSeek';
+      current.textContent=local ? 'Comprobando el plano…' : target.label+' está diseñando…';
+      connection.textContent=local ? 'Construcción local' : 'Una petición directa a '+target.provider;
       const started=Date.now();
       if (!local) elapsed=setInterval(()=>{
-        connection.textContent='Esperando a DeepSeek · '+Math.floor((Date.now()-started)/1000)+' s';
+        connection.textContent='Esperando a '+target.provider+' · '+Math.floor((Date.now()-started)/1000)+' s';
       },1000);
       update();
       if (local) stop.hidden=true;
@@ -408,11 +408,11 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         offerObject(objectPanel,plan,()=>controller||chatBusy(),null,options);
       } else {
         await replay(plan);
-        showPlan(plan);
+        showPlan(plan,plan,false);
       }
       back.hidden=false;
     },
-    end({local, used, message, edits}) {
+    end({local, target, used, message, edits}) {
       applying=false;
       clearInterval(elapsed);
       if (message) {
@@ -422,11 +422,11 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         outcome.textContent=message;
       } else {
         progress.dataset.state='done';
-        current.textContent=(local?'Plano local':'DeepSeek Flash')+' · '+objectCount();
+        current.textContent=(local?'Plano local':target.label)+' · '+objectCount();
         outcome.textContent=(edits.length?'Formato ajustado en local · '+edits.length+(edits.length===1?' campo. ':' campos. '):'')+
           'Puedes editar el resultado o volver al estado anterior con Ctrl+Z.';
       }
-      showDirectUsage(usage,used);
+      showDirectUsage(usage,used,target);
       controller=null;
       update();
       if (direct) progress.scrollIntoView({block:'nearest'});
@@ -455,8 +455,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     const profile = Object.hasOwn(briefs,mode.value) ? mode.value : 'set';
     el('.ai-another').hidden = !direct || running || back.hidden;
     studio.classList.toggle('is-direct',direct);
-    el('.ai-cover .ai-eyebrow').textContent = direct ? 'DEEPSEEK FLASH / API' : 'RETROVISOR / AI';
-    el('.ai-cover p').textContent = direct ? 'De tu navegador a DeepSeek' : 'Del texto al editor 3D';
+    el('.ai-cover .ai-eyebrow').textContent = direct ? 'RETROVISOR / API' : 'RETROVISOR / AI';
+    el('.ai-cover p').textContent = direct ? 'Conexión directa desde tu navegador' : 'Del texto al editor 3D';
     el('label[for=ai-mode]').hidden = mode.hidden = el('footer').hidden = direct;
     prompt.spellcheck = !direct;
     if (direct) prompt.placeholder = profile === 'actor' ? 'Una carterista de PS2 con un pañuelo rojo y botas…' :

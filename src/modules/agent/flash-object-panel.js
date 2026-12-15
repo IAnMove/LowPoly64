@@ -28,8 +28,8 @@ export function offerObject(panel, plan, busy, onCompare, prepared) {
     </div>
     <button type="button" data-compare hidden></button>
     <p data-note hidden></p>
-    <details class="ai-source"><summary>Instrucciones de Flash</summary>
-      <textarea readonly spellcheck="false" aria-label="Instrucciones de Flash"></textarea>
+    <details class="ai-source"><summary>Programa del objeto</summary>
+      <textarea readonly spellcheck="false" aria-label="Programa del objeto"></textarea>
     </details>
     <div role="status"></div>`;
   const compare = panel.querySelector('[data-compare]');
@@ -117,7 +117,7 @@ export async function replayObject(plan, busy = () => false) {
   const { insertObjectRecipe } = await import('../viewport/json-import.js');
   const { startSceneSession } = await import('./scene-session.js');
   if (busy()) throw Error('Termina la generación en curso antes de abrir el objeto.');
-  const session = startSceneSession('new','Objeto de Flash');
+  const session = startSceneSession('new','Objeto por piezas');
   try {
     const group = insertObjectRecipe(plan.design,[0,0,0]);
     if (!session.finish(true)) throw Error('No se pudo insertar el objeto.');

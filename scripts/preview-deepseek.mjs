@@ -37,7 +37,9 @@ const server=createServer((req,res)=>{
   res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Content-Security-Policy',[
     "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
-    "connect-src 'self' data: blob: https://api.deepseek.com/chat/completions",
+    // The isolated credential frame further restricts this to the single
+    // validated Chat Completions address selected in the editor.
+    "connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
   ].join('; '));
   if (req.headers.host!==host+':'+port) return res.writeHead(403).end();
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end();

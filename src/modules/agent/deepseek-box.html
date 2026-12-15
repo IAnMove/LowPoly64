@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__'; connect-src https://api.deepseek.com/chat/completions; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__'; connect-src __ENDPOINT__; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <style nonce="__NONCE__">
     * { box-sizing:border-box; }
     body { margin:0; font:13px/1.35 system-ui,sans-serif; color:#e7edf3; color-scheme:dark; }
     .row { display:flex; gap:6px; align-items:center; }
-    label { font-weight:650; }
+    label { font-weight:650; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     input,button { border:1px solid #525b6a; border-radius:3px; font:inherit; }
     input { flex:1; width:0; padding:9px 10px; height:39px; color:white; background:#101319; }
     input::placeholder { color:#929fb2; }
@@ -19,16 +19,16 @@
     #clear { height:39px; font-size:12px; }
     #send { width:100%; min-height:40px; margin-top:9px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
     #send:not(:disabled):hover { background:#aff7e9; }
-    #note { flex:1; text-align:right; color:#b3bace; font-size:11px; }
+    #note { flex-shrink:0; margin-left:auto; text-align:right; color:#b3bace; font-size:11px; }
     #note[role=alert] { color:#ffaab1; }
     .title { margin-bottom:6px; }
     @media (pointer:coarse) { input { font-size:16px; } }
   </style>
 </head>
 <body>
-  <div class="row title"><label for="key">Clave API de DeepSeek</label><span id="note">Un solo uso</span></div>
+  <div class="row title"><label for="key">Clave API</label><span id="note">Un solo uso</span></div>
   <div class="row">
-    <input id="key" type="password" maxlength="256" placeholder="sk-…" autocomplete="off" spellcheck="false"
+    <input id="key" type="password" maxlength="2048" placeholder="sk-…" autocomplete="off" spellcheck="false"
            autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true">
     <button id="clear" type="button" disabled>Borrar</button>
   </div>
@@ -36,22 +36,29 @@
   <script nonce="__NONCE__">
   'use strict';
   // This document has an opaque origin. No imports, storage, form targets,
-  // dynamic endpoints, logging or handlers for commands originating in a model.
+  // logging or handlers for commands originating in a model.
+  const target = Object.freeze(JSON.parse(atob('__CONFIG__')));
   const input = document.getElementById('key');
   const clear = document.getElementById('clear');
   const send = document.getElementById('send');
   const note = document.getElementById('note');
+  const label = document.querySelector('label');
+  label.textContent = 'Clave API · '+target.host;
+  label.title = target.endpoint;
+  const hint = target.local?'Opcional':'Un solo uso';
+  note.textContent = hint;
+  if (!target.official) input.placeholder = target.local?'Sin clave si el servidor es local':'Clave de '+target.host;
   const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
   let port, enabled = false, waiting = false, timer, request;
   function refresh() {
     input.disabled = Boolean(request) || waiting;
     clear.disabled = input.disabled || !input.value;
-    send.disabled = !enabled || clear.disabled;
+    send.disabled = !enabled || input.disabled || (!target.local && !input.value.trim());
   }
   function forget() {
     input.value = '';
     input.removeAttribute('aria-invalid');
-    note.textContent = 'Un solo uso';
+    note.textContent = hint;
     note.removeAttribute('role');
     refresh();
   }
@@ -64,7 +71,10 @@
   }
   function ask(event) {
     if (!event.isTrusted || send.disabled || !port) return;
-    if (!/^sk-[A-Za-z0-9._-]{8,250}$/.test(input.value.trim())) {
+    const candidate = input.value.trim();
+    const valid = target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(candidate)
+      : /^[\x21-\x7E]{1,2048}$/.test(candidate);
+    if (!valid && (!target.local || candidate)) {
       input.setAttribute('aria-invalid','true');
       note.setAttribute('role','alert');
       note.textContent = 'Revisa la clave';
@@ -81,7 +91,7 @@
   input.addEventListener('keydown',event=>{ if (event.key === 'Enter' && !event.isComposing) ask(event); });
   input.addEventListener('input',()=>{
     input.removeAttribute('aria-invalid');
-    note.textContent = 'Un solo uso';
+    note.textContent = hint;
     note.removeAttribute('role');
     refresh();
   });
@@ -107,7 +117,7 @@
   const count = n=>Number.isSafeInteger(n) && n>=0 && n<=10000000 ? n : 0;
   function usage(row) {
     return { input:count(row?.prompt_tokens), output:count(row?.completion_tokens),
-      reasoning:count(row?.completion_tokens_details?.reasoning_tokens), cached:count(row?.prompt_cache_hit_tokens) };
+      reasoning:count(row?.completion_tokens_details?.reasoning_tokens), cached:count(row?.prompt_cache_hit_tokens ?? row?.prompt_tokens_details?.cached_tokens) };
   }
   async function run(message) {
     if (!waiting || request) return;
@@ -123,19 +133,28 @@
     };
     try {
       const {instructions,brief} = message;
-      if (!password || typeof instructions !== 'string' || typeof brief !== 'string' ||
+      if ((!password && !target.local) || typeof instructions !== 'string' || typeof brief !== 'string' ||
           instructions.length > 12000 || brief.length > 4000 || !brief.trim() ||
-          brief.includes(password) || instructions.includes(password) || /\bsk-[a-zA-Z0-9._-]{8,}/i.test(brief)) {
+          (password && (brief.includes(password) || instructions.includes(password) || target.endpoint.includes(password) || target.model.includes(password))) ||
+          /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(brief)) {
         finish({error:'input'});
         return;
       }
-      const response = await fetch('https://api.deepseek.com/chat/completions',{
+      const headers = {'Content-Type':'application/json'};
+      if (password) headers.Authorization = 'Bearer '+password;
+      const payload = {
+        model:target.model, stream:false,
+        messages:[{role:'system',content:instructions},{role:'user',content:brief}],
+        ...(target.openai ? {max_completion_tokens:8192} : {max_tokens:8192}),
+      };
+      if (target.official) {
+        payload.response_format = {type:'json_object'};
+        if (['deepseek-flash','deepseek-v4-pro'].includes(target.model)) payload.reasoning_effort='low';
+      }
+      const response = await fetch(target.endpoint,{
         method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
         redirect:'error', referrerPolicy:'no-referrer', signal:job.signal,
-        headers:{'Content-Type':'application/json', Authorization:'Bearer '+password},
-        body:JSON.stringify({ model:'deepseek-flash', max_tokens:8192, reasoning_effort:'low',
-          response_format:{type:'json_object'}, stream:false,
-          messages:[{role:'system',content:instructions},{role:'user',content:brief}] }),
+        headers, body:JSON.stringify(payload),
       });
       if (!response.ok) {
         finish({error:String(response.status)});
@@ -148,11 +167,11 @@
       const used = usage(doc?.usage);
       if (answer?.finish_reason === 'length') return finish({error:'length',usage:used});
       const text = answer?.message?.content;
-      if (answer?.finish_reason !== 'stop' || typeof text !== 'string' || !text.trim() ||
-          text.length > 65536 || text.includes(password)) return finish({error:'invalid',usage:used});
-      const value = JSON.parse(text);
+      if (!['stop',undefined].includes(answer?.finish_reason) || typeof text !== 'string' || !text.trim() ||
+          text.length > 65536 || (password && text.includes(password))) return finish({error:'invalid',usage:used});
+      const value = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
       const clean = JSON.stringify(value);
-      if (clean.includes(password) || /\bsk-[a-zA-Z0-9._-]{8,}/i.test(clean)) return finish({error:'invalid',usage:used});
+      if ((password && clean.includes(password)) || /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(clean)) return finish({error:'invalid',usage:used});
       finish({value,usage:used});
     } catch (problem) {
       finish({error:job.signal.aborted?'timeout':problem instanceof TypeError?'network':'invalid'});
