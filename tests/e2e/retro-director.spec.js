@@ -61,9 +61,11 @@ test('both general catalogs remain usable from the same empty editor',async({pag
   const result=await page.evaluate(async()=>{
     const {propKinds}=await import('/src/modules/retro/contract.js');
     const {executeAgentCommand}=await import('/src/modules/agent/agent-command-api.js');
-    const shapes={lathe:[[.2,0],[.1,1]],extrude:[[0,0],[1,0],[0,1]],pipe:[[0,0,0],[0,1,1]]};
+    const shapes={lathe:[[.2,0],[.1,1]],extrude:[[0,0],[1,0],[0,1]],pipe:[[0,0,0],[0,1,1]],
+      loft:[[-.5,.4,.3,0],[.5,.3,.2,0]],sweep:[[0,0,0,.2],[0,1,1,.1]]};
     const items=propKinds.map((kind,i)=>({kind,x:i%8*10,z:Math.floor(i/8)*10,
       ...(shapes[kind]?{profile:shapes[kind]}:{}),
+      ...(kind==='coil'?{size:[1,1,1]}:{}),
       ...(kind==='beam'?{end:[-2,2,6],repeat:3,step:[1,0],group:'Truss'}:{})}));
     const paths=['rail','metro','river','walk','boards','road','fence','wall','wire'].map((kind,i)=>({
       kind,points:[[i*6,-15],[i*6+5,-30],[i*6,-50]],cars:2,

@@ -1,3 +1,4 @@
+import { fitPanels } from './panel-fit.js';
 import { fitOrigins } from './origin-fit.js';
 import { fitArchitecture } from './architecture-fit.js';
 import { fitUprights } from './upright-fit.js';
@@ -120,6 +121,22 @@ function seat(person,table){
 }
 
 const tabletop=new Set(['tray','burger','cup','plate','fruit','bottle','radio','tapes','tv','box']);
+// Surface counters include already seated props. A comparison in the editor
+// should only highlight displacements that can actually be seen or measured.
+export function placementFits(input,plan,adjustments){
+  if(!adjustments.windows&&!adjustments.surfaces)return [];
+  const moves=[];
+  for(const [item,o] of (input.items??[]).entries()){
+    const placed=plan.items?.[item];
+    if(o.def||o.fit===false||o.kind!==placed?.kind)continue;
+    const window=o.kind==='window'&&adjustments.windows;
+    if(!window&&(!adjustments.surfaces||!tabletop.has(o.kind)))continue;
+    const distance=Math.hypot(...['x','y','z'].map(k=>(placed[k]??0)-(o[k]??0)));
+    if(distance>=.001)moves.push({kind:'placement',item,distance});
+  }
+  return moves;
+}
+
 // The tray is its own local frame. Clamp once inside the rim instead of
 // adding another sideways displacement whenever a fitted plan is reopened.
 function onTray(o,tray){
@@ -206,7 +223,7 @@ export function resolveSet(input) {
   const bound=bindCargo(plan);
   if(bound)adjustments.cargo=bound.changes;
   const fitted=bound?.plan??plan;
-  const fits=[...origins,...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
+  const fits=[...origins,...fitPanels(fitted),...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
   if(fits.length)adjustments.fits=fits;
   return {plan:fitted,adjustments};
 }

@@ -256,7 +256,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   const viewNotes={
     'flash-lisboa-1':'Primera toma. Abre «Revisar encuadre» y comprueba qué parte de la revisora tapa el banco.',
     'flash-lisboa':'Segunda toma. Flash eligió vigilar a la ballena y a la revisora. Puedes repetir la medición sin gastar tokens.',
-    'flash-atocha':'Flash montó el colibrí con diez piezas en un solo envío. Abre «Revisar encuadre» para medir el colibrí, la flor y la botánica.',
+    'flash-atocha':'Flash creó el colibrí con diez piezas en un solo envío. En «Montaje» puedes comparar las alas originales con el ajuste local.',
   };
   const viewDemo=Object.hasOwn(viewNotes,demo);
   const worldDemo=viewDemo||['flash-azotea','flash-mapa','flash-puerto','flash-cielo','flash-lavanderia','flash-plaza','flash-bosque','flash-desierto'].includes(demo);

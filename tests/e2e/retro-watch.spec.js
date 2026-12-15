@@ -85,6 +85,32 @@ test('the Lisbon and Atocha sessions open locally with their recorded usage and 
     }
     const source=page.getByLabel('Plano en JSON');
     expect(JSON.parse(await source.inputValue())).toEqual(entry.plan.args);
+    if(key==='flash-atocha'){
+      const fits=page.locator('.ai-fits');
+      await fits.locator('summary').click();
+      await expect(fits).toContainText('Paneles · colibri');
+      await expect(fits).toContainText('10,1 cm y 11,8 cm');
+      const [download]=await Promise.all([page.waitForEvent('download'),fits.locator('[data-save]').click()]);
+      const saved=JSON.parse(readFileSync(await download.path()));
+      expect(saved.args.actors).toEqual(entry.plan.args.actors);
+      expect(saved.args.camera).toEqual(entry.plan.args.camera);
+      const changed=saved.args.items.filter((row,i)=>JSON.stringify(row)!==JSON.stringify(entry.plan.args.items[i]));
+      expect(changed.map(o=>o.kind)).toEqual(['extrude','extrude']);
+      const camera=()=>page.evaluate(()=>window.__LOWPOLY64_STATE__.camera.position.toArray());
+      await fits.getByRole('button',{name:'Ver Paneles · colibri'}).click();
+      const close=await camera();
+      expect(close).not.toEqual(saved.args.camera.slice(0,3));
+      const off=fits.getByRole('button',{name:'Ver sin ajustes'});
+      const on=fits.getByRole('button',{name:'Ver con ajustes'});
+      await off.click();
+      await expect(on).toBeVisible({timeout:135000});
+      (await camera()).forEach((value,i)=>expect(value).toBeCloseTo(close[i],12));
+      expect(JSON.parse(await source.inputValue())).toEqual({...entry.plan.args,snap:false});
+      await on.click();
+      await expect(off).toBeVisible({timeout:135000});
+      (await camera()).forEach((value,i)=>expect(value).toBeCloseTo(close[i],12));
+      expect(JSON.parse(await source.inputValue())).toEqual(entry.plan.args);
+    }
   }
   expect(errors).toEqual([]);
 });

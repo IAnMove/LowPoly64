@@ -249,7 +249,7 @@ export function mountPlan(panel,busy,onResult) {
       const data=await replay(part.value?isolate(args,part.value):{command,args},part.value?undefined:portraitIndex,detailIndex);
       onResult(data);
       swing.applied();
-      if(!part.value)fits.show(command,parse(),shot);
+      if(!part.value)fits.show(command,parse(),shot,initialSnap);
       refreshTextures();
       const missed=data.contacts?.filter(c=>c.gap>.002)??[];
       const gap=(100*Math.max(0,...missed.map(c=>c.gap))).toLocaleString('es-ES',{maximumFractionDigits:1});

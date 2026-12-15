@@ -1,4 +1,4 @@
-import { Box3, Triangle, Vector3 } from 'three';
+import { Box3, Ray, Triangle, Vector3 } from 'three';
 
 // Exact nearest features for pairs already known to be separated. Limit the
 // optional search independently of the compiler budget. If it cannot finish,
@@ -17,9 +17,13 @@ function facets(pivot) {
     new Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
   const vertex = (i) => points[geometry.index?.getX(i) ?? i];
   const count = geometry.index?.count ?? pos.count;
+  return triangleList(count/3,i=>[vertex(i*3),vertex(i*3+1),vertex(i*3+2)]);
+}
+
+function triangleList(count,vertices){
   const triangles = [];
-  for (let i=0;i<count;i+=3) {
-    const vs = [vertex(i),vertex(i+1),vertex(i+2)];
+  for(let i=0;i<count;i++){
+    const vs=vertices(i);
     const face = new Triangle(...vs);
     if (face.getArea() > 1e-13) triangles.push({ vs, face, box:new Box3().setFromPoints(vs) });
   }
@@ -58,6 +62,30 @@ function closest(features, target, best, budget) {
     }
   }
   return true;
+}
+
+// Confirm separation on the proposed direction before using the witness
+// segment. The closest-feature search on its own cannot prove that two
+// solids are disjoint (a face may already cross an edge of the other).
+export function separatedContact(source,target,budget={pairs:40000}){
+  const best={squared:Infinity,from:new Vector3(),to:new Vector3()};
+  const facetsOf=mesh=>triangleList(mesh.faces.length,i=>mesh.faces[i].map(index=>mesh.vertices[index]));
+  const a=facetsOf(source),b=facetsOf(target);
+  if(!closest(a,b,best,budget)||!Number.isFinite(best.squared)||best.squared<1e-10)return;
+  const direction=best.to.clone().sub(best.from).normalize();
+  const gap=Math.sqrt(best.squared);
+  const low=Math.min(...target.vertices.map(p=>direction.dot(p)));
+  const high=Math.max(...source.vertices.map(p=>direction.dot(p)));
+  if(low-high<1e-5)return;
+  const ray=new Ray(best.from,direction),q=new Vector3();
+  let inside=Infinity;
+  for(const {vs} of b){
+    if(!ray.intersectTriangle(...vs,false,q))continue;
+    const distance=best.from.distanceTo(q)-gap;
+    if(distance>1e-5)inside=Math.min(inside,distance);
+  }
+  if(!Number.isFinite(inside))return;
+  return {from:best.from,to:best.to,direction,gap,inside};
 }
 
 const clean = (x) => +x.toFixed(7) || 0;

@@ -14,6 +14,10 @@ En la primera toma un banco tapa parte de la revisora. En la segunda, Flash aña
 
 En **Ejemplos · 0 tokens**, abre **Atocha · El colibrí de cobre**. Es una composición original de Flash, aceptada en un envío. Se puede inspeccionar la definición `mecanico`, ver cómo se repite `palma` y comprobar el vínculo de la mano derecha con `flor/tallo`. El plano conserva la petición de medir tres sujetos, incluida una flor pequeña que exige mirar la captura además del porcentaje.
 
+En **Montaje → Ver** se puede inspeccionar la unión de las alas. Flash las dejó a unos 10,1 y 11,8 cm del cuerpo. La opción **Ver sin ajustes** conserva la misma cámara para que se puedan comparar las posiciones. **Descargar plano ajustado** crea un archivo aparte.
+
+El ajuste se aplica a una única copia estática con un cuerpo por secciones (`loft`) y dos perfiles finos idénticos (`extrude`) en espejo. Comprueba los triángulos, la distancia y el espesor disponible. Se omite si los paneles ya tocan el cuerpo, llevan etiquetas propias, hay otra unión posible, el conjunto está animado o se excede el presupuesto de cálculo. Sirve también para paneles laterales de un vehículo o aletas de una máquina. No comprueba todas las colisiones de una escena.
+
 En una corrección MCP se admite sustituir a la vez varios objetivos de manos o pies con `/actors/0/targets`. El valor es el mapa completo, por ejemplo `{"rightHand":"taza/asa","leftHand":[0.2,1.3,0.3]}`. Para mover una sola mano sin tocar los demás objetivos, usa `/actors/0/targets/rightHand` con una etiqueta o una terna XYZ. El destino debe existir en el plano corregido.
 
 ## Desde Node

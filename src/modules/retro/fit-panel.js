@@ -3,7 +3,8 @@ import { validateToolArguments } from '../agent/tool-validation.js';
 import { editCamera } from '../viewport/scene-settings.js';
 import { downloadPlan } from './plan-file.js';
 import { actorCamera } from './actor-camera.js';
-import { resolveSet } from './layout.js';
+import { panelCamera } from './panel-fit.js';
+import { resolveSet, placementFits } from './layout.js';
 import { actorTargets, itemBasis } from './targets.js';
 
 const cm=m=>(m*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' cm';
@@ -11,6 +12,13 @@ const title=(part,i)=>part.label||part.name||part.of||'Pieza '+(i+1);
 const hand=key=>key==='rightHand'?'Mano derecha':'Mano izquierda';
 
 function describe(plan,f){
+  if(f.kind==='placement'){
+    const o=plan.items[f.item];
+    const label=o.kind==='window'?'Ventana en la pared':'Sobre la mesa';
+    return [label+' · '+title(o,f.item),'Desplazamiento de '+cm(f.distance)+'.'];
+  }
+  if(f.kind==='panels')return ['Paneles · '+title(plan.items[f.copy],f.copy),
+    'Unión de dos piezas en espejo. Huecos iniciales de '+f.gaps.map(cm).join(' y ')+'.'];
   if(f.kind==='origin')return ['Origen · '+title(plan.items[f.item],f.item),
     f.count+' piezas usaban dos veces la posición del conjunto. Ahora sus coordenadas son locales.'];
   if(f.kind==='roof')return ['Tejado · '+title(plan.items[f.item],f.item),
@@ -44,6 +52,8 @@ function describe(plan,f){
 
 // Keep the same lens and eye for both versions, even when the actor turns.
 function closeUp(plan,f){
+  if(f.kind==='panels')return panelCamera(plan,f);
+  if(f.kind==='placement')return;
   if(['link','sightline','upright','rail','roof','deck','origin'].includes(f.kind))return;
   let target,delta;
   if(f.kind==='joint'){
@@ -83,13 +93,16 @@ export function mountFits(root,message,busy,compare){
     list.replaceChildren();
     swap.onclick=save.onclick=null;
   }
-  function show(command,args,shot){
+  function show(command,args,shot,initialSnap=args.snap){
     hide();
     if(command!=='compose_set')return;
     // Inspect only an accepted plan. Invalid or partial JSON is never rendered.
     const input=validateToolArguments(command,args);
     const {plan,adjustments}=resolveSet({...input,snap:true});
-    const fits=adjustments.fits??[];
+    // Routine table or window placement is automatic. Offer the comparison
+    // when the source explicitly disabled it, including after switching back.
+    const literal=input.snap===false||initialSnap===false;
+    const fits=adjustments.fits??(literal?placementFits(input,plan,adjustments):[]);
     if(!fits.length)return;
     const raw=input.snap===false;
     summary.textContent='Montaje · '+fits.length+(fits.length===1?' ajuste':' ajustes')+(raw?' sin aplicar':'');

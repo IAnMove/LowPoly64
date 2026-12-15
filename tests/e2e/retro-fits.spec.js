@@ -229,7 +229,16 @@ test('the 3D canvas follows the AI dock on mobile and keeps the PSX buffer',asyn
   };
   await check();
   await library.locator('summary').click();
-  await expect(library.getByRole('link')).toHaveCount(22);
+  const books=['flash-views','flash-worlds','flash-motion','flash-trials','retro-plans'];
+  const keys=['flash-cartero&motion=local','flash-street','neon'];
+  for(const name of books){
+    const file=new URL('../../src/data/psx/'+name+'.json',import.meta.url);
+    keys.push(...Object.keys(JSON.parse(await readFile(file,'utf8'))));
+  }
+  const links=library.getByRole('link');
+  await expect(links).toHaveCount(keys.length);
+  const destinations=await links.evaluateAll(list=>list.map(el=>el.getAttribute('href')));
+  expect(destinations.sort()).toEqual(keys.map(key=>'?studio=ai&demo='+key).sort());
   for(const [name,id] of [['Alfarera','alfarera'],['Mecánico','mecanico'],['Molino','molino'],
     ['Mercado','mercado'],['Teatro','teatro'],['Andén','anden'],['Armario','vitrina']]){
     const example=library.getByRole('link',{name});

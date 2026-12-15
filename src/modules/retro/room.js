@@ -24,7 +24,7 @@ export function room(k,spec){
     strip('Rodapié',0,top*.091,'#4d3832','timber',span/2);
     strip('Panel',top*.091,top*.92,spec.trim??(tiled?'#7c99a1':'#af8167'),panel,span/1.53);
     strip('Moldura',top*.92,top,spec.trim??(tiled?'#546476':'#60483e'),tiled?'metal':'timber',span/1.8);
-    strip('Revestimiento',top,height-.096,spec.color??(tiled?'#cfddd7':'#b5ae94'),surface,span/2,(height-top)/2);
+    strip(surface==='wallpaper'?'Papel pintado':'Revestimiento',top,height-.096,spec.color??(tiled?'#cfddd7':'#b5ae94'),surface,span/2,(height-top)/2);
     strip('Cornisa',height-.096,height,'#eddbbd','wool',span/2.5);
   }
   quad('Techo',[[-w,height,-d],[w,height,-d],[w,height,d],[-w,height,d]],tiled?'#c3cdd7':'#e3d8bd',tiled?'porphyry':'wool',width/3,depth/3);

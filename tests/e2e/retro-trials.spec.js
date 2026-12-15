@@ -75,7 +75,11 @@ for(const [id,entry] of Object.entries(trials)){
       }
     }
     if(id==='flash-mecanico'){
-      await panel.locator('.ai-fits summary').click();
+      const fits=panel.locator('.ai-fits');
+      await expect(fits).toBeVisible();
+      await fits.locator('summary').click();
+      await expect(fits.getByText('Sobre la mesa',{exact:false})).toHaveCount(4);
+      await expect(fits).toContainText('Desplazamiento de 2 cm.');
       await panel.getByRole('button',{name:'Ver con ajustes'}).click();
       await expect(panel.locator('[name=snap]')).toHaveValue('true');
       await expect(panel.locator('[role=status]')).toContainText('Aplicado sin llamar a Flash');
