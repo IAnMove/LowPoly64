@@ -110,37 +110,33 @@ test('keeps rig highlights attached while a selected slot animates', async ({ pa
 
   await page.getByRole('button', { name: 'attack', exact: true }).click();
 
-  await expect.poll(async () => {
-    return retryPageEvaluate(page, async () => {
+  const beforeArmPiece = before.highlightedPieceWorldPositions.find((entry) => entry.center);
+  expect(beforeArmPiece?.center).toBeTruthy();
+
+  // The one-shot clip returns to rest after 0.9 s. Check the joint and
+  // its mesh in the same moving frame, even on a slow software renderer.
+  await expect(async () => {
+    const during = await retryPageEvaluate(page, async () => {
       const rigUi = await import('/src/modules/animation/rig-ui.js');
       return rigUi.getRigPanelDiagnostics();
     });
-  }).toMatchObject({
-    currentAnimation: 'attack',
-    playing: true,
-    selectedSlot: 'ARM_R',
-    selectedBone: 'HAND_R',
-    selectedBoneColor: 'ffcc00',
-  });
+    expect(during).toMatchObject({
+      currentAnimation: 'attack',
+      playing: true,
+      selectedSlot: 'ARM_R',
+      selectedBone: 'HAND_R',
+      selectedBoneColor: 'ffcc00',
+    });
+    expect(during.highlightedPieceNames).toEqual(before.highlightedPieceNames);
+    expect(during.highlightedBoneNames).toEqual(expect.arrayContaining(['ARM_R_UPPER', 'ARM_R_LOWER', 'HAND_R']));
+    expect(during.selectedBoneScale).toBeGreaterThan(1);
+    expect(during.selectedBoneWorldQuaternion).toHaveLength(4);
+    expect(during.selectedBoneWorldQuaternion).not.toEqual(before.selectedBoneWorldQuaternion);
+    const duringArmPiece = during.highlightedPieceWorldPositions.find((entry) => entry.name === beforeArmPiece.name);
+    expect(duringArmPiece?.center).toBeTruthy();
+    expect(duringArmPiece.center).not.toEqual(beforeArmPiece.center);
+  }).toPass({ intervals: [16, 32, 50, 100], timeout: 5000 });
 
-  await waitForUi(page, 180);
-
-  const during = await retryPageEvaluate(page, async () => {
-    const rigUi = await import('/src/modules/animation/rig-ui.js');
-    return rigUi.getRigPanelDiagnostics();
-  });
-
-  const beforeArmPiece = before.highlightedPieceWorldPositions.find((entry) => entry.center);
-  const duringArmPiece = during.highlightedPieceWorldPositions.find((entry) => entry.center);
-
-  expect(during.highlightedPieceNames).toEqual(before.highlightedPieceNames);
-  expect(during.highlightedBoneNames).toEqual(expect.arrayContaining(['ARM_R_UPPER', 'ARM_R_LOWER', 'HAND_R']));
-  expect(during.selectedBoneColor).toBe('ffcc00');
-  expect(during.selectedBoneScale).toBeGreaterThan(1);
-  expect(during.selectedBoneWorldQuaternion).not.toEqual(before.selectedBoneWorldQuaternion);
-  expect(beforeArmPiece?.center).toBeTruthy();
-  expect(duringArmPiece?.center).toBeTruthy();
-  expect(duringArmPiece?.center).not.toEqual(beforeArmPiece?.center);
   await assertNoPageErrors(page);
 });
 
