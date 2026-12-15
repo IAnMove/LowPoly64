@@ -1,8 +1,16 @@
 # Retrovisor 3D / LowPoly64
 
-Browser-based 3D editor for N64/PS1 objects and articulated characters, with editable recipes, JSON/GLB interchange and an experimental speech laboratory.
+Build retro 3D scenes, characters and articulated objects in the browser. Edit the pieces, record a voice track or export an animated GLB. The editor runs locally and can turn a short prompt into a scene through a provider you choose.
 
-## Try a scene
+## Try v0.9.0 without installing dependencies
+
+Download [retrovisor-local.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-local.zip), extract it and run `node scripts/preview-deepseek.mjs` with Node 22 or newer. Open [Atocha](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-atocha), [the vendor](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-actor) or [the mechanical model](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-luna). These are editable replays of saved DeepSeek Flash plans. They work without a key or a billable request. Press Ctrl+C in the terminal to stop the local server.
+
+![Atocha in the Retrovisor editor](docs/releases/v0.9.0/atocha.jpg)
+
+The [GitHub release](https://github.com/IAnMove/LowPoly64/releases/tag/v0.9.0) also includes the static website, a standalone [Node object API](docs/object-api.md) and SHA-256 checksums. For a fresh request, open **AI**, confirm the provider and model, and enter a dedicated API key. See the [provider and privacy guide](docs/agent-providers.md).
+
+## Try a scene from source
 
 Run `npm run agent:dev` and open [Lighthouse](http://127.0.0.1:5176/?demo=faro), [Camp](http://127.0.0.1:5176/?demo=campamento) or [Forest](http://127.0.0.1:5176/?demo=bosque). Each link loads an editable scene. Use **Focus** to hide both sidebars and **Frame** to fit the selection. Press Escape to restore the panels. The left sidebar includes a model search field and a collapsible file menu.
 
@@ -46,7 +54,7 @@ Describe your object, optionally check **Start from the current recipe**, copy t
 
 The **Chat local** panel uses GPT-6.2 Astra by default for OpenAI. It requires the Node companion and an API key in its environment. MCP clients use their own model. See the [object recipe and tool guide](docs/objects.md).
 
-Preparing version 0.9.0: [release notes](RELEASE.md), [candidate review](docs/release-0.9.0-review.md) and [the review/video roadmap for Grok](docs/grok-release-review-roadmap.md).
+See the [0.9.0 release notes](RELEASE.md) and the [earlier candidate review](docs/release-0.9.0-review.md).
 
 ## Features
 
@@ -90,6 +98,7 @@ Preparing version 0.9.0: [release notes](RELEASE.md), [candidate review](docs/re
 npm ci
 npm run dev      # http://127.0.0.1:5176/
 npm run build    # production build in dist/
+npm run release:package  # web, local preview, Node kit and SHA-256 hashes in artifacts/release/v<version>/
 npm run verify   # unit, data, visual and production-build checks
 npm run test:e2e # Playwright smoke suite
 ```

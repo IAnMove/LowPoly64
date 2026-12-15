@@ -73,13 +73,14 @@ test('offline starter keeps four wheels on their axles through GLB export', asyn
   await page.goto('/');
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
   await page.locator('#btn-object-studio').click();
-  await page.locator('#object-studio [data-base="rover"]').click();
-  await expect(page.locator('[data-motion]')).toHaveValue('spin');
-  await expect(page.locator('[data-axis]')).toHaveValue('X');
-  await page.locator('#object-studio [data-library]').click();
-  await page.locator('#object-studio [data-cancel]').click();
-  await expect(page.locator('[data-field="base"]')).toHaveValue('rover');
-  await page.locator('#object-studio [data-add]').click();
+  const studio = page.locator('#object-studio');
+  await studio.locator('[data-base="rover"]').click();
+  await expect(studio.locator('[data-motion]')).toHaveValue('spin');
+  await expect(studio.locator('select[data-axis]')).toHaveValue('X');
+  await studio.locator('[data-library]').click();
+  await studio.locator('[data-cancel]').click();
+  await expect(studio.locator('[data-field="base"]')).toHaveValue('rover');
+  await studio.locator('[data-add]').click();
   const report = await page.evaluate(async () => {
     const { exportGroupBuffer } = await import('/src/modules/agent/glb-artifact.js');
     const { parseGlbGroup } = await import('/src/modules/viewport/native-gltf.js');

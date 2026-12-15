@@ -22,6 +22,7 @@ export default defineConfig({
     // The scene and character libraries are shared across editor views.
     chunkSizeWarningLimit: 700,
     outDir: 'dist',
+    license: { fileName: 'THIRD-PARTY-NOTICES.md' },
     rollupOptions: {
       input: {
         main: 'index.html',

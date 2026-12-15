@@ -4,11 +4,15 @@ All notable changes to Retrovisor 3D are documented here.
 
 ## [Unreleased]
 
-## [0.9.0] — Release candidate
+## [0.9.0] — 2026-12-15
 
 ### Added
 
-- Real WebP thumbnails on the right of every default model catalog entry, generated from the 305 registered templates with lazy image loading.
+- The AI workspace turns a short description into a scene, character or object. The direct browser flow supports DeepSeek and compatible Chat Completions endpoints, editable model IDs and dedicated single-use key entry. A copy/paste path and saved plans work without a key.
+- Editable Flash replays show the original prompt, recorded usage and local changes. Camera checks, contact repairs, reusable scenery, character poses and procedural PSX surfaces also work locally.
+- The object workshop supports anchors, mirrored parts, profiles, mechanisms and named edits. The Node API offers compact JSONL sessions, previews, inspection, repairs and articulated GLB export with standalone examples for Python and Blender.
+- Spanish and English static pages, console templates, alternative model editions and WebP previews rendered from catalog geometry.
+- Downloadable builds for static hosting, local preview and the standalone object API with SHA-256 checksums.
 
 - Reusable PSX/N64 bodies and heads in Character Studio, directed swordsman/plumber studies and saved character recipes.
 - Compatible animated copies with the supported 24-bone GLB donor profile, native skins and clip roundtrips.
@@ -22,6 +26,8 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Fixed
 
+- Changing the provider or model clears the API key. Failed or cancelled requests keep the open scene intact and never trigger a paid retry.
+- GLB exports from the editor and Node share the same assembly and pivot handling. Motion edits preserve unrelated tracks.
 - Avatar facial placement, accessory anchors, hairline clipping and excessive ear geometry.
 - Native GLB skin/animation persistence and independent animation targets in multi-character exports.
 - Truncated agent artifacts and character draft conflicts with manual edits.
@@ -34,7 +40,7 @@ All notable changes to Retrovisor 3D are documented here.
 
 - Speech is approximate and supports prepared characters and compatible scene heads. GLB contains movement; audio is separate. Microphone intensity can be recorded with video. No OS virtual camera or verified Hocuspocus importer is included.
 - New phonetic analysis needs an optional local engine. Universal GLB facial rigging and arbitrary donor skeletons are not supported.
-- Provider protocol tests do not certify real LLM quality. See RELEASE.md and the candidate review for current evidence.
+- Provider protocol tests do not certify real LLM quality. See RELEASE.md and the recorded trials for the scope of the checks.
 
 ## [0.8.0] — 2026-07-29
 

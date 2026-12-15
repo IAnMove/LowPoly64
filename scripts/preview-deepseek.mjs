@@ -7,13 +7,17 @@ import { fileURLToPath } from 'node:url';
 
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const host='127.0.0.1';
-const port=5194;
+const port=Number(process.argv[2] ?? 5194);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  console.error('Uso: node scripts/preview-deepseek.mjs [puerto 1-65535]');
+  process.exit(1);
+}
 const home='/es/?studio=ai&provider=deepseek';
 const types={
   '.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json',
   '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon',
   '.woff2':'font/woff2','.glb':'model/gltf-binary','.mp4':'video/mp4','.webm':'video/webm','.wav':'audio/wav',
-  '.wasm':'application/wasm','.zip':'application/zip','.md':'text/plain; charset=utf-8',
+  '.wasm':'application/wasm','.zip':'application/zip','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8',
 };
 const files=new Map();
 function list(dir,prefix) {
@@ -65,7 +69,7 @@ const server=createServer((req,res)=>{
   stream.pipe(res);
 });
 server.on('error',error=>{
-  console.error(error.code==='EADDRINUSE' ? 'El puerto 5194 ya está ocupado.' : 'No se pudo iniciar la vista local.');
+  console.error(error.code==='EADDRINUSE' ? 'El puerto '+port+' ya está ocupado.' : 'No se pudo iniciar la vista local.');
   process.exitCode=1;
 });
 server.listen(port,host,()=>console.log('Retrovisor · DeepSeek Flash · http://'+host+':'+port+home));

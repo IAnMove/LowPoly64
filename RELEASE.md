@@ -1,66 +1,43 @@
-# Retrovisor 3D v0.9.0 — Personajes y voz
+# Retrovisor 3D v0.9.0 · Mundos retro, personajes y objetos articulados
 
-Candidata preparada el 8 de septiembre de 2026; integración del estudio de voz ampliada el 9 de septiembre. Pendiente de publicación.
+15 de diciembre de 2026
 
-Esta versión reúne cuerpos y cabezas reutilizables, nuevos estudios visuales PSX/N64, animación compatible mediante GLB y **Bocas y voz · beta**. Las recetas siguen siendo editables; los personajes y movimientos se pueden llevar a otros programas mediante GLB.
+Describe una escena con una frase y abre el resultado en el editor 3D. Puedes mover una pieza, modificar la luz, cambiar la ropa de un personaje o exportar el conjunto a GLB. Los ejemplos guardados funcionan sin cuenta.
 
-El catálogo incorpora miniaturas reales de sus **305 modelos** a la derecha de cada entrada. Las imágenes se generan a partir de la geometría del editor y se cargan al recorrer la lista.
+![La botánica y el colibrí de cobre en el invernadero de Atocha, con el plano de Flash abierto en Retrovisor](docs/releases/v0.9.0/atocha.jpg)
 
-## Bocas y voz · beta
+## Probarlo en tu equipo
 
-Selecciona **Bocas y voz / Speech & voice** junto a **Escena 3D / 3D Scene** bajo la cabecera del editor. Es un espacio de trabajo integrado, sin popup, con bocas SVG, de capas y mandíbula 3D sobre personajes preparados y humanoides compatibles de tu escena. Conserva los ajustes al cambiar de modo; el micro y la reproducción se detienen al volver a Escena 3D.
+1. Descarga [retrovisor-local.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-local.zip) y descomprímelo. Con Node 22 o posterior, ejecuta `node scripts/preview-deepseek.mjs` en la carpeta extraída. El paquete trae el editor compilado y funciona sin instalar dependencias.
+2. Abre [el invernadero de Atocha](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-atocha), [el vendedor](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-actor) o [el objeto articulado](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-luna). Son planos guardados de DeepSeek Flash. Las cifras de consumo corresponden a las sesiones originales. Reproducirlos y editarlos en local cuesta cero tokens.
+3. Para un encargo nuevo, abre [AI](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek), elige **Escena libre**, **Personaje** u **Objeto** y escribe una frase. Por ejemplo, «Una estación de montaña entre abetos, con un reloj de cobre y una viajera de abrigo rojo. PS1 al amanecer».
+4. Pulsa **Ctrl+C** en la terminal para cerrar el servidor local.
 
-- Reproduce una frase preparada o carga tu propia grabación.
-- Compara abertura por intensidad con gestos automáticos aproximados.
-- Cambia de personaje conservando la pista y el tiempo de reproducción.
-- Guarda movimientos JSON y exporta un GLB con el personaje y el clip `speech`.
-- Usa encuadre webcam, cuerpo completo o toda tu escena, con fondo de color, croma o imagen.
-- Graba vídeo con voz y movimientos sincronizados, y guarda una toma completa en ZIP.
-- Añade una copia hablada a tu escena con una inserción deshacible.
+## Usar tu proveedor de IA
 
-Las demos, la intensidad y las pistas importadas funcionan también en una web estática. Para calcular gestos de una grabación nueva hace falta el motor opcional Rhubarb y el servicio local. Después de instalar las dependencias del proyecto:
+En **AI → Mi clave**, revisa **Endpoint** y **Modelo** antes de introducir una clave dedicada. Los valores iniciales de [DeepSeek](https://api-docs.deepseek.com/) son `https://api.deepseek.com/chat/completions` y `deepseek-flash`. El envío sale del navegador hacia el proveedor elegido. El campo aislado descarta la clave al enviar o cambiar la configuración. Cada envío puede tener coste. Los endpoints alternativos necesitan admitir Chat Completions y las solicitudes del navegador mediante CORS.
 
-```text
-npm run rhubarb:install
-npm run dev
-```
+La opción **Usar otro chat sin clave** permite copiar el encargo y pegar la respuesta JSON. Si el plano necesita una corrección, puedes editarlo y volver a construirlo en local. Consulta la [guía de conexión, privacidad y publicación](docs/agent-providers.md).
 
-El audio se procesa en el equipo y se conserva separado del GLB. El micrófono sigue la intensidad en directo y se puede grabar. Las bocas siguen siendo accesorios: permiten ajustar su posición, pero no deforman toda la piel facial ni se adaptan a cualquier GLB. El modo webcam no instala una cámara virtual del sistema; Hocuspocus todavía necesita un importador específico. Rhubarb estima formas, no transcribe ni garantiza sincronía perfecta.
+## Del plano a la escena
 
-Consulta [el estudio integrado y la reutilización](docs/speech-studio.md), [la guía local](docs/local-lip-sync.md) y [la demostración con tres personajes](docs/speech-characters-video.md).
+- Elige un acabado retro, ajusta la iluminación, encuadra al protagonista y comprueba qué partes quedan ocultas. En las recetas compatibles puedes comparar el montaje original con las correcciones locales.
+- Combina cuerpos y cabezas, cambia las proporciones, la ropa y los accesorios, y comparte personajes entre escenas. Explora las [recetas de personajes y escenarios](docs/retro-director.md) y las [texturas PSX](docs/psx.md).
+- Construye mecanismos con piezas identificables, anclajes y pivotes. La [API de objetos v1](docs/object-api.md) permite compilar, inspeccionar, reparar y exportar desde Node. Admite cambios por nombre, vistas previas y GLB animados. El paquete portátil incluye 17 plantillas, 56 componentes y ejemplos para Python y Blender.
+- Para evaluar qué construye un modelo por sí solo, consulta las [pruebas con Flash](docs/flash-experimentos.md). Un plano válido puede necesitar ajustes de composición o de geometría.
 
-## Personajes, caras y animaciones
+## Voz y animación
 
-**Character Studio** permite construir un cuerpo PSX/N64, reutilizarlo con otras cabezas y ajustar proporciones, pelo, ropa y equipo. Los estudios de espadachín PSX y fontanero N64 incluyen recetas guardadas; la gorra del personaje N64 tiene copa, visera curva y emblema modelados.
+**Bocas y voz** sigue en beta. Reproduce una frase, carga una pista o graba con el micrófono. Exporta una toma en ZIP o un GLB con el movimiento de la boca. El audio se guarda aparte. El cálculo de gestos a partir de una grabación nueva requiere el motor opcional Rhubarb y el servicio local. Consulta la [guía del estudio](docs/speech-studio.md).
 
-**Avatar Forge** incorpora Nora, Ivo, Mara y Bruno, con doce dibujos de ojos, cejas y bocas reutilizables. Se corrigen anclajes de accesorios, colocación facial, línea del cabello y geometría excesiva en las orejas.
+Los personajes compatibles pueden usar clips de un [rig de 24 huesos](docs/meshy-rig-analysis.md). El archivo de prueba del donante y el binario de Rhubarb quedan fuera de las descargas.
 
-**ANIMAR CON GLB** crea una copia con deformación real a partir del perfil compatible de 24 huesos analizado. Conserva pesos, caras texturizadas y clips al pasar por JSON, GLB y guardado de escena. Nuestros GLB exportados pueden servir como nuevos donantes. El original sigue disponible para editar piezas.
+## Otras descargas
 
-La compatibilidad se refiere a ese perfil concreto; no a cualquier rig de Meshy u otro proveedor. La edición visual avanzada de clips nativos, contacto de pies y rigs faciales completos quedan fuera de esta entrega.
+- [retrovisor-web.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-web.zip) contiene el sitio estático. Publica el contenido en la raíz de un dominio HTTPS y prueba las rutas `/es/` y `/en/`.
+- [retrovisor-object-v1.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-object-v1.zip) incluye el módulo independiente para Node 22 o posterior. Ejecuta `node verify.mjs` desde la carpeta descomprimida.
+- [SHA256SUMS.txt](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/SHA256SUMS.txt) contiene las sumas de comprobación de los tres ZIP.
 
-Detalles: [cuerpos reutilizables](docs/reusable-retro-characters.md), [rig compatible](docs/meshy-rig-analysis.md), [caras de Forge](docs/avatar-forge-refresh.md).
+## Verificación
 
-## Control mediante LLM
-
-El agente consulta capacidades y recetas, crea borradores aislados, obtiene tres vistas, aplica correcciones acotadas y hace commit en una acción deshacible. Los artefactos PNG, JSON y GLB completos se conservan para descarga. Los conflictos de revisión protegen las modificaciones manuales.
-
-Los adaptadores locales/API comprueban capacidades por modelo. La cobertura de protocolo no certifica calidad visual ni éxito de una conversación real. Una puntuación estructural tampoco demuestra parecido con una referencia.
-
-Consulta [el contrato de personajes](docs/llm-character-control.md) y [los proveedores](docs/agent-providers.md).
-
-## Validación y publicación
-
-La revisión pasó **156 pruebas unitarias**, **43 recorridos críticos** (con la salvedad del donante explicada en el informe) y la compilación. Se repitieron los 14 escenarios de bocas tras la última corrección, y se probó la build local y estática sin errores de página.
-
-La integración del 9 de septiembre añade sus [comprobaciones de captura, reutilización y distribución](docs/speech-studio-verification.md).
-
-![Bocas y voz integrado · beta](docs/releases/v0.9.0/speech-native-studio.png)
-
-El alcance y los resultados exactos de la revisión están en [el informe de la candidata](docs/release-0.9.0-review.md). La revisión manual completa y el vídeo explicativo posterior tienen su [hoja de ruta para Grok](docs/grok-release-review-roadmap.md).
-
-Para repetir las comprobaciones, instala las dependencias con `npm ci` y un navegador con `npx playwright install chromium`; después ejecuta `npm run verify` y `npm run test:e2e`. En Windows también se puede seleccionar Edge mediante `PLAYWRIGHT_EXECUTABLE_PATH`.
-
-El binario opcional de Rhubarb y el GLB donante del usuario no se incluyen en el repositorio ni en la build web. Las pruebas que requieren ese donante necesitan `MESHY_TEST_GLB`.
-
-Esta candidata no crea una etiqueta ni publica una release. El workflow de publicación lee `RELEASE.md` desde la etiqueta seleccionada; no ejecuta las comprobaciones ni adjunta automáticamente una build.
+`npm run verify` pasó 555 pruebas, la auditoría visual de avatares y la compilación de producción. Las pruebas del flujo de la API directa usan respuestas simuladas y comprueban el destino de las peticiones, el borrado de la clave y la conservación de la escena ante errores. Para repetirlas, instala dependencias con `npm ci`, instala Chromium con `npx playwright install chromium` y ejecuta `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
