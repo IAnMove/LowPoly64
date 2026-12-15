@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { createMaterial } from '../shared/materials.js';
 import { selectMesh, deselect } from './selection.js';
-import { TEMPLATE_REGISTRY } from './template-registry.js';
+import { TEMPLATE_EDITION, TEMPLATE_REGISTRY, setTemplateEdition } from './template-registry.js';
 import { getLang, t } from '../shared/i18n.js';
 import { pushAction } from '../shared/undo.js';
 import { emit } from '../../event-bus.js';
@@ -758,6 +758,7 @@ function normalizeHumanoidTemplateGroup(group, def) {
 export function instantiateTemplateDefinition(def) {
   const group = buildGroupFromDefinition(def);
   group.userData.templateId = def.id || null;
+  if (def._templateEdition) group.userData.templateEdition = def._templateEdition;
 
   if (def._archetypeMeta) {
     const meta = def._archetypeMeta;
@@ -805,6 +806,11 @@ function shouldApplyHumanoidFacing(def, userData = {}) {
   }
   const archetype = String(userData?.archetype || def?._archetypeMeta?.archetype || '').toUpperCase();
   const skeletonId = String(userData?.skeletonId || def?._archetypeMeta?.skeletonId || '').toUpperCase();
+  // Whole-object props never face like a humanoid; without this, the 'guard'
+  // token turns architecture's guard_tower around by 180 degrees.
+  if (archetype === 'PROP' || archetype === 'CAR') {
+    return false;
+  }
   const hasFacingToken = HUMANOID_FACING_TOKENS.some((token) => id.includes(token));
 
   if (hasFacingToken) {
@@ -1182,11 +1188,41 @@ function getSubsectionGroups(category, templates) {
     .map(([key, items]) => [key, sortTemplatesByLabel(items)]);
 }
 
+function renderEditionPicker(container, es) {
+  const picker = document.getElementById('template-editions');
+  if (!picker) return;
+  picker.replaceChildren();
+  picker.setAttribute('aria-label', es ? 'Edición del catálogo' : 'Catalog edition');
+  for (const [id, label, title] of [
+    ['workshop', es ? 'Taller' : 'Workshop', es ? 'Modelos con acabados y detalles de Taller' : 'Detailed Workshop models'],
+    ['studio', es ? 'Estudio' : 'Studio', es ? 'Modelos alternativos de Estudio' : 'Alternate Studio models'],
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.templateEdition = id;
+    button.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-pressed', String(id === TEMPLATE_EDITION));
+    button.onclick = () => {
+      if (id === TEMPLATE_EDITION) return;
+      setTemplateEdition(id);
+      const url = new URL(location.href);
+      if (id === 'studio') url.searchParams.set('catalog', id);
+      else url.searchParams.delete('catalog');
+      history.replaceState(history.state, '', url);
+      generateTemplateListUI(container);
+      picker.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    };
+    picker.append(button);
+  }
+}
+
 export function generateTemplateListUI(container) {
   container.innerHTML = '';
   const consoles = document.createElement('section');
   consoles.className = 'grid grid-cols-2 gap-2 mb-4';
   const es = getLang() === 'es';
+  renderEditionPicker(container, es);
   for (const [id, system, title] of [
     ['n64', 'N64', es ? 'Isla Bellota' : 'Acorn Island'],
     ['ps1', 'PS1', es ? 'Andén 07' : 'Platform 07'],
@@ -1264,7 +1300,8 @@ export function generateTemplateListUI(container) {
 
         const thumbnail = document.createElement('img');
         thumbnail.className = 'template-catalog-thumbnail';
-        thumbnail.src = '/template-thumbnails/' + encodeURIComponent(tpl.id) + '.webp';
+        const folder = tpl._templateEdition === 'studio' ? 'studio/' : '';
+        thumbnail.src = '/template-thumbnails/' + folder + encodeURIComponent(tpl.id) + '.webp';
         thumbnail.alt = '';
         thumbnail.width = 144; thumbnail.height = 112;
         thumbnail.loading = 'lazy'; thumbnail.decoding = 'async';

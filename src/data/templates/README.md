@@ -2,9 +2,18 @@
 
 El catálogo incluye 299 plantillas JSON y seis moldes generados. El editor agrupa los 305 modelos en 11 categorías.
 
-## Acabados del catálogo
+## Ediciones del catálogo
 
-Al cargar una plantilla, `template-registry.js` copia los datos, convierte los slots de los personajes y aplica los acabados de [finishes](finishes/index.js). Las piezas resultantes se pueden seleccionar, guardar y exportar desde el editor. Los archivos JSON de origen, los objetos importados y las escenas ya guardadas se conservan.
+El selector situado encima del buscador cambia las próximas inserciones y la exportación del catálogo. Puedes combinar las dos ediciones en una escena. Cada objeto guarda su identificador, su edición y sus piezas. Los enlaces con `?catalog=studio` abren Estudio directamente.
+
+- **Taller** es la edición inicial. Aplica [los acabados](finishes/index.js) después de convertir los slots. En los 263 modelos que se rediseñaron por separado usa las geometrías originales de [escenarios y objetos](../workshop-bases.json) y [personajes](../workshop-characters.json) para respetar sus proporciones, piezas y pivotes.
+- **Estudio** carga directamente las 263 definiciones alternativas, con su geometría, colores y animaciones. Los 42 modelos comunes usan los mismos acabados y articulaciones en las dos ediciones. Al editar un JSON de esa carpeta, abre Estudio para revisar los cambios. Las plantillas nuevas están disponibles en las dos ediciones.
+
+Los dos archivos de bases se reconstruyen con `node scripts/template-authoring/workshop.mjs` en una copia que contenga los dos commits de origen. Usa `--check` para comprobarlo sin escribir. El editor y la compilación funcionan sin acceso al historial de Git.
+
+## Acabados de Taller
+
+Al cargar una plantilla, `template-registry.js` copia los datos antes de aplicar los acabados. Las piezas resultantes se pueden seleccionar, guardar y exportar desde el editor. Los archivos JSON de origen, los objetos importados y las escenas ya guardadas se conservan.
 
 - Para editar las proporciones, los detalles y los materiales, consulta el archivo de la familia en `finishes/`. Las consolas y mandos incluidos tienen carcasas creadas en `gaming.js`.
 - Las plantillas nuevas conservan su propio diseño. Solo se aplican acabados a los identificadores y categorías de [catalog.js](finishes/catalog.js). Para desactivarlos en una de esas plantillas, añade `"finish": false` en la raíz del JSON.
@@ -13,8 +22,10 @@ Al cargar una plantilla, `template-registry.js` copia los datos, convierte los s
 Regenera las vistas de 144 × 112 y comprueba el catálogo con Chromium de Playwright instalado.
 
 ```sh
-node scripts/build-template-thumbnails.mjs
-npm run test:e2e -- tests/e2e/template-collection.spec.js tests/e2e/template-thumbnails.spec.js
+node scripts/build-template-thumbnails.mjs --edition workshop
+node scripts/build-template-thumbnails.mjs --edition studio
+npm run render -- --template palm_tree --edition studio
+npm run test:e2e -- tests/e2e/template-collection.spec.js tests/e2e/template-thumbnails.spec.js tests/e2e/template-editions.spec.js
 ```
 
 La prueba crea cada modelo y revisa sus enlaces, transformaciones, mallas, pistas de animación y exportación GLB. El informe `template-audit.json` incluye el número de mallas, triángulos, bytes y animaciones de cada modelo.
@@ -69,6 +80,7 @@ Cada entrada de `pieces` puede usar:
 - `color`: hex como `#ffcc00`
 - `vertexColors`: gradiente `{ "top": "#...", "bottom": "#..." }` o array por vertice.
 - `faceColors`: array opcional por cara para look PSX/N64 mas marcado.
+- `vertexColors` y `faceColors` multiplican el `color` de la pieza igual que en glTF. El blanco conserva el tono original y un gris lo oscurece. Prueba `{ "top": "#ffffff", "bottom": "#d1d1d1" }` para dar volumen. Repetir el pigmento de la pieza oscurece el resultado dos veces.
 - `opacity`: numero entre `0` y `1`.
 - `position`: `[x, y, z]`
 - `rotation`: opcional, en radianes.

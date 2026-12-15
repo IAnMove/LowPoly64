@@ -77,7 +77,11 @@
             0,
             2.08,
             -0.62
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d6df"
+          }
         },
         {
           "template": "CUBE",
@@ -98,7 +102,11 @@
             0,
             2.08,
             -0.62
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d7d7"
+          }
         },
         {
           "template": "CUBE",
@@ -119,7 +127,11 @@
             0,
             2.08,
             -0.62
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d7d7"
+          }
         },
         {
           "template": "CUBE",
@@ -140,7 +152,11 @@
             0,
             2.08,
             -0.62
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#ffffff"
+          }
         },
         {
           "template": "CUBE",
@@ -161,7 +177,11 @@
             0,
             2.08,
             -0.62
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#ffffff"
+          }
         }
       ]
     },
@@ -192,8 +212,8 @@
             "radialSegments": 8
           },
           "vertexColors": {
-            "top": "#edbe2b",
-            "bottom": "#c09307"
+            "top": "#ffffff",
+            "bottom": "#d1d1df"
           }
         },
         {
@@ -215,7 +235,11 @@
             -0.3,
             0.2,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d6df"
+          }
         }
       ]
     },
@@ -246,8 +270,8 @@
             "radialSegments": 8
           },
           "vertexColors": {
-            "top": "#edbe2b",
-            "bottom": "#c09307"
+            "top": "#ffffff",
+            "bottom": "#d1d1df"
           }
         },
         {
@@ -269,7 +293,11 @@
             0.3,
             0.2,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d6df"
+          }
         }
       ]
     },
@@ -298,7 +326,7 @@
           ],
           "vertexColors": {
             "top": "#ffffff",
-            "bottom": "#e7e5e4"
+            "bottom": "#f0eeee"
           }
         }
       ]
@@ -328,7 +356,7 @@
           ],
           "vertexColors": {
             "top": "#ffffff",
-            "bottom": "#e7e5e4"
+            "bottom": "#f0eeee"
           }
         }
       ]
@@ -336,6 +364,17 @@
     {
       "slotId": "TAIL",
       "pieces": [
+        {
+          "template": "LABEL",
+          "name": "TAIL",
+          "offset": [
+            0,
+            1.4,
+            0.8
+          ],
+          "material": "#ffffff",
+          "parent": "BODY"
+        },
         {
           "template": "CUBE",
           "name": "TAIL_BASE",
@@ -355,12 +394,16 @@
             0
           ],
           "material": "#ffffff",
-          "parent": "BODY",
+          "parent": "TAIL",
           "pivot": [
             0,
             1.4,
             0.8
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
+          }
         },
         {
           "template": "CUBE",
@@ -381,7 +424,7 @@
             0
           ],
           "material": "#ffffff",
-          "parent": "BODY",
+          "parent": "TAIL",
           "pivot": [
             0,
             1.42,

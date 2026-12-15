@@ -1,7 +1,10 @@
 import { characterModelToPieces } from './character-model.js';
+import workshopScenery from '../../data/workshop-bases.json';
+import workshopCharacters from '../../data/workshop-characters.json';
 import { GENERATED_CHARACTER_MOLDS } from '../../data/templates/generated-character-molds.js';
 import { finishTemplate } from '../../data/templates/finishes/index.js';
 
+const workshopBases = { ...workshopScenery, ...workshopCharacters };
 const CATEGORY_ORDER = ['Mobiliario', 'Naturaleza', 'Arquitectura', 'Props', 'Comida', 'Videojuegos', 'Efectos', 'Personajes', 'PSX', 'N64', 'Monstruos'];
 const CATEGORY_BY_FOLDER = {
   furniture: 'Mobiliario',
@@ -79,13 +82,20 @@ function compareTemplates(a, b) {
   return a.id.localeCompare(b.id);
 }
 
-function normalizeTemplateDefinition(rawTemplate, sourcePath) {
+function normalizeTemplateDefinition(rawTemplate, sourcePath, edition) {
   if (!rawTemplate || typeof rawTemplate !== 'object' || Array.isArray(rawTemplate)) {
     console.warn(`Template file "${sourcePath}" does not export an object`);
     return null;
   }
 
-  const template = cloneTemplateData(rawTemplate);
+  // The studio models were rebuilt independently. Applying a workshop finish
+  // to those parts can duplicate details or target a pivot that no longer exists.
+  const key = sourcePath.slice('../../data/templates/'.length);
+  const alternate = Object.hasOwn(workshopBases, key);
+  const base = edition === 'workshop' && alternate && rawTemplate.finish !== false
+    ? workshopBases[key] : rawTemplate;
+  const template = cloneTemplateData(base);
+  template._templateEdition = edition;
   if (typeof template.id !== 'string' || !template.id.trim()) {
     template.id = getFileStem(sourcePath);
   }
@@ -120,7 +130,8 @@ function normalizeTemplateDefinition(rawTemplate, sourcePath) {
     }
   }
 
-  finishTemplate(template);
+  // Common models use the same finished rig in both editions.
+  if (edition === 'workshop' || !alternate) finishTemplate(template);
   if (!template._archetypeMeta && Array.isArray(template.pieces) && template.pieces.length > 0) {
     const explicitArchetype = typeof template.archetype === 'string' && template.archetype.trim()
       ? template.archetype.trim()
@@ -153,7 +164,27 @@ const generatedTemplates = GENERATED_CHARACTER_MOLDS.map((template, index) => [
   template,
 ]);
 
-export const TEMPLATE_REGISTRY = [...Object.entries(templateModules), ...generatedTemplates]
-  .map(([sourcePath, mod]) => normalizeTemplateDefinition(mod.default ?? mod, sourcePath))
-  .filter(Boolean)
-  .sort(compareTemplates);
+const registries = new Map();
+
+export function getTemplateRegistry(edition = TEMPLATE_EDITION) {
+  if (edition !== 'workshop' && edition !== 'studio') throw new RangeError('Unknown template edition');
+  if (!registries.has(edition)) {
+    const registry = [...Object.entries(templateModules), ...generatedTemplates]
+      .map(([sourcePath, mod]) => normalizeTemplateDefinition(mod.default ?? mod, sourcePath, edition))
+      .filter(Boolean)
+      .sort(compareTemplates);
+    registries.set(edition, registry);
+  }
+  return registries.get(edition);
+}
+
+// ES module live bindings keep insertions, the agent and batch export in sync.
+// Existing instances already own their meshes and animation clips.
+export let TEMPLATE_EDITION = new URLSearchParams(globalThis.location?.search).get('catalog') === 'studio'
+  ? 'studio' : 'workshop';
+export let TEMPLATE_REGISTRY = getTemplateRegistry(TEMPLATE_EDITION);
+
+export function setTemplateEdition(edition) {
+  TEMPLATE_REGISTRY = getTemplateRegistry(edition);
+  TEMPLATE_EDITION = edition;
+}

@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
 import { t } from '../shared/i18n.js';
-import { stopAnimation, playAnimation, togglePlayPause, seekAnimation, compileAnimation } from './animation.js';
+import { stopAnimation, playAnimation, togglePlayPause, seekAnimation, hasPlaybackClip, compileAnimation } from './animation.js';
 import { nativeClipAt, nativeFrameTimes, readNativeFrame, writeNativeFrame } from './native-clip-editor.js';
 import { importAnimationToGroup } from './animation-import.js';
 import {
@@ -560,7 +560,7 @@ function applyAnimationDefinitionAtTime(group, animationDef, time) {
   if (!group || !animationDef) return;
 
   const index = group.userData.animations.indexOf(animationDef);
-  if (state.animationMixer?.getRoot() !== group || state.animationAction?.getClip() !== group.userData.animationClips?.[index]) {
+  if (!hasPlaybackClip(group, index)) {
     stopAnimation();
     restoreGroupLocalPoseSnapshot(group);
   }

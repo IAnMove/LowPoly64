@@ -28,7 +28,7 @@ function usage(message) {
   if (message) console.error(`Error: ${message}\n`);
   console.error('Usage:');
   console.error('  npm run render -- <model.json> [--out DIR] [--views v1,v2] [--size WxH] [--json]');
-  console.error('  npm run render -- --template <template-id> [--out DIR] [--views v1,v2] [--size WxH] [--json]');
+  console.error('  npm run render -- --template <template-id> [--edition workshop|studio] [--out DIR] [--views v1,v2] [--size WxH] [--json]');
   console.error('  npm run render -- --example ' + Object.keys(OBJECT_EXAMPLES).join('|') + ' [--glb] [--out DIR] [--json]');
   console.error(`Views: ${KNOWN_VIEWS.join(', ')} (default: ${DEFAULT_VIEWS.join(', ')})`);
   process.exit(2);
@@ -38,6 +38,7 @@ function parseArgs(argv) {
   const options = {
     inputPath: null,
     templateId: null,
+    edition: 'workshop',
     example: null,
     glb: false,
     out: null,
@@ -50,6 +51,9 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--template') {
       options.templateId = argv[++i] || usage('--template needs an id.');
+    } else if (arg === '--edition') {
+      options.edition = argv[++i];
+      if (!['studio', 'workshop'].includes(options.edition)) usage('Expected --edition workshop or studio.');
     } else if (arg === '--example') {
       options.example = argv[++i];
       if (!Object.hasOwn(OBJECT_EXAMPLES, options.example)) usage('Unknown example.');
@@ -323,7 +327,7 @@ async function main() {
       args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
     });
     const page = await browser.newPage({ viewport: { width: options.width, height: options.height } });
-    await page.goto(BASE_URL, { waitUntil: 'load', timeout: 45000 });
+    await page.goto(options.edition === 'studio' ? BASE_URL + '?catalog=studio' : BASE_URL, { waitUntil: 'load', timeout: 45000 });
     await page.waitForFunction(() => window.__LOWPOLY64_READY__ === true, null, { timeout: 45000 });
 
     log(`[render] Importing ${options.example || options.templateId || options.inputPath}...`);
@@ -338,7 +342,7 @@ async function main() {
     }
 
     const slug = slugify(options.example || options.templateId || path.basename(options.inputPath, path.extname(options.inputPath)));
-    const outDir = options.out || path.join('.tmp-render', slug);
+    const outDir = options.out || path.join('.tmp-render', options.templateId && options.edition === 'studio' ? slug + '-studio' : slug);
     fs.mkdirSync(outDir, { recursive: true });
 
     const canvas = page.locator('#canvas');
@@ -378,7 +382,7 @@ async function main() {
 
     const report = {
       input: options.example ? { example: options.example }
-        : options.templateId ? { templateId: options.templateId } : { file: options.inputPath },
+        : options.templateId ? { templateId: options.templateId, edition: options.edition } : { file: options.inputPath },
       glb,
       review: imported.review,
       name: imported.name,

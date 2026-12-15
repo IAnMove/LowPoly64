@@ -656,6 +656,7 @@ export async function exportAllTemplatesGLBZip() {
       zip.file(`${category}/${filename}`, buffer, { binary: true });
       manifest.push({
         id: def.id,
+        edition: def._templateEdition,
         name: def.name,
         category: def.category,
         filename: `${category}/${filename}`,

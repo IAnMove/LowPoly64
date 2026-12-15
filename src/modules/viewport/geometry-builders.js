@@ -4,6 +4,7 @@ import {
   createLatheGeometry,
   createLimbLoftGeometry,
   createPyramidGeometry,
+  createSphereGeometry,
   createTaperedBoxGeometry,
   createWedgeGeometry,
 } from './custom-geometries.js';
@@ -11,7 +12,7 @@ import {
 // Keep measuring, previewing and inserting on the same vertex definitions.
 export const GEOMETRY_BUILDERS = {
   cube: (p) => new THREE.BoxGeometry(p.width ?? 2, p.height ?? 2, p.depth ?? 2),
-  sphere: (p) => new THREE.SphereGeometry(p.radius ?? 1, p.widthSegments ?? 8, p.heightSegments ?? 6),
+  sphere: (p) => createSphereGeometry(p),
   cylinder: (p) =>
     new THREE.CylinderGeometry(p.radiusTop ?? 1, p.radiusBottom ?? 1, p.height ?? 2, p.radialSegments ?? 8),
   cone: (p) => new THREE.ConeGeometry(p.radius ?? 1, p.height ?? 2, p.radialSegments ?? 8),

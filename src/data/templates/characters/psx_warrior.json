@@ -84,11 +84,15 @@
     {
       "name": "BODY",
       "geometry": {
-        "type": "cube",
+        "type": "taperedBox",
         "params": {
-          "width": 2.2,
+          "widthBottom": 1.892,
+          "depthBottom": 1.35,
+          "widthTop": 2.266,
+          "depthTop": 1.5,
           "height": 2.8,
-          "depth": 1.5
+          "offsetTopX": 0,
+          "offsetTopZ": 0
         }
       },
       "color": "#4444aa",
@@ -98,8 +102,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#5555cc",
-        "bottom": "#333388"
+        "top": "#ffffff",
+        "bottom": "#bfbfcc"
       },
       "parent": "CHEST"
     },
@@ -126,8 +130,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#9b5f34",
-        "bottom": "#723910"
+        "top": "#ffffff",
+        "bottom": "#d1d3d7"
       }
     },
     {
@@ -151,7 +155,11 @@
         0,
         2,
         0
-      ]
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d6d6ff"
+      }
     },
     {
       "name": "SKIRT",
@@ -176,8 +184,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#4444aa",
-        "bottom": "#222266"
+        "top": "#ffffff",
+        "bottom": "#aaaabf"
       }
     },
     {
@@ -203,12 +211,12 @@
         0
       ],
       "faceColors": [
-        "#999999",
-        "#777777",
-        "#888888",
-        "#aaaaaa",
-        "#777777",
-        "#999999"
+        "#ffffff",
+        "#dfdfdf",
+        "#ffffff",
+        "#ffffff",
+        "#dfdfdf",
+        "#ffffff"
       ]
     },
     {
@@ -234,8 +242,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#999999",
-        "bottom": "#707070"
+        "top": "#ffffff",
+        "bottom": "#d2d2d2"
       }
     },
     {
@@ -261,18 +269,34 @@
         0
       ],
       "vertexColors": {
-        "top": "#999999",
-        "bottom": "#707070"
+        "top": "#ffffff",
+        "bottom": "#d2d2d2"
       }
     },
     {
       "name": "ARM_L",
       "geometry": {
-        "type": "cube",
+        "type": "limbLoft",
         "params": {
-          "width": 0.7,
-          "height": 2,
-          "depth": 0.7
+          "sides": 6,
+          "sections": [
+            {
+              "y": -1,
+              "radiusX": 0.322,
+              "radiusZ": 0.322,
+              "offsetX": 0,
+              "offsetZ": 0
+            },
+            {
+              "y": 1,
+              "radiusX": 0.392,
+              "radiusZ": 0.392,
+              "offsetX": 0,
+              "offsetZ": 0
+            }
+          ],
+          "capTop": true,
+          "capBottom": true
         }
       },
       "color": "#4444aa",
@@ -288,18 +312,34 @@
         0
       ],
       "vertexColors": {
-        "top": "#5555cc",
-        "bottom": "#333388"
+        "top": "#ffffff",
+        "bottom": "#bfbfcc"
       }
     },
     {
       "name": "ARM_R",
       "geometry": {
-        "type": "cube",
+        "type": "limbLoft",
         "params": {
-          "width": 0.7,
-          "height": 2,
-          "depth": 0.7
+          "sides": 6,
+          "sections": [
+            {
+              "y": -1,
+              "radiusX": 0.322,
+              "radiusZ": 0.322,
+              "offsetX": 0,
+              "offsetZ": 0
+            },
+            {
+              "y": 1,
+              "radiusX": 0.392,
+              "radiusZ": 0.392,
+              "offsetX": 0,
+              "offsetZ": 0
+            }
+          ],
+          "capTop": true,
+          "capBottom": true
         }
       },
       "color": "#4444aa",
@@ -315,18 +355,22 @@
         0
       ],
       "vertexColors": {
-        "top": "#5555cc",
-        "bottom": "#333388"
+        "top": "#ffffff",
+        "bottom": "#bfbfcc"
       }
     },
     {
       "name": "HAND_L",
       "geometry": {
-        "type": "cube",
+        "type": "taperedBox",
         "params": {
-          "width": 0.55,
+          "widthBottom": 0.578,
+          "depthBottom": 0.578,
+          "widthTop": 0.451,
+          "depthTop": 0.473,
           "height": 0.55,
-          "depth": 0.55
+          "offsetTopX": 0,
+          "offsetTopZ": 0
         }
       },
       "color": "#f5d0b5",
@@ -342,18 +386,22 @@
         0
       ],
       "vertexColors": {
-        "top": "#f6d7bf",
-        "bottom": "#c9ab94"
+        "top": "#ffffff",
+        "bottom": "#d1d2d1"
       }
     },
     {
       "name": "HAND_R",
       "geometry": {
-        "type": "cube",
+        "type": "taperedBox",
         "params": {
-          "width": 0.55,
+          "widthBottom": 0.578,
+          "depthBottom": 0.578,
+          "widthTop": 0.451,
+          "depthTop": 0.473,
           "height": 0.55,
-          "depth": 0.55
+          "offsetTopX": 0,
+          "offsetTopZ": 0
         }
       },
       "color": "#f5d0b5",
@@ -369,18 +417,34 @@
         0
       ],
       "vertexColors": {
-        "top": "#f6d7bf",
-        "bottom": "#c9ab94"
+        "top": "#ffffff",
+        "bottom": "#d1d2d1"
       }
     },
     {
       "name": "LEG_L",
       "geometry": {
-        "type": "cube",
+        "type": "limbLoft",
         "params": {
-          "width": 0.85,
-          "height": 2,
-          "depth": 0.85
+          "sides": 6,
+          "sections": [
+            {
+              "y": -1,
+              "radiusX": 0.391,
+              "radiusZ": 0.391,
+              "offsetX": 0,
+              "offsetZ": 0
+            },
+            {
+              "y": 1,
+              "radiusX": 0.493,
+              "radiusZ": 0.493,
+              "offsetX": 0,
+              "offsetZ": 0
+            }
+          ],
+          "capTop": true,
+          "capBottom": true
         }
       },
       "color": "#333366",
@@ -396,18 +460,34 @@
         0
       ],
       "vertexColors": {
-        "top": "#444488",
-        "bottom": "#222244"
+        "top": "#ffffff",
+        "bottom": "#aaaaaa"
       }
     },
     {
       "name": "LEG_R",
       "geometry": {
-        "type": "cube",
+        "type": "limbLoft",
         "params": {
-          "width": 0.85,
-          "height": 2,
-          "depth": 0.85
+          "sides": 6,
+          "sections": [
+            {
+              "y": -1,
+              "radiusX": 0.391,
+              "radiusZ": 0.391,
+              "offsetX": 0,
+              "offsetZ": 0
+            },
+            {
+              "y": 1,
+              "radiusX": 0.493,
+              "radiusZ": 0.493,
+              "offsetX": 0,
+              "offsetZ": 0
+            }
+          ],
+          "capTop": true,
+          "capBottom": true
         }
       },
       "color": "#333366",
@@ -423,25 +503,29 @@
         0
       ],
       "vertexColors": {
-        "top": "#444488",
-        "bottom": "#222244"
+        "top": "#ffffff",
+        "bottom": "#aaaaaa"
       }
     },
     {
       "name": "BOOT_L",
       "geometry": {
-        "type": "cube",
+        "type": "taperedBox",
         "params": {
-          "width": 0.9,
+          "widthBottom": 0.9,
+          "depthBottom": 1.232,
+          "widthTop": 0.738,
+          "depthTop": 0.66,
           "height": 0.6,
-          "depth": 1.1
+          "offsetTopX": 0,
+          "offsetTopZ": 0.22
         }
       },
       "color": "#8b4513",
       "position": [
         -0.55,
         -0.2,
-        -0.1
+        -0.242
       ],
       "parent": "LEG_L",
       "pivot": [
@@ -450,25 +534,29 @@
         0
       ],
       "vertexColors": {
-        "top": "#9b5f34",
-        "bottom": "#723910"
+        "top": "#ffffff",
+        "bottom": "#d1d3d7"
       }
     },
     {
       "name": "BOOT_R",
       "geometry": {
-        "type": "cube",
+        "type": "taperedBox",
         "params": {
-          "width": 0.9,
+          "widthBottom": 0.9,
+          "depthBottom": 1.232,
+          "widthTop": 0.738,
+          "depthTop": 0.66,
           "height": 0.6,
-          "depth": 1.1
+          "offsetTopX": 0,
+          "offsetTopZ": 0.22
         }
       },
       "color": "#8b4513",
       "position": [
         0.55,
         -0.2,
-        -0.1
+        -0.242
       ],
       "parent": "LEG_R",
       "pivot": [
@@ -477,8 +565,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#9b5f34",
-        "bottom": "#723910"
+        "top": "#ffffff",
+        "bottom": "#d1d3d7"
       }
     },
     {
@@ -504,8 +592,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#f6d7bf",
-        "bottom": "#c9ab94"
+        "top": "#ffffff",
+        "bottom": "#d1d2d1"
       }
     },
     {
@@ -556,8 +644,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#ffd324",
-        "bottom": "#d1a700"
+        "top": "#ffffff",
+        "bottom": "#d1d1ff"
       }
     },
     {
@@ -583,8 +671,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#e2b624",
-        "bottom": "#b58b00"
+        "top": "#ffffff",
+        "bottom": "#d1d1ff"
       }
     },
     {
@@ -610,12 +698,12 @@
         0
       ],
       "faceColors": [
-        "#dddddd",
-        "#aaaaaa",
-        "#cccccc",
-        "#bbbbbb",
-        "#dddddd",
-        "#aaaaaa"
+        "#ffffff",
+        "#d4d4d4",
+        "#ffffff",
+        "#eaeaea",
+        "#ffffff",
+        "#d4d4d4"
       ]
     },
     {
@@ -641,8 +729,8 @@
         0
       ],
       "vertexColors": {
-        "top": "#ffd324",
-        "bottom": "#d1a700"
+        "top": "#ffffff",
+        "bottom": "#d1d1ff"
       }
     },
     {
@@ -667,7 +755,11 @@
         1.55,
         1.7,
         0
-      ]
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d7d6d7"
+      }
     },
     {
       "name": "SHIELD",
@@ -692,18 +784,18 @@
         0
       ],
       "faceColors": [
-        "#cc3333",
-        "#aa2222",
-        "#cc3333",
-        "#dd4444",
-        "#aa2222",
-        "#cc3333",
-        "#ffcc00",
-        "#cc3333",
-        "#aa2222",
-        "#cc3333",
-        "#dd4444",
-        "#aa2222"
+        "#ffffff",
+        "#d4aaaa",
+        "#ffffff",
+        "#ffffff",
+        "#d4aaaa",
+        "#ffffff",
+        "#ffff00",
+        "#ffffff",
+        "#d4aaaa",
+        "#ffffff",
+        "#ffffff",
+        "#d4aaaa"
       ]
     },
     {
@@ -731,7 +823,11 @@
         -1.95,
         2.8,
         -0.5
-      ]
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d6d6ff"
+      }
     },
     {
       "name": "CAPE",
@@ -756,8 +852,86 @@
         0.75
       ],
       "vertexColors": {
-        "top": "#dd4444",
-        "bottom": "#881111"
+        "top": "#ffffff",
+        "bottom": "#aa5555"
+      }
+    },
+    {
+      "name": "LEFT_BOOT_CUFF",
+      "geometry": {
+        "type": "taperedBox",
+        "params": {
+          "widthBottom": 1.06488,
+          "depthBottom": 1.06488,
+          "widthTop": 1.26208,
+          "depthTop": 1.26208,
+          "height": 0.24,
+          "offsetTopX": 0,
+          "offsetTopZ": 0
+        }
+      },
+      "color": "#8b4513",
+      "position": [
+        -0.55,
+        -0.18,
+        0
+      ],
+      "parent": "LEG_L",
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "RIGHT_BOOT_CUFF",
+      "geometry": {
+        "type": "taperedBox",
+        "params": {
+          "widthBottom": 1.06488,
+          "depthBottom": 1.06488,
+          "widthTop": 1.26208,
+          "depthTop": 1.26208,
+          "height": 0.24,
+          "offsetTopX": 0,
+          "offsetTopZ": 0
+        }
+      },
+      "color": "#8b4513",
+      "position": [
+        0.55,
+        -0.18,
+        0
+      ],
+      "parent": "LEG_R",
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "COLLAR",
+      "geometry": {
+        "type": "taperedBox",
+        "params": {
+          "widthBottom": 1.40492,
+          "depthBottom": 1.29,
+          "widthTop": 1.133,
+          "depthTop": 1.08,
+          "height": 0.22,
+          "offsetTopX": 0,
+          "offsetTopZ": 0
+        }
+      },
+      "color": "#363688",
+      "position": [
+        0,
+        4.86,
+        0
+      ],
+      "parent": "BODY",
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
       }
     }
   ],

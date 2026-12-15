@@ -2,13 +2,14 @@ import fs from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { bootstrapApp, assertNoPageErrors } from './helpers/app.js';
 
-test('all bundled models build with valid links, finite geometry, animations and binary GLB output', async ({
+for (const edition of ['workshop', 'studio']) test(edition + ' bundled models build with valid links, finite geometry, animations and binary GLB output', async ({
   page,
 }, testInfo) => {
   test.setTimeout(360_000);
   await bootstrapApp(page, '/', { requireEditorModals: false });
-  const audit = await page.evaluate(async () => {
-    const { TEMPLATE_REGISTRY } = await import('/src/modules/viewport/template-registry.js');
+  const audit = await page.evaluate(async (edition) => {
+    const { getTemplateRegistry } = await import('/src/modules/viewport/template-registry.js');
+    const TEMPLATE_REGISTRY = getTemplateRegistry(edition);
     const { instantiateTemplateDefinition } = await import('/src/modules/viewport/templates.js');
     const { glbArtifact } = await import('/src/modules/agent/glb-artifact.js');
     const { evaluateStyleBudget } = await import('/src/modules/viewport/style-budget.js');
@@ -132,8 +133,8 @@ test('all bundled models build with valid links, finite geometry, animations and
         });
       }
     }
-    return { issues, rows, total: TEMPLATE_REGISTRY.length };
-  });
+    return { edition, issues, rows, total: TEMPLATE_REGISTRY.length };
+  }, edition);
   const report = testInfo.outputPath('template-audit.json');
   await fs.writeFile(report, JSON.stringify(audit, null, 2));
   await testInfo.attach('template-export-audit', { path: report, contentType: 'application/json' });

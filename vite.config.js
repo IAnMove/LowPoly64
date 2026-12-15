@@ -35,6 +35,9 @@ export default defineConfig({
             return 'jszip';
           }
 
+          if (normalized.endsWith('/src/data/workshop-bases.json')) return 'workshop-scenery';
+          if (normalized.endsWith('/src/data/workshop-characters.json')) return 'workshop-characters';
+
           if (normalized.includes('/src/data/templates/')) {
             const match = normalized.match(/\/src\/data\/templates\/([^/]+)\//);
             const folder = match?.[1] || 'misc';

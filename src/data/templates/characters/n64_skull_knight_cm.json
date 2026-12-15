@@ -921,7 +921,7 @@
             ]
           },
           "faceColors": [
-            "#e6dfc8"
+            "#ffffff"
           ]
         },
         {
@@ -2556,7 +2556,7 @@
             0
           ],
           "params": {
-            "segments": 8,
+            "segments": 6,
             "points": [
               [
                 0.62,
@@ -2581,12 +2581,12 @@
             ]
           },
           "faceColors": [
-            "#2f3438",
-            "#555e65",
-            "#41474d",
-            "#41474d",
-            "#616c73",
-            "#24282b"
+            "#9e9e9f",
+            "#ffffff",
+            "#dad8da",
+            "#dad8da",
+            "#ffffff",
+            "#79797a"
           ]
         },
         {
@@ -2616,6 +2616,10 @@
           ],
           "params": {
             "radialSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         },
         {
@@ -2645,6 +2649,10 @@
           ],
           "params": {
             "radialSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         }
       ]
@@ -2676,12 +2684,12 @@
             "depthTop": 0.6
           },
           "faceColors": [
-            "#8f8a7c",
-            "#fffae0",
-            "#c4beaa",
-            "#c4beaa",
+            "#9f9e9e",
             "#ffffff",
-            "#6e6b60"
+            "#d9d9d9",
+            "#d9d9d9",
+            "#ffffff",
+            "#7a7a7a"
           ]
         },
         {
@@ -2710,12 +2718,12 @@
             "offsetTopZ": -0.03
           },
           "faceColors": [
-            "#1a1815",
-            "#2f2b26",
-            "#24201d",
-            "#24201d",
-            "#36312c",
-            "#141210"
+            "#9ea19e",
+            "#ffffff",
+            "#dbd7da",
+            "#dbd7da",
+            "#ffffff",
+            "#797978"
           ]
         },
         {
@@ -2744,12 +2752,12 @@
             "offsetTopZ": -0.02
           },
           "faceColors": [
-            "#1a1815",
-            "#2f2b26",
-            "#24201d",
-            "#24201d",
-            "#36312c",
-            "#141210"
+            "#9ea19e",
+            "#ffffff",
+            "#dbd7da",
+            "#dbd7da",
+            "#ffffff",
+            "#797978"
           ]
         },
         {
@@ -2777,12 +2785,12 @@
             "depthTop": 0.72
           },
           "faceColors": [
-            "#8f8a7c",
-            "#fffae0",
-            "#c4beaa",
-            "#c4beaa",
+            "#9f9e9e",
             "#ffffff",
-            "#6e6b60"
+            "#d9d9d9",
+            "#d9d9d9",
+            "#ffffff",
+            "#7a7a7a"
           ]
         },
         {
@@ -2810,12 +2818,12 @@
             "depthTop": 0.72
           },
           "faceColors": [
-            "#8f8a7c",
-            "#fffae0",
-            "#c4beaa",
-            "#c4beaa",
+            "#9f9e9e",
             "#ffffff",
-            "#6e6b60"
+            "#d9d9d9",
+            "#d9d9d9",
+            "#ffffff",
+            "#7a7a7a"
           ]
         },
         {
@@ -2843,12 +2851,12 @@
             "depthTop": 0.72
           },
           "faceColors": [
-            "#8f8a7c",
-            "#fffae0",
-            "#c4beaa",
-            "#c4beaa",
+            "#9f9e9e",
             "#ffffff",
-            "#6e6b60"
+            "#d9d9d9",
+            "#d9d9d9",
+            "#ffffff",
+            "#7a7a7a"
           ]
         },
         {
@@ -2876,8 +2884,8 @@
             "heightSegments": 3
           },
           "vertexColors": {
-            "top": "#9fa9b1",
-            "bottom": "#494e52"
+            "top": "#ffffff",
+            "bottom": "#99999a"
           }
         },
         {
@@ -2905,8 +2913,8 @@
             "heightSegments": 3
           },
           "vertexColors": {
-            "top": "#9fa9b1",
-            "bottom": "#494e52"
+            "top": "#ffffff",
+            "bottom": "#99999a"
           }
         },
         {
@@ -2932,6 +2940,10 @@
           "params": {
             "widthTop": 0.26,
             "depthTop": 0.22
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         }
       ]
@@ -2962,6 +2974,10 @@
           "params": {
             "widthTop": 0.32,
             "depthTop": 0.3
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -2985,7 +3001,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.55,
@@ -3005,6 +3021,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -3028,7 +3048,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.47,
@@ -3048,6 +3068,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         },
         {
@@ -3073,6 +3097,10 @@
           "params": {
             "widthTop": 0.26,
             "depthTop": 0.22
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         }
       ]
@@ -3103,6 +3131,10 @@
           "params": {
             "widthTop": 0.32,
             "depthTop": 0.3
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -3126,7 +3158,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.55,
@@ -3146,6 +3178,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -3169,7 +3205,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.47,
@@ -3189,6 +3225,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         },
         {
@@ -3214,6 +3254,10 @@
           "params": {
             "widthTop": 0.26,
             "depthTop": 0.22
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         }
       ]
@@ -3242,7 +3286,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.57,
@@ -3262,6 +3306,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -3285,7 +3333,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.5,
@@ -3305,6 +3353,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         },
         {
@@ -3333,12 +3385,12 @@
             "offsetTopZ": 0.1
           },
           "faceColors": [
-            "#2f3438",
-            "#555e65",
-            "#41474d",
-            "#41474d",
-            "#616c73",
-            "#24282b"
+            "#9e9e9f",
+            "#ffffff",
+            "#dad8da",
+            "#dad8da",
+            "#ffffff",
+            "#79797a"
           ]
         }
       ]
@@ -3367,7 +3419,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.57,
@@ -3387,6 +3439,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
           }
         },
         {
@@ -3410,7 +3466,7 @@
             0
           ],
           "params": {
-            "sides": 6,
+            "sides": 5,
             "sections": [
               {
                 "y": -0.5,
@@ -3430,6 +3486,10 @@
             ],
             "capTop": true,
             "capBottom": true
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         },
         {
@@ -3458,12 +3518,12 @@
             "offsetTopZ": 0.1
           },
           "faceColors": [
-            "#2f3438",
-            "#555e65",
-            "#41474d",
-            "#41474d",
-            "#616c73",
-            "#24282b"
+            "#9e9e9f",
+            "#ffffff",
+            "#dad8da",
+            "#dad8da",
+            "#ffffff",
+            "#79797a"
           ]
         }
       ]
@@ -3495,7 +3555,11 @@
             0.42,
             0,
             0.22
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
+          }
         },
         {
           "template": "TAPERED_BOX",
@@ -3528,12 +3592,12 @@
             "offsetTopX": -0.03
           },
           "faceColors": [
-            "#6e3c24",
-            "#99a3aa",
-            "#6e757a",
-            "#7c4429",
-            "#868f96",
-            "#494e52"
+            "#e67644",
+            "#ffffff",
+            "#e6e6e5",
+            "#ff854d",
+            "#ffffff",
+            "#99999a"
           ]
         },
         {
@@ -3560,7 +3624,11 @@
             0.42,
             0,
             0.22
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d8d7"
+          }
         }
       ]
     },
@@ -3593,7 +3661,7 @@
             -1.5708
           ],
           "params": {
-            "segments": 8,
+            "segments": 6,
             "points": [
               [
                 0,
@@ -3618,12 +3686,12 @@
             ]
           },
           "faceColors": [
-            "#4c5154",
-            "#899298",
-            "#686f74",
-            "#686f74",
-            "#9ca6ae",
-            "#3b3e41"
+            "#9f9f9e",
+            "#ffffff",
+            "#d9dada",
+            "#d9dada",
+            "#ffffff",
+            "#7b7a7a"
           ]
         },
         {
@@ -3652,8 +3720,12 @@
             -1.5708
           ],
           "params": {
-            "widthSegments": 6,
-            "heightSegments": 4
+            "widthSegments": 5,
+            "heightSegments": 3
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         }
       ]

@@ -8,186 +8,356 @@
       "geometry": {
         "type": "cube",
         "params": {
-          "width": 1.82,
-          "height": 0.22,
-          "depth": 0.92
+          "width": 1.4,
+          "height": 0.24,
+          "depth": 0.72
         }
       },
-      "color": "#bdbfc4",
+      "color": "#c3c5c9",
       "position": [
         0,
-        0.26,
-        0
+        0.12,
+        -0.1
       ],
       "vertexColors": {
-        "top": "#e2e3e6",
-        "bottom": "#878b93"
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
       }
     },
     {
       "name": "GRIP_L",
       "geometry": {
-        "type": "sphere",
+        "type": "taperedBox",
         "params": {
-          "radius": 0.3,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "widthBottom": 0.62,
+          "depthBottom": 0.3,
+          "widthTop": 0.42,
+          "depthTop": 0.26,
+          "height": 0.95,
+          "offsetTopX": 0,
+          "offsetTopZ": 0
         }
       },
-      "color": "#bdbfc4",
+      "color": "#c3c5c9",
       "position": [
-        -0.72,
-        0.14,
-        0.28
+        -0.66,
+        0.12,
+        0.45
       ],
-      "scale": [
-        1,
-        0.7,
-        1
-      ]
+      "rotation": [
+        1.571,
+        0,
+        0.32
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
     },
     {
       "name": "GRIP_R",
       "geometry": {
-        "type": "sphere",
+        "type": "taperedBox",
         "params": {
-          "radius": 0.3,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "widthBottom": 0.62,
+          "depthBottom": 0.3,
+          "widthTop": 0.42,
+          "depthTop": 0.26,
+          "height": 0.95,
+          "offsetTopX": 0,
+          "offsetTopZ": 0
         }
       },
-      "color": "#bdbfc4",
+      "color": "#c3c5c9",
       "position": [
-        0.72,
-        0.14,
-        0.28
+        0.66,
+        0.12,
+        0.45
       ],
-      "scale": [
-        1,
-        0.7,
-        1
+      "rotation": [
+        1.571,
+        0,
+        -0.32
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "DPAD_WELL",
+      "geometry": {
+        "type": "cylinder",
+        "params": {
+          "radiusTop": 0.3,
+          "radiusBottom": 0.3,
+          "height": 0.02,
+          "radialSegments": 10
+        }
+      },
+      "color": "#a0a2a5",
+      "position": [
+        -0.62,
+        0.25,
+        -0.12
       ]
     },
     {
-      "name": "DPAD_VERT",
+      "name": "DPAD_UP",
       "geometry": {
         "type": "cube",
         "params": {
-          "width": 0.14,
-          "height": 0.42,
-          "depth": 0.04
+          "width": 0.11,
+          "height": 0.05,
+          "depth": 0.11
         }
       },
-      "color": "#656a73",
+      "color": "#6b6e74",
       "position": [
-        -0.68,
-        0.34,
-        0.1
-      ]
+        -0.62,
+        0.27,
+        -0.26
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
     },
     {
-      "name": "DPAD_HORZ",
+      "name": "DPAD_DOWN",
       "geometry": {
         "type": "cube",
         "params": {
-          "width": 0.42,
-          "height": 0.14,
-          "depth": 0.04
+          "width": 0.11,
+          "height": 0.05,
+          "depth": 0.11
         }
       },
-      "color": "#656a73",
+      "color": "#6b6e74",
       "position": [
-        -0.68,
-        0.34,
-        0.1
+        -0.62,
+        0.27,
+        0.02
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "DPAD_LEFT",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.11,
+          "height": 0.05,
+          "depth": 0.11
+        }
+      },
+      "color": "#6b6e74",
+      "position": [
+        -0.76,
+        0.27,
+        -0.12
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "DPAD_RIGHT",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.11,
+          "height": 0.05,
+          "depth": 0.11
+        }
+      },
+      "color": "#6b6e74",
+      "position": [
+        -0.48,
+        0.27,
+        -0.12
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "BTN_WELL",
+      "geometry": {
+        "type": "cylinder",
+        "params": {
+          "radiusTop": 0.32,
+          "radiusBottom": 0.32,
+          "height": 0.02,
+          "radialSegments": 10
+        }
+      },
+      "color": "#a0a2a5",
+      "position": [
+        0.62,
+        0.25,
+        -0.12
       ]
     },
     {
-      "name": "BTN_TRI",
+      "name": "BTN_TRIANGLE",
       "geometry": {
-        "type": "sphere",
+        "type": "cylinder",
         "params": {
-          "radius": 0.07,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "radiusTop": 0.075,
+          "radiusBottom": 0.075,
+          "height": 0.05,
+          "radialSegments": 8
         }
       },
-      "color": "#65c85f",
+      "color": "#1f2125",
       "position": [
-        0.72,
-        0.5,
-        0.12
+        0.62,
+        0.28,
+        -0.27
       ],
-      "scale": [
-        1,
-        0.4,
-        1
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "SYM_TRIANGLE",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.06,
+          "height": 0.01,
+          "depth": 0.06
+        }
+      },
+      "color": "#22c55e",
+      "position": [
+        0.62,
+        0.31,
+        -0.27
       ]
     },
     {
-      "name": "BTN_CIR",
+      "name": "BTN_CIRCLE",
       "geometry": {
-        "type": "sphere",
+        "type": "cylinder",
         "params": {
-          "radius": 0.07,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "radiusTop": 0.075,
+          "radiusBottom": 0.075,
+          "height": 0.05,
+          "radialSegments": 8
         }
       },
-      "color": "#d74946",
+      "color": "#1f2125",
       "position": [
-        0.86,
-        0.34,
-        0.12
+        0.77,
+        0.28,
+        -0.12
       ],
-      "scale": [
-        1,
-        0.4,
-        1
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "SYM_CIRCLE",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.06,
+          "height": 0.01,
+          "depth": 0.06
+        }
+      },
+      "color": "#ef4444",
+      "position": [
+        0.77,
+        0.31,
+        -0.12
       ]
     },
     {
-      "name": "BTN_CRO",
+      "name": "BTN_CROSS",
       "geometry": {
-        "type": "sphere",
+        "type": "cylinder",
         "params": {
-          "radius": 0.07,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "radiusTop": 0.075,
+          "radiusBottom": 0.075,
+          "height": 0.05,
+          "radialSegments": 8
         }
       },
-      "color": "#5c8af1",
+      "color": "#1f2125",
       "position": [
-        0.72,
-        0.18,
-        0.12
+        0.62,
+        0.28,
+        0.03
       ],
-      "scale": [
-        1,
-        0.4,
-        1
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "SYM_CROSS",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.06,
+          "height": 0.01,
+          "depth": 0.06
+        }
+      },
+      "color": "#60a5fa",
+      "position": [
+        0.62,
+        0.31,
+        0.03
       ]
     },
     {
-      "name": "BTN_SQR",
+      "name": "BTN_SQUARE",
       "geometry": {
-        "type": "sphere",
+        "type": "cylinder",
         "params": {
-          "radius": 0.07,
-          "widthSegments": 8,
-          "heightSegments": 6
+          "radiusTop": 0.075,
+          "radiusBottom": 0.075,
+          "height": 0.05,
+          "radialSegments": 8
         }
       },
-      "color": "#ef9d46",
+      "color": "#1f2125",
       "position": [
-        0.58,
-        0.34,
-        0.12
+        0.47,
+        0.28,
+        -0.12
       ],
-      "scale": [
-        1,
-        0.4,
-        1
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "SYM_SQUARE",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.06,
+          "height": 0.01,
+          "depth": 0.06
+        }
+      },
+      "color": "#f472b6",
+      "position": [
+        0.47,
+        0.31,
+        -0.12
       ]
     },
     {
@@ -196,16 +366,20 @@
         "type": "cube",
         "params": {
           "width": 0.14,
-          "height": 0.05,
-          "depth": 0.04
+          "height": 0.04,
+          "depth": 0.06
         }
       },
-      "color": "#8f939c",
+      "color": "#6b6e74",
       "position": [
-        -0.12,
-        0.3,
-        0.18
-      ]
+        -0.14,
+        0.26,
+        -0.14
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
     },
     {
       "name": "START",
@@ -213,15 +387,120 @@
         "type": "cube",
         "params": {
           "width": 0.14,
-          "height": 0.05,
-          "depth": 0.04
+          "height": 0.04,
+          "depth": 0.06
         }
       },
-      "color": "#8f939c",
+      "color": "#6b6e74",
       "position": [
+        0.14,
+        0.26,
+        -0.14
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "L1",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.42,
+          "height": 0.08,
+          "depth": 0.1
+        }
+      },
+      "color": "#9c9ea1",
+      "position": [
+        -0.55,
+        0.18,
+        -0.5
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "L2",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.42,
+          "height": 0.08,
+          "depth": 0.1
+        }
+      },
+      "color": "#9c9ea1",
+      "position": [
+        -0.55,
+        0.08,
+        -0.5
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "R1",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.42,
+          "height": 0.08,
+          "depth": 0.1
+        }
+      },
+      "color": "#9c9ea1",
+      "position": [
+        0.55,
+        0.18,
+        -0.5
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "R2",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.42,
+          "height": 0.08,
+          "depth": 0.1
+        }
+      },
+      "color": "#9c9ea1",
+      "position": [
+        0.55,
+        0.08,
+        -0.5
+      ],
+      "vertexColors": {
+        "top": "#ffffff",
+        "bottom": "#d1d1d1"
+      }
+    },
+    {
+      "name": "CABLE",
+      "geometry": {
+        "type": "cube",
+        "params": {
+          "width": 0.07,
+          "height": 0.07,
+          "depth": 0.5
+        }
+      },
+      "color": "#6b6e74",
+      "position": [
+        0,
         0.12,
-        0.3,
-        0.18
+        -0.7
       ]
     }
   ]

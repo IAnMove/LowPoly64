@@ -457,9 +457,6 @@ export function characters(id, k, template) {
   // The moving jaw and noses augment the decal. They need to be visible so
   // their motion has a node to bind to in both the editor and exported GLB.
   if (['dog', 'mouse', 'rat'].includes(id)) template.faceMode = 'hybrid';
-  // The moving jaw and noses augment the decal. They need to be visible so
-  // their motion has a node to bind to in both the editor and exported GLB.
-  if (['dog', 'mouse', 'rat'].includes(id)) template.faceMode = 'hybrid';
   if (['cat', 'dog', 'mouse', 'rat', 'squirrel'].includes(id)) return companion(id, k);
   if (id.startsWith('n64_') && /_reference_cm|_voxel_test_cm/.test(id) && !id.includes('goemon'))
     return mascot(id, k);

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "generator": "scripts/build-template-thumbnails.mjs",
-  "generatorVersion": 4,
+  "generatorVersion": 5,
+  "edition": "workshop",
   "dimensions": {
     "width": 144,
     "height": 112
@@ -1318,11 +1319,11 @@
           0
         ],
         "size": [
-          4.099999904632569,
+          4.099999904632568,
           9.804999978542329,
-          4.099999904632569
+          4.099999904632568
         ],
-        "frontSign": -1,
+        "frontSign": 1,
         "distance": 29.414999935626987
       },
       "pixels": {
@@ -7578,7 +7579,7 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 1288,
+      "bytes": 1272,
       "pieceCount": 1,
       "meshCount": 37,
       "frame": {
@@ -7644,7 +7645,7 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 1718,
+      "bytes": 1720,
       "pieceCount": 1,
       "meshCount": 42,
       "frame": {
@@ -7662,8 +7663,8 @@
         "distance": 18.00432503590045
       },
       "pixels": {
-        "nonTransparentPixels": 2292,
-        "coverage": 0.14211309523809523,
+        "nonTransparentPixels": 2289,
+        "coverage": 0.14192708333333334,
         "maxAlpha": 255,
         "luminanceRange": 214.894
       },
@@ -7743,7 +7744,7 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 1914,
+      "bytes": 1928,
       "pieceCount": 6,
       "meshCount": 34,
       "frame": {
@@ -7761,8 +7762,8 @@
         "distance": 13.926092347945069
       },
       "pixels": {
-        "nonTransparentPixels": 2930,
-        "coverage": 0.18167162698412698,
+        "nonTransparentPixels": 2909,
+        "coverage": 0.18036954365079366,
         "maxAlpha": 255,
         "luminanceRange": 245.25679999999997
       },
@@ -8073,7 +8074,7 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 1254,
+      "bytes": 1262,
       "pieceCount": 1,
       "meshCount": 26,
       "frame": {
@@ -8091,10 +8092,10 @@
         "distance": 17.61299999785423
       },
       "pixels": {
-        "nonTransparentPixels": 2203,
-        "coverage": 0.13659474206349206,
+        "nonTransparentPixels": 2209,
+        "coverage": 0.13696676587301587,
         "maxAlpha": 255,
-        "luminanceRange": 157.985
+        "luminanceRange": 157.1346
       },
       "status": "ok"
     },
@@ -8634,28 +8635,28 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 2244,
+      "bytes": 2240,
       "pieceCount": 3,
       "meshCount": 25,
       "frame": {
         "center": [
           0,
           1.272007633148378,
-          0.24894645642757657
+          0.2525337111306215
         ],
         "size": [
           2.4758297593575955,
           2.534015269873035,
-          1.957892939081197
+          1.950718429675107
         ],
         "frontSign": -1,
         "distance": 7.6020458096191055
       },
       "pixels": {
-        "nonTransparentPixels": 2891,
-        "coverage": 0.1792534722222222,
+        "nonTransparentPixels": 2831,
+        "coverage": 0.17553323412698413,
         "maxAlpha": 255,
-        "luminanceRange": 219.1486
+        "luminanceRange": 211.72219999999996
       },
       "status": "ok"
     },
@@ -9162,7 +9163,7 @@
       "mimeType": "image/webp",
       "width": 144,
       "height": 112,
-      "bytes": 1876,
+      "bytes": 1870,
       "pieceCount": 1,
       "meshCount": 37,
       "frame": {
@@ -9180,8 +9181,8 @@
         "distance": 17.03999999821186
       },
       "pixels": {
-        "nonTransparentPixels": 2404,
-        "coverage": 0.14905753968253968,
+        "nonTransparentPixels": 2390,
+        "coverage": 0.14818948412698413,
         "maxAlpha": 255,
         "luminanceRange": 239.06539999999998
       },

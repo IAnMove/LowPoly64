@@ -21,11 +21,12 @@ const DEFAULT_WIDTH = 144;
 const DEFAULT_HEIGHT = 112;
 const DEFAULT_OUTPUT = path.resolve('public/template-thumbnails');
 const MANIFEST_NAME = 'manifest.json';
-const GENERATOR_VERSION = 4;
+const GENERATOR_VERSION = 5;
 
 function usage(message) {
   if (message) console.error(`Error: ${message}\n`);
   console.error('Usage: node scripts/build-template-thumbnails.mjs [options]');
+  console.error('  --edition NAME         workshop (default) or studio');
   console.error('  --out DIR              Output directory (default: public/template-thumbnails)');
   console.error('  --port PORT            Vite port (default: 41736)');
   console.error('  --width N              Thumbnail width (default: 144)');
@@ -45,7 +46,8 @@ function parsePositiveInteger(value, name, maximum = 4096) {
 
 function parseArgs(argv) {
   const options = {
-    out: DEFAULT_OUTPUT,
+    out: null,
+    edition: 'workshop',
     port: Number(process.env.TEMPLATE_THUMBNAIL_PORT) || DEFAULT_PORT,
     width: DEFAULT_WIDTH,
     height: DEFAULT_HEIGHT,
@@ -58,7 +60,10 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--out') options.out = path.resolve(argv[++index] || usage('--out needs a directory.'));
-    else if (arg === '--port') options.port = parsePositiveInteger(argv[++index], '--port', 65535);
+    else if (arg === '--edition') {
+      options.edition = argv[++index];
+      if (!['studio', 'workshop'].includes(options.edition)) usage('Expected --edition workshop or studio.');
+    } else if (arg === '--port') options.port = parsePositiveInteger(argv[++index], '--port', 65535);
     else if (arg === '--width') options.width = parsePositiveInteger(argv[++index], '--width');
     else if (arg === '--height') options.height = parsePositiveInteger(argv[++index], '--height');
     else if (arg === '--format') {
@@ -72,6 +77,7 @@ function parseArgs(argv) {
   }
 
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) usage('--port must be a valid TCP port.');
+  options.out ??= options.edition === 'studio' ? path.join(DEFAULT_OUTPUT, 'studio') : DEFAULT_OUTPUT;
   return options;
 }
 
@@ -100,13 +106,14 @@ function writeImage(outputDir, fileName, dataUrl) {
 }
 
 async function installCaptureRuntime(page, options) {
-  await page.evaluate(async ({ width, height, format }) => {
-    const [{ TEMPLATE_REGISTRY }, { instantiateTemplateDefinition }, THREE] = await Promise.all([
+  await page.evaluate(async ({ width, height, format, edition }) => {
+    const [{ getTemplateRegistry }, { instantiateTemplateDefinition }, THREE] = await Promise.all([
       import('/src/modules/viewport/template-registry.js'),
       import('/src/modules/viewport/templates.js'),
       import('/node_modules/three/build/three.module.js'),
     ]);
 
+    const TEMPLATE_REGISTRY = getTemplateRegistry(edition);
     const canvas = document.createElement('canvas');
     canvas.id = '__template-thumbnail-canvas__';
     canvas.width = width;
@@ -370,6 +377,7 @@ async function main() {
       width: options.width,
       height: options.height,
       format: options.format,
+      edition: options.edition,
     });
 
     const registry = await page.evaluate(() => window.__TEMPLATE_THUMBNAILS__.registry);
@@ -377,6 +385,17 @@ async function main() {
       ? registry.filter((template) => template.id === options.templateId)
       : registry;
     if (options.templateId && selected.length === 0) throw new Error(`Template not found: ${options.templateId}`);
+
+    // A single re-render must never discard the other catalog entries.
+    const manifestPath = path.join(outputDir, MANIFEST_NAME);
+    const previous = options.templateId && fs.existsSync(manifestPath)
+      ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : null;
+    if (previous?.complete && (
+      previous.generatorVersion !== GENERATOR_VERSION || previous.edition !== options.edition ||
+      previous.dimensions?.width !== options.width || previous.dimensions?.height !== options.height ||
+      previous.requestedFormat !== options.format || previous.templates?.length !== registry.length ||
+      registry.some((def, i) => previous.templates[i]?.id !== def.id)
+    )) throw new Error('Catalog or settings changed. Regenerate the full catalog or choose a separate --out directory.');
 
     const usedNames = new Set();
     const entries = [];
@@ -420,6 +439,7 @@ async function main() {
       schemaVersion: 1,
       generator: 'scripts/build-template-thumbnails.mjs',
       generatorVersion: GENERATOR_VERSION,
+      edition: options.edition,
       dimensions: { width: options.width, height: options.height },
       requestedFormat: options.format,
       registryCount: registry.length,
@@ -429,7 +449,12 @@ async function main() {
       complete: !options.templateId && entries.length === registry.length && failures.length === 0,
       templates: entries,
     };
-    fs.writeFileSync(path.join(outputDir, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + '\n');
+    if (previous?.complete && failures.length) throw new Error('Capture failed. The complete manifest was preserved.');
+    const output = previous?.complete ? {
+      ...previous,
+      templates: previous.templates.map(entry => entry.id === options.templateId ? entries[0] : entry),
+    } : manifest;
+    fs.writeFileSync(manifestPath, JSON.stringify(output, null, 2) + '\n');
     console.log(`[template-thumbnails] Wrote ${manifest.capturedCount} images and ${MANIFEST_NAME} in ${Date.now() - startedAt} ms.`);
     if (failures.length && !options.allowFailures) process.exitCode = 1;
   } catch (error) {

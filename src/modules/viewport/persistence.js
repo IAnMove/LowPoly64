@@ -15,6 +15,7 @@ import {
   createLimbLoftGeometry,
   createWedgeGeometry,
   createPyramidGeometry,
+  createSphereGeometry,
   createTaperedBoxGeometry,
   normalizeGeometryType,
   serializeGeometryDefinition,
@@ -537,6 +538,10 @@ function serializeObject(obj) {
       scale: obj.scale.toArray(),
       children: obj.children.map(serializeObject),
     };
+    if (typeof obj.userData.templateId === 'string') {
+      data.templateId = obj.userData.templateId;
+      if (['studio', 'workshop'].includes(obj.userData.templateEdition)) data.templateEdition = obj.userData.templateEdition;
+    }
     if (obj.userData.animations && obj.userData.animations.length > 0) {
       data.animations = obj.userData.animations;
     }
@@ -647,7 +652,7 @@ export async function restorePngModelExternalChildren(group, children = []) {
 function rebuildGeometry(geoType, params) {
   switch (normalizeGeometryType(geoType)) {
     case 'cube': return new THREE.BoxGeometry(params.width ?? 2, params.height ?? 2, params.depth ?? 2);
-    case 'sphere': return new THREE.SphereGeometry(params.radius ?? 1.5, params.widthSegments ?? 8, params.heightSegments ?? 6);
+    case 'sphere': return createSphereGeometry({ ...params, radius: params.radius ?? 1.5 });
     case 'cylinder': return new THREE.CylinderGeometry(params.radiusTop ?? 1, params.radiusBottom ?? 1, params.height ?? 2.5, params.radialSegments ?? 8);
     case 'cone': return new THREE.ConeGeometry(params.radius ?? 1.5, params.height ?? 3, params.radialSegments ?? 8);
     case 'plane': return new THREE.PlaneGeometry(params.width ?? 3, params.height ?? 3);
@@ -783,6 +788,10 @@ async function deserializeObject(data) {
     group.rotation.set(...data.rotation);
     group.scale.fromArray(data.scale);
     setRestoredAgentId(group, data.agentId);
+    if (typeof data.templateId === 'string') {
+      group.userData.templateId = data.templateId;
+      if (['studio', 'workshop'].includes(data.templateEdition)) group.userData.templateEdition = data.templateEdition;
+    }
     for (const childData of data.children) {
       const child = await deserializeObject(childData);
       if (child) group.add(child);
@@ -1185,7 +1194,7 @@ function collectSvgAttachments(rootGroup) {
 function cleanGeometryParams(type, params) {
   const allowedKeysByType = {
     cube: ['width', 'height', 'depth'],
-    sphere: ['radius', 'widthSegments', 'heightSegments'],
+    sphere: ['radius', 'radiusY', 'radiusZ', 'widthSegments', 'heightSegments'],
     cylinder: ['radiusTop', 'radiusBottom', 'height', 'radialSegments'],
     cone: ['radius', 'height', 'radialSegments'],
     plane: ['width', 'height'],

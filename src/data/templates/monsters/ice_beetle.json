@@ -10,39 +10,199 @@
       "slotId": "TORSO",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "BODY_FRONT",
-          "size": [1.58, 0.84, 1.52],
-          "offset": [0, 1.98, -0.04],
+          "size": [
+            1.15,
+            0.6,
+            0.95
+          ],
+          "offset": [
+            0,
+            1.05,
+            -0.45
+          ],
           "material": "#93c5fd",
+          "params": {
+            "widthTop": 0.95,
+            "depthTop": 0.8
+          },
           "vertexColors": {
-            "top": "#dbeafe",
-            "bottom": "#1d4ed8"
+            "top": "#ffffff",
+            "bottom": "#cccccc"
           }
         },
         {
           "template": "SPHERE",
           "name": "BODY_REAR",
-          "size": [2.0, 2.0, 2.0],
-          "offset": [0, 2.18, 0.72],
+          "size": [
+            1.7,
+            1,
+            2
+          ],
+          "offset": [
+            0,
+            1.2,
+            0.65
+          ],
           "material": "#60a5fa",
           "parent": "BODY_FRONT",
-          "pivot": [0, 2.04, 0.12],
-          "scale": [1.02, 0.78, 1.08],
+          "pivot": [
+            0,
+            1.05,
+            0
+          ],
+          "params": {
+            "widthSegments": 10,
+            "heightSegments": 6
+          },
           "vertexColors": {
-            "top": "#e0f2fe",
-            "bottom": "#1e3a8a"
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "CUBE",
+          "name": "ELYTRA_SPLIT",
+          "size": [
+            0.05,
+            0.35,
+            1.9
+          ],
+          "offset": [
+            0,
+            1.62,
+            0.65
+          ],
+          "material": "#1e3a8a",
+          "parent": "BODY_REAR"
+        },
+        {
+          "template": "PYRAMID",
+          "name": "ICE_SPIKE_1",
+          "size": [
+            0.3,
+            0.7,
+            0.3
+          ],
+          "offset": [
+            -0.4,
+            1.97,
+            0.3
+          ],
+          "material": "#e0f2fe",
+          "parent": "BODY_REAR",
+          "rotation": [
+            -0.2,
+            0,
+            0.15
+          ],
+          "opacity": 0.85,
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "PYRAMID",
+          "name": "ICE_SPIKE_2",
+          "size": [
+            0.3,
+            0.9,
+            0.3
+          ],
+          "offset": [
+            0.35,
+            2.07,
+            0.6
+          ],
+          "material": "#e0f2fe",
+          "parent": "BODY_REAR",
+          "rotation": [
+            0.2,
+            0.4,
+            -0.15
+          ],
+          "opacity": 0.85,
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "PYRAMID",
+          "name": "ICE_SPIKE_3",
+          "size": [
+            0.3,
+            0.6,
+            0.3
+          ],
+          "offset": [
+            -0.25,
+            1.92,
+            0.95
+          ],
+          "material": "#e0f2fe",
+          "parent": "BODY_REAR",
+          "rotation": [
+            -0.2,
+            0.8,
+            0.15
+          ],
+          "opacity": 0.85,
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "PYRAMID",
+          "name": "ICE_SPIKE_4",
+          "size": [
+            0.3,
+            0.55,
+            0.3
+          ],
+          "offset": [
+            0.4,
+            1.895,
+            1.1
+          ],
+          "material": "#e0f2fe",
+          "parent": "BODY_REAR",
+          "rotation": [
+            0.2,
+            1.2,
+            -0.15
+          ],
+          "opacity": 0.85,
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
           }
         },
         {
           "template": "CONE",
           "name": "SPIKE_TOP",
-          "size": [0.28, 0.64, 0.28],
-          "offset": [0, 3.02, 0.82],
+          "size": [
+            0.3,
+            0.75,
+            0.3
+          ],
+          "offset": [
+            0,
+            2.05,
+            0.55
+          ],
           "material": "#f8fafc",
           "parent": "BODY_REAR",
-          "pivot": [0, 2.18, 0.72],
-          "params": { "radialSegments": 6 }
+          "params": {
+            "radialSegments": 6
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         }
       ]
     },
@@ -50,53 +210,169 @@
       "slotId": "HEAD",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "HEAD",
-          "size": [1.08, 0.72, 0.94],
-          "offset": [0, 2.12, -1.02],
+          "size": [
+            0.8,
+            0.55,
+            0.6
+          ],
+          "offset": [
+            0,
+            1.05,
+            -1.15
+          ],
           "material": "#bfdbfe",
           "parent": "BODY_FRONT",
-          "pivot": [0, 2.16, -0.54]
+          "pivot": [
+            0,
+            1.05,
+            -0.88
+          ],
+          "params": {
+            "widthTop": 0.65,
+            "depthTop": 0.45
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         },
         {
           "template": "CONE",
           "name": "HORN_L",
-          "size": [0.18, 0.72, 0.18],
-          "offset": [-0.22, 2.32, -1.54],
+          "size": [
+            0.16,
+            0.7,
+            0.16
+          ],
+          "offset": [
+            -0.2,
+            1.1,
+            -1.65
+          ],
           "material": "#f8fafc",
           "parent": "HEAD",
-          "pivot": [0, 2.12, -1.02],
-          "rotation": [0.42, 0, 0.24],
-          "params": { "radialSegments": 6 }
+          "rotation": [
+            -1.2,
+            0,
+            0.35
+          ],
+          "params": {
+            "radialSegments": 6
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         },
         {
           "template": "CONE",
           "name": "HORN_R",
-          "size": [0.18, 0.72, 0.18],
-          "offset": [0.22, 2.32, -1.54],
+          "size": [
+            0.16,
+            0.7,
+            0.16
+          ],
+          "offset": [
+            0.2,
+            1.1,
+            -1.65
+          ],
           "material": "#f8fafc",
           "parent": "HEAD",
-          "pivot": [0, 2.12, -1.02],
-          "rotation": [0.42, 0, -0.24],
-          "params": { "radialSegments": 6 }
+          "rotation": [
+            -1.2,
+            0,
+            -0.35
+          ],
+          "params": {
+            "radialSegments": 6
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         },
         {
           "template": "CUBE",
           "name": "EYE_L",
-          "size": [0.12, 0.12, 0.06],
-          "offset": [-0.2, 2.18, -1.38],
-          "material": "#0f172a",
-          "parent": "HEAD",
-          "pivot": [0, 2.12, -1.02]
+          "size": [
+            0.14,
+            0.12,
+            0.05
+          ],
+          "offset": [
+            -0.25,
+            1.18,
+            -1.46
+          ],
+          "material": "#1e3a8a",
+          "parent": "HEAD"
         },
         {
           "template": "CUBE",
           "name": "EYE_R",
-          "size": [0.12, 0.12, 0.06],
-          "offset": [0.2, 2.18, -1.38],
-          "material": "#0f172a",
+          "size": [
+            0.14,
+            0.12,
+            0.05
+          ],
+          "offset": [
+            0.25,
+            1.18,
+            -1.46
+          ],
+          "material": "#1e3a8a",
+          "parent": "HEAD"
+        },
+        {
+          "template": "CYLINDER",
+          "name": "ANTENNA_L",
+          "size": [
+            0.04,
+            0.6,
+            0.04
+          ],
+          "offset": [
+            -0.2,
+            1.55,
+            -1.25
+          ],
+          "material": "#e0f2fe",
           "parent": "HEAD",
-          "pivot": [0, 2.12, -1.02]
+          "rotation": [
+            -0.5,
+            0,
+            0.4
+          ],
+          "params": {
+            "radialSegments": 6
+          }
+        },
+        {
+          "template": "CYLINDER",
+          "name": "ANTENNA_R",
+          "size": [
+            0.04,
+            0.6,
+            0.04
+          ],
+          "offset": [
+            0.2,
+            1.55,
+            -1.25
+          ],
+          "material": "#e0f2fe",
+          "parent": "HEAD",
+          "rotation": [
+            -0.5,
+            0,
+            -0.4
+          ],
+          "params": {
+            "radialSegments": 6
+          }
         }
       ]
     },
@@ -104,13 +380,106 @@
       "slotId": "ARM_L",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "LIMB_LOFT",
           "name": "ARM_L",
-          "size": [0.22, 0.78, 0.22],
-          "offset": [-0.72, 1.34, -0.14],
+          "size": [
+            0.83,
+            0.95,
+            0.43
+          ],
+          "offset": [
+            -0.825,
+            0.525,
+            -0.725
+          ],
           "material": "#60a5fa",
           "parent": "BODY_FRONT",
-          "pivot": [-0.78, 1.74, -0.18]
+          "pivot": [
+            -0.5,
+            1,
+            -0.6
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": -0.325,
+                "offsetZ": -0.125
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": 0.033,
+                "offsetZ": 0.013
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": 0.325,
+                "offsetZ": 0.125
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "LIMB_LOFT",
+          "name": "LEG_ML",
+          "size": [
+            0.88,
+            0.95,
+            0.28
+          ],
+          "offset": [
+            -0.9,
+            0.525,
+            -0.15
+          ],
+          "material": "#60a5fa",
+          "parent": "ARM_L",
+          "pivot": [
+            -0.55,
+            1,
+            -0.2
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": -0.35,
+                "offsetZ": 0.05
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": 0.035,
+                "offsetZ": -0.005
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": 0.35,
+                "offsetZ": -0.05
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         }
       ]
     },
@@ -118,13 +487,106 @@
       "slotId": "ARM_R",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "LIMB_LOFT",
           "name": "ARM_R",
-          "size": [0.22, 0.78, 0.22],
-          "offset": [0.72, 1.34, -0.14],
+          "size": [
+            0.83,
+            0.95,
+            0.43
+          ],
+          "offset": [
+            0.825,
+            0.525,
+            -0.725
+          ],
           "material": "#60a5fa",
           "parent": "BODY_FRONT",
-          "pivot": [0.78, 1.74, -0.18]
+          "pivot": [
+            0.5,
+            1,
+            -0.6
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": 0.325,
+                "offsetZ": -0.125
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": -0.033,
+                "offsetZ": 0.013
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": -0.325,
+                "offsetZ": 0.125
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
+        },
+        {
+          "template": "LIMB_LOFT",
+          "name": "LEG_MR",
+          "size": [
+            0.88,
+            0.95,
+            0.28
+          ],
+          "offset": [
+            0.9,
+            0.525,
+            -0.15
+          ],
+          "material": "#60a5fa",
+          "parent": "ARM_R",
+          "pivot": [
+            0.55,
+            1,
+            -0.2
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": 0.35,
+                "offsetZ": 0.05
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": -0.035,
+                "offsetZ": -0.005
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": -0.35,
+                "offsetZ": -0.05
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         }
       ]
     },
@@ -132,13 +594,55 @@
       "slotId": "LEG_L",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "LIMB_LOFT",
           "name": "LEG_L",
-          "size": [0.22, 0.74, 0.22],
-          "offset": [-0.72, 1.28, 0.88],
-          "material": "#3b82f6",
+          "size": [
+            0.83,
+            0.95,
+            0.58
+          ],
+          "offset": [
+            -0.875,
+            0.525,
+            0.8
+          ],
+          "material": "#60a5fa",
           "parent": "BODY_REAR",
-          "pivot": [-0.82, 1.62, 0.92]
+          "pivot": [
+            -0.55,
+            1,
+            0.6
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": -0.325,
+                "offsetZ": 0.2
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": 0.033,
+                "offsetZ": -0.02
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": 0.325,
+                "offsetZ": -0.2
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         }
       ]
     },
@@ -146,13 +650,55 @@
       "slotId": "LEG_R",
       "pieces": [
         {
-          "template": "CUBE",
+          "template": "LIMB_LOFT",
           "name": "LEG_R",
-          "size": [0.22, 0.74, 0.22],
-          "offset": [0.72, 1.28, 0.88],
-          "material": "#3b82f6",
+          "size": [
+            0.83,
+            0.95,
+            0.58
+          ],
+          "offset": [
+            0.875,
+            0.525,
+            0.8
+          ],
+          "material": "#60a5fa",
           "parent": "BODY_REAR",
-          "pivot": [0.82, 1.62, 0.92]
+          "pivot": [
+            0.55,
+            1,
+            0.6
+          ],
+          "params": {
+            "sides": 6,
+            "sections": [
+              {
+                "y": -0.475,
+                "radiusX": 0.06,
+                "radiusZ": 0.06,
+                "offsetX": 0.325,
+                "offsetZ": 0.2
+              },
+              {
+                "y": 0.047,
+                "radiusX": 0.11,
+                "radiusZ": 0.11,
+                "offsetX": -0.033,
+                "offsetZ": -0.02
+              },
+              {
+                "y": 0.475,
+                "radiusX": 0.09,
+                "radiusZ": 0.09,
+                "offsetX": -0.325,
+                "offsetZ": -0.2
+              }
+            ]
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#cccccc"
+          }
         }
       ]
     }
@@ -168,9 +714,38 @@
           "property": "rotation",
           "interpolation": "smooth",
           "keyframes": [
-            { "time": 0, "value": [0, 0, 0] },
-            { "time": 0.2, "value": [-0.52, 0, 0] },
-            { "time": 0.58, "value": [0, 0, 0] }
+            {
+              "time": 0,
+              "value": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.18,
+              "value": [
+                0.35,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": [
+                -0.3,
+                0,
+                0
+              ]
+            },
+            {
+              "time": 0.58,
+              "value": [
+                0,
+                0,
+                0
+              ]
+            }
           ]
         },
         {
@@ -178,9 +753,38 @@
           "property": "position",
           "interpolation": "smooth",
           "keyframes": [
-            { "time": 0, "value": [0, 1.98, -0.04] },
-            { "time": 0.2, "value": [0, 1.9, 0.52] },
-            { "time": 0.58, "value": [0, 1.98, -0.04] }
+            {
+              "time": 0,
+              "value": [
+                0,
+                1.05,
+                -0.45
+              ]
+            },
+            {
+              "time": 0.18,
+              "value": [
+                0,
+                1,
+                -0.3
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": [
+                0,
+                1.05,
+                -0.85
+              ]
+            },
+            {
+              "time": 0.58,
+              "value": [
+                0,
+                1.05,
+                -0.45
+              ]
+            }
           ]
         }
       ]

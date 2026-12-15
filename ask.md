@@ -402,7 +402,7 @@ Si quieres **N64**:
 - prioriza `SPHERE` y `CYLINDER` low-seg donde mejoren la silueta
 - usa `LIMB_LOFT` de 6 lados para extremidades y `TAPERED_BOX` para torso/botas si quieres evitar look voxel
 - exagera cabeza, manos y pies
-- usa `vertexColors` para dar volumen y evita meter demasiado ruido pequeno
+- usa `vertexColors` para dar volumen. `vertexColors` y `faceColors` multiplican el `color` de la pieza igual que en glTF. Prueba `{ "top": "#ffffff", "bottom": "#d1d1d1" }` para oscurecer la parte inferior. Repetir el pigmento de la pieza oscurece el resultado dos veces.
 - para caras tipo mascota/portada, usa losetas o una placa frontal con `decal` sprite-only y deja nariz, orejas, gorra o pelo como volumen aparte
 
 ### Arquetipos y slots

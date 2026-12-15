@@ -132,12 +132,12 @@
             ]
           },
           "faceColors": [
-            "#9c6e4b",
-            "#eccdad",
-            "#be8c65",
-            "#be8c65",
-            "#f4d8be",
-            "#785238"
+            "#b49d82",
+            "#ffffff",
+            "#dbc7af",
+            "#dbc7af",
+            "#ffffff",
+            "#8a7561"
           ]
         },
         {
@@ -183,7 +183,11 @@
             0,
             5.02,
             0.02
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d5"
+          }
         },
         {
           "template": "CUSTOM",
@@ -307,12 +311,12 @@
             ]
           },
           "faceColors": [
-            "#9da5b7",
-            "#778091",
-            "#5b6272",
-            "#5b6272",
-            "#c3cad8",
-            "#404552"
+            "#ffffff",
+            "#ffffff",
+            "#c8c8cb",
+            "#c8c8cb",
+            "#ffffff",
+            "#8d8d92"
           ]
         },
         {
@@ -334,7 +338,11 @@
             0,
             5.02,
             0.02
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d8d3d7"
+          }
         },
         {
           "template": "PRISM",
@@ -360,7 +368,11 @@
             0,
             0,
             0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d5d6d6"
+          }
         },
         {
           "template": "PRISM",
@@ -386,7 +398,11 @@
             0,
             0,
             -0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d5d6d6"
+          }
         },
         {
           "template": "CUSTOM",
@@ -510,12 +526,12 @@
             ]
           },
           "faceColors": [
-            "#7f8797",
-            "#646d7d",
-            "#4f5663",
-            "#4f5663",
-            "#a0a8b7",
-            "#3b404b"
+            "#ffffff",
+            "#ffffff",
+            "#edecec",
+            "#edecec",
+            "#ffffff",
+            "#b1afb3"
           ]
         },
         {
@@ -537,7 +553,11 @@
             0,
             5.02,
             0.02
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7dbdb"
+          }
         }
       ]
     },
@@ -660,12 +680,12 @@
             ]
           },
           "faceColors": [
-            "#2c323c",
-            "#5e6b7d",
-            "#465160",
-            "#465160",
-            "#8390a4",
-            "#1d2128"
+            "#a09d9f",
+            "#ffffff",
+            "#ffffff",
+            "#ffffff",
+            "#ffffff",
+            "#6a686a"
           ]
         },
         {
@@ -689,12 +709,12 @@
             0
           ],
           "faceColors": [
-            "#c7cfdb",
-            "#747f90",
-            "#9aa6b7",
-            "#c7cfdb",
-            "#747f90",
-            "#9aa6b7"
+            "#ffffff",
+            "#c0c3c9",
+            "#ffffff",
+            "#ffffff",
+            "#c0c3c9",
+            "#ffffff"
           ]
         },
         {
@@ -718,8 +738,8 @@
             0
           ],
           "vertexColors": {
-            "top": "#8d5d3d",
-            "bottom": "#452715"
+            "top": "#ffffff",
+            "bottom": "#a49486"
           }
         },
         {
@@ -844,12 +864,12 @@
             ]
           },
           "faceColors": [
-            "#20252d",
-            "#4b5667",
-            "#37404d",
-            "#37404d",
-            "#697588",
-            "#14171c"
+            "#949395",
+            "#ffffff",
+            "#ffffff",
+            "#ffffff",
+            "#ffffff",
+            "#5d5c5d"
           ]
         },
         {
@@ -876,7 +896,11 @@
             0,
             0,
             0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d5d8"
+          }
         },
         {
           "template": "CUBE",
@@ -897,7 +921,11 @@
             0,
             1.78,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d5d8"
+          }
         },
         {
           "template": "PRISM",
@@ -923,7 +951,11 @@
             0,
             0,
             -0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d5d8"
+          }
         }
       ]
     },
@@ -954,7 +986,11 @@
             0,
             0.5,
             0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d5d7d6"
+          }
         },
         {
           "template": "CYLINDER",
@@ -983,8 +1019,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#6b788b",
-            "bottom": "#323943"
+            "top": "#ffffff",
+            "bottom": "#a6a5a4"
           }
         },
         {
@@ -1014,16 +1050,16 @@
             "radialSegments": 4
           },
           "faceColors": [
-            "#b7c0ce",
-            "#697384",
-            "#909cad",
-            "#b7c0ce",
-            "#697384",
-            "#909cad"
+            "#ffffff",
+            "#babcc3",
+            "#ffffff",
+            "#ffffff",
+            "#babcc3",
+            "#ffffff"
           ]
         },
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "LEFT_HAND",
           "size": [
             0.44,
@@ -1041,7 +1077,15 @@
             -1.18,
             1.85,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
+          },
+          "params": {
+            "widthTop": 0.361,
+            "depthTop": 0.413
+          }
         }
       ]
     },
@@ -1072,7 +1116,11 @@
             0,
             -0.5,
             0.08
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d5d7d6"
+          }
         },
         {
           "template": "CYLINDER",
@@ -1101,8 +1149,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#6b788b",
-            "bottom": "#323943"
+            "top": "#ffffff",
+            "bottom": "#a6a5a4"
           }
         },
         {
@@ -1132,16 +1180,16 @@
             "radialSegments": 4
           },
           "faceColors": [
-            "#b7c0ce",
-            "#697384",
-            "#909cad",
-            "#b7c0ce",
-            "#697384",
-            "#909cad"
+            "#ffffff",
+            "#babcc3",
+            "#ffffff",
+            "#ffffff",
+            "#babcc3",
+            "#ffffff"
           ]
         },
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "RIGHT_HAND",
           "size": [
             0.44,
@@ -1159,7 +1207,15 @@
             1.18,
             1.85,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
+          },
+          "params": {
+            "widthTop": 0.361,
+            "depthTop": 0.413
+          }
         }
       ]
     },
@@ -1193,8 +1249,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#424d5e",
-            "bottom": "#171b21"
+            "top": "#ffffff",
+            "bottom": "#a3a09f"
           }
         },
         {
@@ -1224,8 +1280,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#424d5e",
-            "bottom": "#171b21"
+            "top": "#ffffff",
+            "bottom": "#a3a09f"
           }
         },
         {
@@ -1350,12 +1406,12 @@
             ]
           },
           "faceColors": [
-            "#6d4537",
-            "#563528",
-            "#45281d",
-            "#45281d",
-            "#885643",
-            "#311b13"
+            "#ffffff",
+            "#ffffff",
+            "#e5d5cd",
+            "#e5d5cd",
+            "#ffffff",
+            "#a28f87"
           ]
         }
       ]
@@ -1390,8 +1446,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#424d5e",
-            "bottom": "#171b21"
+            "top": "#ffffff",
+            "bottom": "#a3a09f"
           }
         },
         {
@@ -1421,8 +1477,8 @@
             "radialSegments": 4
           },
           "vertexColors": {
-            "top": "#424d5e",
-            "bottom": "#171b21"
+            "top": "#ffffff",
+            "bottom": "#a3a09f"
           }
         },
         {
@@ -1547,12 +1603,12 @@
             ]
           },
           "faceColors": [
-            "#6d4537",
-            "#563528",
-            "#45281d",
-            "#45281d",
-            "#885643",
-            "#311b13"
+            "#ffffff",
+            "#ffffff",
+            "#e5d5cd",
+            "#e5d5cd",
+            "#ffffff",
+            "#a28f87"
           ]
         }
       ]
@@ -1586,12 +1642,12 @@
             1.57
           ],
           "faceColors": [
-            "#f2f6fb",
-            "#8b97a8",
-            "#c7cfdb",
-            "#f2f6fb",
-            "#8b97a8",
-            "#c7cfdb"
+            "#ffffff",
+            "#a6afba",
+            "#edf0f3",
+            "#ffffff",
+            "#a6afba",
+            "#edf0f3"
           ]
         },
         {
@@ -1620,12 +1676,12 @@
             1.57
           ],
           "faceColors": [
-            "#e3c866",
-            "#926d18",
-            "#c5a23b",
-            "#e3c866",
-            "#926d18",
-            "#c5a23b"
+            "#ffffff",
+            "#bdac68",
+            "#ffffff",
+            "#ffffff",
+            "#bdac68",
+            "#ffffff"
           ]
         },
         {
@@ -1655,6 +1711,10 @@
           ],
           "params": {
             "radialSegments": 6
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d4d8"
           }
         }
       ]
@@ -1789,12 +1849,12 @@
             ]
           },
           "faceColors": [
-            "#b6c0cf",
-            "#8a97ab",
-            "#697489",
-            "#697489",
-            "#d0d8e2",
-            "#4d5566"
+            "#ffffff",
+            "#ffffff",
+            "#c6c7ce",
+            "#c6c7ce",
+            "#ffffff",
+            "#919199"
           ]
         },
         {
@@ -1816,7 +1876,11 @@
             -1.74,
             2.54,
             0.12
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d5"
+          }
         },
         {
           "template": "CUBE",
@@ -1842,7 +1906,11 @@
             0,
             0.24,
             0.1
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d4d8"
+          }
         }
       ]
     }

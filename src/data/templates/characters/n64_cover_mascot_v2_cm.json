@@ -35,8 +35,8 @@
             "heightSegments": 6
           },
           "vertexColors": {
-            "top": "#f2d0b0",
-            "bottom": "#bf906d"
+            "top": "#ffffff",
+            "bottom": "#d4c2b7"
           }
         },
         {
@@ -86,6 +86,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d5"
           }
         },
         {
@@ -111,6 +115,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d5"
           }
         },
         {
@@ -143,8 +151,8 @@
             "heightSegments": 6
           },
           "vertexColors": {
-            "top": "#ef5b4e",
-            "bottom": "#901f1b"
+            "top": "#ffffff",
+            "bottom": "#b5a5a8"
           }
         },
         {
@@ -269,12 +277,12 @@
             ]
           },
           "faceColors": [
-            "#ef5b4e",
-            "#cb3029",
-            "#a4201d",
-            "#a4201d",
-            "#ff7b68",
-            "#7a1816"
+            "#ffffff",
+            "#ffffff",
+            "#ceaab4",
+            "#ceaab4",
+            "#ffffff",
+            "#998089"
           ]
         },
         {
@@ -296,7 +304,11 @@
             0,
             5.02,
             0.04
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d6"
+          }
         },
         {
           "template": "CUBE",
@@ -317,7 +329,11 @@
             0,
             5.02,
             0.04
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d4d9"
+          }
         }
       ]
     },
@@ -342,8 +358,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#ef5b4e",
-            "bottom": "#881a17"
+            "top": "#ffffff",
+            "bottom": "#ae8a93"
           }
         },
         {
@@ -367,8 +383,8 @@
             0
           ],
           "vertexColors": {
-            "top": "#5b7df0",
-            "bottom": "#1e3990"
+            "top": "#ffffff",
+            "bottom": "#a3a7b8"
           }
         },
         {
@@ -390,7 +406,11 @@
             0,
             3.04,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d4d6d6"
+          }
         },
         {
           "template": "CUBE",
@@ -411,7 +431,11 @@
             0,
             3.04,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d4d6d6"
+          }
         },
         {
           "template": "CUBE",
@@ -432,7 +456,11 @@
             0,
             3.04,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d6d7"
+          }
         },
         {
           "template": "CUBE",
@@ -453,7 +481,11 @@
             0,
             3.04,
             0
-          ]
+          ],
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d7d6d7"
+          }
         },
         {
           "template": "CUBE",
@@ -476,8 +508,8 @@
             0
           ],
           "vertexColors": {
-            "top": "#4d75ec",
-            "bottom": "#17306f"
+            "top": "#ffffff",
+            "bottom": "#a3aaa1"
           }
         }
       ]
@@ -508,6 +540,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d5d8"
           }
         },
         {
@@ -534,8 +570,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#dbba9c",
-            "bottom": "#a07d61"
+            "top": "#ffffff",
+            "bottom": "#cabfb9"
           }
         },
         {
@@ -562,8 +598,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#dbba9c",
-            "bottom": "#a07d61"
+            "top": "#ffffff",
+            "bottom": "#cabfb9"
           }
         },
         {
@@ -589,6 +625,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         }
       ]
@@ -619,6 +659,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d5d8"
           }
         },
         {
@@ -645,8 +689,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#dbba9c",
-            "bottom": "#a07d61"
+            "top": "#ffffff",
+            "bottom": "#cabfb9"
           }
         },
         {
@@ -673,8 +717,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#dbba9c",
-            "bottom": "#a07d61"
+            "top": "#ffffff",
+            "bottom": "#cabfb9"
           }
         },
         {
@@ -700,6 +744,10 @@
           "params": {
             "widthSegments": 6,
             "heightSegments": 4
+          },
+          "vertexColors": {
+            "top": "#ffffff",
+            "bottom": "#d6d6d7"
           }
         }
       ]
@@ -731,8 +779,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#4c72db",
-            "bottom": "#18306d"
+            "top": "#ffffff",
+            "bottom": "#99aca5"
           }
         },
         {
@@ -759,12 +807,12 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#4c72db",
-            "bottom": "#18306d"
+            "top": "#ffffff",
+            "bottom": "#99aca5"
           }
         },
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "LEFT_SHOE",
           "size": [
             0.94,
@@ -784,8 +832,13 @@
             0
           ],
           "vertexColors": {
-            "top": "#8b6039",
-            "bottom": "#442a15"
+            "top": "#ffffff",
+            "bottom": "#a49e89"
+          },
+          "params": {
+            "widthTop": 0.771,
+            "depthTop": 0.756,
+            "offsetTopZ": 0.22
           }
         }
       ]
@@ -817,8 +870,8 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#4c72db",
-            "bottom": "#18306d"
+            "top": "#ffffff",
+            "bottom": "#99aca5"
           }
         },
         {
@@ -845,12 +898,12 @@
             "radialSegments": 6
           },
           "vertexColors": {
-            "top": "#4c72db",
-            "bottom": "#18306d"
+            "top": "#ffffff",
+            "bottom": "#99aca5"
           }
         },
         {
-          "template": "CUBE",
+          "template": "TAPERED_BOX",
           "name": "RIGHT_SHOE",
           "size": [
             0.94,
@@ -870,8 +923,13 @@
             0
           ],
           "vertexColors": {
-            "top": "#8b6039",
-            "bottom": "#442a15"
+            "top": "#ffffff",
+            "bottom": "#a49e89"
+          },
+          "params": {
+            "widthTop": 0.771,
+            "depthTop": 0.756,
+            "offsetTopZ": 0.22
           }
         }
       ]
