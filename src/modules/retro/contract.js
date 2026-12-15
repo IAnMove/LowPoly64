@@ -106,7 +106,7 @@ export const retroSchemas={
       description:'Polyline [x,z]. Strip = solid ribbon (width,height from .01). For road, river, walk omit height. Rail with width <= .4 and no cars = one metal rail. Otherwise width >= .1, height >= .2. Rail or metro: cars adds solid vehicles (9m each, sealed). For accessible interiors use 0 cars and build hollow shells.'},
     actors:{...list(obj({...actor,x:pos,z:pos,y:pos,yaw,targets,repeat:{type:'integer',minimum:1,maximum:12},scatter:num(.4,40),
       step:list(pos,2,3),around:list(pos,2,2),
-      attach:{...list(attachment,1,4),description:'Wear custom defs. hand=right, other=left. pack seats cargo in a backpack. Optional local XYZ offset.'}},['x','z']),1,16),description:'People go here, never in items. At yaw 0 face +Z, 90 faces +X. Use look and nod to aim the head. Y is sole height on platform tops, not body center. Accent colors scarves and capes.'},
+      attach:{...list(attachment,1,4),description:'Wear custom defs. hand=right, other=left. pack seats cargo in a backpack. Optional local XYZ offset.'}},['x','z']),1,16),description:'Humanoid people only. Build animals, flying creatures and machines in items with solid parts. At yaw 0 face +Z, 90 faces +X. Use look and nod to aim the head. Y is sole height on platform tops, not body center. Accent colors scarves and capes.'},
   }),
 };
 

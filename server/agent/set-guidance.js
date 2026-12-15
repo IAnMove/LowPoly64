@@ -7,6 +7,7 @@ const fields=retroSchemas.compose_set.properties.items.items.properties;
 const materials=new Set(fields.material.enum);
 const patterns=new Set(fields.finish.properties.pattern.enum);
 const kinds=new Set(fields.kind.enum);
+const outfits=retroSchemas.compose_set.properties.actors.items.properties.outfit.enum;
 
 // A finish name may actually belong to the material field. Suggest the
 // exact edit but keep the author's original choice until a second call.
@@ -49,6 +50,14 @@ export function draftFieldIssues(plan,rows){
   if((typeof plan.hero==='string'||Number.isInteger(plan.hero))&&!heroRow(rows,plan.hero)){
     issues.push({keyword:'hero',path:'/hero',
       message:'The hero does not identify a placed item. If missing, include its geometry using /items/- before committing. A hero is an item label or its row index, never an actor or a def.'});
+  }
+  for(const [index,person] of targets.actors.slice(0,16).entries()){
+    const pick=person?.outfit;
+    if(typeof pick!=='string'||pick.length>40||outfits.includes(pick))continue;
+    const name=outfits.find(n=>n.toLowerCase().replace(/s$/,'')===pick.toLowerCase().replace(/s$/,''));
+    if(!name)continue;
+    const path='/actors/'+index+'/outfit';
+    issues.push({path,keyword:'enum',message:'Use the exact outfit name.',changes:{[path]:name}});
   }
   for(const [index,row] of rows.entries()){
     if(!kinds.has(row.kind))continue;

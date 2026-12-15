@@ -96,6 +96,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
               <a href="?studio=ai&amp;demo=flash-lisboa-1" target="_blank" rel="noopener">Lisboa · Primera toma ↗</a>
               <a href="?studio=ai&amp;demo=flash-lisboa" target="_blank" rel="noopener">Lisboa · Segunda toma ↗</a>
               <strong>Mundos · Planos de Flash</strong>
+              <a href="?studio=ai&amp;demo=flash-atocha" target="_blank" rel="noopener">Atocha · El colibrí de cobre ↗</a>
               <a href="?studio=ai&amp;demo=flash-azotea" target="_blank" rel="noopener">Concierto en la azotea ↗</a>
               <a href="?studio=ai&amp;demo=flash-mapa" target="_blank" rel="noopener">Mapa estelar ↗</a>
               <a href="?studio=ai&amp;demo=flash-puerto" target="_blank" rel="noopener">Ballena del puerto ↗</a>
@@ -252,7 +253,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
   const flash = el('[data-mode=flash]'), chat = el('[data-mode=chat]');
   const demo=params.get('demo');
   const objectDemo=['flash-gramofono','flash-trolebus','flash-pez','flash-quiosco'].includes(demo);
-  const viewDemo=['flash-lisboa','flash-lisboa-1'].includes(demo);
+  const viewNotes={
+    'flash-lisboa-1':'Primera toma. Abre «Revisar encuadre» y comprueba qué parte de la revisora tapa el banco.',
+    'flash-lisboa':'Segunda toma. Flash eligió vigilar a la ballena y a la revisora. Puedes repetir la medición sin gastar tokens.',
+    'flash-atocha':'Flash montó el colibrí con diez piezas en un solo envío. Abre «Revisar encuadre» para medir el colibrí, la flor y la botánica.',
+  };
+  const viewDemo=Object.hasOwn(viewNotes,demo);
   const worldDemo=viewDemo||['flash-azotea','flash-mapa','flash-puerto','flash-cielo','flash-lavanderia','flash-plaza','flash-bosque','flash-desierto'].includes(demo);
   const movement=['flash-mercado','flash-teatro','flash-anden','flash-vitrina'].includes(demo);
   const trial=worldDemo||movement||['flash-alfarera','flash-mecanico','flash-molino'].includes(demo);
@@ -339,10 +345,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy }) {
       if(!moving)showUsage(entry.usage);
       if(trial)usage.querySelector('summary').prepend('Sesión original · ');
       if(viewDemo){
-        const first=demo==='flash-lisboa-1';
-        outcome.textContent=entry.prompt+' · '+(first?
-          'Primera toma. Abre «Revisar encuadre» y comprueba qué parte de la revisora tapa el banco.':
-          'Segunda toma. Flash eligió vigilar a la ballena y a la revisora. Puedes repetir la medición sin gastar tokens.');
+        outcome.textContent=entry.prompt+' · '+viewNotes[demo];
       }else if(worldDemo){
         outcome.textContent=entry.prompt+' · Abre «Ambiente», cambia la paleta y pulsa «Aplicar en local». No se gastan tokens.';
       }else if(trial){

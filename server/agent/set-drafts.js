@@ -18,12 +18,15 @@ const cache=new WeakMap();
 const ttl=5*60_000, maxDrafts=4, maxBytes=160_000;
 const prefix='Retry compose_set with only fix={draft,changes}. Correct all listed paths together. Use original zero-based indices. ';
 const rowChange={type:'object',required:['kind','x','z']};
+const limbs=retroSchemas.compose_set.properties.actors.items.properties.targets.properties;
+const targetEdit={type:'object',minProperties:1,maxProperties:4,
+  propertyNames:{enum:Object.keys(limbs)},additionalProperties:limbs.rightHand};
 const fixSchema={
-  type:'object',description:'Only to correct rejected input. Reuse its draft. changes maps paths like /items/2/y to a scalar (null deletes a field). /watch accepts a complete list of names. May replace camera, /slide/by, item size, end, standoff or step with a numeric vector and /items/N/profile with its point list. /items/N accepts a replacement item or a list of up to 16 new items ([] removes that row), /items/- appends. Prefer appending the missing subject to deleting its hero or watch. /items replaces the complete list (1-80 rows, entire fix <=8192 bytes). Use original indices. Move a misplaced row by setting its path to a list name, e.g. {"/items/3":"actors"}.',
+  type:'object',description:'Only to correct rejected input. Reuse its draft. changes maps paths like /items/2/y to a scalar (null deletes a field). /watch accepts a complete list of names. /actors/N/targets takes the whole map of hand or foot labels and XYZ vectors. May replace camera, /slide/by, item size, end, standoff or step with a numeric vector and /items/N/profile with its point list. /items/N accepts a replacement item or a list of up to 16 new items ([] removes that row), /items/- appends. Prefer appending the missing subject to deleting its hero or watch. /items replaces the complete list (1-80 rows, entire fix <=8192 bytes). Use original indices. Move a misplaced row by setting its path to a list name, e.g. {"/items/3":"actors"}.',
   properties:{
     draft:{type:'string',pattern:'^[a-f0-9]{24}$'},
     changes:{type:'object',minProperties:1,maxProperties:24,additionalProperties:{anyOf:[
-      rowChange,{type:'array',maxItems:80,items:rowChange},retroSchemas.compose_set.properties.watch,
+      targetEdit,rowChange,{type:'array',maxItems:80,items:rowChange},retroSchemas.compose_set.properties.watch,
       {type:['string','number','boolean','null']},retroSchemas.compose_set.properties.items.items.properties.profile,
       {type:'array',minItems:2,maxItems:6,items:{type:'number',minimum:-180,maximum:180}},
     ]}},
@@ -52,6 +55,25 @@ function edit(raw,drafts){
   return next;
 }
 
+const address=value=>typeof value==='string'&&value.length>0&&value.length<=245&&!/[<>\x00-\x1f]/.test(value);
+const xyz=value=>Array.isArray(value)&&value.length===3&&
+  Array.from(value).every(n=>Number.isFinite(n)&&Math.abs(n)<=180);
+
+// Like the initial tool call, a correction can bind several hands and feet
+// in one operation. Only accept the existing limb keys and bounded JSON.
+function replaceTargets(next,path,value,fields){
+  const match=path.match(/^\/actors\/(0|[1-9]\d?)\/targets$/);
+  if(!match||value===null)return false;
+  const actor=Array.isArray(next.actors)&&next.actors[match[1]];
+  if(!actor||typeof actor!=='object'||Array.isArray(actor))invalid('Use an existing actor.');
+  if(fields.some(([key])=>key.startsWith(path+'/')))invalid('Replace targets or edit individual limbs, never both.');
+  if(!value||typeof value!=='object'||Object.getPrototypeOf(value)!==Object.prototype||
+    !Object.keys(value).length||!Object.entries(value).every(([key,v])=>Object.hasOwn(limbs,key)&&(address(v)||xyz(v))))
+    invalid('Use hand or foot keys with labels or [x,y,z] targets.');
+  actor.targets=structuredClone(value);
+  return true;
+}
+
 // The offline receipt replays the same pointer semantics. It never uses a
 // live session or interprets a proposal as executable code.
 export function applySetChanges(plan,changes){
@@ -62,14 +84,16 @@ export function applySetChanges(plan,changes){
   const edits=rowEdits(plan,fields,invalid);
   if(edits.replacement)next.items=structuredClone(edits.replacement);
   for(const [path,value] of edits.normal){
+    if(replaceTargets(next,path,value,fields))continue;
     if(path==='/watch'&&Array.isArray(value)){
-      if(!value.length||value.length>3||!Array.from(value).every(s=>typeof s==='string'&&s.length>0&&s.length<=245&&!/[<>\x00-\x1f]/.test(s)))
+      if(!value.length||value.length>3||!Array.from(value).every(address))
         invalid('Use one to three watch references.');
       next.watch=[...value];
       continue;
     }
     const profile=Array.isArray(value)&&/^\/items\/(0|[1-9]\d*)\/profile$/.test(path);
-    const vector=Array.isArray(value)&&(/^\/(camera|slide\/by)$/.test(path)||
+    const vector=Array.isArray(value)&&(
+      /^\/actors\/(0|[1-9]\d?)\/targets\/(left|right)(Hand|Foot)$/.test(path)||/^\/(camera|slide\/by)$/.test(path)||
       /^\/items\/(0|[1-9]\d*)\/(size|end|step|standoff)$/.test(path));
     if(!/^([/][A-Za-z0-9_]{1,48}){1,8}$/.test(path) ||
        (!profile && !vector && value!==null && !['string','number','boolean'].includes(typeof value)) ||

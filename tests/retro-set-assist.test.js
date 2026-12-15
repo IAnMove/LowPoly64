@@ -215,3 +215,29 @@ test('a duplicate primitive with of gets an explicit copy suggestion, no automat
   const review=await callSet(route,different);
   assert.equal(review.error.details.find(d=>d.keyword==='placement').changes,undefined);
 });
+
+test('Flash can bind both sides of a gesture and append a missing subject in one small correction',async()=>{
+  const input={actors:[{x:0,z:0,outfit:'overall',targets:{rightHand:'missing'}},
+    {x:1.4,z:0,targets:{leftHand:'missing'}}],items:[{kind:'bench',x:0,z:-2}]};
+  const calls=[];
+  const route=async(name,args)=>{calls.push(args);return {ok:true};};
+  const first=await callSet(route,input);
+  const rename=first.error.details.find(d=>d.path==='/actors/0/outfit');
+  assert.deepEqual(rename.changes,{'/actors/0/outfit':'overalls'});
+  const both={...rename.changes,'/actors/0/targets':{rightHand:'disk'},'/actors/1/targets':{leftHand:'disk',rightHand:[1.6,1.3,.4]},
+    '/items/-':[{kind:'sphere',label:'disk',x:.7,y:1.5,z:.15,radius:.05}]};
+  for(const targets of [[],{},{head:'disk'},{leftHand:[1,2]},{leftHand:[0,1,181]},{leftHand:[0,null,0]},
+    {rightFoot:'<bad>'},{leftFoot:{label:'disk'}},JSON.parse('{"__proto__":"bad"}')]){
+    assert.throws(()=>applySetChanges(input,{'/actors/1/targets':targets}),{code:'INVALID_CORRECTION'});
+  }
+  for(const patch of [{...both,'/actors/0/targets/rightHand':[1,1,1]},
+    {'/actors/5/targets':{leftHand:'disk'}},{'/actors/1/targets/leftHand':[1,1,999]}])
+    assert.throws(()=>applySetChanges(input,patch),{code:'INVALID_CORRECTION'});
+  assert.equal((await callSet(route,{fix:{draft:first.error.draft,changes:both}})).ok,true);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].actors[0].targets.rightHand,'disk');
+  assert.deepEqual(calls[0].actors[1].targets,both['/actors/1/targets']);
+  const next=applySetChanges(calls[0],{'/actors/1/targets/leftHand':[1,1.3,.6]});
+  assert.deepEqual(next.actors[1].targets,{leftHand:[1,1.3,.6],rightHand:[1.6,1.3,.4]});
+  assert.equal(input.actors[0].targets.rightHand,'missing');
+});

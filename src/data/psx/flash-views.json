@@ -1302,5 +1302,1282 @@
         ]
       }
     }
+  },
+  "flash-atocha": {
+    "prompt": "En el invernadero de hierro y cristal de Atocha, entre las hojas de las palmeras, una botánica de bata blanca ofrece una flor a un colibrí mecánico gigante de cobre. Que se vean los dos. Atardecer de JRPG de PS1.",
+    "usage": {
+      "input": 14193,
+      "output": 5298,
+      "reasoning": 22412,
+      "cacheRead": 37504,
+      "cacheWrite": 0,
+      "total": 79407,
+      "tools": 1
+    },
+    "session": {
+      "id": "atocha-normal",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "request": "Usa compose_set una vez y responde en una frase.\nEn el invernadero de hierro y cristal de Atocha, entre las hojas de las palmeras, una botánica de bata blanca ofrece una flor a un colibrí mecánico gigante de cobre. Que se vean los dos. Atardecer de JRPG de PS1.",
+      "source": "direct",
+      "patches": 0,
+      "schemaSha256": "e4e7ce5887e1d80b7c382531b2391c79ea838350327fa7f223d7e570976f946e",
+      "glbSha256": "1f9a1b02338051e9c2b768d2adad3bf482d37b8fde5fd75e91326a720831034d",
+      "planSha256": "a0a86130bb95090e48760752e4c298bde755e0291595d2681609ad7ee5fc7296"
+    },
+    "plan": {
+      "command": "compose_set",
+      "args": {
+        "era": "ps1",
+        "light": "dusk",
+        "seed": 1997,
+        "world": {
+          "art": "cel",
+          "palette": "copper",
+          "horizon": "terraces",
+          "weather": "petals",
+          "sun": "right",
+          "haze": 0.22
+        },
+        "ground": "tile",
+        "watch": [
+          "colibri",
+          "flor",
+          "@0"
+        ],
+        "camera": [
+          0.5,
+          1.68,
+          6.25,
+          0.48,
+          1.72,
+          -0.1
+        ],
+        "fov": 48,
+        "items": [
+          {
+            "kind": "pipe",
+            "def": "arco",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.075,
+            "profile": [
+              [
+                -2.75,
+                0,
+                0
+              ],
+              [
+                -2.75,
+                1.55,
+                0
+              ],
+              [
+                -2.75,
+                2.5,
+                0
+              ],
+              [
+                -2.62,
+                2.72,
+                0
+              ],
+              [
+                -2.75,
+                2.94,
+                0
+              ],
+              [
+                -2.75,
+                3.4,
+                0
+              ]
+            ],
+            "color": "#355246",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#182a22",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "pipe",
+            "def": "arco",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.075,
+            "profile": [
+              [
+                2.75,
+                0,
+                0
+              ],
+              [
+                2.75,
+                2.5,
+                0
+              ],
+              [
+                2.88,
+                2.72,
+                0
+              ],
+              [
+                2.75,
+                2.94,
+                0
+              ],
+              [
+                2.75,
+                3.4,
+                0
+              ]
+            ],
+            "color": "#355246",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#182a22",
+              "wear": 0.35
+            }
+          },
+          {
+            "kind": "pipe",
+            "def": "arco",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "radius": 0.085,
+            "profile": [
+              [
+                -2.75,
+                3.35,
+                0
+              ],
+              [
+                -2.62,
+                3.8,
+                0
+              ],
+              [
+                -2.15,
+                4.25,
+                0
+              ],
+              [
+                -1.4,
+                4.58,
+                0
+              ],
+              [
+                0,
+                4.76,
+                0
+              ],
+              [
+                1.4,
+                4.58,
+                0
+              ],
+              [
+                2.15,
+                4.25,
+                0
+              ],
+              [
+                2.62,
+                3.8,
+                0
+              ],
+              [
+                2.75,
+                3.35,
+                0
+              ]
+            ],
+            "color": "#3c5b4c",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#182a22",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "arco",
+            "x": 0,
+            "y": 0,
+            "z": -2.4,
+            "label": "arco_1"
+          },
+          {
+            "kind": "copy",
+            "of": "arco",
+            "x": 0,
+            "y": 0,
+            "z": -4.6,
+            "label": "arco_2"
+          },
+          {
+            "kind": "copy",
+            "of": "arco",
+            "x": 0,
+            "y": 0,
+            "z": -6.8,
+            "label": "arco_3"
+          },
+          {
+            "kind": "box",
+            "x": -1.36,
+            "y": 4.39,
+            "z": -4.55,
+            "size": [
+              3.15,
+              0.045,
+              7.6
+            ],
+            "roll": 24.5,
+            "color": "#c5e9df",
+            "opacity": 0.18,
+            "glow": 0.04,
+            "finish": {
+              "pattern": "grid",
+              "ink": "#5f7f75",
+              "tiles": 8
+            },
+            "label": "cristal_izq"
+          },
+          {
+            "kind": "box",
+            "x": 1.36,
+            "y": 4.39,
+            "z": -4.55,
+            "size": [
+              3.15,
+              0.045,
+              7.6
+            ],
+            "roll": -24.5,
+            "color": "#c5e9df",
+            "opacity": 0.18,
+            "glow": 0.04,
+            "finish": {
+              "pattern": "grid",
+              "ink": "#5f7f75",
+              "tiles": 8
+            },
+            "label": "cristal_der"
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.16
+              ],
+              [
+                0.08,
+                0.8,
+                0,
+                0.13
+              ],
+              [
+                0.02,
+                1.6,
+                0.02,
+                0.11
+              ],
+              [
+                -0.06,
+                2.35,
+                0,
+                0.095
+              ],
+              [
+                0,
+                2.9,
+                0,
+                0.09
+              ]
+            ],
+            "color": "#6f4f37",
+            "finish": {
+              "pattern": "scale",
+              "ink": "#3f2d22",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "cylinder",
+            "def": "palma",
+            "x": 0,
+            "y": 0.18,
+            "z": 0,
+            "size": [
+              0.95,
+              0.36,
+              0.95
+            ],
+            "color": "#7f6b58",
+            "finish": {
+              "pattern": "stone",
+              "ink": "#3f342b",
+              "wear": 0.35
+            },
+            "trim": "#4d6f49"
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 0,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#2f7d4f",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1f4d35",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 60,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#3b8f58",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1f4d35",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 120,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#286b48",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1a3f2c",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 185,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#358453",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1f4d35",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 245,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#2f7d4f",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1f4d35",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "palma",
+            "x": 0,
+            "y": 2.88,
+            "z": 0,
+            "yaw": 305,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.1
+              ],
+              [
+                0,
+                0.28,
+                0.55,
+                0.16
+              ],
+              [
+                0,
+                0.34,
+                1.15,
+                0.15
+              ],
+              [
+                0,
+                0.05,
+                1.75,
+                0.12
+              ],
+              [
+                0,
+                -0.42,
+                2.15,
+                0.07
+              ],
+              [
+                0,
+                -0.9,
+                2.3,
+                0.004
+              ]
+            ],
+            "color": "#286b48",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#1a3f2c",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "palma",
+            "x": -2.25,
+            "y": 0,
+            "z": -2.65,
+            "scale": 1.05,
+            "label": "palmera_izq"
+          },
+          {
+            "kind": "copy",
+            "of": "palma",
+            "x": 2.85,
+            "y": 0,
+            "z": -3.05,
+            "scale": 1.18,
+            "label": "palmera_der"
+          },
+          {
+            "kind": "copy",
+            "of": "palma",
+            "x": 0.45,
+            "y": 0,
+            "z": -6.35,
+            "scale": 1.35,
+            "yaw": 25,
+            "label": "palmera_fondo"
+          },
+          {
+            "kind": "loft",
+            "def": "mecanico",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                -0.72,
+                0.02,
+                0.02,
+                0.1
+              ],
+              [
+                -0.56,
+                0.12,
+                0.11,
+                0.08
+              ],
+              [
+                -0.3,
+                0.24,
+                0.25,
+                0.03
+              ],
+              [
+                -0.02,
+                0.31,
+                0.31,
+                0
+              ],
+              [
+                0.21,
+                0.26,
+                0.26,
+                0.05
+              ],
+              [
+                0.36,
+                0.19,
+                0.19,
+                0.11
+              ]
+            ],
+            "color": "#b96b32",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#5c2b18",
+              "wear": 0.28
+            }
+          },
+          {
+            "kind": "sphere",
+            "def": "mecanico",
+            "x": 0,
+            "y": 0.24,
+            "z": 0.46,
+            "size": [
+              0.42,
+              0.39,
+              0.4
+            ],
+            "color": "#cf7f3f",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#6e341b",
+              "wear": 0.2
+            }
+          },
+          {
+            "kind": "sphere",
+            "def": "mecanico",
+            "x": 0.205,
+            "y": 0.28,
+            "z": 0.53,
+            "size": [
+              0.065,
+              0.08,
+              0.08
+            ],
+            "color": "#9ff7ff",
+            "glow": 2
+          },
+          {
+            "kind": "sweep",
+            "def": "mecanico",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                0,
+                0.22,
+                0.6,
+                0.075
+              ],
+              [
+                0,
+                0.21,
+                0.72,
+                0.055
+              ],
+              [
+                0,
+                0.19,
+                0.86,
+                0.033
+              ],
+              [
+                0,
+                0.17,
+                0.98,
+                0.016
+              ],
+              [
+                0,
+                0.165,
+                1.06,
+                0.003
+              ]
+            ],
+            "color": "#e3b35b",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#7c521e",
+              "wear": 0.15
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "mecanico",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "profile": [
+              [
+                0,
+                0.41,
+                0.44,
+                0.055
+              ],
+              [
+                0,
+                0.54,
+                0.36,
+                0.045
+              ],
+              [
+                0,
+                0.65,
+                0.22,
+                0.026
+              ],
+              [
+                0,
+                0.7,
+                0.06,
+                0.004
+              ]
+            ],
+            "color": "#3b8d7a",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#1f4f46",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "extrude",
+            "def": "mecanico",
+            "x": 0.1,
+            "y": 0.24,
+            "z": -0.14,
+            "roll": -18,
+            "depth": 0.06,
+            "profile": [
+              [
+                0.05,
+                0.12
+              ],
+              [
+                0.18,
+                0.52
+              ],
+              [
+                0.52,
+                0.92
+              ],
+              [
+                0.86,
+                1.1
+              ],
+              [
+                0.92,
+                0.98
+              ],
+              [
+                0.7,
+                0.82
+              ],
+              [
+                0.82,
+                0.63
+              ],
+              [
+                0.58,
+                0.55
+              ],
+              [
+                0.66,
+                0.38
+              ],
+              [
+                0.36,
+                0.32
+              ],
+              [
+                0.18,
+                0.1
+              ]
+            ],
+            "color": "#a85a2a",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#4d2515",
+              "wear": 0.32
+            },
+            "trim": "#3d9a84"
+          },
+          {
+            "kind": "extrude",
+            "def": "mecanico",
+            "x": 0.1,
+            "y": 0.3,
+            "z": 0.02,
+            "roll": 10,
+            "depth": 0.055,
+            "mirror": true,
+            "profile": [
+              [
+                0.05,
+                0.12
+              ],
+              [
+                0.18,
+                0.52
+              ],
+              [
+                0.52,
+                0.92
+              ],
+              [
+                0.86,
+                1.1
+              ],
+              [
+                0.92,
+                0.98
+              ],
+              [
+                0.7,
+                0.82
+              ],
+              [
+                0.82,
+                0.63
+              ],
+              [
+                0.58,
+                0.55
+              ],
+              [
+                0.66,
+                0.38
+              ],
+              [
+                0.36,
+                0.32
+              ],
+              [
+                0.18,
+                0.1
+              ]
+            ],
+            "color": "#9a5227",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#432010",
+              "wear": 0.34
+            },
+            "trim": "#358a78"
+          },
+          {
+            "kind": "sweep",
+            "def": "mecanico",
+            "x": 0,
+            "y": 0.04,
+            "z": -0.48,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.11
+              ],
+              [
+                0,
+                0.02,
+                -0.16,
+                0.095
+              ],
+              [
+                0,
+                0,
+                -0.34,
+                0.06
+              ],
+              [
+                0,
+                -0.04,
+                -0.5,
+                0.008
+              ]
+            ],
+            "color": "#b66a34",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#5a2a17",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "sweep",
+            "def": "mecanico",
+            "x": 0.07,
+            "y": 0.06,
+            "z": -0.48,
+            "mirror": true,
+            "profile": [
+              [
+                0,
+                0,
+                0,
+                0.07
+              ],
+              [
+                0.1,
+                0.02,
+                -0.16,
+                0.06
+              ],
+              [
+                0.21,
+                -0.01,
+                -0.35,
+                0.032
+              ],
+              [
+                0.31,
+                -0.05,
+                -0.5,
+                0.004
+              ]
+            ],
+            "color": "#3c9888",
+            "finish": {
+              "pattern": "metal",
+              "ink": "#1e4d45",
+              "wear": 0.3
+            }
+          },
+          {
+            "kind": "ring",
+            "def": "mecanico",
+            "x": 0.285,
+            "y": -0.02,
+            "z": -0.08,
+            "yaw": 90,
+            "radius": 0.15,
+            "thickness": 0.028,
+            "spokes": 8,
+            "color": "#e8b85c",
+            "glow": 0.12,
+            "finish": {
+              "pattern": "metal",
+              "ink": "#7a5320",
+              "wear": 0.25
+            }
+          },
+          {
+            "kind": "copy",
+            "of": "mecanico",
+            "x": 1.58,
+            "y": 1.42,
+            "z": 0.17,
+            "yaw": -90,
+            "label": "colibri"
+          },
+          {
+            "kind": "beam",
+            "def": "flor",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "end": [
+              0.33,
+              0.25,
+              0.02
+            ],
+            "radius": 0.014,
+            "color": "#3d8b52",
+            "finish": {
+              "pattern": "plain",
+              "ink": "#245c37"
+            },
+            "label": "tallo"
+          },
+          {
+            "kind": "sphere",
+            "def": "flor",
+            "x": 0.17,
+            "y": 0.13,
+            "z": 0.015,
+            "size": [
+              0.065,
+              0.17,
+              0.028
+            ],
+            "roll": -52,
+            "color": "#4c9a57",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#2d5f3d"
+            }
+          },
+          {
+            "kind": "sphere",
+            "def": "flor",
+            "x": 0.1,
+            "y": 0.07,
+            "z": 0.015,
+            "size": [
+              0.06,
+              0.15,
+              0.026
+            ],
+            "roll": 60,
+            "color": "#3f8b5d",
+            "finish": {
+              "pattern": "wave",
+              "ink": "#28523c"
+            }
+          },
+          {
+            "kind": "extrude",
+            "def": "flor",
+            "x": 0.39,
+            "y": 0.27,
+            "z": 0.03,
+            "depth": 0.05,
+            "profile": [
+              [
+                0,
+                0.17
+              ],
+              [
+                0.045,
+                0.07
+              ],
+              [
+                0.155,
+                0.08
+              ],
+              [
+                0.075,
+                -0.005
+              ],
+              [
+                0.12,
+                -0.12
+              ],
+              [
+                0.01,
+                -0.065
+              ],
+              [
+                -0.095,
+                -0.125
+              ],
+              [
+                -0.065,
+                0
+              ],
+              [
+                -0.16,
+                0.06
+              ],
+              [
+                -0.05,
+                0.075
+              ]
+            ],
+            "color": "#ff6f61",
+            "glow": 0.28,
+            "finish": {
+              "pattern": "plain",
+              "ink": "#b53b4d"
+            }
+          },
+          {
+            "kind": "sphere",
+            "def": "flor",
+            "x": 0.39,
+            "y": 0.27,
+            "z": 0.085,
+            "size": [
+              0.085,
+              0.085,
+              0.07
+            ],
+            "color": "#ffd65a",
+            "glow": 0.8
+          },
+          {
+            "kind": "copy",
+            "of": "flor",
+            "x": 0.07,
+            "y": 1.32,
+            "z": 0.2,
+            "label": "flor"
+          },
+          {
+            "kind": "patch",
+            "x": -1.55,
+            "y": 0,
+            "z": 0.95,
+            "size": [
+              0.85,
+              0.8,
+              0.75
+            ],
+            "color": "#2f6e48",
+            "trim": "#f0b35a",
+            "finish": {
+              "pattern": "dots",
+              "ink": "#224c36",
+              "tiles": 4
+            },
+            "label": "follaje_izq"
+          },
+          {
+            "kind": "patch",
+            "x": 2.65,
+            "y": 0,
+            "z": 0.65,
+            "size": [
+              1,
+              1.05,
+              0.9
+            ],
+            "color": "#356f4c",
+            "trim": "#ff8a6b",
+            "finish": {
+              "pattern": "dots",
+              "ink": "#234734",
+              "tiles": 4
+            },
+            "label": "follaje_der"
+          }
+        ],
+        "actors": [
+          {
+            "name": "botanica",
+            "x": -0.24,
+            "y": 0,
+            "z": 0,
+            "yaw": 78,
+            "pose": "offer",
+            "outfit": "coverall",
+            "color": "#f4f1e6",
+            "accent": "#72a98f",
+            "pants": "#ddd7c7",
+            "shoes": "shoes",
+            "frame": "slim",
+            "face": "gentle",
+            "expression": "smile",
+            "hair": "brown",
+            "hairColor": "#5a3523",
+            "cut": "bun",
+            "hat": "hair",
+            "skin": "warm",
+            "look": -4,
+            "nod": 0,
+            "sleeves": "long",
+            "bottom": "trousers",
+            "gear": [
+              "glasses",
+              "gloves"
+            ],
+            "targets": {
+              "rightHand": "flor/tallo"
+            }
+          }
+        ]
+      }
+    }
   }
 }

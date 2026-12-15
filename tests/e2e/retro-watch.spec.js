@@ -59,14 +59,14 @@ test('a scene review proposes a reversible camera in a worker and never calls a 
   expect(errors).toEqual([]);
 });
 
-test('both Lisbon sessions open locally with their recorded usage and a measurable selection',async({page})=>{
+test('the Lisbon and Atocha sessions open locally with their recorded usage and a measurable selection',async({page})=>{
   test.setTimeout(630000);
   const plans=JSON.parse(readFileSync(new URL('../../src/data/psx/flash-views.json',import.meta.url)));
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   await page.route('**/assistant/scene',route=>{errors.push('Unexpected model request');return route.abort();});
   await limitSoftwareRendering(page);
-  for(const key of ['flash-lisboa-1','flash-lisboa']){
+  for(const key of ['flash-lisboa-1','flash-lisboa','flash-atocha']){
     const entry=plans[key];
     await page.goto('/?studio=ai&demo='+key,{waitUntil:'domcontentloaded'});
     const review=page.locator('.ai-watch');
@@ -75,10 +75,10 @@ test('both Lisbon sessions open locally with their recorded usage and a measurab
     await expect(page.locator('.ai-usage summary')).toContainText(entry.usage.total.toLocaleString('es-ES'));
     await expect(page.locator('.ai-outcome')).toContainText(entry.prompt);
     await review.locator('summary').click();
-    await expect(review.locator('.ai-watch-list')).toContainText(/ballena.*revisora/i);
+    await expect(review.locator('.ai-watch-list')).toContainText(key==='flash-atocha'?/colibri.*flor.*botanica/i:/ballena.*revisora/i);
     await review.locator('[data-measure]').click();
     await expect(review.locator('[data-measure]')).toBeEnabled({timeout:145000});
-    await expect(review.locator('.ai-watch-results section')).toHaveCount(2);
+    await expect(review.locator('.ai-watch-results section')).toHaveCount(key==='flash-atocha'?3:2);
     if(key==='flash-lisboa-1'){
       await expect(review.locator('.ai-watch-results')).toContainText(/Banco/i);
       await expect(review.locator('[data-compare]')).toBeVisible();

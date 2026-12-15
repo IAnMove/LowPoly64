@@ -167,3 +167,17 @@ RETROVISOR_MCP_PROFILE=set RETROVISOR_FLASH_VARIANT=quick npm run test:flash -- 
 ```
 
 Para comparar, conserva por separado las capturas del editor vacío tras cada sesión, los planos aceptados y el resultado de volver a abrirlos con el motor nuevo. Una corrección sugerida por Retrovisor que se aplica después de terminar la sesión se registra como revisión local. Un plano aceptado en el que falta el protagonista cuenta como fallo visual. [Revisar el encuadre y corregir el montaje](retro-encuadre.md) explica cómo repetir esa parte sin consultar al modelo.
+
+## Un segundo encargo en Atocha
+
+Se pidieron una botánica, una flor y un colibrí mecánico en un invernadero al atardecer. Los tres intentos se hicieron en editores vacíos con DeepSeek V4.1 Flash. Los consumos de la tabla son los totales notificados por OpenCode, incluida la lectura de caché. Los intentos fallidos no forman parte del consumo mostrado al abrir el ejemplo.
+
+| Variante | Envíos MCP | Tokens | Resultado observado |
+| --- | ---: | ---: | --- |
+| Rápida, primera sesión | 4 | 77.495 | Se insertó una escena sin pájaro ni flor. Un borrador intermedio incluía el pájaro y se perdió al sustituir la lista de objetos. |
+| Normal, misma versión | 1 | 79.407 | Se insertaron los tres sujetos. El modelo generó un colibrí de diez piezas, una palma de ocho, las cubiertas y la flor con el tallo ligado a la mano. |
+| Rápida, tras mejorar las correcciones de listas | 5 | 60.194 registrados | La sesión se detuvo tras cinco rechazos. Entre los errores hubo cambios de objetivos de manos que la herramienta no admitía. |
+
+La prueba normal tenía disponibles los sólidos, las personas y los materiales del editor. La sesión se hizo antes de incorporar la palmera y la cubierta acristalada paramétricas. Se conserva el JSON original y su huella en `src/data/psx/flash-views.json`. En el editor abre **AI → Escena libre → Ejemplos → Atocha**. Para volver a ver las posiciones literales, elige **Literal de Flash**. Las variantes de luz y encuadre se calculan localmente con el mismo reparto.
+
+Tras el último intento se amplió la sintaxis de corrección de `targets`. Las pruebas locales verifican el formato y que persisten los errores de referencias inexistentes. No cuentan como una nueva sesión de Flash. Sigue sin haber evidencia de que el modo rápido iguale al normal en este tipo de escena.

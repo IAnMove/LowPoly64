@@ -10,6 +10,12 @@ En **Ejemplos · 0 tokens** abre **Lisboa · Primera toma** o **Lisboa · Segund
 
 En la primera toma un banco tapa parte de la revisora. En la segunda, Flash añadió `watch` y solo retocó el estampado de dos piezas tras un error de validación. La medición ya era favorable. Esa segunda cámara apareció en el primer intento de la sesión. Las diferencias entre dos generaciones no demuestran por sí solas el efecto de una instrucción. Para aislar el efecto de la cámara usa el botón de comparación sobre la primera toma.
 
+## El colibrí de Atocha
+
+En **Ejemplos · 0 tokens**, abre **Atocha · El colibrí de cobre**. Es una composición original de Flash, aceptada en un envío. Se puede inspeccionar la definición `mecanico`, ver cómo se repite `palma` y comprobar el vínculo de la mano derecha con `flor/tallo`. El plano conserva la petición de medir tres sujetos, incluida una flor pequeña que exige mirar la captura además del porcentaje.
+
+En una corrección MCP se admite sustituir a la vez varios objetivos de manos o pies con `/actors/0/targets`. El valor es el mapa completo, por ejemplo `{"rightHand":"taza/asa","leftHand":[0.2,1.3,0.3]}`. Para mover una sola mano sin tocar los demás objetivos, usa `/actors/0/targets/rightHand` con una etiqueta o una terna XYZ. El destino debe existir en el plano corregido.
+
 ## Desde Node
 
 Guarda este plano como `prueba.json`. Un muro oculta la esfera desde el punto de partida.

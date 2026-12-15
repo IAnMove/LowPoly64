@@ -221,3 +221,19 @@ test('a camera that would reposition a street lamp is never reported as a camera
     assert.equal(result.changes,undefined);
   }
 });
+
+test('the Atocha scene replays the accepted single request with a built subject and a flower stem grip',()=>{
+  const examples=JSON.parse(readFileSync(new URL('../src/data/psx/flash-views.json',import.meta.url)));
+  const {plan,session,usage}=examples['flash-atocha'];
+  assert.equal(session.source,'direct');
+  assert.equal(session.patches,0);
+  assert.equal(usage.tools,1);
+  assert.equal(usage.total,usage.input+usage.output+usage.cacheRead+usage.cacheWrite+usage.reasoning);
+  const {items,actors}=plan.args;
+  const subject=items.find(i=>i.kind==='copy'&&i.label==='colibri');
+  assert.equal(items.filter(i=>i.def===subject.of).length,10);
+  assert.equal(actors[0].targets.rightHand,'flor/tallo');
+  const {current}=reviewSetView(plan.args,{aspect:896/773,search:false});
+  assert.equal(current.subjects.length,3);
+  assert.ok(current.subjects.every(o=>o.inFrame>95&&o.visible>=75));
+});
