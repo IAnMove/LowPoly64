@@ -2,13 +2,22 @@
 
 Build retro 3D scenes, characters and articulated objects in the browser. Edit the pieces, record a voice track or export an animated GLB. The editor runs locally and can turn a short prompt into a scene through a provider you choose.
 
-[![Watch the 36-second Retrovisor trailer with the exiled queen, the lantern keeper and a rainy ramen stall](docs/retrovisor-demo/portada.jpg)](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4)
+<a href="https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/retrovisor-demo/portada.webp">
+    <img alt="Download the 36-second Retrovisor trailer with the exiled queen, the lantern keeper and a rainy ramen stall" src="docs/retrovisor-demo/portada.jpg">
+  </picture>
+</a>
 
-**[Ver el tráiler · 36 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4)** · [Cómo probar las escenas en español](docs/retrovisor-demo/README.md) · [Watch two models come together · 8 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/piezas.mp4)
+**[Descargar el visor 3D · ZIP de 4,4 MB](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor-reina.zip)** · [Tráiler · 36 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4) · [Guía de las demos](docs/retrovisor-demo/README.md) · [Assembly clip · 8 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/piezas.mp4)
+
+**Prueba la reina sin instalar nada.** Descomprime el ZIP del visor y abre `Retrovisor.html` en Chrome o Edge en tu ordenador. Pulsa **Comparar** y arrastra el deslizador para ver PSX y PS2 desde el mismo ángulo. Puedes guardar los dos modelos GLB y el plano original de DeepSeek Flash. Funciona sin conexión y sin clave.
+
+**Offline viewer.** Unzip the [3D viewer](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor-reina.zip), open `Retrovisor.html` in a desktop browser, then choose **Comparar** to compare both models. The viewer is in Spanish. The full editor runs separately.
 
 ## Beta pública · Try it from `main`
 
-**Para probar la reina del vídeo**, [descarga la rama `main`](https://github.com/IAnMove/LowPoly64/archive/refs/heads/main.zip), descomprime el ZIP y abre una terminal en la carpeta que contiene `package.json`. Usa Node.js 24 o 22.12+ y ejecuta estos dos comandos.
+**Para crear y editar en Retrovisor**, [descarga la rama `main`](https://github.com/IAnMove/LowPoly64/archive/refs/heads/main.zip), descomprime el ZIP y abre una terminal en la carpeta que contiene `package.json`. Usa Node.js 24 o 22.12+ y ejecuta estos dos comandos.
 
 ```sh
 npm ci

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src blob: data:; base-uri 'none'; form-action 'none'">
+  <title>Reina exiliada · Retrovisor 3D</title>
+  <noscript><style>
+    .controls,.story,.tools,.hint,#loading { display:none !important }
+    #still[hidden] { display:flex !important }
+    main { grid-template-areas:'title' 'stage' !important; grid-template-columns:1fr !important; grid-template-rows:auto auto !important }
+    .title { padding-block:16px }
+    h1 { margin:0; font-size:clamp(28px,5vw,45px) }
+    h1 em { display:inline }
+  </style></noscript>
+  <style>
+    @font-face { font-family:Pixel; src:url("data:font/woff2;base64,/* FONT */") format("woff2"); font-display:swap }
+    /* LAYOUT */
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" width="26" height="22" viewBox="0 0 26 22" fill="none" shape-rendering="crispEdges">
+        <path fill="#ffcc00" d="M0 4h3V2h20v2h3v12h-3v2H3v-2H0z"/>
+        <path fill="#0c1019" d="M3 5h20v10H3z"/><path fill="#ff6c5a" d="M11 7h4v2h2v3H9V9h2z"/>
+        <path fill="#65d6de" d="M4 13h3v-2h3v2h6v-2h3V9h3v5H4z"/><path fill="#ffcc00" d="M10 18h6v3h-6z"/>
+        </svg>Retrovisor</div>
+    <a class="project" href="https://github.com/IAnMove/LowPoly64" target="_blank" rel="noopener noreferrer">Abrir GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="title">
+      <span class="kicker">Fantasía oscura</span>
+      <h1>Reina <em>exiliada</em></h1>
+    </section>
+    <section class="stage" aria-label="Vista del modelo">
+      <div class="halo" aria-hidden="true"></div>
+      <div class="ornaments" aria-hidden="true">✦</div>
+      <div id="view"></div>
+      <div id="still" hidden>
+        <img alt="Retratos de la reina en PSX con bufanda turquesa y en PS2 con un broche dorado" src="data:image/jpeg;base64,/* STILL */">
+        <p role="status">Vista estática. Abre Retrovisor.html en un navegador con JavaScript y WebGL para girar los modelos.</p>
+      </div>
+      <div id="loading" role="status">Abriendo la reina…</div>
+      <div id="split" hidden>
+        <span>PSX</span><span>PS2</span>
+        <input id="divider" aria-label="Comparar PSX a la izquierda y PS2 a la derecha" type="range" min="0" max="100" value="50">
+        <b aria-hidden="true">↔</b>
+      </div>
+      <div class="tools" role="group" aria-label="Cámara y geometría">
+        <button id="portrait" aria-pressed="true" title="Volver a la vista de retrato">Retrato</button>
+        <button id="figure" aria-pressed="false" title="Ver el personaje entero">Figura</button>
+        <button id="compare" aria-pressed="false" title="Desliza la línea para comparar ambos acabados">Comparar</button>
+        <button id="wire" aria-pressed="false" title="Mostrar los triángulos del modelo">
+          <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" aria-hidden="true"><path d="M1 14 8 2l7 12zM1 14l7-4 7 4M8 2v8"/></svg>
+          Malla
+        </button>
+      </div>
+      <span class="hint">Arrastra para girar · Usa la rueda o dos dedos para acercarte</span>
+    </section>
+    <section class="controls" aria-label="Acabado del modelo">
+      <div class="buttons" role="group" aria-label="Acabado">
+        <button data-look="psx" aria-pressed="false">PSX</button>
+        <button data-look="ps2" aria-pressed="true">PS2</button>
+      </div>
+      <dl aria-live="polite">
+        <div><dt id="first">Triángulos</dt><dd id="triangles">…</dd></div>
+        <div><dt id="second">Textura facial</dt><dd id="face">…</dd></div>
+      </dl>
+      <a id="download" download>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 1v10m-4-4 4 4 4-4M2 12v4h14v-4"/></svg>
+        <span>Guardar GLB</span>
+      </a>
+    </section>
+    <section class="story">
+      <h2>El encargo</h2>
+      <blockquote id="brief"></blockquote>
+      <p>DeepSeek Flash escribió el plano en <strong><span id="tokens"></span> tokens de salida</strong>. Retrovisor creó estas dos versiones en 3D.</p>
+      <button id="show-plan" aria-haspopup="dialog">Ver el plano de Flash <span aria-hidden="true">→</span></button>
+    </section>
+  </main>
+  <footer>
+    <span>Visor sin conexión</span>
+    <a href="https://github.com/IAnMove/LowPoly64/tree/main/docs/retrovisor-demo" rel="noopener noreferrer" target="_blank">Cómo editarla en Retrovisor ↗</a>
+  </footer>
+  <dialog id="plan" aria-labelledby="plan-title">
+    <button id="close" aria-label="Cerrar el plano">×</button>
+    <h2 id="plan-title">El plano de la reina</h2>
+    <p id="receipt"></p>
+    <p>En el editor elige <strong>AI → Mi clave → Personaje</strong>. Abre <strong>Usar otro chat sin clave</strong>, pega el JSON y pulsa <strong>Construir en local</strong>.</p>
+    <pre tabindex="0" aria-label="Plano en JSON"></pre>
+    <div class="plan-actions">
+      <button id="copy">Copiar JSON</button>
+      <a id="raw" download="Retrovisor-Reina.json">Guardar JSON ↓</a>
+    </div>
+    <small role="status" id="result">La vista añade sangría. Al copiar o guardar obtienes la respuesta original.</small>
+  </dialog>
+  <script type="application/json" id="source">/* RECEIPT */</script>
+  <script type="application/json" id="models">/* MODELS */</script>
+  <script>/* BUNDLE */</script>
+  <!-- NOTICES -->
+</body>
+</html>
