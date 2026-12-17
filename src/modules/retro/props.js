@@ -1,4 +1,8 @@
+import { Box3, Vector3 } from 'three';
+import { realmProp } from './realm-props.js';
+import { realmOf } from './realms.js';
 import { makeRoof } from './roofs.js';
+import { makeAwning } from './awning.js';
 import { plant } from './nature.js';
 import { Kit, rad } from './kit.js';
 import { exterior } from './exterior.js';
@@ -15,11 +19,22 @@ import { room,indoorLamp,cabinet } from './room.js';
 const dark='#2a282c', steel='#aaa3a0', ivory='#f3e5cb', snow='#fffaff', red='#b23028';
 
 export function makeProp(map,spec,rng,winter) {
+  const t=realmOf(map.world);
+  if(t){
+    const shade={apartment:t.stone,column:t.stone,roof:t.roof,awning:t.fabric,
+      sign:t.fabric,shard:t.jewel,lathe:t.stone,cone:t.roof,cylinder:t.stone,sphere:t.metal,box:t.stone,table:t.wood,bench:t.wood,chair:t.wood,
+      crag:t.deep,rock:t.stone,oak:t.plant,cloth:t.fabric,beam:t.wood,lamp:t.lightColor};
+    const surface={box:'ashlar',lathe:'ashlar',cylinder:'ashlar',sphere:'patina',cone:'shingles',roof:'shingles',cloth:'damask',beam:'timber'};
+    const trim=spec.kind==='apartment'?t.roof:spec.kind==='awning'?t.metal:undefined;
+    spec={...spec,color:spec.color??shade[spec.kind],trim:spec.trim??trim,material:spec.material??surface[spec.kind]};
+  }
   if(solidKinds.includes(spec.kind))return makeSolid(map,spec);
   const {kind,x,z,y=0,yaw=0,scale=1,color:c,label}=spec;
   const k=new Kit(label||kind,map);
   const box=(...args)=>k.box(...args);
   const [w,h,d]=primitiveSize(spec);
+  const made=realmProp(k,spec,[w,h,d],rng);
+  if(made)return made;
   if(kind==='room'||(spec.indoor&&kind==='lamp'&&y<1.8&&!spec.size&&spec.height==null&&spec.radius==null)){
     if(kind==='room')room(k,spec);
     else indoorLamp(k,c);
@@ -35,6 +50,17 @@ export function makeProp(map,spec,rng,winter) {
     return k.build([x,y,z],yaw,scale);
   }
   if(exterior(k,spec,rng,winter)){
+    // Legacy exterior props use authored local dimensions. Honor explicit
+    // sizes before yaw, retaining the trunk/base pivot and random silhouette.
+    if(spec.size && ['cabin','pine','birch','kiosk'].includes(kind)) {
+      const model=k.build();
+      const bounds=new Box3().setFromObject(model,true);
+      const extent=bounds.getSize(new Vector3());
+      model.scale.set(w/extent.x,h/extent.y,d/extent.z).multiplyScalar(scale);
+      model.position.set(x,y,z);
+      model.rotation.y=yaw*rad;
+      return model;
+    }
     const group=k.build([x,y,z],yaw,scale);
     if(kind==='bridge' && spec.size) group.scale.set(w/3,h/1.14,d/7.33).multiplyScalar(scale);
     return group;
@@ -94,16 +120,7 @@ export function makeProp(map,spec,rng,winter) {
       for(let i=0;i<15;i++) box('VHS',[(i-7)*.038,.155,0],[.035,.199,.16],[red,steel,dark,'#246094','#d09843'][i%5],null,[-.12,0,0]);
       box('Cartel',[0,.064,.148],[.465,.074,.026],c??dark,'text:'+(label??'VIDEO'));
       break;
-    case 'awning': {
-      const raised=y>1.5;
-      const high=raised?.64:2.5;
-      for(const s of [-1,1]){
-        if(raised) k.rod('Escuadra',[s*1.37,0,-1.05],[s*1.37,.46,.74],.032,steel);
-        else k.cylinder('Soporte',[s*1.371,1.27,0],.033,.036,2.54,steel);
-      }
-      for(let i=0;i<9;i++)box('Toldo',[(i-4)*.36,high,0],[.36,.11,2.35],i%2?(c??red):ivory,null,[.16,0,0]);
-      break;
-    }
+    case 'awning':makeAwning(k,spec);break;
     case 'goal':
       for(const s of [-1,1]) k.rod('Poste',[s*.915,0,0],[s*.915,1.22,0],.038,red);
       box('Travesaño',[0,1.22,0],[1.9,.072,.077],red);

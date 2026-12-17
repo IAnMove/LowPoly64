@@ -5,6 +5,7 @@ import { completeCamera } from './aim.js';
 import { actorCamera } from './actor-camera.js';
 import { listParts, isolate } from './isolate.js';
 import { mountWorld } from './world-panel.js';
+import { effectiveLook } from './realms.js';
 import { mountWardrobe } from './wardrobe.js';
 import { downloadPlan } from './plan-file.js';
 import { mountFits } from './fit-panel.js';
@@ -20,7 +21,7 @@ export const briefs={
 
 // Only the two validated numeric/data contracts can be replayed. A recipe
 // is never interpreted as HTML, JavaScript, an asset URL or an MCP command.
-export async function replay({command,args},portraitIndex,detailIndex) {
+export async function replay({command,args},portraitIndex,detailIndex,comparisonPose) {
   if (!['compose_set','design_actor'].includes(command)) throw Error('Plano desconocido.');
   const [{executeAgentCommand},{startSceneSession}]=await Promise.all([
     import('../agent/agent-command-api.js'),import('../agent/scene-session.js'),
@@ -49,6 +50,10 @@ export async function replay({command,args},portraitIndex,detailIndex) {
       const found=detailCamera(groups,item,state.camera?.aspect);
       if(found)editCamera(found.camera);
       result.data.framing=found?.report??{changed:false,tried:0,detail:true};
+    }
+    if(comparisonPose){
+      const {editCamera}=await import('../viewport/scene-settings.js');
+      editCamera(comparisonPose);
     }
     session.finish(true);
     return result.data;
@@ -193,7 +198,7 @@ export function mountPlan(panel,busy,onResult) {
       part.value=previous;
       if(part.selectedIndex<0)part.selectedIndex=0;
     }
-    const values={era:'ps2',light:solo?'studio':args.ground==='snow'?'snow':'day',shot:'bust',snap:true,...args};
+    const values={shot:'bust',snap:true,...args,...effectiveLook(args,solo)};
     for (const field of fields) {
       field.parentElement.hidden=solo?field.name==='snap':field.name==='shot';
       field.value=values[field.name];
@@ -218,6 +223,12 @@ export function mountPlan(panel,busy,onResult) {
     try {
       const args=parse();
       args[field.name]=field.name==='snap'?field.value==='true':field.value;
+      if(field.name==='era'&&['psx','ps2'].includes(args.world?.art)){
+        if(args.era==='n64')delete args.world.art;
+        else args.world.art=args.era==='ps1'?'psx':'ps2';
+        if(!Object.keys(args.world).length)delete args.world;
+        world(args,command==='design_actor',!!part.value);
+      }
       write(args);
       if(field.name==='light')world(args,command==='design_actor',!!part.value);
     }catch{message.textContent='Corrige primero el JSON del plano.';}
@@ -233,7 +244,10 @@ export function mountPlan(panel,busy,onResult) {
       const args=parse();
       let portraitIndex,detailIndex;
       // A manual inspection camera takes precedence for this preview only.
-      if(shot||view.value&&!view.parentElement.hidden)delete args.hero;
+      if(shot||view.value&&!view.parentElement.hidden){
+        delete args.hero;
+        delete args.framing;
+      }
       if(shot)Object.assign(args,shot);
       else if(view.value&&!view.parentElement.hidden){
         if(view.value==='detail'){

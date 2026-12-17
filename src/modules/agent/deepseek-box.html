@@ -10,7 +10,7 @@
     .row { display:flex; gap:6px; align-items:center; }
     label { font-weight:650; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     input,button { border:1px solid #525b6a; border-radius:3px; font:inherit; }
-    input { flex:1; width:0; padding:9px 10px; height:39px; color:white; background:#101319; }
+    #key { flex:1; width:0; padding:9px 10px; height:39px; color:white; background:#101319; }
     input::placeholder { color:#929fb2; }
     input:focus,button:focus-visible { outline:2px solid #ffd04b; outline-offset:-2px; }
     input[aria-invalid=true] { border-color:#ffaab1; }
@@ -19,14 +19,24 @@
     #clear { height:39px; font-size:12px; }
     #send { width:100%; min-height:40px; margin-top:9px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
     #send:not(:disabled):hover { background:#aff7e9; }
-    #note { flex-shrink:0; margin-left:auto; text-align:right; color:#b3bace; font-size:11px; }
+    #note,.memory { flex-shrink:0; margin-left:auto; color:#b3bace; font-size:11px; }
+    .memory { display:flex; align-items:center; gap:4px; cursor:pointer; font-weight:500; }
+    .memory[hidden] { display:none; }
+    #remember { margin:0; width:14px; height:14px; accent-color:#84eada; cursor:pointer; }
+    #key.ready::placeholder { color:#91e7cd; }
     #note[role=alert] { color:#ffaab1; }
     .title { margin-bottom:6px; }
     @media (pointer:coarse) { input { font-size:16px; } }
   </style>
 </head>
 <body>
-  <div class="row title"><label for="key">Clave API</label><span id="note">Un solo uso</span></div>
+  <div class="row title">
+    <label for="key">Clave API</label>
+    <label class="memory" title="Solo en memoria hasta salir de esta página. Desmarca para usar la clave una sola vez.">
+      <input id="remember" type="checkbox" autocomplete="off" checked>Recordar en pestaña
+    </label>
+    <span id="note" role="alert" hidden>Revisa la clave</span>
+  </div>
   <div class="row">
     <input id="key" type="password" maxlength="2048" placeholder="sk-…" autocomplete="off" spellcheck="false"
            autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true">
@@ -37,29 +47,51 @@
   'use strict';
   // This document has an opaque origin. No imports, storage, form targets,
   // logging or handlers for commands originating in a model.
+  __JSON_READER__
   const target = Object.freeze(JSON.parse(atob('__CONFIG__')));
   const input = document.getElementById('key');
   const clear = document.getElementById('clear');
   const send = document.getElementById('send');
   const note = document.getElementById('note');
-  const label = document.querySelector('label');
+  const label = document.querySelector('label[for=key]');
+  const remember = document.getElementById('remember');
+  const memory = document.querySelector('.memory');
   label.textContent = 'Clave API · '+target.host;
   label.title = target.endpoint;
-  const hint = target.local?'Opcional':'Un solo uso';
-  note.textContent = hint;
-  if (!target.official) input.placeholder = target.local?'Sin clave si el servidor es local':'Clave de '+target.host;
+  const hint = target.local?'Opcional para un servidor local':target.official?'sk-…':'Clave de '+target.host;
   const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
-  let port, enabled = false, waiting = false, timer, request;
+  // This closure lives only in the opaque frame. Its private port never
+  // returns the key, whether entered, remembered, replaced or cleared.
+  let port, profile, review, approved, enabled = false, waiting = false, timer, request, saved = '';
+  const credential = () => input.value.trim() || saved;
+  const validKey = key => target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(key) : /^[\x21-\x7E]{1,2048}$/.test(key);
   function refresh() {
-    input.disabled = Boolean(request) || waiting;
-    clear.disabled = input.disabled || !input.value;
-    send.disabled = !enabled || input.disabled || (!target.local && !input.value.trim());
+    input.disabled = remember.disabled = Boolean(request) || waiting;
+    clear.disabled = input.disabled || !(input.value || saved);
+    input.placeholder = saved ? 'Clave lista en esta pestaña' : hint;
+    input.classList.toggle('ready',Boolean(saved));
+    send.disabled = !enabled || input.disabled || (!target.local && !credential());
+  }
+  function warn(invalid) {
+    if (invalid) input.setAttribute('aria-invalid','true');
+    else input.removeAttribute('aria-invalid');
+    note.hidden = !invalid;
+    memory.hidden = invalid;
   }
   function forget() {
+    saved = '';
     input.value = '';
-    input.removeAttribute('aria-invalid');
-    note.textContent = hint;
-    note.removeAttribute('role');
+    warn(false);
+    refresh();
+  }
+  function park() {
+    if (!remember.checked) return forget();
+    if (input.value) {
+      const key=input.value.trim();
+      if (!validKey(key)) return forget();
+      saved=key;
+      input.value='';
+    }
     refresh();
   }
   function cancel() {
@@ -67,37 +99,46 @@
     waiting = false;
     request?.abort();
     request = null;
+    park();
+  }
+  function leave() {
+    cancel();
     forget();
   }
   function ask(event) {
     if (!event.isTrusted || send.disabled || !port) return;
-    const candidate = input.value.trim();
-    const valid = target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(candidate)
-      : /^[\x21-\x7E]{1,2048}$/.test(candidate);
-    if (!valid && (!target.local || candidate)) {
-      input.setAttribute('aria-invalid','true');
-      note.setAttribute('role','alert');
-      note.textContent = 'Revisa la clave';
+    const candidate = credential();
+    if (!validKey(candidate) && (!target.local || candidate)) {
+      warn(true);
       input.focus();
       return;
     }
-    // A message from the outer page alone can never initiate a request.
+    // Move the key out of the input on the trusted click, even if the
+    // parent is still rendering the previous result. One-use keys are
+    // cleared by run() or cancel() as soon as the handshake ends.
+    if (remember.checked) park();
     waiting = true;
+    approved = review;
     refresh();
     timer = setTimeout(cancel, 10000);
-    port.postMessage({type:'submit'});
+    port.postMessage({type:'submit',profile,review:approved});
   }
   send.addEventListener('click',ask);
-  input.addEventListener('keydown',event=>{ if (event.key === 'Enter' && !event.isComposing) ask(event); });
+  input.addEventListener('keydown',event=>{ if (!review && event.key === 'Enter' && !event.isComposing) ask(event); });
   input.addEventListener('input',()=>{
-    input.removeAttribute('aria-invalid');
-    note.textContent = hint;
-    note.removeAttribute('role');
+    saved = '';
+    warn(false);
     refresh();
   });
+  remember.addEventListener('change',()=>{
+    if (!remember.checked && saved) forget();
+    else refresh();
+  });
   clear.addEventListener('click',()=>{ forget(); input.focus(); });
-  window.addEventListener('pagehide',cancel);
-  document.addEventListener('visibilitychange',()=>{ if (document.hidden && !request && !waiting) forget(); });
+  window.addEventListener('pagehide',leave);
+  window.addEventListener('pageshow',event=>{ if (event.persisted) leave(); });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden && !request && !waiting) park(); });
+  refresh();
 
   async function body(response) {
     const reader = response.body.getReader();
@@ -125,31 +166,37 @@
     waiting = false;
     const job = new AbortController();
     request = job;
-    let password = input.value.trim();
-    forget();
+    let password = credential();
+    park();
     const timeout = setTimeout(()=>job.abort(), 180000);
     const finish = result=>{
       if (request === job) port.postMessage({type:'result',...result});
     };
     try {
-      const {instructions,brief} = message;
-      if ((!password && !target.local) || typeof instructions !== 'string' || typeof brief !== 'string' ||
-          instructions.length > 12000 || brief.length > 4000 || !brief.trim() ||
-          (password && (brief.includes(password) || instructions.includes(password) || target.endpoint.includes(password) || target.model.includes(password))) ||
+      const {instructions,brief,model,reasoning,nanFlash,image} = message;
+      const visual=Boolean(approved);
+      if (typeof model !== 'string' || !/^[a-zA-Z0-9@_][a-zA-Z0-9_.:@+/-]{0,199}$/.test(model) ||
+          (!password && !target.local) || typeof instructions !== 'string' || typeof brief !== 'string' ||
+          instructions.length > 12000 || brief.length > (visual ? 49152 : 4000) || !brief.trim() ||
+          approved!==message.review || (visual ? typeof image!=='string' || image.length>524288 ||
+            !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image) : image!==undefined) ||
+          (password && (brief.includes(password) || instructions.includes(password) || target.endpoint.includes(password) || model.includes(password))) ||
           /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(brief)) {
         finish({error:'input'});
         return;
       }
       const headers = {'Content-Type':'application/json'};
       if (password) headers.Authorization = 'Bearer '+password;
+      const content = visual ? [{type:'text',text:brief},{type:'image_url',image_url:{url:image}}] : brief;
       const payload = {
-        model:target.model, stream:false,
-        messages:[{role:'system',content:instructions},{role:'user',content:brief}],
+        model, stream:false,
+        messages:[{role:'system',content:instructions},{role:'user',content}],
         ...(target.openai ? {max_completion_tokens:8192} : {max_tokens:8192}),
       };
-      if (target.official) {
+      if (target.official || nanFlash) {
         payload.response_format = {type:'json_object'};
-        if (['deepseek-flash','deepseek-v4-pro'].includes(target.model)) payload.reasoning_effort='low';
+        if (reasoning==='none' && target.official) payload.thinking={type:'disabled'};
+        else if (reasoning==='low' || reasoning==='none') payload.reasoning_effort=reasoning;
       }
       const response = await fetch(target.endpoint,{
         method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
@@ -165,14 +212,21 @@
       const doc = await body(response);
       const answer = doc?.choices?.[0];
       const used = usage(doc?.usage);
-      if (answer?.finish_reason === 'length') return finish({error:'length',usage:used});
       const text = answer?.message?.content;
+      if (answer?.finish_reason === 'length') {
+        const empty = text==null || typeof text==='string' && !text.trim();
+        const allReasoning = empty && used.output>0 && used.reasoning===used.output;
+        if (allReasoning) used.reasoningOnly=true;
+        return finish({error:allReasoning?'reasoning_length':'length',usage:used});
+      }
       if (!['stop',undefined].includes(answer?.finish_reason) || typeof text !== 'string' || !text.trim() ||
           text.length > 65536 || (password && text.includes(password))) return finish({error:'invalid',usage:used});
-      const value = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
+      let value,adjusted;
+      try { ({value,adjusted}=readDirectJSON(text)); }
+      catch { return finish({error:'invalid',usage:used}); }
       const clean = JSON.stringify(value);
       if ((password && clean.includes(password)) || /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(clean)) return finish({error:'invalid',usage:used});
-      finish({value,usage:used});
+      finish({value,usage:used,adjusted});
     } catch (problem) {
       finish({error:job.signal.aborted?'timeout':problem instanceof TypeError?'network':'invalid'});
     } finally {
@@ -187,11 +241,13 @@
     port = event.ports[0];
     port.onmessage = ({data})=>{
       if (data?.type === 'cancel') cancel();
-      else if (data?.type === 'clear' && !waiting && !request) forget();
+      else if (data?.type === 'park' && !waiting && !request) park();
       else if (data?.type === 'run') void run(data);
       else if (data?.type === 'state' && Object.hasOwn(actions,data.profile)) {
         enabled = data.enabled === true;
-        send.textContent = actions[data.profile];
+        profile = data.profile;
+        review = data.review;
+        send.textContent = review ? 'Enviar imagen y mejorar' : actions[profile];
         refresh();
       }
     };

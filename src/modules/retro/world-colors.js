@@ -1,6 +1,9 @@
+import { realms, realmOf, worldDefaults } from './realms.js';
+
 // Swatches are sRGB, shared between the distant painting, nearby scenery and
 // the lighting rig. Time and weather are independent from the pigment set.
 const pigments={
+  ...Object.fromEntries(Object.values(realms).map(t=>[t.sky.palette,t.pigments])),
   // zenith, upper sky, horizon, cloud shade, sunlit edge, silhouette, fill, key
   gold:  ['#2b2865','#996799','#ffcc7b','#a96886','#fff2bc','#58426b','#eed6fb','#ffbd68'],
   neon:  ['#090e31','#2d3476','#de719d','#37274e','#64e7fa','#151b37','#a5c1ff','#92eaff'],
@@ -25,7 +28,14 @@ const darken=(a,t)=>a.map(v=>v*t);
 export function swatches({palette,time,weather}){
   let [top,sky,horizon,shade,edge,far,fill,key]=pigments[palette].map(rgb);
   const dark=time==='night',rain=weather==='rain',sunset=time==='dusk'||time==='warm';
-  if(dark){
+  if(dark && ['garnet','lagoon','soot','iris'].includes(palette)){
+    // Give night scenes chromatic shadows without drowning green or red
+    // pigments in the generic blue night wash.
+    top=darken(top,.72);sky=darken(sky,.84);horizon=darken(horizon,.86);
+    far=darken(far,.67);
+    key=mix(key,[149,190,255],palette==='soot'?.21:.51);
+    fill=mix(fill,[133,149,220],.54);
+  }else if(dark){
     top=mix(darken(top,.38),[8,12,39],.62);
     sky=mix(darken(sky,.56),[18,31,77],.64);
     horizon=mix(darken(horizon,.63),[42,62,107],.44);
@@ -34,7 +44,7 @@ export function swatches({palette,time,weather}){
     far=mix(darken(far,.5),[9,15,37],.62);
     key=mix(key,[149,190,255],.78);
     fill=mix(fill,[134,171,252],.73);
-  }else if(sunset){
+  }else if(sunset && palette!=='iris' && palette!=='soot'){
     horizon=mix(horizon,[255,173,103],.34);
     edge=mix(edge,[255,233,165],.48);
     sky=mix(sky,[155,99,150],.22);
@@ -50,6 +60,11 @@ export function swatches({palette,time,weather}){
     horizon=mix(horizon,[69,137,156],dark?.47:.27);
     far=mix(far,[16,28,69],.54);
   }
+  if(weather==='mist'){
+    shade=mix(shade,horizon,.27);
+    sky=mix(sky,horizon,.18);
+    key=mix(key,edge,.24);
+  }
   if(rain){
     sky=mix(sky,shade,.48);
     horizon=mix(horizon,sky,dark?.26:.48);
@@ -60,6 +75,8 @@ export function swatches({palette,time,weather}){
 }
 
 export function fogColor(world,paint){
+  if(world.horizon==='vault')return mix(paint.far,paint.shade,.24);
+  if(world.horizon==='citadel')return mix(paint.horizon,paint.far,paint.dark?.69:.58);
   const horizon=world.land?mix(paint.horizon,paint.far,world.horizon==='city'?.66:.43):paint.horizon;
   if(world.art==='wash')return mix(horizon,[255,234,203],paint.dark?.064:.23);
   if(world.art==='noir')return paint.dark?[39,55,85]:[150,165,169];
@@ -67,6 +84,7 @@ export function fogColor(world,paint){
 }
 
 export function directWorld(options,seed,time,camera,light,land=false){
+  options=worldDefaults(options);
   const [x,y,z]=camera.position, [tx,ty,tz]=camera.target;
   const d=Math.hypot(tx-x,ty-y,tz-z)||1;
   const span=Math.max(1,Math.min(600,d*2*Math.tan(camera.fov*Math.PI/360)));
@@ -77,10 +95,11 @@ export function directWorld(options,seed,time,camera,light,land=false){
   const fov=camera.fov*Math.PI/180;
   const azimuth=Math.atan2(tz-z,tx-x)+(sun==='right'?1:-1)*Math.min(.5,fov*.26);
   const bearing=Math.atan2(Math.sin(azimuth),Math.cos(azimuth));
-  const elevation=Math.max(['peaks','canyon','pines','spires','foundry','terraces','karst','decks'].includes(horizon)?.245:.035,Math.min(.69,Math.asin((ty-y)/d)+fov*(time==='day'?.28:.19)));
+  const elevation=Math.max(['peaks','canyon','pines','spires','foundry','terraces','karst','decks','citadel','grove','caldera'].includes(horizon)?.245:.035,Math.min(.69,Math.asin((ty-y)/d)+fov*(time==='day'?.28:.19)));
   const focus=camera.target.map(n=>Math.max(-10000,Math.min(10000,n)));
   const haze=options.haze??(weather==='rain'?.56:.4);
   const world={palette,weather,horizon,sun,seed,time,bearing,elevation,focus,span,haze,land};
+  if(options.theme)world.theme=options.theme;
   if(options.art)world.art=options.art;
   if(options.reflect!=null)world.reflect=options.reflect;
   if(options.orbit){
@@ -101,6 +120,21 @@ export function directWorld(options,seed,time,camera,light,land=false){
     fog:haze===0?false:[Math.min(800,Math.max(3,d*(.86-.65*haze))),
       Math.min(2900,Math.max(20,d*2.35+9)*(1.6-haze*1.25))],
   });
+  const theme=realmOf(world);
+  if(theme){
+    light.bounce=dark?.39:.49;
+    light.contact=.9;
+    light.ambient_intensity*=dark?1.12:.96;
+    if(dark)light.sun_intensity*=1.24;
+    if(haze>0){
+      light.fog=[Math.max(1.5,d*(.86-.48*haze)),Math.max(12,d*(3.28-1.6*haze)+5)];
+    }
+  }
+  if(horizon==='vault'){
+    world.sheltered=true;
+    light.sun_intensity*=.68;
+    light.bounce*=.82;
+  }
   if(world.art==='cel'){
     light.ambient_intensity*=1.14;
     light.bounce+=.16;

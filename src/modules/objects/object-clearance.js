@@ -10,14 +10,14 @@ function lowerBound(a,b) {
   return total;
 }
 
-function facets(pivot) {
+function worldSurface(pivot) {
   const mesh = pivot.children[0], geometry = mesh.geometry;
   const pos = geometry.attributes.position;
   const points = Array.from({length:pos.count},(_,i) =>
     new Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
   const vertex = (i) => points[geometry.index?.getX(i) ?? i];
   const count = geometry.index?.count ?? pos.count;
-  return triangleList(count/3,i=>[vertex(i*3),vertex(i*3+1),vertex(i*3+2)]);
+  return {vertices:points,faces:triangleList(count/3,i=>[vertex(i*3),vertex(i*3+1),vertex(i*3+2)])};
 }
 
 function triangleList(count,vertices){
@@ -68,9 +68,19 @@ function closest(features, target, best, budget) {
 // segment. The closest-feature search on its own cannot prove that two
 // solids are disjoint (a face may already cross an edge of the other).
 export function separatedContact(source,target,budget={pairs:40000}){
-  const best={squared:Infinity,from:new Vector3(),to:new Vector3()};
   const facetsOf=mesh=>triangleList(mesh.faces.length,i=>mesh.faces[i].map(index=>mesh.vertices[index]));
-  const a=facetsOf(source),b=facetsOf(target);
+  return contactWitness(source,target,facetsOf(source),facetsOf(target),budget);
+}
+
+// Use the same triangle calculation with the editor's transformed meshes.
+export function pivotContact(first,second,budget){
+  if (budget.pairs<=0) return;
+  const source=worldSurface(first),target=worldSurface(second);
+  return contactWitness(source,target,source.faces,target.faces,budget);
+}
+
+function contactWitness(source,target,a,b,budget){
+  const best={squared:Infinity,from:new Vector3(),to:new Vector3()};
   if(!closest(a,b,best,budget)||!Number.isFinite(best.squared)||best.squared<1e-10)return;
   const direction=best.to.clone().sub(best.from).normalize();
   const gap=Math.sqrt(best.squared);
@@ -94,7 +104,7 @@ const point = (p) => p.toArray().map(clean);
 // A floating island can contain a frame, a curved cable and a bulb. Treat
 // it as one rigid translation, including all the points of a swept tube.
 function movePatch({part,path}, delta) {
-  if (part.attach || part.from || part.shape === 'band' || delta.length() > 0.5) return;
+  if (part.attach || part.from || part.on || delta.length() > 0.5) return;
   const xyz = (v) => point(new Vector3(...v).add(delta));
   const inside = (v) => v.slice(0,3).every((n) => Math.abs(n) <= 500);
   if (part.path) {
@@ -110,7 +120,7 @@ export function meshGaps(rows, connected, known, touching) {
   const budget = { pairs: 180000 };
   const supported = [], source = new Set(), result = [];
   let i = 0;
-  const faces = (entry) => (entry.facets ??= facets(entry.pivot));
+  const faces = (entry) => (entry.facets ??= worldSurface(entry.pivot).faces);
   for (const row of rows) {
     const free = [];
     for (const pivot of row.children) {
@@ -145,8 +155,13 @@ export function meshGaps(rows, connected, known, touching) {
     const delta = best.to.clone().sub(best.from);
     const members = island.map((group) => group[0].row);
     const patches = members.map((row) => movePatch(row,delta));
-    const canMove = patches.every(Boolean);
     const together = members.map((m)=>m.part.name);
+    // A band or an attached cap has no independent world coordinates.
+    // Moving its parent exactly once also translates the child. Offer a
+    // patch only at a root and only for a closed chain of internal mounts.
+    const canMove = patches.some(Boolean) && members.every(({part},k) => patches[k] ||
+      (!part.mirror && !part.repeat && !part.radial && !part.from &&
+       together.includes(part.on ?? part.attach?.to)));
     members.forEach(({part,path}, index) => {
       const patch = canMove && patches[index];
       result.push({

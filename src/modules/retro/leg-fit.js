@@ -20,11 +20,11 @@ function obstacles(plan){
   const label=plan.slide?.part??plan.swing?.pivot;
   const pivot=label?targetPath(plan.items,label):null;
   const list=[];
-  for(const p of solidPlacements(plan.items,['box','cylinder','lathe','bridge','crag'])){
+  for(const p of solidPlacements(plan.items,['box','cylinder','lathe','bridge','crag','slab'])){
     const {row,matrix,scale,chain}=p;
     if(Math.abs(up.clone().transformDirection(matrix).y)<.999999)continue;
-    const bridge=row.kind==='bridge',crag=row.kind==='crag';
-    if((bridge||crag)&&(!plan.world||matrix.elements[5]<0))continue;
+    const bridge=row.kind==='bridge',crag=row.kind==='crag',slab=row.kind==='slab';
+    if((bridge||crag||slab)&&(!plan.world||matrix.elements[5]<0))continue;
     if(bridge&&(row.pitch||row.roll))continue;
     const lathe=row.kind==='lathe';
     const width=lathe?Math.max(...row.profile.map(p=>p[0]))*2:null;
@@ -36,8 +36,8 @@ function obstacles(plan){
         chain.slice(pivot.length).some(r=>r.x||r.z||r.pitch||r.roll)))continue;
     const center=new Vector3().setFromMatrixPosition(matrix);
     const heights=lathe?row.profile.map(([_,y])=>center.y+matrix.elements[5]*y):[];
-    const bottom=lathe?Math.min(...heights):center.y-h*scale*(crag?1:bridge?0:.5);
-    const top=lathe?Math.max(...heights):center.y+h*scale*(crag?0:bridge?.227/1.14:.5);
+    const bottom=lathe?Math.min(...heights):center.y-h*scale*(crag?1:bridge||slab?0:.5);
+    const top=lathe?Math.max(...heights):center.y+h*scale*(crag?0:slab?1:bridge?.227/1.14:.5);
     const radius=Math.hypot(w,d)*scale/2;
     const inverse=matrix.clone().invert();
     function edge(point){
@@ -47,10 +47,11 @@ function obstacles(plan){
       if(bridge)return scale*Math.max(Math.abs(x)-w*.45,Math.abs(z)-d*.49);
       return scale*(round?Math.hypot(x,z)-w/2:Math.max(Math.abs(x)-w/2,Math.abs(z)-d/2));
     }
-    const deck=bridge||crag||row.kind==='box'&&!row.opening&&!row.wall&&
+    const deck=bridge||crag||(slab||row.kind==='box')&&!row.opening&&!row.wall&&
       Math.min(w,d)*scale>=.8&&Math.max(w,d)>=h*1.65;
     const rim=crag?.14*scale*Math.min(w,d):0;
-    list.push({turns,lathe,top,bottom,center,radius,edge,deck,rim,lip:(row.bevel??0)*scale});
+    const landing=bridge&&plan.ground==='water'&&bottom>=0&&bottom<.25&&top<=.6;
+    list.push({turns,lathe,slab,top,bottom,center,radius,edge,deck,landing,rim,lip:(row.bevel??0)*scale});
   }
   return list;
 }
@@ -193,7 +194,8 @@ function footing(plan,a,frame,near){
   // Tall ledges can swallow a standing character placed at their base.
   // Never infer that a wall, hollow shell or moving object is a platform.
   const unbound=!Object.keys(a.targets??{}).length;
-  const tall=o=>plan.world&&o.deck&&unbound&&o.top-y<=1.28*s&&o.bottom<=y+.01*s;
+  const tall=o=>plan.world&&o.deck&&unbound&&o.top-y<=1.28*s&&(o.bottom<=y+.01*s||
+    o.landing&&Math.abs(y)<.005&&o.bottom<.2*s);
   const slabs=near.filter(o=>!o.turns&&!o.lathe&&o.top-y>=.025*s&&
     ((Math.abs(o.bottom-y)<.018*s&&o.top-y<=.19*s)||tall(o))&&
     tread.every(p=>o.edge(p)<=-o.lip));
@@ -231,7 +233,8 @@ export function fitLegs(plan){
       Math.hypot(o.center.x-a.x,o.center.z-a.z)<o.radius+.97*s);
     if(!near.length)continue;
     const fit=bodyFit(a).seated?seated(plan,a,frame,near):
-      (!a.pose||a.pose==='stand')&&footing(plan,a,frame,near);
+      (!a.pose||a.pose==='stand'||(near.some(o=>o.slab)&&['offer','read','carry'].includes(a.pose)))&&
+        footing(plan,a,frame,near);
     if(fit)fits.push({actor,...fit});
   }
   return fits;

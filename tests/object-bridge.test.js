@@ -116,6 +116,55 @@ test('a contact repair translates an entire curved assembly and honors part sele
   assert.deepEqual(repair(fixed.design,{meshTolerance:0.2}).changes,[]);
 });
 
+test('one root correction carries nested mounts and bands exactly once and only with the full selection',()=>{
+  const source=compileWorkshop([
+    'base=box(2,1,1) | paint(#333355)',
+    'shell=sphere(.6) | at(0,.82,0) | paint(#55DDDD)',
+    'rim=band(shell,.3,.49) | paint(#CCAA00)',
+    'lid=bevel(.19,.07,.17) | top(shell)',
+    'tab=sphere(.13) | top(lid)'
+  ].join('\n'));
+  const original=structuredClone(source);
+  const hits=inspect(source).issues.filter(i=>i.code==='MESH_GAP');
+  assert.deepEqual(hits.map(i=>i.piece),['shell','rim','lid','tab']);
+  assert.deepEqual(hits.filter(i=>i.patch).map(i=>i.piece),['shell']);
+  assert.deepEqual(repair(source,{parts:['shell','rim','lid']}).changes,[]);
+  assert.deepEqual(repair(source,{meshTolerance:.015}).changes,[]);
+  const fixed=repair(source,{parts:['shell','rim','lid','tab']});
+  assert.deepEqual(fixed.changes.map(c=>c.piece),['shell']);
+  assert.deepEqual(fixed.changes[0].measure.together,['shell','rim','lid','tab']);
+  assert.deepEqual(fixed.pending,[]);
+  assert.deepEqual(source,original);
+  assert.deepEqual(fixed.design.parts.slice(2),original.parts.slice(2));
+  const before=compile(source).pieces,after=compile(fixed.design).pieces;
+  assert.deepEqual(after[0],before[0]);
+  for(let i=1;i<before.length;i++){
+    const a=before[i].transform.matrix,b=after[i].transform.matrix;
+    assert.ok(a.every((v,k)=>Math.abs(b[k]-v+(k===13?.02:0))<1e-6));
+  }
+  assert.deepEqual(repair(fixed.design).changes,[]);
+  const moving=compileWorkshop('base=box(2,1,1)\nshell=sphere(.6) | at(0,.82,0)\nlid=bevel(.2) | top(shell) | spin(3s,y,self)');
+  assert.deepEqual(repair(moving).changes,[]);
+});
+
+test('a hovering inlay and its loose support are solved together within both tolerances',()=>{
+  const rig=compileWorkshop([
+    'post=cylinder(.12,1,.12) | at(0,.5,0)',
+    'shelf=box(1,.1,.56) | at(0,1.07,0)',
+    'strip=box(.22,.024,.52) | at(.1,1.135,0) | paint(#F36D54)'
+  ].join('\n'));
+  for(const options of [{parts:['strip']},{parts:['shelf']},{gapTolerance:.002},
+      {meshTolerance:.015},{gapTolerance:.01,meshTolerance:.021}])
+    assert.deepEqual(repair(rig,options).changes,[]);
+  const result=repair(rig);
+  assert.deepEqual(result.changes.map(c=>c.piece),['shelf','strip']);
+  assert.deepEqual(result.changes[1].measure.withSupport,[0,-.02,0]);
+  assert.deepEqual(result.design.parts[2].at,[.1,1.112,0]);
+  assert.deepEqual(result.pending,[]);
+  assert.deepEqual(compile(rig).pieces[0],compile(result.design).pieces[0]);
+  assert.deepEqual(repair(result.design).changes,[]);
+});
+
 test('one blocked mount does not prevent an independent correction elsewhere', () => {
   const design=compileWorkshop([
     'base=box(5,2,2)',

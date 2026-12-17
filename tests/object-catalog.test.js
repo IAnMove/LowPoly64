@@ -5,7 +5,8 @@ import { capabilities, compile, renderCatalog } from '../object-api.js';
 
 test('compact model queries only include examples of the requested shapes, all of which compile',()=>{
   const all=capabilities();
-  assert.equal(all.shapes.length,20);
+  assert.equal(all.shapes.length,21);
+  assert.ok(all.shapes.includes('stroke'));
   assert.deepEqual(Object.keys(all.shapeExamples),all.shapes);
   for (const id of all.shapes) {
     const design=all.shapeExamples[id];

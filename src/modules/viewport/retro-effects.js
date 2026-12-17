@@ -116,12 +116,14 @@ float bayer4(vec2 pos) {
 }
 
 void main() {
-  vec4 color = texture2D(tDiffuse, vUv);
+  // Three renders the offscreen target in linear RGB. Quantize once in
+  // display space, as the ordinary viewport does on its way to the canvas.
+  vec4 color = linearToOutputTexel(texture2D(tDiffuse, vUv));
   vec2 pixelPos = vUv * resolution;
   float dither = bayer4(pixelPos) - 0.5;
   // Reduce to ~15-bit color (5 bits per channel, like PS1)
   float levels = 32.0;
-  color.rgb = floor(color.rgb * levels + dither) / levels;
+  color.rgb = floor(color.rgb * levels + dither + 0.5) / levels;
   color.rgb = clamp(color.rgb, 0.0, 1.0);
   gl_FragColor = color;
 }
@@ -175,7 +177,7 @@ export function togglePSXMode() {
 // ── Render integration ─────────────────────────────────────────────
 // Called from the animate loop instead of direct renderer.render()
 
-export function retroRender() {
+export function retroRender(camera=state.camera) {
   if (state.ditheringEnabled && renderTarget && ditherScene) {
     // Render scene to offscreen target
     const container = document.getElementById('viewport');
@@ -186,12 +188,16 @@ export function retroRender() {
       renderTarget.setSize(w, h);
       ditherQuad.material.uniforms.resolution.value.set(w, h);
     }
-    state.renderer.setRenderTarget(renderTarget);
-    state.renderer.render(state.scene, state.camera);
-    state.renderer.setRenderTarget(null);
+    const previous=state.renderer.getRenderTarget();
+    try {
+      state.renderer.setRenderTarget(renderTarget);
+      state.renderer.render(state.scene, camera);
+    } finally {
+      state.renderer.setRenderTarget(previous);
+    }
     state.renderer.render(ditherScene, ditherCamera);
   } else {
-    state.renderer.render(state.scene, state.camera);
+    state.renderer.render(state.scene, camera);
   }
 }
 

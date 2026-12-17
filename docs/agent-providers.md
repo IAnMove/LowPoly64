@@ -22,15 +22,106 @@ Abre [AI con DeepSeek](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). E
 
 Para probar sin pagar, abre **Ejemplos · 0 tokens**. Son planos ya guardados. También puedes abrir **Usar otro chat sin clave**, copiar el encargo y pegar la respuesta JSON de tu chat. Así solo compartes la descripción y las instrucciones con el chat que elijas.
 
+### Crear por piezas y corregir sin gastar cuota
+
+En **Personaje** puedes elegir **Humano editable** para construir un rostro y vestirlo con controles de proporciones o **Por piezas** para inventar la silueta, anatomía, volúmenes, manchas, trazos, simetrías y accesorios. Con **Según tu idea**, la descripción y el estilo orientan la elección. Los movimientos dependen del plano. Prueba [los retratos PS1 y PS2 y el puesto de flores](ps2-portraits.md) con respuestas guardadas y sin clave.
+
+En **Objeto** y **Personaje** puedes abrir [la lámpara](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=lamp), [la ratoncita](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=mouse), [la radio](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=radio), [la rana](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=frog) o [el búho](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=owl). Se reproducen las respuestas originales de `opencode-go/deepseek-v4.1-flash` desde [el archivo de ensayos](../src/data/psx/flash-assemblies.json). Estos ejemplos no se añaden al encargo de una creación nueva. En la ratoncita, la rana y el búho, **Ver revisión guardada de Flash** reproduce también la respuesta que dio el modelo al revisar una captura. Funciona sin clave y no hace una petición.
+
+La corrección se hace en el navegador. Si un plano falla por una diferencia de sintaxis conocida, se prueba una traducción acotada y se vuelve a compilar el conjunto. Una banda sobre `bevel` sigue ahora el bisel real. Cuando se detectan copias sin apoyo, una fila sobre una caja puede ajustarse a su ancho. También se puede fijar una esfera al extremo de una varilla inclinada. Las correcciones de montaje se comprueban con la geometría y conservan los huecos indicados con `gap`. Abre **Ajustes locales** para ver las líneas modificadas. Si el modelo confunde dos nombres de soporte o comete una errata, puedes elegir entre las piezas ya declaradas. Por ejemplo, si existe `shell` y la banda dice `band(shel,.08,.14)`, pulsa **Usar shell**. También se comprueban los soportes de ojos, trazos, uniones y simetrías. Retrovisor vuelve a comprobar el plano en local. Cuando faltan datos, conserva la escena y permite editar el JSON sin pagar de nuevo.
+
+En [la rana con acabado PSX](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=frog&finish=psx) puedes probar dos recorridos distintos. La respuesta inicial de Flash colocó los ojos encima de la cabeza y duplicó uno. Tras medir el solapamiento y la ocultación, Retrovisor puede separarlos y situar los brillos en la cara. Compruébalo con **Ver antes del ajuste automático**. Desde la versión ajustada, pulsa **Unir piezas → Sujetar leaf con hand** para revisar el agarre de la hoja. Puedes elegir otra mano antes de pulsar **Recolocar stalk**. El editor solo propone el agarre si hay un accesorio suelto, una unión reutilizable, una mano claramente más cercana y el conjunto queda conectado al simular el cambio.
+
+En su lugar puedes usar **Ver revisión guardada de Flash**. La prueba histórica partió de la captura anterior a la corrección automática de la mirada. Al señalar el brillo de la pupila y pedirle que colocara los ojos bajo el sombrero, Flash devolvió las posiciones y colores de los dos ojos, pupilas y brillos. También propuso desplazar una hoja y eliminar dos rasgos. La prueba consumió 4.495 tokens de entrada y 228 de salida en OpenCode Go. Retrovisor recuperó el contacto perdido con la cabeza, hizo que la nervadura se desplazara una sola vez con la hoja y conservó las piezas protegidas. La hoja queda en el sombrero. La ausencia de avisos de montaje no implica que se haya cumplido todo el encargo.
+
+### Fantasía PSX por piezas
+
+En **Escena libre** elige la ambientación antes de la petición o deja que Flash la proponga. Después puedes cambiarla localmente, ajustar el fondo y probar las cinco [escenas de fantasía de Flash](psx-realms.md). El ejemplo de la guía también se puede pegar sin clave en el editor.
+
+### Comparar acabados sin gastar tokens
+
+En **AI → Mi clave**, abre una prueba de tu modo o genera un montaje. Puedes probar estas [seis respuestas de texto de Flash](../src/data/psx/flash-finishes.json) en la vista local sin introducir una clave.
+
+| Modo | Prueba guardada | Tokens de salida de la petición original | Qué observar |
+| --- | --- | ---: | --- |
+| Personaje | [Nela, exploradora](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=explorer&finish=psx) | 915 | Compara el borrador y los ajustes de cara, brazos y botas. |
+| Personaje | [Félix, zorro cartero](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=fox&finish=story) | 1.075 | Prueba la carta, el pelaje, la visera y la bolsa con luz cálida. |
+| Objeto | [Cámara instantánea](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=camera) | 765 | El modelo pidió un soporte que no existe. Confirma **Usar sideLug** para montar la correa. |
+| Objeto | [Camper](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=camper) | 804 | Revisa la lista y pulsa **Recuperar 22 de 26 piezas**. El texto completo sigue disponible. |
+| Escena | [Ramen en Tokio](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=stall&finish=wash) | 1.530 | Prueba otros acabados con el mismo encuadre del puesto. |
+| Escena | [Puerto del cielo](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=harbor&finish=wash) | 3.012 | Observa los apoyos en el agua y el encuadre de casco, mástil y vela. |
+
+Son seis pruebas seleccionadas de dieciocho peticiones de texto a `opencode-go/deepseek-v4.1-flash`. Flash escribió los programas o planos. Retrovisor valida, aplica los ajustes locales disponibles y pinta. La selección incluye las dos decisiones manuales de la tabla. Una respuesta truncada puede seguir siendo irrecuperable. Los tokens de salida excluyen la entrada y la caché. Los botones de ejemplo reproducen los datos guardados y no usan la clave del visitante.
+
+Los montajes nuevos por piezas reciben PSX por defecto si no has elegido gráficos ni pedido otro acabado. Pide «colores planos» para partir de Liso. Los programas con `finish(...)` ya declaran su acabado. Cambia entre **Liso**, **PSX**, **PS2**, **Fábula** y **Pátina** en **Acabado**. Una misma pieza admite costuras, reflejos o desgaste sin pedir que el modelo describa cada píxel. **Añadir gráficos** imprime rótulos y patrones locales en cajas aptas. Puedes volver atrás y descargar la variante elegida en GLB o JSON.
+
+Para un control redondo pide `disc(panel,front,.4,-.2,.25,.08)`. Si el modelo entrega varios botones iguales con el grosor en el eje visible tras un giro de 90°, el editor ensaya un cambio de ejes. Solo lo propone para mandos independientes que caben en la superficie. Puedes recuperar el montaje de partida antes de exportar o pedir otra revisión.
+
+En **Escena** usa **Natural**, **PSX**, **PS2**, **Anime**, **Cómic**, **Aguada** o **Noir**. El encuadre automático evalúa si se ven el protagonista, sus piezas, las personas y los rótulos. Los ajustes de apoyo y orientación de una pareja se omiten con `snap:false`. Elige **Comparar en grande** para ver el cambio desde una misma cámara. **Mejorar** abre la revisión con imagen, que sí requiere una petición al proveedor si decides enviarla.
+
+### Unir piezas sin llamar al modelo
+
+1. Abre un personaje u objeto con un programa editable de al menos dos piezas. Pulsa **Unir piezas**. El visor congela la imagen local y desactiva el envío mientras eliges los puntos.
+2. Pulsa primero sobre A y después sobre B o elígelas por nombre. Los números distinguen copias. **Base** y **Punta** siguen la inclinación de cada malla. Para un componente compuesto usa **Centro**.
+3. Elige **Nueva varilla** o **Nueva viga** y ajusta color y grosor. También puedes recolocar una unión simple que ya exista. Conserva su identificador, grosor y pintura. **Ver instrucción** muestra la línea exacta del taller.
+4. Si A forma parte de una serie sencilla con `around`, **Centrar serie en B** coloca todas las copias alrededor de B. Con la ratoncita, pulsa **Centrar petal en core** para preparar el cambio. Hasta que lo apliques, la escena sigue intacta.
+5. Comprueba el montaje con **Comparar en grande**. **Volver al anterior** deshace la revisión. Si la nueva silueta se sale de una vista que antes la contenía completa, el editor amplía el encuadre para ambas imágenes. Respeta los primeros planos intencionados.
+
+Los enlaces se recalculan al compilar. Para animar una articulación hay que definir el movimiento y sus seguidores. Una varilla por sí sola no simula un mecanismo.
+
+### Animar una articulación con Flash
+
+Abre [la lámpara](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=lamp). Pulsa **Ver animación de Flash** y después **Probar movimiento**. La reproducción local no requiere clave. **Volver al anterior** recupera la versión fija.
+
+En el ensayo de OpenCode Go con DeepSeek V4.1 Flash se repitió el encargo «Anímala para que baje la pantalla y vuelva a subir doblando el codo. Deja la base quieta y que no se desmonte». Ambas revisiones usaron la misma vista de tres cuartos. La primera gastó 4095 tokens en total y 214 de salida. Flash intentó mover la base y usó un pivote inexistente. Retrovisor conservó el montaje.
+
+La segunda revisión usó 2690 tokens en total y 21 de salida. El editor calculó dos articulaciones posibles a partir de las piezas y sus uniones. Flash eligió el codo y escribió el siguiente cambio.
+
+```json
+{"edits":["arm2 | fold(4,z,joint2,-30)"]}
+```
+
+El segundo brazo arrastra la unión superior, el cuello, la pantalla, la franja, la bombilla y el brillo. El conjunto gira −30° alrededor de `joint2` y regresa en cuatro segundos. El resto de la lámpara permanece quieto. Esta comparación incluye la entrada del modelo y la imagen. Otros encargos pueden dar resultados y consumos diferentes.
+
+**Con tu propio montaje**, une dos apoyos por su nombre con `rod` o `beam`. En **Mejorar**, selecciona **Solo animar una articulación**. Si hay un giro posible, empezar el encargo por «Anima…» también activa esta opción. Desmárcala para editar la geometría. La revisión de movimiento envía la imagen, el encargo, la zona señalada si la hay y hasta doce opciones con nombres y desplazamientos medidos. Solo se acepta un giro de una opción propuesta, de 1 a 10 segundos y hasta 90° en cada sentido. La revisión no admite cambios de piezas.
+
+**Sin llamar al modelo**, abre **Unir piezas** y pulsa una sugerencia de **Articular**. A es la varilla o viga y B es el pivote fijo. Elige eje, ángulo y duración. Pulsa **Aplicar giro en local** y **Probar movimiento**. Esta herramienta detecta las relaciones de montaje explícitas. Las piezas cercanas sin una unión declarada no se incorporan al giro. Los mecanismos cerrados y las piezas que ya tienen un movimiento necesitan edición manual.
+
+### Elegir a mano las piezas que acompañan al giro
+
+Abre [la lámpara](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=lamp). El modelo original de Flash está quieto. Para probar una edición local, despliega **Usar otro chat sin clave** y pega en **Respuesta del modelo** el siguiente JSON.
+
+```json
+{"edits":["arm2 | hinge(3s,z,joint2,-40) | carry(joint3,neck,shade,trim,bulb,glow)"]}
+```
+
+Pulsa **Construir en local** y después **Probar movimiento**. La base y el primer brazo quedan quietos. El segundo brazo, la unión superior, el cuello, la pantalla, la franja, la bombilla y el brillo giran 40 grados alrededor de `joint2` y vuelven al inicio en tres segundos. Este parche de ejemplo se añadió a mano para enseñar el movimiento. La respuesta grabada de Flash permanece intacta.
+
+### Qué eligió Flash en la ratoncita
+
+Abre [el ensayo](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=mouse) y pulsa **Ver revisión guardada de Flash**. La generación elegida empleó 750 tokens de salida. La revisión de la imagen empleó otros 97. Son dos respuestas seleccionadas tras varios ensayos con OpenCode Go. No incluyen los tokens de entrada ni representan el coste de todas las pruebas.
+
+La primera versión colocó una serie de diez pétalos a media altura. El editor identificó que el soporte largo tenía otro centro posible en la punta y se lo ofreció al modelo. Flash eligió `petal | around(core)`, elevó el tallo y cambió brazos, manos y agarre. Retrovisor completó el extremo implícito de la varilla, ordenó las dependencias y recuperó el contacto en ambas muñecas, con un hueco medido de unos 2 mm. Al repetir un encargo real el modelo puede responder de otra manera.
+
+### Revisar un resultado con imagen
+
+1. Crea o pega un plano. Gira la vista hasta que se vea el problema. **Mejorar** prepara una vista previa local. Comprueba el destinatario, la imagen y el texto. Para señalar una zona, pulsa en la foto o enfócala con Tab y usa las flechas. En los montajes por piezas, el editor busca la pieza visible bajo el punto. El plano indica su nombre y la posición marcada en porcentajes. **Quitar punto** retira esta indicación. **Cancelar** descarta la vista.
+2. Puedes indicar un objetivo concreto, por ejemplo «Encaja la bufanda en el cuello y conserva los ojos». Pulsa **Enviar imagen y mejorar** para autorizar una petición adicional. [DeepSeek Flash](https://api-docs.deepseek.com/guides/vision/) y [NaN Flash](https://nan.builders/docs/api) documentan la entrada de imágenes. Otros servicios deben aceptar contenido multimodal con `image_url` y una URL de datos JPEG. No hay un reintento automático de solo texto.
+3. En **Objeto** y **Personaje por piezas**, **Mantener las piezas actuales** protege las piezas por nombre. Puedes desmarcarlo para que el modelo proponga eliminaciones. Si una pieza montada cambia a coordenadas absolutas y queda un pequeño hueco, se intenta recuperar el contacto con el mismo soporte. El editor solo acepta el ajuste si entiende la cara de apoyo y comprueba una mejora medible. En los programas sencillos el modelo puede cambiar líneas por nombre. Los programas con módulos, los retratos clásicos y los escenarios se vuelven a validar como planos completos. Si la propuesta añade problemas de montaje medibles, se conserva el último resultado y el JSON queda disponible para probarlo en local. Si una instrucción nueva falla al reemplazar una pieza, **Conservar la pieza y probar el resto** permite recuperar la línea anterior y comprobar los demás cambios. El detector no mide la calidad artística.
+4. Si la nueva versión pasa la comprobación, pulsa **Comparar en grande** y desliza el control para ver **Antes** y **Después**. **Volver al anterior** recupera el montaje anterior sin consultar al modelo. Al editar el proyecto por otro medio, vuelve a construir el plano que quieras revisar para que el programa y la captura correspondan al mismo resultado.
+
 ### Cambiar de modelo y proveedor
 
-**Endpoint** y **Modelo** se pueden editar antes de introducir la clave. Los campos conservan los cambios durante la sesión de la página. **Restablecer DeepSeek** recupera los valores iniciales. Al recargar se abre siempre la configuración predeterminada. El editor ignora destinos y modelos en la URL de la página.
+**Endpoint** y **Modelo** se pueden editar antes de introducir la clave. Los campos conservan los cambios durante la sesión de la página. **DeepSeek** recupera los valores iniciales. **NaN Flash** configura el endpoint y el identificador de Flash de ese proveedor. Al recargar se abre siempre la configuración predeterminada. El editor ignora destinos y modelos en la URL de la página.
 
 | Servicio | Endpoint | Modelo |
 | --- | --- | --- |
 | [DeepSeek](https://api-docs.deepseek.com/) | `https://api.deepseek.com/chat/completions` | `deepseek-flash` o `deepseek-v4-pro` |
+| [NaN Flash](https://www.nan.builders/es/docs/models) | `https://api.nan.builders/v1/chat/completions` | `deepseek-v4-flash` |
 | [OpenRouter](https://openrouter.ai/docs/api_reference/overview) | `https://openrouter.ai/api/v1/chat/completions` | Copia el ID completo del catálogo, incluido el prefijo del proveedor. |
 | [Ollama en el mismo equipo](https://docs.ollama.com/api/openai-compatibility) | `http://localhost:11434/v1/chat/completions` | Usa el nombre instalado, por ejemplo `qwen3:4b`. |
+
+Con **NaN Flash**, el panel parte de **Sin razonamiento** y solicita `reasoning_effort: "none"`. Con **Razonamiento bajo** se pide `low`. El razonamiento también ocupa el presupuesto de salida. Si el proveedor comunica 8.192 tokens de salida y 8.192 de razonamiento y no entrega texto, quedan cero tokens para el plano. Un servicio compatible puede interpretar las opciones de forma distinta.
 
 - Puedes pegar una URL base como `https://proveedor.example/v1`. Al salir del campo aparece la ruta final de Chat Completions. Comprueba el dominio de destino junto a la clave y usa las credenciales de ese servicio. Los proveedores compatibles deben admitir `POST`, autenticación Bearer y una respuesta en `choices[0].message.content`. El modelo debe seguir instrucciones JSON. Otros protocolos como Responses y Messages necesitan un adaptador.
 - Se exige HTTPS para servicios remotos. Usa la versión local del editor para un modelo que escuche en el mismo equipo. En localhost la clave es opcional. Para Ollama en otra IP puedes seguir usando **Chat local** con el asistente de Node.
@@ -38,12 +129,12 @@ Para probar sin pagar, abre **Ejemplos · 0 tokens**. Son planos ya guardados. T
 
 ### Privacidad y publicación
 
-- Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` únicamente al destino visible. El marco queda limitado a ese endpoint y ese modelo. Se descarta en cuanto editas cualquiera de los dos. La petición contiene la guía del tipo de creación y la descripción. No incluye capturas, historial ni el proyecto abierto. El editor solo recibe el plano, contadores y códigos de error filtrados.
-- La clave se retira del campo al enviar, al cambiar la configuración y al salir del panel. No se guarda en el navegador, el proyecto, la URL o el servidor de Retrovisor. No la pongas en una variable `VITE_*`, en archivos publicados, en mensajes, en capturas o en el texto del encargo.
+- Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` al endpoint visible, sin cookies ni redirecciones. En una creación normal se envían la descripción y la guía de construcción. Al confirmar una mejora se añaden el plano, las indicaciones, los avisos geométricos y un JPEG del visor 3D de hasta 768 × 672. Revisa si aparecen textos o texturas sensibles. El resto de la página, el proyecto completo y el historial quedan fuera de la captura.
+- **Recordar en pestaña** mantiene la clave solo en memoria dentro del marco. El campo se vacía al enviar, cambiar de modo o salir del panel. Si está activada la casilla, puedes reutilizar la clave en esa página, incluso al cambiar de modelo dentro del mismo endpoint. Editar el endpoint, recargar, salir de la página o pulsar **Borrar** elimina la clave. Para usarla una sola vez, desmarca la casilla antes de introducirla. Retrovisor no escribe la clave en `localStorage`, `sessionStorage`, el proyecto, la URL o el servidor. Evita ponerla en variables `VITE_*`, archivos publicados, capturas o el texto del encargo.
 - Usa una clave independiente y revocable en una copia de confianza. Una página manipulada, extensiones con acceso al navegador o una captura de red de las herramientas de desarrollo pueden revelar secretos. Evita compartir HAR y trazas con cabeceras reales. Consulta las recomendaciones de [OWASP sobre almacenamiento en el navegador](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html).
 - Para publicar, sirve **solo el contenido de `dist/`** en la raíz de un sitio HTTPS. En un dominio público basta con `/es/?studio=ai`. No inicies un proceso de IA en el servidor. La interfaz web omite la búsqueda de servicios locales. La entrada de clave se desactiva en páginas no seguras o incrustadas dentro de otra web.
 - Evita scripts de terceros, analítica y grabación de sesiones. Si el host usa [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), incluye los endpoints HTTPS que quieras admitir en `connect-src` y comprueba la política que hereda el marco. Cada marco restringe su propia conexión al endpoint seleccionado. Evita que otros sitios incrusten la página con `frame-ancestors 'none'` como cabecera HTTP. Si la red o [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) bloquean el envío, usa la opción de copiar y pegar. La aplicación nunca reenvía la clave mediante un proxy.
-- Comprueba cada despliegue con una clave inventada y el inspector de red. Con los valores iniciales, tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
+- Comprueba cada despliegue con una clave inventada y el inspector de red. Con los valores iniciales, tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Pulsa **Borrar** para descartar también la clave en memoria. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
 
 ## El asistente local
 
@@ -130,4 +221,3 @@ La sonda real de Ollama confirmó herramientas y JSON estructurado para Qwen3 `q
 ## Límite de contexto de archivos
 
 Para los artifacts JSON, el contenido completo entra en el contexto del proveedor solo hasta 64.000 caracteres. Los JSON mayores se marcan como omitidos en la entrada del modelo, mientras el archivo íntegro continúa disponible en el panel y MCP. Este límite protege el contexto y no altera los bytes del artifact descargable.
-

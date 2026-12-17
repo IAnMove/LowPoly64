@@ -25,10 +25,12 @@ export function bodyFit(a) {
   const [chest,waist,hips,length,thickness]=frames[a.frame]??[1,1,1,0,1];
   const size=a.build==='stocky'?1.18:a.build==='slim'?.87:1;
   const seated=a.pose==='sit'||a.pose==='eat';
+  const tailored=a.world?.art==='ps2';
+  const span=tailored?(['slim','lanky','curvy'].includes(a.frame)?.844:.908):1;
   return {
     seated,low:seated?-.36:a.pose==='skate'?-.135:0,
-    shoulders:size*chest,waist:size*waist,hips:size*hips,
-    depth:1+(size-1)*.86,thickness,length:seated?0:length,
+    shoulders:size*chest*span,waist:size*waist*span,hips:size*hips*span,
+    depth:(1+(size-1)*.86)*(tailored?.91:1),thickness:thickness*span,length:seated?0:length,
   };
 }
 
@@ -72,5 +74,7 @@ const gestures={
 export function armGesture(a,side,occupied) {
   if(occupied||a.pose==='sweep'||a.pose==='skate')return;
   if(side<0 && (a.gesture==='wave'||a.gesture==='point'))return;
+  if(a.world && side<0 && a.pose==='offer' && a.gesture==='reach' && a.snap!==false)
+    return [[.327,1.057,.025],[.239,1.075,.227]];
   return gestures[a.gesture];
 }

@@ -19,10 +19,45 @@ function underside(post,r,cap){
   return cap.y-h/2;
 }
 
+// A thin illuminated post can be stacked on a broader upright. Require
+// two independent, coaxial contacts. Keep the lamp and its base exactly
+// where they were authored, and fit only the overlapping middle section.
+function fitBeacons(items,fits) {
+  const posts=items.filter(o=>o.kind==='pole' && clear(o) && !o.around &&
+    o.radius && o.height && !o.size && !o.end && !o.standoff);
+  const mid=posts.filter(p=>p.glow>0 && p.y==null && !p.repeat);
+  if(!mid.length)return;
+  const caps=items.filter(o=>clear(o) && !o.repeat && !o.around && o.y>0 &&
+    o.glow>0 && (o.kind==='box' || o.kind==='sphere'));
+  if(!caps.length)return;
+  const bases=posts.filter(p=>!(p.glow>0) && (!p.repeat || p.step))
+    .flatMap(p=>Array.from({length:p.repeat??1},(_,i)=>instance(p,i)));
+  for(const p of mid){
+    const [w,h]=dims(p);
+    const aligned=o=>Math.hypot(p.x-o.x,p.z-o.z)<Math.min(.018,w*.12);
+    if(mid.filter(aligned).length!==1 || h<w*4)continue;
+    const supports=bases.filter(aligned);
+    const tips=caps.filter(aligned);
+    if(supports.length!==1 || tips.length!==1)continue;
+    const [base]=supports,[cap]=tips;
+    const [b,bh]=dims(base),[x,y,z]=dims(cap);
+    if(b<w*1.12 || b>4*w || Math.min(x,z)<.84*w || Math.max(x,y,z)>w*4)continue;
+    const start=(base.y??0)+bh,end=cap.y-y/2;
+    const height=(end-start)/(p.scale??1);
+    if(start<.03 || start>180 || (base.y??0)>h || height<.001 || height>110 ||
+       Math.abs(end-start-h)>h*.2 || end-h<.03)continue;
+    p.y=start;
+    p.height=height;
+    fits.push({kind:'beacon',item:items.indexOf(p),support:items.indexOf(cap),gap:end-h});
+  }
+}
+
 export function fitUprights(plan){
   const fits=[];
-  if(!plan.world||plan.snap===false||plan.slide||plan.swing||['water','none'].includes(plan.ground))return fits;
+  if(!plan.world||plan.snap===false||plan.slide||plan.swing||plan.ground==='none')return fits;
   const items=plan.items??[];
+  fitBeacons(items,fits);
+  if(plan.ground==='water')return fits;
   const caps=items.filter(o=>clear(o)&&o.y!=null&&!(o.repeat>1)&&['box','sphere'].includes(o.kind));
   if(!caps.length)return fits;
   for(const [item,o] of items.entries()){

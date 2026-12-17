@@ -2,17 +2,18 @@ import { componentStyle } from './object-styles.js';
 import * as THREE from 'three';
 import { buildGroupFromDefinition } from '../viewport/templates.js';
 import { buildObject as build, disposeObject } from './object-review.js';
-import { configureTexture, rememberTextureTransform } from '../shared/textures.js';
+import { configureTexture, rememberTextureTransform, setRetroFilter } from '../shared/textures.js';
 import { printPixels } from './print-art.js';
 export { disposeObject, inspectObject } from './object-review.js';
 
-function drawPrint(mesh,{image,pattern}) {
+function drawPrint(mesh,{image,pattern,finish}) {
   const canvas=document.createElement('canvas');
   canvas.width=image.width;
   canvas.height=image.height;
   canvas.getContext('2d').putImageData(new ImageData(printPixels(image),image.width,image.height),0,0);
   const texture=new THREE.CanvasTexture(canvas);
   configureTexture(texture);
+  if(finish) setRetroFilter(texture,image.filter==='linear'?'soft':'crisp');
   texture.userData.psx='print:'+pattern;
   texture.name='Retrovisor '+pattern;
   mesh.userData.texture=texture;

@@ -173,6 +173,8 @@ function validateGeometryParams(type, params, pieceIndex) {
   }
 
   if (type === 'lathe') {
+    if (['capTop','capBottom'].some(key=>params[key]!==undefined && typeof params[key]!=='boolean'))
+      return t('pieceGeometryParamsInvalid', { n: pieceIndex + 1, type });
     const segments = params.segments ?? 8;
     if (!Number.isInteger(segments) || segments < 4 || segments > 12) {
       return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'segments', min: 4, max: 12 });
@@ -668,7 +670,7 @@ function warnStyleBudgetOverage(group) {
   setTimeout(() => showToast(message, 4000), 2200);
 }
 
-export function registerImportedGroup(group, name) {
+export function registerImportedGroup(group, name, { quiet=false } = {}) {
   state.userObjects.add(group);
   selectMesh(group);
 
@@ -678,8 +680,10 @@ export function registerImportedGroup(group, name) {
     redo: () => { state.userObjects.add(group); selectMesh(group); },
   });
 
-  showToast(t('objectImported') + name);
-  warnStyleBudgetOverage(group);
+  if (!quiet) {
+    showToast(t('objectImported') + name);
+    warnStyleBudgetOverage(group);
+  }
   emit('scene:objects-changed');
   return { success: true };
 }
@@ -730,7 +734,7 @@ async function importPngModelDefinition(data) {
   }
 }
 
-export function insertObjectRecipe(data, position, { finishes, groundStride } = {}) {
+export function insertObjectRecipe(data, position, { finishes, groundStride, quiet } = {}) {
   const group = buildObject(data);
   if (finishes) {
     const meshes = [];
@@ -748,7 +752,7 @@ export function insertObjectRecipe(data, position, { finishes, groundStride } = 
     try { groundCopies(group, groundStride, state.userObjects); }
     catch (error) { disposeObject(group); throw error; }
   }
-  registerImportedGroup(group, group.name);
+  registerImportedGroup(group, group.name, {quiet});
   if (state.userObjects.children.length === 1 && !state.animationMode && !state.stage?.cameraSet) {
     frameFirstObject(group, state.camera, state.orbitControls);
   }

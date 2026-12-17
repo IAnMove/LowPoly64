@@ -3,6 +3,7 @@ import { state } from '../shared/state.js';
 import { serializeNativeGltfGroup, deserializeNativeGltfGroup, validateNativeGltfJSON } from './native-gltf.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
 import { createMaterial } from '../shared/materials.js';
+import { paintUVs } from './paint-uv.js';
 import { deselect } from './selection.js';
 import { showToast } from './ui.js';
 import { compileAnimation } from '../animation/animation.js';
@@ -508,6 +509,7 @@ function serializeObject(obj) {
         geometryParams: getGeometryParams(childMesh),
         materialType: getMaterialType(childMesh),
         ...surfaceValues(childMesh.material),
+        ...(childMesh?.material?.flatShading === false ? { flatShading: false } : {}),
         color: childMesh.userData.textureEnabled && childMesh.userData.colorBeforeTexture !== undefined
           ? '#' + new THREE.Color(childMesh.userData.colorBeforeTexture).getHexString()
           : (childMesh.material && childMesh.material.color ? '#' + childMesh.material.color.getHexString() : '#ffcc00'),
@@ -579,6 +581,7 @@ function serializeObject(obj) {
       geometryParams: getGeometryParams(obj),
       materialType: getMaterialType(obj),
       ...surfaceValues(obj.material),
+      ...(obj?.material?.flatShading === false ? { flatShading: false } : {}),
       color: obj.userData.textureEnabled && obj.userData.colorBeforeTexture !== undefined
         ? '#' + new THREE.Color(obj.userData.colorBeforeTexture).getHexString()
         : (obj.material && obj.material.color ? '#' + obj.material.color.getHexString() : '#ffcc00'),
@@ -650,6 +653,11 @@ export async function restorePngModelExternalChildren(group, children = []) {
 }
 
 function rebuildGeometry(geoType, params) {
+  const geo=restoreBaseGeometry(geoType,params);
+  return params.uvLayout==='atlas6' ? paintUVs(geo) : geo;
+}
+
+function restoreBaseGeometry(geoType, params) {
   switch (normalizeGeometryType(geoType)) {
     case 'cube': return new THREE.BoxGeometry(params.width ?? 2, params.height ?? 2, params.depth ?? 2);
     case 'sphere': return createSphereGeometry({ ...params, radius: params.radius ?? 1.5 });
@@ -716,6 +724,7 @@ async function deserializeObject(data) {
       const hasVC = (data.mesh.vertexColors && applyVertexColors(geometry, data.mesh.vertexColors)) || hasFC;
       const material = createMaterial(data.mesh.materialType, {
         roughness: data.mesh.roughness, metalness: data.mesh.metalness,
+        flatShading: data.mesh.flatShading === false ? false : undefined,
         color: data.mesh.color,
         vertexColors: hasVC,
         opacity: data.mesh.opacity !== undefined ? data.mesh.opacity : 1,
@@ -834,6 +843,7 @@ async function deserializeObject(data) {
     const hasVC = (data.vertexColors && applyVertexColors(geometry, data.vertexColors)) || hasFC;
     const material = createMaterial(data.materialType, {
       roughness: data.roughness, metalness: data.metalness,
+      flatShading: data.flatShading === false ? false : undefined,
       color: data.color,
       vertexColors: hasVC,
       opacity: data.opacity !== undefined ? data.opacity : 1,
@@ -1093,6 +1103,7 @@ function serializePivotAsPiece(pivotGroup, parentName, rootGroup) {
     name: pivotGroup.userData.name || 'PIECE',
     geometry: serializeGeometryDefinition(geometryType, geometryParams),
     materialType: childMesh ? getMaterialType(childMesh) : 'Basic',
+    ...(childMesh?.material?.flatShading === false ? { flatShading: false } : {}),
     color: childMesh && childMesh.material && childMesh.material.color
       ? '#' + childMesh.material.color.getHexString() : '#ffcc00',
     // Visual position = absolute pivot + mesh offset
@@ -1138,6 +1149,7 @@ function serializeMeshAsPiece(mesh) {
     geometry: serializeGeometryDefinition(geometryType, geometryParams),
     color: mesh.material && mesh.material.color ? '#' + mesh.material.color.getHexString() : '#ffcc00',
     materialType: getMaterialType(mesh),
+    ...(mesh?.material?.flatShading === false ? { flatShading: false } : {}),
     position: roundArray(mesh.position.toArray()),
   };
 
@@ -1204,7 +1216,7 @@ function cleanGeometryParams(type, params) {
     pyramid: ['width', 'height'],
     taperedBox: ['widthBottom', 'depthBottom', 'widthTop', 'depthTop', 'height', 'offsetTopX', 'offsetTopZ'],
     limbLoft: ['sides', 'sections', 'capTop', 'capBottom'],
-    lathe: ['points', 'segments'],
+    lathe: ['points', 'segments', 'capTop', 'capBottom'],
     label: [],
     custom: ['vertices', 'faces'],
   };

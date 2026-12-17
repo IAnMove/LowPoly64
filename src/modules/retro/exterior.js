@@ -13,6 +13,23 @@ export function exterior(k,spec,rng,winter) {
   }
   const box=(...args)=>k.box(...args);
   const post=(x,z,h,top=.063,bottom=.084)=>k.cylinder('Poste',[x,h/2,z],top,bottom,h,'#52483f');
+  if(kind==='cabin'&&spec.separateRoof){
+    // Use the entire authored height for the tower, leaving its custom
+    // roof as a separate editable object rather than stacking two roofs.
+    const trim=spec.trim??'#82413b',wall=color??'#f1d7bc';
+    box('Torre',[0,1.5,0],[1.29,3,1.29],wall,spec.material??'stone');
+    box('Zócalo',[0,.121,0],[1.43,.242,1.43],'#54414a','stone');
+    box('Cornisa',[0,2.935,0],[1.47,.13,1.47],trim,'timber');
+    box('Moldura',[0,2.66,0],[1.375,.12,1.375],trim,'timber');
+    for(let i=0;i<4;i++){
+      const s=Math.sin(i*Math.PI/2),c=Math.cos(i*Math.PI/2),a=[0,i*Math.PI/2,0];
+      box('Marco',[.652*s,1.88,.652*c],[.436,.795,.061],trim,'timber',a);
+      box('Ventana',[.689*s,1.88,.689*c],[.326,.681,.034],'#f4cb92','pane',a).materialType='Basic';
+      box('Borde',[.684*s,1.46,.684*c],[.505,.094,.086],trim,null,a);
+    }
+    box('Puerta',[0,.62,.659],[.58,1.15,.048],'#52414b','timber');
+    return true;
+  }
   if (kind==='pine'){
     k.cylinder('Tronco',[0,1.9,0],.106,.198,3.8,'#5e4944');
     const c=color??'#274842';
@@ -36,8 +53,11 @@ export function exterior(k,spec,rng,winter) {
   } else if (kind==='cabin'||kind==='kiosk') {
     const home=kind==='cabin', w=home?6:3.75, d=home?4.8:2.9,h=home?2.945:2.5;
     const c=home?(color?tint(color,3.8):'#f0e2d3'):(color??'#497578');
+    const arcade=!home && Boolean(k.map.world);
+    const trim=spec.trim??'#cb8c49',panel=['shop-panel',1,1,{trim}];
+    // Keep the editable print on the cladding instead of the foundation.
+    box('Muro',[0,h/2+.1,0],[w,h-.2,d],c,home?['timber',2,2]:arcade?panel:'wool');
     box('Base',[0,.162,0],[w+.08,.324,d+.08],'#938782','stone');
-    box('Muro',[0,h/2+.1,0],[w,h-.2,d],c,home?['timber',2,2]:'wool');
     if(home){
       const params={vertices:[[-3,h,2.4],[3,h,2.4],[0,h+1.96,2.4],[-3,h,-2.4],[3,h,-2.4],[0,h+1.96,-2.4]],
         faces:[[0,1,2],[5,4,3],[2,5,3],[2,3,0],[1,4,5],[1,5,2],[3,4,1],[3,1,0]]};
@@ -56,10 +76,33 @@ export function exterior(k,spec,rng,winter) {
       k.ball('Pomo',[1.97,1.196,2.538],[.063,.077,.066],'#d19247');
     }else{
       box('Techo',[0,h+.075,0],[w+.39,.244,d+.4],winter?white:'#704b41',winter?'snow':'wool');
-      const caption=finish?.text??label;
-      box('Anuncio',[0,h-.23,d/2+.1],[w,.586,.26],'#25374b',caption?'text:'+caption:'wool').materialType='Basic';
-      box('Escaparate',[0,1.31,d/2+.027],[3.3,1.157,.102],white,['pane',3,1]);
+      const caption=finish?.text??(spec.separateSign?null:label);
+      const fascia=box('Anuncio',[0,h-.23,d/2+.1],[w,.586,.26],caption?'#25374b':c,
+        caption?'text:'+caption:arcade?panel:'wool');
+      if(caption||!arcade)fascia.materialType='Basic';
+      const glass=['shop-glass',3,1,{trim}];
+      const window=box('Escaparate',[0,1.31,d/2+.027],[3.3,1.157,.102],
+        arcade?'#f8b96a':white,arcade?glass:['pane',3,1]);
       box('Barra',[0,.795,d/2+.146],[3.44,.114,.383],ink);
+      if(arcade){
+        window.materialType='Basic';
+        for(const s of [-1,1]){
+          const x=s*(w/2+.03);
+          box('Pilar',[s*1.76,1.18,d/2+.07],[.13,1.74,.19],tint(c,.6),panel);
+          box('Canto',[s*1.76,1.22,d/2+.172],[.033,1.45,.027],trim);
+          box('Moldura',[0,h-.23+s*.265,d/2+.237],[w,.037,.023],trim);
+          box('Postigo',[x,1.37,0],[.072,1.43,2.38],tint(c,.54),panel);
+          box('Vidriera',[x+s*.045,1.4,0],[.069,1.05,1.84],'#fdb878',['shop-glass',2,1,{trim}]).materialType='Basic';
+          box('Alféizar',[x+s*.035,.835,0],[.18,.091,2.12],trim,'timber');
+          box('Dintel',[x+s*.035,1.974,0],[.184,.086,2.12],tint(c,.75),'timber');
+          for(const j of [-1,0,1])box('Listón',[x+s*.081,1.39,j*.92],[.077,1.15,.058],tint(c,.5),'timber');
+        }
+        if(!caption) for(let i=0;i<7;i++){
+          const x=(i-3)*.51;
+          box('Cortina',[x,2.183,d/2+.242],[.474,.461,.043],i%2?c:tint(c,1.22),'canvas');
+          box('Ribete',[x,2.025,d/2+.266],[.47,.038,.012],trim);
+        }
+      }
     }
   } else if(kind==='apartment'){
     const c=color??white;
@@ -97,8 +140,13 @@ export function exterior(k,spec,rng,winter) {
     if(car)box('Capó',[0,1.006,1.676],[w-.074,.1,.888],c);
     if(bus)box('Línea',[0,1.075,0],[w+.026,.3,d+.023],white);
   } else if(kind==='lamp' && y>1.8){
-    k.cylinder('Cable',[0,.58,0],.024,.024,1.16,ink);
-    k.cylinder('Pantalla',[0,.064,0],.142,.374,.332,color??red);
+    const run=spec.dropLength??1.16;
+    k.cylinder('Pantalla',[0,.064,0],.142,.374,.332,color??red,k.map.world?'canvas':null);
+    k.cylinder('Cable',[0,run/2,0],.023,.023,run,ink);
+    if(k.map.world){
+      k.cylinder('Casquillo',[0,.235,0],.078,.112,.088,'#41282b','metal');
+      k.cylinder('Aro',[0,-.091,0],.373,.378,.037,spec.trim??'#8b4936','metal');
+    }
     k.cylinder('Bombilla',[0,-.098,0],.322,.32,.034,'#fff1c1').materialType='Basic';
   } else if(kind==='pole'||kind==='lamp'){
     post(0,0,5.5);
@@ -106,6 +154,21 @@ export function exterior(k,spec,rng,winter) {
     for(const s of [-1,1]) {
       if(kind==='lamp') k.ball('Luz',[s*.924,5.21,0],[.286,.181,.254],'#ffe7aa').materialType='Basic';
       else k.cylinder('Aislador',[s*.852,5.502,0],.091,.102,.235,white);
+    }
+  } else if(kind==='signal'&&spec.streetSignal){
+    // A suspended urban light has its origin at the lens. A regular
+    // level crossing still uses the post's foot as its datum.
+    const housing=color??'#292633',lamp=spec.trim??'#ff463b';
+    k.cylinder('Luz',[0,.316,.172],.122,.122,.054,lamp,'opal',[Math.PI/2,0,0],12).materialType='Basic';
+    k.cylinder('Soporte',[0,-y/2,-.067],.056,.087,y,'#504751','metal');
+    k.cylinder('Pie',[0,.178-y,-.067],.096,.167,.356,'#403746','metal');
+    box('Caja',[0,0,0],[.44,1.083,.326],housing,'metal');
+    box('Marco',[0,0,.148],[.397,1.038,.036],'#ad8053','metal');
+    for(let i=0;i<3;i++){
+      const dy=.316*(1-i);
+      k.cylinder('Visor',[0,dy,.171],.15,.15,.029,'#18182a',null,[Math.PI/2,0,0]);
+      box('Visera',[0,dy+.14,.237],[.293,.026,.172],housing,'metal');
+      if(i)k.cylinder('Luna',[0,dy,.181],.113,.113,.035,i===1?'#653c21':'#123637','glass',[Math.PI/2,0,0]);
     }
   } else if(kind==='signal'){
     post(0,0,3.2);

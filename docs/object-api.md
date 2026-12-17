@@ -38,7 +38,7 @@ Guarda `output.design` como JSON para continuar en **Retrovisor → Taller de ob
 
 ## De la respuesta de texto a Blender
 
-En el ZIP encontrarás `agent.txt`, una guía breve para dar al modelo junto con el encargo. Incluye los 16 motivos y un ejemplo. Pide solo líneas del taller. El controlador puede pasar el texto por la entrada estándar de `node quickstart.mjs --stdin ./output`. Recibe una línea JSON con estadísticas, el GLB, la receta y tres imágenes mediante rutas locales. El código de salida es 1 si el diseño falla. El proceso no llama a ningún proveedor.
+En el ZIP encontrarás `agent.txt`, una guía de menos de 1250 bytes para dar al modelo junto con el encargo. Incluye los 16 motivos y un ejemplo con una palanca. Para evitar cálculos de longitud e inclinación, pide al modelo que sitúe las uniones y las conecte con `rod` o `beam`. Pide solo líneas del taller. El controlador puede pasar el texto por la entrada estándar de `node quickstart.mjs --stdin ./output`. Recibe una línea JSON con estadísticas, el GLB, la receta y tres imágenes mediante rutas locales. El código de salida es 1 si el diseño falla. El proceso no llama a ningún proveedor.
 
 ```python
 import json
@@ -113,7 +113,7 @@ El GLB incluye el clip de movimiento y los atlas PNG con muestreo de vecino más
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python verify_glb.py
 ```
 
-El verificador abre siete GLB, comprueba los pivotes, el recuento de triángulos, las texturas y los límites, y contrasta 33 poses de cada ejemplo animado con `sampleMotion`.
+El verificador importa cada GLB, comprueba los pivotes, el recuento de triángulos, las texturas y los límites, y contrasta 33 poses de cada ejemplo animado con `sampleMotion`.
 
 ### Cambios por nombre
 
@@ -217,7 +217,7 @@ En `inspect`, `compact:true` omite el plano completo y devuelve hasta ocho incid
 
 ### Mostrar las piezas al modelo
 
-El ZIP contiene las láminas numeradas `catalog-shapes.png`, `catalog-components-1.png`, `catalog-components-2.png`, `catalog-components-3.png` y `catalog-templates.png`. El mapa `catalog-images.json` asocia cada número al ID exacto, con sus mayúsculas y minúsculas. Cada miniatura se encuadra por separado. Consulta las medidas para conocer la escala.
+Las láminas del ZIP contienen hasta 20 entradas por página. Incluyen `catalog-shapes.png`, `catalog-shapes-2.png`, `catalog-components-1.png`, `catalog-components-2.png`, `catalog-components-3.png` y `catalog-templates.png`. El mapa `catalog-images.json` asocia cada número al ID exacto, con sus mayúsculas y minúsculas. Cada miniatura se encuadra por separado. Consulta las medidas para conocer la escala.
 
 También puedes preparar una lámina corta con las candidatas que ya haya seleccionado el controlador. Las categorías aparecen en el orden formas, componentes y plantillas. Dentro de cada categoría se conserva el orden de entrada. Hay un máximo de 20 miniaturas por imagen. Con `start:21` la numeración empieza en 21, útil al mostrar varias páginas juntas. El último número debe ser 99 o inferior.
 
@@ -252,6 +252,41 @@ Las operaciones son síncronas. La entrada se trata como datos, sin resolver rut
 Una plantilla admite `template`, `parameters`, `palette`, filas de sustitución completas por nombre en `parts` y `modules`, y una lista de nombres en `remove`. Por ejemplo, `{ "template":"windmill", "parameters":{"blades":"6","shaft":"left"} }`. Las opciones de cada plantilla y los nombres que se pueden cambiar figuran en `templates`. Compila primero para obtener la receta expandida. Todas las rutas de diagnóstico y revisión apuntan a esa receta. La opción `schema` describe el formato expandido.
 
 En una receta libre, cada pieza lleva `name` y una forma `shape` o un componente `use`. Elige nombres ASCII de hasta 48 caracteres, sin espacios. `modules` declara grupos reutilizables con su propia lista de piezas. En una instancia, `palette` sustituye colores por su clave. Los colores son hexadecimales o las claves `body`, `shadow`, `trim`, `accent`, `light`. Los componentes y las plantillas tienen identificadores distintos. `use:"wheel"` inserta un componente, `template:"camper"` inicia una receta completa.
+
+### Uniones entre piezas
+
+Coloca los extremos y deja que el compilador resuelva la longitud y la orientación. Este programa usa dos apoyos simétricos, una barra de sección circular y otra rectangular.
+
+```text
+post=cylinder(.12,1,.12) | at(-.65,.5,0) | pair()
+hub=sphere(.22) | at(.1,1.45,.05)
+bar=rod(post@1,tip,hub,center,.08) | paint(#C1CEDD)
+brace=beam(post@2,tip,hub,center,.07) | paint(#536497)
+fin=bevel(.14,.37,.09) | around(hub,5,z) | paint(#FFC144)
+```
+
+- `rod(a,b,.05)` conecta centros. `beam(a,center,b,base,.06)` llega hasta la base local de B. `tip` sigue el extremo superior local, incluso tras girar la pieza. En los extremos con nombre se admiten también las seis caras. Los componentes de varias mallas admiten centro y caras.
+- En la receta JSON, un extremo puede ser `{"to":"post","copy":2,"face":"tip"}`. El número empieza en 1. Al omitir la copia se busca el par más cercano de extremos distintos. En caso de empate se respeta el orden de las copias. La longitud mínima es 0,01.
+- `brazo | fold(4,z,pin,-30)` gira el lado libre de una varilla o viga y vuelve en cuatro segundos. Se admite un solo `fold` sobre una receta estática. Los extremos de la barra deben ser piezas con nombre y el pivote debe ser el centro de un apoyo individual. Se siguen las uniones y anclajes declarados hasta ocho nombres raíz y 32 mallas. Se excluyen los circuitos cerrados y el lado más bajo de ese conjunto. El taller permite de 0,25 a 60 segundos y hasta 120° en cada sentido. La revisión guiada usa un intervalo menor. Comprueba la trayectoria en el visor, ya que el giro no simula colisiones.
+- `brazo | hinge(3s,z,pin,-40)` | carry(tapa,asa)` mueve tres piezas juntas. `pin` debe ser una pieza fija. Coloca `carry` justo después de `hinge`, `swing` o `spin` con un pivote explícito. Puedes mover hasta ocho nombres raíz en total, incluidas otras animaciones. Se guardan como movimientos sincronizados con el mismo pivote.
+- Cambiar los apoyos recalcula los enlaces al compilar. Para el movimiento durante una animación usa pivotes y seguidores. En el editor de IA, la revisión abreviada `fin | around(hub)` cambia el centro de una serie simple ya existente. El programa que recibe Node conserva la forma completa `around(hub,5,z)`.
+
+### Piezas para rasgos y detalles
+
+Un programa de ejemplo se puede pasar a `compile` junto con `name` en la entrada `{name,program}`.
+
+```text
+shell=profile(1,.9,.8,.55,1,.65) | paint(#F4DEAA)
+eye=spot(shell,-.32,.08,.19,.23) | pair() | paint(#242537)
+light=spot(eye,.2,.3,.05,.05) | pair() | paint(#F2F1CC)
+mouth=stroke(shell,.03,-.27,-.23,0,-.35,.27,-.2) | paint(#632E3F)
+```
+
+- `profile(w,h,d,r0,r1,r2,...)` convierte de 3 a 12 radios relativos en secciones de revolución de altura uniforme. Los extremos de radio positivo se cierran con tapas planas. Añade `| open(top)`, `| open(bottom)` o `| open(both)` para dejarlos abiertos. La forma explícita `lathe` conserva los bordes abiertos salvo que uses `| cap(top)`, `| cap(bottom)` o `| cap(both)`. En JSON se guardan como `capTop` y `capBottom`. Los polos de radio cero ya están cerrados. `curve(diametro,x,y,z,x,y,z,...)` forma un tubo macizo de grosor constante. `move(dx,dy,dz)` desplaza todo el recorrido de `curve`, `sweep` y `tube` sin cambiar el diámetro. En `rod` y `beam` desplaza ambos extremos absolutos. Para una conexión entre piezas, mueve las piezas de apoyo.
+- `spot` centra un óvalo sobre la malla. `mark(parent,u,v)` hace lo mismo con otra forma. La proyección se hace en el plano XY desde +Z. Un punto fuera de la superficie falla con una ruta concreta. `pair()` refleja sobre el centro del soporte. En un montaje centrado por defecto sobre la cara frontal, trasera, superior o inferior, ambas piezas se distribuyen en las dos mitades si caben. Un desplazamiento o una alineación explícitos tienen prioridad. Al montar una pieza en un par reflejado, toma la primera copia y refleja el resultado.
+- `stroke(parent,width,u,v,u,v,...)` admite de 2 a 12 puntos entre −1 y 1. Se proyecta sobre triángulos reales y se subdivide al seguir una curva. En la receta JSON se guarda como `{name,shape:"stroke",on,width,points}`.
+- `tip(parent)` y `tip(parent,bottom)` centran una pieza en el extremo local superior o inferior de una sola malla. Es útil para una varilla inclinada. Las bandas también admiten `bevel`. Si el soporte tiene una sola malla por copia, `band` crea una franja por cada copia, adaptada a su orientación.
+- El taller calcula un bucle común para periodos compatibles de hasta 60 s con un máximo de 8 ciclos por movimiento. Dos giros de 5 y 8 segundos coinciden en un clip de 40 segundos.
 
 ### Instrucciones cortas para el taller
 
@@ -293,13 +328,56 @@ El soporte y las dieciocho portadas usan dos instrucciones. Las portadas varían
 | Secciones y huecos | `lathe` gira pares [radio,altura] normalizados. `loft` enlaza secciones variables. `extrude` admite contornos y agujeros, `solid` combina cajas. `sweep` forma curvas de diámetro variable. `tube` añade una pared interior mediante `wall`. |
 | Pintura envolvente | `{name:"banda",shape:"band",on:"cuerpo",range:[0.3,0.5],color:"accent"}`. Las dos alturas son fracciones de la Y local. La banda sigue las secciones reales, con espesor exterior `thickness`. Evita los extremos de radio cero. |
 
+### Acabados del taller
+
+El programa editable conserva la posición de las piezas ajustadas. Si una corrección cambia el contorno, `origin(x,y,z)` mantiene el centro de la base original en las coordenadas del autor. Borrar esa línea vuelve a centrar el montaje. El origen fijo solo se añade a la copia local. La respuesta del modelo se guarda aparte.
+
+En un diseño por piezas, `finish` elige la pasada de pintura para el conjunto. En el programa de texto se escribe una sola vez, en su propia línea. `finish(ps2)` utiliza pigmentos de mayor densidad y muestreo lineal en los mapas generados. `finish(psx)` añade sombras de contacto y luces pintadas, `finish(story)` acentúa los tonos cálidos y las sombras violetas, `finish(worn)` desgasta bordes y apaga el color. `finish(plain)` conserva colores, dibujos y rótulos explícitos, sin pintura automática.
+
+`parts[].material` ayuda a elegir el pincel. Los valores son `paint`, `cloth`, `leather`, `fur`, `skin`, `metal`, `glass`, `wood`, `stone`, `rubber`, `leaf`, `light`, `eye`, `paper` y `plain`. Con acabado automático, el editor también usa los nombres y los colores para inferir materiales. `print` mantiene prioridad. Sin acabado global, los materiales explícitos activan PSX en las piezas indicadas. Los datos antiguos sin estas indicaciones mantienen el aspecto original.
+
+```js
+import { compile, renderViews, exportGLB } from './object-api.js';
+
+const bust = {
+  name: 'Piloto del tranvía',
+  program: [
+    'finish(psx)',
+    'coat=form(.82,.7,.57,.93,.58,.04,.32) | paint(#228288) | material(cloth)',
+    'trim=band(coat,.77,.83) | paint(#F9B241) | material(metal)',
+    'head=portrait(.48,.58,.46,.54,.67,.23) | top(coat) | paint(#E9AE86) | eyes(#3D4567,.38,.12,.37,.31,.14) | mouth(#823D48,-.37,.4,.06,.02)',
+    'hair=drape(head,.85,-.54,.52) | paint(#302033)',
+    'pin=disc(coat,front,.43,.18,.09,.02) | material(metal) | paint(#FFBF51)'
+  ].join('\n')
+};
+const result = compile(bust);
+if (!result.ok) throw Error(JSON.stringify(result.issues));
+const stage = renderViews(result.design, { studio: true, views: ['front','three-quarter'] });
+const file = exportGLB(result.design);
+```
+
+El busto tiene 5 piezas, 464 triángulos y 5 texturas. Cambia la línea del acabado para comparar. En la receta expandida cambia `result.design.finish` y vuelve a compilar. El navegador y Node generan las texturas a partir del mismo plano. Cada mapa tiene una paleta local de 16 colores. Se pueden duplicar vértices en una costura UV sin modificar los triángulos espaciales. Usa siempre las UV exportadas. El GLB incluye las imágenes y sus modos de muestreo. Las texturas automáticas de PS2 se suavizan y las de PSX conservan el vecino más próximo. `studio: true` añade un fondo y una sombra en las vistas de Node. El fondo no forma parte del modelo ni de las máscaras de identificación.
+
+| Instrucción | Qué controla |
+| --- | --- |
+| `form(w,h,d,base,top[,bend,boxiness])` | Cinco secciones. Anchuras de los extremos relativas al centro entre 0 y 2, inclinación entre −1 y 1, sección redonda a cuadrada entre 0 y 1. |
+| `portrait(w,h,d[,jaw,cheek,boxiness])` | Ocho secciones editables, con mandíbula, mejilla y contorno entre 0 y 1. |
+| `eyes(color,spread,y,w,h,tilt)` y `mouth(color,y,w,smile,opening)` | Modificadores en la línea de la cabeza. Usa coordenadas frontales normalizadas de −1 a 1. Las marcas se pintan en la superficie. |
+| `drape(parent,drop,sweep[,volume,lean])` | Pelo, capucha o cubierta. Caída de 0,5 a 2, barrido e inclinación entre −1 y 1 y volumen de 0 a 1. Usa un soporte individual sin rotar. |
+| `shoe(w,h,d[,rise,ankle])` | Suela y puntera hacia +Z. Altura de 0 a 1 y tobillo de 0,2 a 1. |
+| `rod(a,b,startWidth,endWidth)` | Conector redondeado de grosor variable entre dos piezas. |
+| `disc(parent,face,u,v,diameter,depth)` | Disco normal a la cara del soporte. Con `inset()` el centro queda en la superficie. |
+| `tile(parent,face,u,v,w,h[,depth])` | Placa medida sobre el soporte. Admite un rótulo con `print`. |
+
+Los perfiles, la base y los dibujos declarados se pueden usar en el taller y en Node. Las sugerencias de montaje del panel **AI** son un paso adicional. Para reproducir la versión elegida en otro programa descarga su JSON desde ese panel.
+
 ### Texturas PSX locales
 
 Las cajas aceptan `print:{pattern:"sign",face:"front",text:"PRENSA",ink:"#fff0d9",accent:"#db5a31",seed:3}`. Elige una de las seis caras, `sides` para las cuatro laterales o `all`. Patrones disponibles en `capabilities().parameters.print` con rótulos, portadas, cristales, paneles, rejillas, tablones, ladrillo, azulejos, bandas, fachadas y píxeles. El texto admite hasta 20 caracteres. La tipografía local es limitada.
 
 Para dibujar un símbolo propio usa `print:{pattern:"pixels",rows:["0110","1001","0110"],colors:["#1a2636","#f9bd56"]}`. La entrada se lee de arriba abajo. Admite de 2 a 32 filas de igual ancho, de 2 a 32 caracteres hexadecimales por fila y una paleta opcional de 2 a 16 colores.
 
-En la salida, `materials[].texture` contiene una imagen `indexed4` con dimensiones, paleta sRGB de 16 colores y filas **de abajo arriba**. Incluye dos filas de color base para las caras sin imprimir. Muestra cada píxel con el filtro de vecino más próximo usando `mesh.uv`. La imagen sustituye al color difuso y se multiplica por los colores de vértice, si existen. El importador de Blender empaqueta la textura en la escena.
+En la salida, `materials[].texture` contiene una imagen `indexed4` con dimensiones, paleta sRGB de 16 colores y filas **de abajo arriba**. Las impresiones de caja reservan dos filas de color base para las caras sin imprimir. Muestra cada píxel con el filtro de vecino más próximo usando `mesh.uv`. La imagen sustituye al color difuso y se multiplica por los colores de vértice, si existen. El importador de Blender empaqueta la textura en la escena.
 
 `decorate(design,{seed:12})` añade una propuesta de acabado en las cajas raíz sin imprimir. Reconoce algunos nombres en español e inglés y grupos de tarjetas con varios colores. Si indicas `parts`, solo actúa en esa selección. Conserva las impresiones explícitas, la geometría y los movimientos. Para controlar el resultado de una pieza concreta, elige directamente su `print`.
 
@@ -314,6 +392,8 @@ Cada problema tiene `code`, `piece`, `path`, `severity`, `measure` y `suggestion
 | `BAND_EMBEDDED` | `bandTolerance` | 0.25 | Convierte una franja recta parcialmente enterrada en una banda que sigue el perfil. |
 | `ROW_OUTSIDE` | `rowTolerance` | 4 | Centra una serie desbordada cuando se reconoce un único soporte. |
 | `COPLANAR_SKIN` | `skinTolerance` | 0.005 | Separa ligeramente dos planos de pintura coincidentes para evitar parpadeos. |
+
+En una corrección de `MESH_GAP`, `measure.together` indica qué piezas se desplazan como conjunto. Para usar `options.parts` inclúyelas todas. Solo la raíz necesita un cambio de coordenadas cuando una banda o una tapa ya la sigue. La API comprueba que las piezas dependientes se trasladan una sola vez, sin rotar ni cambiar de tamaño. Si una pieza suelta y su apoyo necesitan dos ajustes simultáneos, `measure.withSupport` indica el desplazamiento del apoyo. Se comprueban las dos tolerancias antes de aplicar el cambio.
 
 Otras señales son `DISCONNECTED`, `COINCIDENT`, `ENCLOSED`, `SINGLE_COLOR` y `TRIANGLES_OVER_BUDGET`. Se recomienda revisar las vistas. Un contacto puntual no garantiza un buen ensamblaje artístico. La búsqueda de apoyos se limita para contener el coste y las geometrías ambiguas pueden quedar pendientes. Nunca se borran piezas ni se simplifica la malla a escondidas en esta API.
 
@@ -422,6 +502,14 @@ Para guardar archivos, el controlador arranca `node object-bridge.mjs --output-d
 {"version":1,"op":"exportGLB","summary":true}
 ```
 
-Las recetas `flash-*` de la carpeta de ejemplos se obtuvieron con DeepSeek Flash en baja intensidad a partir de texto, con geometría compilada y ajustes locales de Retrovisor. Cada programa grabado incluye JSON editable, vista PNG y GLB. En `examples/flash-luna.glb` hay 58 piezas y tres pivotes sincronizados. La receta de Flash supera la referencia de 800 triángulos con 1976. Para doblar la velocidad, carga `examples/flash-luna.json` y envía `{"version":1,"op":"edit","edits":{"motion":{"seconds":8}}}` en la misma sesión con `keep` activo. Para comparar con el programa previo a los ajustes de contacto, abre `flash-programs.json`.
+En `examples/flash-lamp.json` puedes ver cómo Flash une los brazos de una lámpara con barras entre puntos. Es un montaje estático. En `examples/flash-mouse.json` puedes ver cómo centra diez pétalos sobre el corazón de la flor tras una revisión visual. Ambos programas incluyen las correcciones locales. `flash-assemblies.json` conserva por separado los encargos, las respuestas originales de estas dos pruebas y los ajustes de Retrovisor.
+
+En `examples/flash-fox.json` y `examples/flash-explorer.json` tienes dos personajes montados con sus texturas. Abre sus GLB directamente o cambia `finish` y vuelve a exportar. En `flash-finishes.json`, cada entrada conserva el encargo, la respuesta original (`reply`), los ajustes locales y el programa editable (`source`). Puedes exportar el programa directamente con `exportGLB(entry.source)`. El verificador compara sus bytes y los de la receta JSON con el GLB incluido.
+
+En `examples/flash-lamp-fold.json` y `examples/flash-lamp-fold.glb` está el giro generado por Flash. Lo puedes reproducir con `edit(lamp, 'arm2 | fold(4,z,joint2,-30)')`. Emplea el mismo montaje estático de 15 piezas. La edición mueve siete, mantiene quietas las otras ocho y cierra el ciclo en cuatro segundos.
+
+El parche local de demostración `lamp-motion-patch.json` agrega un giro distinto de tres segundos a la lámpara. Lo puedes aplicar a la receta con `edit(lamp, patch.edits[0])` o pegar como JSON en el panel IA con la lámpara abierta. El resultado se incluye como `examples/lamp-motion.json` y `examples/lamp-motion.glb`. La respuesta original de Flash queda aparte.
+
+Las demás recetas `flash-*` de la carpeta de ejemplos se obtuvieron con DeepSeek Flash en baja intensidad a partir de texto, con geometría compilada y ajustes locales de Retrovisor. Cada programa grabado incluye JSON editable, vista PNG y GLB. En `examples/flash-luna.glb` hay 58 piezas y tres pivotes sincronizados. La receta de Flash supera la referencia de 800 triángulos con 1976. Para doblar la velocidad, carga `examples/flash-luna.json` y envía `{"version":1,"op":"edit","edits":{"motion":{"seconds":8}}}` en la misma sesión con `keep` activo. Para comparar con el programa previo a los ajustes de contacto, abre `flash-programs.json`.
 
 La prueba del trolebús usa el primer borrador para conservar las ventanillas. La del pez emplea una tolerancia de malla de 0,5. Los ejemplos verifican el flujo de producción. La fidelidad a una referencia visual debe evaluarla el controlador con su propio modelo y sus imágenes.

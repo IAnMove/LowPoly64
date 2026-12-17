@@ -1,10 +1,16 @@
 # Probar DeepSeek Flash en Retrovisor
 
+Para un personaje humano consulta [la guía de retratos y escenas para PS1 y PS2](ps2-portraits.md). Explica los parámetros de `design_actor`, los planos de cámara y cómo convertir las filas breves de **Mi clave** en argumentos para `compose_set`.
+
+La [guía de fantasía PSX](psx-realms.md) incluye ejemplos de la entrada breve de **Mi clave** y del JSON normalizado para **compose_set**. Puedes elegir un mundo, montar una fachada con arcos, vidrieras y estantes y crear un volumen por revolución.
+
 Para fantasía retro y escenas de barrio entra en [Escena libre y ambientes](retro-director.md#ambientes-retratos-y-escenas-de-aventura). En **AI → Ejemplos · 0 tokens → Mundos · Planos de Flash** puedes abrir un resultado real, revisar el encargo y cambiar la atmósfera sin consumir cuota. Para ver qué salió bien y qué falló, consulta [el registro de experimentos](flash-experimentos.md).
 
 ## Con tu clave en la web
 
-En el sitio HTTPS abre **AI**. En desarrollo elige **AI → Mi clave**. [Prueba la versión estática y revisa cómo se usa la clave](agent-providers.md#deepseek-flash-con-tu-propia-clave). Cada encargo hace una llamada directa al proveedor desde el navegador. El endpoint y el nombre del modelo son editables. Vienen configurados para DeepSeek Flash. El modelo recibe la descripción y la guía de construcción. En este modo puedes generar un plano nuevo, modificarlo localmente y exportarlo. El acceso a la escena por MCP y la edición asistida de objetos existentes están en el modo local.
+En el sitio HTTPS abre **AI**. En desarrollo elige **AI → Mi clave**. [Prueba la versión estática y revisa cómo se usa la clave](agent-providers.md#deepseek-flash-con-tu-propia-clave). Cada encargo hace una llamada directa al proveedor desde el navegador. El endpoint y el nombre del modelo son editables. Vienen configurados para DeepSeek Flash. El modelo recibe la descripción y la guía de construcción. En este modo puedes generar un plano nuevo, corregirlo localmente y exportarlo. **Personaje** pide un montaje libre por piezas. Al pulsar **Mejorar** revisas el JPEG y el plano antes de autorizar otra llamada. **NaN Flash** elige la configuración de ese proveedor. Puedes borrar la clave en memoria en cualquier momento. El acceso a la escena por MCP y la edición asistida de objetos existentes están en el modo local.
+
+Puedes estudiar [la lámpara](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=lamp) y [la ratoncita](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=mouse) sin clave. La lámpara incluye el [giro de Flash](agent-providers.md#animar-una-articulación-con-flash) y la ratoncita, una revisión del agarre y de la flor. Las dos usan respuestas guardadas a partir de una imagen. En estos planos, [Unir piezas](agent-providers.md#unir-piezas-sin-llamar-al-modelo) retoca el montaje en local sin enviar la vista ni hacer una petición.
 
 ## Con la sesión local de OpenCode Go
 
@@ -19,6 +25,10 @@ Con OpenCode instalado y la sesión de OpenCode Go iniciada, arranca `npm run ag
 Cada encargo consume cuota de OpenCode Go. El servidor local inicia Flash con acceso temporal al perfil MCP de escenas de la pestaña que hizo la petición. El modelo puede consultar los objetos y pedir capturas del visor. Las credenciales de OpenCode quedan fuera del navegador. La pestaña **Chat local** conserva el acceso a Ollama y a los demás proveedores configurados.
 
 Para probar la edición, abre el [observatorio que generó Flash](http://127.0.0.1:5176/?studio=ai&demo=observatorio). El ejemplo conserva la salida original, incluidos los desajustes del trípode. Abrirlo no consume cuota. El panel ya tiene seleccionado **Modificar la escena actual**. Prueba a pedir «Aleja la cámara para que se vean todos los pinos y cambia el cielo a azul de madrugada».
+
+## Acabados locales
+
+En **AI** puedes alternar entre Liso, PSX, PS2, Fábula y Pátina en un personaje u objeto por piezas. Para escenas puedes probar Natural, PSX, PS2, Anime, Cómic, Aguada y Noir. [Seis ensayos de Flash con su consumo original y sus límites](agent-providers.md#comparar-acabados-sin-gastar-tokens) permiten repetir la comparación sin enviar una petición. En la API de objetos, [las instrucciones de acabado](object-api.md#acabados-del-taller) describen formas y materiales con pocas palabras. El motor calcula y exporta las texturas.
 
 ## Objetos originales por piezas
 

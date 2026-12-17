@@ -1,6 +1,8 @@
 import { heroRow } from './hero.js';
+import { composeView } from './compose-view.js';
 import { directShot } from './shot-director.js';
 import * as THREE from 'three';
+import { effectiveLook, realmOf, worldDefaults } from './realms.js';
 import { directWorld } from './world-colors.js';
 import { installIllumination } from './luminous.js';
 import { makePalette } from './kit.js';
@@ -24,6 +26,17 @@ export function lighting(light) {
     fog:light==='studio'?false:[23,132]};
 }
 
+// The key and the rim are fill lights, with no luminous sprite. A
+// missing halo disables the sprite. A halo radius of 0 is not a valid
+// point-light record and would make the project fail to reopen.
+export function portraitLights(world,s=1,y=0){
+  const side=world.sun==='right'?-1:1;
+  return [
+    {at:[-.49*side*s,(1.89+y)*s,.79*s],color:'#ffe2c8',intensity:1.04*s*s,range:2.6*s},
+    {at:[.42*side*s,(1.87+y)*s,-.44*s],color:realmOf(world)?.pigments[4]??'#9ac4ff',intensity:1.81*s*s,range:1.89*s},
+  ];
+}
+
 // The preview and the editor resolve the same camera, including automatic
 // framing, three-coordinate aims and shared shots of moving assemblies.
 export function setCamera(args,groups,cast,aspect,adjustments={}) {
@@ -38,8 +51,12 @@ export function setCamera(args,groups,cast,aspect,adjustments={}) {
       Math.max(1,Math.tan(55*Math.PI/360)/Math.tan((args.fov??55)*Math.PI/360));
     camera={position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
   }
+  if(args.framing){
+    const framed=composeView(args.framing,groups,camera,aspect,args.items);
+    if(framed)return framed;
+  }
   if(cast?.subject){
-    const chosen=directShot(groups,cast.subject,cast.actor,camera,aspect);
+    const chosen=directShot(groups,cast.subject,cast.actor,camera,aspect,cast.rows);
     if(chosen){
       camera=chosen.camera;
       adjustments.framing={...chosen.report,camera};
@@ -49,18 +66,20 @@ export function setCamera(args,groups,cast,aspect,adjustments={}) {
 }
 
 export async function buildRetro(command,args,aspect) {
-  const map=await makePalette(args.era,args.world,args.seed);
-  const solo=command==='design_actor';
+  const solo=command==='design_actor',theme=realmOf(args.world);
+  const {era,light:time}=effectiveLook(args,solo);
+  if(args.era!==era)args={...args,era};
+  if(theme)args={...args,ground:args.ground??'paving',world:worldDefaults(args.world),light:time};
+  const map=await makePalette(era,args.world,args.seed);
   const resolved=solo ? null : resolveSet(args);
   if(resolved) args=resolved.plan;
   if(args.slide){
     const obstructions=slideObstructions(args,{reportLiteral:true});
     if(obstructions.length)resolved.adjustments.obstructions=obstructions;
   }
-  const time=args.light??(solo?'studio':args.ground==='snow'?'snow':'day');
   const light=lighting(time);
   const contacts=[];
-  const cast=!solo&&args.hero!=null?{row:heroRow(args.items,args.hero)}:null;
+  const cast=!solo&&args.hero!=null?{row:heroRow(args.items,args.hero),rows:new Map()}:null;
   const groups=solo?[makeActor(map,args)]:createSet(map,args,light,contacts,resolved.adjustments,cast);
   if(contacts.length)resolved.adjustments.contacts=contacts;
   let camera;
@@ -84,6 +103,24 @@ export async function buildRetro(command,args,aspect) {
       camera.position=[center.x,center.y+offset*s,center.z+dist];
       camera.target=center.toArray();
     }
+    // Ease the camera towards a face turned away from the torso. Do
+    // not undo an intentional profile, rotate the actor or change its rig.
+    if((args.world?.art==='ps2'||args.world?.art==='psx'&&(args.face==='custom'||args.visage))&&Math.abs(args.yaw??0)<40&&Math.abs(args.look??0)>=20){
+      const angle=(args.yaw??0)+(args.twist??0)+args.look;
+      const limit=args.shot==='full'?31:args.shot==='portrait'?16:21;
+      const turn=Math.sign(angle)*Math.max(0,Math.abs(angle)-limit)*Math.PI/180;
+      const depth=camera.position[2]-camera.target[2];
+      camera.position[0]=camera.target[0]+Math.sin(turn)*depth;
+      camera.position[2]=camera.target[2]+Math.cos(turn)*depth;
+    }
+    if(args.world){
+      map.sky=directWorld(args.world,args.seed??37,time,camera,light,false);
+      if(theme||args.world.art==='ps2'){
+        light.points=portraitLights(args.world,s,y);
+        light.contact=args.shot==='full'?.73:0;
+      }
+    }
+    installIllumination(groups,light,map);
   } else {
     camera=setCamera(args,groups,cast,aspect,resolved.adjustments);
     const d=Math.hypot(...camera.target.map((v,i)=>v-camera.position[i]));
@@ -96,6 +133,7 @@ export async function buildRetro(command,args,aspect) {
       const glossy=({water:.95,ice:.53,tile:.46})[args.ground];
       if(glossy)map.sky.sheen=glossy;
       else if(['concrete','paving'].includes(args.ground)&&map.sky.weather==='rain')map.sky.sheen=.58;
+      else if(theme && args.ground==='paving')map.sky.sheen=.19;
       if(args.items?.some(o=>!o.def&&o.kind==='room')||
         ['tile','wood'].includes(args.ground)&&args.paths?.filter(p=>p.kind==='wall').length>=2)
         map.sky.sheltered=true;

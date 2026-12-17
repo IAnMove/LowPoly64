@@ -1,7 +1,13 @@
 import template from './deepseek-box.html?raw';
+import reader from './direct-json.js?raw';
 
-export function directError(code,target) {
+export function directError(code,target,visual=false) {
+  if (visual && ['400','415','422'].includes(String(code)))
+    return 'El proveedor rechazó la revisión con imagen. Comprueba que el modelo admita imágenes JPEG en Chat Completions. No se ha reenviado la petición.';
   const who=target.provider;
+  const advice=target.reasoning==='low'?'Selecciona «Sin razonamiento» y vuelve a enviar el encargo.':
+    target.reasoning==='none'?'El proveedor recibió la opción de desactivarlo. Prueba con otro modelo.':
+    'Elige un modelo sin razonamiento o desactívalo en tu proveedor.';
   const messages = {
     400:'Petición rechazada. Comprueba el modelo y que admita Chat Completions.',
     401:who+' rechazó la clave. Usa la clave API de ese servicio.',
@@ -15,7 +21,8 @@ export function directError(code,target) {
     503:'El proveedor está ocupado. Vuelve a intentarlo más tarde.',
     timeout:'La solicitud ha tardado más de tres minutos. La petición podría haberse facturado.',
     input:'Revisa tu descripción. Evita incluir claves o datos privados en el encargo.',
-    length:'El modelo agotó los tokens disponibles. Prueba con menos elementos.',
+    reasoning_length:'El modelo agotó toda la salida en razonamiento y no llegó a escribir el plano. '+advice,
+    length:'El modelo agotó el límite de salida antes de terminar el plano. Prueba con menos elementos.',
     invalid:'El modelo no devolvió un plano JSON completo y válido.',
     network:'No se pudo conectar directamente con '+target.host+'. Revisa el endpoint y los permisos CORS del proveedor. También puedes copiar y pegar el JSON sin clave.',
   };
@@ -54,15 +61,18 @@ export function mountKeyBox(slot, target, submit) {
       prepared = true;
       port1.postMessage(state);
     } else if (data?.type === 'submit') {
-      if (!active && state.enabled) submit();
+      if (!active && state.enabled && data.review===state.review && data.profile===state.profile) submit();
       if (!active) port1.postMessage({type:'cancel'});
     } else if (data?.type === 'result') {
       active?.finish(data);
     }
   };
-  // Bind destination, model and credentials to one frame. A change discards
-  // the entire frame. The channel cannot override its target or its CSP.
-  frame.srcdoc = template.replaceAll('__NONCE__',nonce)
+  // The frame is bound to one exact URL. Only model options can change.
+  // Never send a credential over the port, even when changing workspaces.
+  // Embed the same static JSON reader used for local paste. Only bundled
+  // source is inserted here, never a reply, prompt or model-supplied code.
+  frame.srcdoc = template.replace('__JSON_READER__',()=>reader.replace('export function readDirectJSON','function readDirectJSON'))
+    .replaceAll('__NONCE__',nonce)
     .replace('__ENDPOINT__',()=>target.endpoint)
     .replace('__CONFIG__',()=>btoa(JSON.stringify(target)));
   slot.replaceChildren(frame);
@@ -81,15 +91,15 @@ export function mountKeyBox(slot, target, submit) {
   }
   return {
     destroy,
-    forget() {
-      if (prepared && !disposed && !active) port1.postMessage({type:'clear'});
+    park() {
+      if (prepared && !disposed && !active) port1.postMessage({type:'park'});
     },
-    update(profile,enabled) {
-      state = {type:'state',profile,enabled};
+    update(profile,enabled,review) {
+      state = {type:'state',profile,enabled,review};
       if (prepared && !disposed) port1.postMessage(state);
     },
-    request(instructions,brief,signal) {
-      if (disposed || active || signal.aborted) return Promise.resolve({error:'cancel'});
+    request(instructions,brief,signal,selection,view) {
+      if (disposed || active || signal.aborted || selection.endpoint!==target.endpoint) return Promise.resolve({error:'cancel'});
       return new Promise(resolve=>{
         const finish = (data)=>{
           clearTimeout(watchdog);
@@ -103,7 +113,8 @@ export function mountKeyBox(slot, target, submit) {
         },185000);
         active = {finish};
         signal.addEventListener('abort',cancel,{once:true});
-        port1.postMessage({type:'run',instructions,brief});
+        const {model,reasoning,nanFlash}=selection;
+        port1.postMessage({type:'run',instructions,brief,model,reasoning,nanFlash,review:view?.id,image:view?.image});
       });
     },
   };

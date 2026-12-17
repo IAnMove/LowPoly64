@@ -23,6 +23,32 @@ export function frameBounds(camera, bounds, margin = 1.16) {
   return { position: position.toArray(), target: target.toArray(), fov: camera.fov };
 }
 
+// Keep intentional close-ups. If an edit grows beyond a previously
+// complete view, compare both versions with the same wider framing.
+export function comparisonFrame(camera, view, before, after) {
+  if (!view || !before || !after) return;
+  const shot=camera.clone(false);
+  shot.fov=view.fov;
+  shot.updateProjectionMatrix();
+  function aim(pose) {
+    shot.position.fromArray(pose.position);
+    shot.lookAt(...pose.target);
+    shot.updateMatrixWorld(true);
+  }
+  aim(view);
+  const box=b=>new THREE.Box3(new THREE.Vector3(...b.min),new THREE.Vector3(...b.max));
+  const fits=b=>corners(b).every(point=>{
+    const v=point.project(shot);
+    return Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z))<=1;
+  });
+  const a=box(before), b=box(after);
+  if (!fits(a) || fits(b)) return;
+  const pose=frameBounds(shot,a.union(b),1.1);
+  if (!pose) return;
+  aim(pose);
+  return {pose,shot};
+}
+
 function inspectRoot(object, probe) {
   const bounds = new THREE.Box3();
   let lowest, unlit = true, opaque = false, meshes = 0;

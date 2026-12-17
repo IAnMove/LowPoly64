@@ -4,8 +4,10 @@ import { GEOMETRY_BUILDERS } from '../viewport/geometry-builders.js';
 import { normalizeGeometryDefinition } from '../viewport/custom-geometries.js';
 import { COMPONENTS } from './object-components.js';
 import { sweep } from './object-sweep.js';
-import { DEFAULT_PALETTE, MAX_DEPTH, MAX_PARTS, MAX_PIECES, MAX_TRIANGLES } from './object-schema.js';
+import { DEFAULT_PALETTE, LINK_POINTS, MAX_DEPTH, MAX_PARTS, MAX_PIECES, MAX_TRIANGLES } from './object-schema.js';
+import { checkMarks } from './front-art.js';
 import { surfaceBand } from './surface-band.js';
+import { strokePath } from './surface-stroke.js';
 
 const axes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 const faces = {
@@ -55,7 +57,7 @@ function boundsOf(leaves) {
 
 // Cast from outside, in the local frame of the assembly. Test actual triangles
 // on both sides, since the mesh may already be reflected or non-uniformly fit.
-function surfacePoint(leaves, point, normal, reach, path) {
+function intersectSurface(leaves, point, normal, reach) {
   const ray = new Ray(point.clone().addScaledVector(normal,reach), normal.clone().negate());
   const hit = new Vector3(),
     a = new Vector3(),
@@ -72,9 +74,57 @@ function surfacePoint(leaves, point, normal, reach, path) {
         distance = Math.min(distance, hit.distanceTo(ray.origin));
     }
   }
-  if (!Number.isFinite(distance))
-    invalid(path + '/surface', 'No surface here. Change align or at, select a copy or turn off surface.');
-  return ray.at(distance, point);
+  return Number.isFinite(distance) ? ray.at(distance, point) : null;
+}
+
+// A mounted plate has a contact area, not just a point. At the edge
+// of a rounded support the center ray may miss even though part of the
+// plate overlaps the support. Probe inside its footprint, only adjusting
+// depth. No hit still fails the mount. Ordinary surface() is unchanged.
+function seatPad(leaves,point,normal,axis,plane,box,shape,path) {
+  const span=size(box).multiplyScalar(.5);
+  const hits=[point.clone()];
+  const u=plane[0],v=plane[1];
+  const corner=shape==='disc'?.62:.87;
+  for(const sign of [-1,1]) {
+    const sample=(x,y)=>{
+      const p=point.clone();
+      p[u]+=x*span[u];p[v]+=y*span[v];
+      hits.push(p);
+    };
+    sample(.86*sign,0);
+    sample(0,.86*sign);
+    sample(sign*corner,corner);
+    sample(sign*corner,-corner);
+  }
+  let best;
+  for(const probe of hits) {
+    if(intersectSurface(leaves,probe,normal,1) && (!best || (probe[axis]-best[axis])*normal[axis]>0)) best=probe;
+  }
+  if(!best) invalid(path+'/surface','No surface under this fitting. Move it closer to the support.');
+  point[axis]=best[axis];
+}
+
+function surfacePoint(leaves,point,normal,reach,path,align,extent) {
+  const hit=intersectSurface(leaves,point,normal,reach);
+  if (hit) return hit;
+  const message='No surface here. Change align or at, select a copy or turn off surface.';
+  const location=path+'/surface';
+  // A coordinate near the silhouette can just miss a coarse polygon.
+  // Suggest a measured inward correction for a front detail only. The
+  // strict compiler still rejects the original coordinates and holes.
+  const body=leaves[0];
+  if (align && Math.max(...align.map(Math.abs))>=.6 && leaves.length===1 &&
+      (body.beveled || ['sphere','lathe','limbLoft','cylinder','cone','taperedBox','pyramid'].includes(body.geometry.type))) {
+    for (const factor of [.99,.98,.96]) {
+      const to=align.map(n=>+(n*factor).toFixed(6));
+      const delta=new Vector3((to[0]-align[0])*extent.x,(to[1]-align[1])*extent.y,0);
+      if (delta.length()>.02) break;
+      if (intersectSurface(leaves,point.clone().add(delta),normal,reach))
+        invalid(location,message,[{path:location,message,snap:{from:[...align],to}}]);
+    }
+  }
+  invalid(location,message);
 }
 
 function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()), offset = new Vector3(), rim) {
@@ -94,9 +144,22 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
     if (!leaves.length) invalid(path + '/pin', 'Unknown anchor ' + ref.pin + '.', undefined, 'UNKNOWN_ANCHOR');
     bounds = boundsOf(leaves);
   }
+  if (ref.face==='center') return center(bounds);
+  if(ref.pad && (!ref.surface || ref.tip)) invalid(path+'/pad','A pad needs surface contact on an axis-aligned face.');
+  if (ref.tip) {
+    if (leaves.length!==1 || !['top','bottom'].includes(ref.face) || ref.align || ref.surface || ref.gap || ref.self)
+      invalid(path+'/tip','Use a single part and top or bottom for an end mount. No align, surface, gap or self.');
+    const [{surface:{points},matrix}]=leaves;
+    const local=new Box3().setFromPoints(points);
+    const tip=center(local);
+    tip.y=ref.face==='top'?local.max.y:local.min.y;
+    return tip.applyMatrix4(matrix).add(offset).sub(center(box));
+  }
   const [axis, sign] = faces[ref.face];
   const point = center(bounds);
-  const extent = size(bounds).sub(size(box)).multiplyScalar(0.5);
+  const extent = size(bounds);
+  if (!ref.center) extent.sub(size(box));
+  extent.multiplyScalar(0.5);
   const plane = axis === 'x' ? ['z', 'y'] : axis === 'y' ? ['x', 'z'] : ['x', 'y'];
   plane.forEach((key, i) => {
     point[key] += (ref.align?.[i] ?? 0) * extent[key] + offset[key];
@@ -104,12 +167,16 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
   point[axis] = sign > 0 ? bounds.max[axis] : bounds.min[axis];
   if (ref.surface) {
     const normal = axes[axis].clone().multiplyScalar(sign);
-    surfacePoint(leaves,point,normal,1,path);
+    const detail=ref.face==='front' && (ref.center || path.includes('/points/')) &&
+      !ref.gap && !ref.pin && !offset.lengthSq();
+    if(ref.pad) seatPad(leaves,point,normal,axis,plane,box,ref.pad,path);
+    else surfacePoint(leaves,point,normal,1,path,detail && ref.align,extent);
     if (rim) Object.assign(rim,{leaves, point:point.clone(), normal, reach:size(bounds).length()+1});
   }
   point[axis] += sign * (ref.gap ?? 0);
   const origin = center(box);
-  origin[axis] = (sign > 0 ? box.min[axis] : box.max[axis]) - offset[axis];
+  if (!ref.center) origin[axis] = sign > 0 ? box.min[axis] : box.max[axis];
+  origin[axis] -= offset[axis];
   return point.sub(origin);
 }
 
@@ -127,6 +194,8 @@ function flatten(leaf, palette) {
     color: palette[color] || color,
     materialType: 'Lambert',
     ...(leaf.print ? {print:leaf.print} : {}),
+    ...(leaf.marks ? {marks:leaf.marks} : {}),
+    ...(leaf.material ? {surfaceHint:leaf.material} : {}),
     vertexColors: { top: '#ffffff', bottom: '#d9dce6' },
   };
   const scale = new Vector3().setFromMatrixScale(matrix);
@@ -140,6 +209,7 @@ function flatten(leaf, palette) {
     result.geometry = geometry;
     if (leaf.scaled || scale.toArray().some((n) => Math.abs(n - 1) > 1e-8)) result.scale = scale.toArray();
   } else {
+    if (leaf.marks) invalid(path+'/marks','Keep surface drawings free of shear when scaling a module.');
     if (leaf.print) invalid(path+'/print','Keep printed boxes free of shear when scaling a module.');
     const local = matrix.clone().setPosition(0, 0, 0);
     const vertices = leaf.surface.points.map((v) => xyz(v.clone().applyMatrix4(local)));
@@ -155,21 +225,51 @@ function flatten(leaf, palette) {
   return result;
 }
 
+// New connector points bind to individual instances. Existing face
+// anchors retain their original bounds and copy semantics.
+function endpoints(ref,siblings,path) {
+  if (!LINK_POINTS.includes(ref.face)) return [anchor(ref,siblings,path)];
+  if (ref.align || ref.gap!==undefined || ref.surface)
+    invalid(path+'/face','Use a box face for align, gap or surface.');
+  const target=siblings.get(ref.to);
+  if (!target) invalid(path+'/to','Choose an earlier part.',undefined,'UNKNOWN_PART');
+  const end=ref.face==='center'?ref:{...ref,face:ref.face==='tip'?'top':'bottom',tip:true};
+  if (ref.copy!==undefined || target.leaves.length===target.perCopy) return [anchor(end,siblings,path)];
+  return Array.from({length:target.leaves.length/target.perCopy},(_,i)=>
+    anchor({...end,copy:i+1},siblings,path));
+}
+
 function span(part, path, siblings) {
-  const start = anchor(part.from, siblings, path + '/from'),
-    end = anchor(part.to, siblings, path + '/to');
+  const starts=endpoints(part.from,siblings,path+'/from'), ends=endpoints(part.to,siblings,path+'/to');
+  // A held prop can reference a mirrored hand. Use the nearest pair of
+  // distinct anchors, breaking exact ties in authored copy order.
+  let start=starts[0], end=ends[0], best=Infinity;
+  for (const a of starts) for (const b of ends) {
+    const d=a.distanceToSquared(b);
+    if (d>=.0001 && d<best) { best=d; start=a; end=b; }
+  }
   const direction = end.clone().sub(start);
   const length = direction.length();
   if (length < 0.01 || length > 1000)
     invalid(path + '/to', 'Use endpoints between 0.01 and 1000 units apart.');
+  let primitive={shape:part.shape==='beam'?'box':'cylinder',size:[part.width,length,part.width]};
+  if (part.endWidth!==undefined) {
+    if (part.shape!=='rod') invalid(path+'/endWidth','Use an end diameter on a round rod only.');
+    // Follow the anchors, including after a pose edit. Soft shoulders
+    // are inside the segment, so the two local endpoints remain exact.
+    const d=Math.max(part.width,part.endWidth),a=part.width/d,b=part.endWidth/d;
+    primitive={shape:'lathe',size:[d,length,d],capTop:true,capBottom:true,
+      profile:[[.74*a,0],[a,.16],[.52*a+.48*b,.53],[b,.86],[.8*b,1]]};
+  }
   return {
     at: start.lerp(end, 0.5).toArray(),
     rotation: new Quaternion().setFromUnitVectors(axes.y, direction.normalize()),
-    primitive: { shape: part.shape === 'beam' ? 'box' : 'cylinder', size: [part.width, length, part.width] },
+    primitive,
   };
 }
 
 function primitiveLeaf(part, geometryFor, path, siblings) {
+  checkMarks(part,path,invalid);
   if (part.print) {
     const {pattern,rows,text}=part.print;
     if (part.shape!=='box') invalid(path+'/print','Print on a box. A thin box can act as a separate sign.');
@@ -181,14 +281,22 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
     if (text && !['sign','cover'].includes(pattern)) invalid(path+'/print/text','Text is for sign or cover.');
   }
   if (part.shape === 'band') {
-    const { at, matrix, geometry } = surfaceBand(part, siblings.get(part.on), path, invalid);
-    return {
-      leaves: [{ name: '', geometry, surface: surface(geometry), matrix, asymmetric: true, color: part.color || 'accent' }],
-      line: { at },
-    };
+    const support=siblings.get(part.on);
+    if (!support || support.perCopy!==1)
+      invalid(path+'/on','Band needs one earlier body per copy.');
+    // Follow every transform of a repeated body in its own local frame.
+    // A module made of unrelated meshes is still ambiguous.
+    const leaves=support.leaves.map((body,i)=>{
+      const {at,matrix,geometry}=surfaceBand(part,body,path,invalid);
+      return {name:i?String(i+1):'',geometry,surface:surface(geometry),
+        matrix:matrix.setPosition(...at),asymmetric:true,color:part.color || 'accent'};
+    });
+    return {leaves};
   }
-  if (part.shape === 'sweep' || part.shape === 'tube') {
-    const { at, geometry } = sweep(part.path, path + '/path', invalid, part.wall);
+  if (part.shape === 'sweep' || part.shape === 'tube' || part.shape === 'stroke') {
+    const projected=part.shape==='stroke';
+    const points=projected ? strokePath(part,path,(ref,at)=>anchor(ref,siblings,at),invalid) : part.path;
+    const { at, geometry } = sweep(points, path + (projected?'/points':'/path'), invalid, part.wall);
     return {
       leaves: [
         {
@@ -200,7 +308,9 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
           color: part.color || 'body',
         },
       ],
-      line: { at },
+      // A mounted path is local to its bounding box. Absolute path
+      // coordinates remain unchanged for all unmounted strokes.
+      line: { at: part.attach ? part.at : part.at ? at.map((v,i)=>v+part.at[i]) : at },
     };
   }
   const line = part.from && span(part, path, siblings);
@@ -215,7 +325,10 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
         surface: surface(geometry),
         matrix,
         scaled: !!scale,
+        beveled: part.shape === 'bevel',
+        extruded: part.shape === 'extrude',
         ...(part.print ? {print:part.print} : {}),
+        ...(part.marks ? {marks:part.marks} : {}),
         asymmetric,
         color: part.color || 'body',
       },
@@ -248,6 +361,7 @@ function place(part, source, siblings, path) {
   const leaves = source.leaves.map((leaf) => ({
     ...leaf,
     path,
+    ...(part.material ? {material:part.material} : {}),
     color: part.palette?.[leaf.color] ?? STYLES[part.style]?.palette[leaf.color] ?? leaf.color,
     matrix: transform.clone().multiply(leaf.matrix),
   }));

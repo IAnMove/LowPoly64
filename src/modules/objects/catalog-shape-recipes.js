@@ -36,6 +36,10 @@ export function exampleForShape(shape) {
       part.path=[[0,-.9,0,1],[0,.05,0,1],[.23,.41,.28,1],[.8,.41,1.05,1]];
       part.wall=.12;
       break;
+    case 'stroke':
+      parts.unshift({name:'body',shape:'sphere',size:[2,1.8,1.5]});
+      Object.assign(part,{on:'body',width:.09,points:[[-.6,.24],[-.2,-.12],[.2,-.12],[.6,.24]],color:'trim'});
+      break;
     case 'band':
       parts.unshift({name:'body',shape:'cone',size:[2,2,2]});
       Object.assign(part,{on:'body',range:[.28,.53],color:'trim'});

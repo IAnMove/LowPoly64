@@ -1,7 +1,11 @@
+import { realmGuide, realmExample } from './realm-guide.js';
+import { portraitWords, portraitChoices } from './portrait-words.js';
+import { direction, portraitGuide, visageBrief } from './art-direction.js';
+import { positionChoices, lineChoices, offsetChoices, dimensionChoices } from './scene-line.js';
+import { innerWallChoice, mountingChoices, sceneRows, themeColors } from './scene-rows.js';
 import { retroSchemas } from '../retro/contract.js';
 import { validatedPlan } from '../retro/plan-file.js';
-import { compileWorkshop } from '../objects/workshop.js';
-import { repair } from '../objects/object-fix.js';
+import { assembleDirect } from './direct-program.js';
 import { checkData } from '../objects/template-source.js';
 import { STYLES } from '../objects/object-styles.js';
 
@@ -13,6 +17,13 @@ const item = scene.items.items.properties;
 const enums = (fields,keys)=>keys.split(' ').map(key=>key+'='+fields[key].enum.join('|')).join(' ');
 const common = 'Return one JSON object. No Markdown, code, asset references or links. Use only fields specified here. Omit unused keys, never use null. All colors are #RRGGBB strings. Use metres, Y up, X right, +Z front, angles in degrees.';
 const eras = enums(scene,'era light');
+const tailorBrief='Overcoat or tunic: hem 0..1 (hip to ankle), flare 0..1. Coat collar stand|lapels|scarf. For finery layer epaulets, cape or earrings.';
+const paintedPerson=[
+  tailorBrief,
+  'Required face:"custom", outfit, name. '+enums(actor,'outfit frame jaw skin cut expression pose prop gesture hat'),
+  'Optional yaw, look -65..65, nod -30..40, twist -55..55, color, accent, pants, hairColor, skinColor. gear is an array of up to 5 from '+actor.gear.items.enum.join('|')+'.',
+  'Optional fabric:{pattern,ink,tiles(1..12)}. '+enums(actor.fabric.properties,'pattern')+'.',
+].join(' ');
 const person = [
   'Person: name (short), face and outfit required. Choose specific hair, expression, pose and clothing colors.',
   enums(actor,'face outfit expression build frame hair cut hat skin pose prop gesture shoes bottom sleeves jaw'),
@@ -20,7 +31,16 @@ const person = [
   'Optional fabric:{pattern,ink,tiles(1..12)}. '+enums(actor.fabric.properties,'pattern')+'.',
 ].join(' ');
 const example = {
-  actor:{era:'ps2',light:'warm',shot:'bust',name:'Alba',face:'freckles',outfit:'work',color:'#21636F',cut:'bun',
+  actor:{name:'Eco',program:[
+    'shell=form(.92,1,.76,.62,.48,.12) | paint(#407A8A)',
+    'mask=form(1.35,.95,.84,.42,.49,.05) | top(shell) | paint(#F4DEAA) | eyes(#234869,.4,.1,.36,.33,.2) | mouth(#652338,-.37,.42,.08)',
+    'crest=cone(.2,.3,.2) | top(mask) | inset() | paint(#245471)',
+    'paw=form(.38,.25,.52,.86,.54,.24) | at(-.26,-.56,.12) | pair() | paint(#B3453B)',
+    'elbow=sphere(.18) | at(.43,.2,0) | paint(#307A88)',
+    'claw=bevel(.21,.19,.28) | at(.78,.32,.2) | paint(#B3453B)',
+    'limb=rod(elbow,claw,.18,.12) | paint(#307A88)',
+  ]},
+  human:{era:'ps2',light:'warm',shot:'bust',name:'Alba',face:'freckles',outfit:'work',color:'#21636F',cut:'bun',
     expression:'grin',gear:['glasses','scarf'],gesture:'wave'},
   set:{era:'ps1',light:'dusk',ground:'paving',world:{palette:'gold',horizon:'city',weather:'clear'},
     camera:[3,2,6,0,1,0],hero:'Quiosco',items:[
@@ -29,48 +49,165 @@ const example = {
     ],actors:[{x:0,z:1,face:'gentle',pose:'walk',outfit:'jacket',color:'#247995'}]},
   object:{name:'Portillo',program:['style(works)','hull=bevel(2,1.3,.85)',
     'port=porthole(.83,.83,.2) | front(hull,-.68,0) | spin(5s,z)',
-    'plate=box(.7,.23,.05) | front(hull,.7,.5) | print(sign,PORT)'].join('\n')},
+    'plate=tile(hull,front,.7,.5,.7,.23) | print(sign,PORT)',
+    'bolt=sphere(.12) | front(hull,.55,-.4)',
+    'ball=sphere(.19) | at(.82,.08,.72) | paint(#F4573E)',
+    'lever=rod(bolt,ball,.07) | paint(#8999A9)']},
 };
 
+const assembly = [
+  'Output name and program (JSON array of strings). One complete ASCII id=shape(w,h,d) | modifier() per string. Never invent functions. Full sizes >=.01. Only the calls below.',
+  'Shapes: box bevel taper pyramid wedge cylinder cone sphere hex ring. Use bevel(w,h,d) for softened edges. Cylinders point up Y, rotate(90,0,0) faces front. profile(w,h,d,r1,r2,r3,...) sculpts a closed solid with 3-8 radii bottom to top (0..1). For a vessel add | open(top).',
+  'form(w,h,d,base,top,bend) joins 5 rings. End widths base/top 0..1 (.25 round, .85 flat). Optional bend -1..1 pushes base forward (+Z). Optional seventh value 0..1 squares the section. Choose 3 main colors and a small bright accent. Use descriptive IDs like leatherBag or brassRim. The editor paints surfaces. Optional | material(cloth|leather|fur|skin|metal|wood|glass|rubber|paint|leaf|stone|paper).',
+  'Use | at(x,y,z) OR mount on an earlier part. front(p,u,v) is +Z (u right,v up). back is -Z. top(p) is +Y, bottom(p) is -Y (u right,v forward). left/right use u forward,v up. u,v=-1..1 align edges, default 0. Mounts touch bounding boxes. Add | surface() for curved supports or | inset() to embed half of the part. | rotate(x,y,z) degrees. | tip(p,top) or tip(p,bottom) touches a tilted local end. | pair() mirrors X about parent or origin. Never pair separate L and R.',
+  'Color with | paint(#RRGGBB). No comments or alternatives. One paint and one = per part. For fitted trim use band(parent,.2,.3) with heights 0..1. Band fits all copies of a box, bevel, sphere, cylinder, cone, ring, form or profile.',
+  'Place BOTH ends first. rod(a,b,.04) connects centers (nearest copy). rod(a,b,.2,.13) tapers with rounded ends. beam(a,b,.04) is square. rod(a,center,b,base,.04) targets local base or tip after rotation. No other mounts on rods. For curves use ONLY numbers: curve(diameter,x,y,z,x,y,z,...).',
+  'Paint directly on a shape with | oval(#hex,x,y,w,h) or | ink(#hex,thickness,x,y,x,y,...) for 2..12 points. Local FRONT xy -1..1. No geometry cost.',
+  'Only if motion is requested: | spin(6s,z) or | hinge(3s,z,pin,-30) | carry(lid,tag) to rotate this part, lid and tag around a fixed part named pin. List all moving details once. Max 8 moving names.',
+  'Repeat around the CENTER of a compact hub: blade=bevel(.13,.4,.06) | around(hub,6,z). Use z to face front or y to face up. For a fan on a stand put its hub at the top first, never repeat around the long support.',
+];
+const objectGuide = [
+  'Model the individual prop in 14-26 parts, as a handcrafted game asset in the requested style. Make each shape hold together from several angles. Preserve the requested features and color placement. Use fitted rims, panel lines, one legible graphic, small fasteners and one asymmetric functional detail. Contrast matt paint with reflective surfaces. Design the focal detail large enough to read at thumbnail size.',
+  ...assembly,
+  'Prefer mounting ALL details, not at(). disc(parent,face,u,v,diameter,depth) sits flat facing out. tile(parent,face,u,v,width,height) makes a thin panel. Use left/right for sides, front/back, top/bottom. Width,height in metres. E.g. dial=disc(boxId,front,-.5,.1,.4,.06) | pair().',
+  'Make functional layers shallow. Mount details on the part directly below (inset on rim, rim on plate). A lens, dial or button has a thin dark outer cylinder, a smaller inset and a glint. Reuse exact IDs for all supports. For frames or supports place compact joints then connect each consecutive pair with beam(A,B,.08). Connect a tilted end using rod(C,center,endPart,tip,.06). Use curve for a flexible loop with both ends INSIDE the case.',
+  'Vehicles: long axis Z, nose +Z. Use 2 rows of disc(body,left,u,-.92,diameter,depth) | inset() | pair() with u=+.68 then -.68 for four tires. Give the cabin contrasting glass tile(cab,left,...) | pair() and tile(cab,front,...). Layer roof details with top() on their actual support. Front lights are paired discs. No at() except body and cable endpoints.',
+  'Optional first line style(id) sets palette. Optional component() names after each style below:',
+  ...Object.entries(STYLES).map(([id,f])=>id+' '+f.components.join(' ')),
+  'Repeated detail example: slot=box(.03,.24,.02) | front(case,0,0) | row(6,x,.07) | paint(#223344). Row is centered. Keep count times spacing inside its parent. On a box add | print(sign,TEXT) up to 12 letters. Ring faces +Z already.',
+];
+
+const characterGuide = [
+  'Sculpt a character from 20-34 parts. Face +Z. Invent the silhouette and pose. Outer clothing IS the torso, centered at origin. People: torso .82 wide by 1 high, head .59 high, legs plus boots 1.26 high. Use head=portrait(w,h,d,jaw,cheek,boxiness) with traits 0..1. Mount on top of the highest clothing. Avoid stacking multiple torsos.',
+  ...assembly,
+  'For mascots make the head even wider than the torso. Pose rounded ears using top(head,-.66,0) | inset() | pair(). For human hair, hair=drape(head,.8,-.6) fits around the face. First number is length .5..2, second is sweep -1..1. Add asymmetric bangs in front at the forehead corners with form and mark. Layer cuffs and trim with band.',
+  'Legs: use two rounded trouser legs from bottom(torso,-.54,0) | pair(). Mount shoe(w,h,d) from bottom(legs) | pair() with projection along +Z. Never start two legs at a single point. Avoid spindly sticks. When a part is paired use | pair() on each child too (except band).',
+  'Set shoulders just inside the torso, hands OUTSIDE. Place both ends first. Use rod(shoulder,hand,.21,.15) | pair() when BOTH ends are paired. Mount a held object directly on a hand away from the face. For a handle use rod(hand,prop,.05).',
+  'Paint human or anime faces on ONE head line ending with | eyes(#iris,spread,y,w,h,tilt) for two detailed eyes centered at ±spread, AND | mouth(#hex,y,width,smile,opening) for lips. Front XY -1..1. Try spread .38, y .12, w .36, h .3. Tilt -1..1. Mouth near y=-.35, smile -.12.. .12, opening 0.. .2. Use ink for nose and scars. No separate eye parts.',
+  'For raised details: extrude(w,h,d,x,y,x,y,x,y,...) uses a simple XY outline. spot(parent,u,v,width,height) embeds an oval. stroke(parent,thickness,u,v,u,v,...) follows the surface. Keep points inside. Keep a muzzle small, LOW and inset via | mark(head,0,-.38). Use tip(arm,bottom) for a hand on a hanging arm.',
+];
 const instructions = {
   set:[
     'Design an original, playable-looking retro diorama of the request. Start with a clear focal silhouette assembled from real parts. Aim for 18-32 item rows. Layer foreground detail, action and distant scenery. Use contrasting materials, lit signs and repeated details. Do not copy the example. All animals, machines and unique buildings are assembled from items. For any object outside the kind list combine primitives and profiles, never invent a kind. Show the full focal point.',
-    'Root fields: '+eras+' '+enums(scene,'ground')+'. world is an object with '+enums(scene.world.properties,'palette horizon weather art sun orbit')+'. cel for anime, ink for comics, wash for gouache, noir for etching. Omit art for natural realism. Optional integer seed 0..2147483647.',
+    'Root fields: '+eras+' '+enums(scene,'ground')+'. world is an object with '+enums(scene.world.properties,'theme palette horizon weather art sun orbit')+'. psx for dither, ps2 for painted portraits, cel for anime, ink for comics, wash for gouache, noir for etching. Omit art for natural realism. Optional integer seed 0..2147483647.',
     'camera:[eyeX,eyeY,eyeZ,aimX,aimY,aimZ] looking mainly toward -Z, fov 30..64. Frame generously. hero is a unique placed item label. For a moving object optionally use swing:{pivot:label,axis:"yaw",degrees:360,seconds:6} to spin a labeled solid or copy, OR slide:{part:label,by:[0,1,0],seconds:4} to translate it.',
     'items is an array. Every item has kind,x,z. Optional y (base height unless centered below), label (max 40 chars), yaw,scale (.08..5), color,trim,glow (0..3),opacity (.05..1),material,finish. Repeat with repeat (2..12) AND step:[dx,dz]. Omit empty arrays. Do not repeat a hero or pivot. Every dimension must be positive.',
     enums(item,'kind material')+'.',
     'size:[width,height,depth] in metres. Box, cylinder, cone, sphere are CENTERED on [x,y,z]. For boxes optional panel=port|dial|vent|arch|grid|console. Beam runs from XYZ to end:[x,y,z], optional radius. Ring in XY with radius, thickness (tube radius), optional spokes 2..24. Box may have bevel up to half shortest side. Use radius AND height instead of size only for cylinders, cones, lamps, poles or columns. Profile solids use local profile rows: sweep [[x,y,z,radius],...] for curved bodies, lathe [[radius,y],...] from base to rim, loft [[z,xRadius,yRadius,yCenter],...] increasing z. For pipe use profile [[x,y,z],...] and radius. Extrude takes a polygon profile [[x,y],...] and depth. Positive radii. Use 2-12 points. Omit profile on primitives.',
     'Apartment with windows: size e.g. [5,4,4], optional roofShape gable|hip|spire|dome. Sign: size and finish:{text:"SHOP",ink:"#E2CB84"}. Short text <=16. For surfaces finish:{pattern,ink,tiles(1..12)}. '+enums(item.finish.properties,'pattern')+'.',
-    'Optional groups: give real shapes the same def string in local coordinates then place with one {kind:"copy",of:"groupName",x:0,z:0}. No kind def. Prefer direct rows. Optional paths array of {kind,points:[[x,z],[x,z]],width}. '+enums(scene.paths.items.properties,'kind')+'.',
+    'Use group:"uniqueName" on every connected piece of the main subject (e.g. body plus wings). Still use world coordinates. Put side scenery well to either side, away from the hero. A crag has its flat TOP at y, extends DOWN by size[1]. Place trees and buildings at the crag TOP y inside its XZ footprint. Put house bases, lamps and all trees on solid ground. A walk path is ground paint. Use box for boards and decks. Tray is a food tray.',
+    'Reusable copies: give real shapes the same def string in local coordinates then place with one {kind:"copy",of:"groupName",x:0,z:0}. No kind def. Prefer direct rows. Optional paths array of {kind,points:[[x,z],[x,z]],width}. '+enums(scene.paths.items.properties,'kind')+'.',
     'Optional actors array: people only, add x,z to each. y means foot height. Use targets:{rightHand:label} for reaching an item. '+person,
   ],
-  actor:[
+  actor:characterGuide,
+  human:[
     'Design a single expressive retro character with a memorable silhouette, an intentional pose, a coordinated palette and distinct features. '+eras+' '+enums(actor,'shot')+'.',
     person,
-    'Optional '+enums(actor,'faceArt ears noseShape teeth')+'. For a fantasy character combine ear shape, skinColor and gear. Optional headScale .8..1.7, armScale .7..1.4, legScale .6..1.3. Add features:{eyes,nose,mouth,iris,marks}. For eyes,nose,mouth choose from face values, iris hex, marks an array up to 4 distinct choices from '+actor.features.properties.marks.items.enum.join('|')+'.',
+    tailorBrief,visageBrief+' Optional world:{art,theme,horizon,weather}. '+enums(scene.world.properties,'art theme horizon weather')+'.',
+    'Optional '+enums(actor,'faceArt ears noseShape teeth facialHair')+'. For a fantasy character combine ear shape, skinColor and gear. Optional headScale .8..1.7, armScale .7..1.4, legScale .6..1.3. Add features:{eyes,nose,mouth,iris,marks}. For eyes,nose,mouth choose from '+actor.features.properties.eyes.enum.join('|')+', iris hex, marks an array up to 4 distinct choices from '+actor.features.properties.marks.items.enum.join('|')+'.',
   ],
-  object:[
-    'Build an original editable object, not a whole scene. Return a short name and a program string with one workshop line per part. Aim for 8-20 lines and 800 triangles. Use a distinct silhouette, details, trim and surface motifs.',
-    'Start with style(id). Select components freely from these palettes, id first on each line:',
-    ...Object.entries(STYLES).map(([id,f])=>id+' '+f.components.join(' ')),
-    'One unique ASCII name=shape(width,height,depth) or name=component(). Shapes: box bevel taper pyramid wedge cylinder cone sphere hex ring. Or lathe(w,h,d,r,y,r,y,r,y) with increasing y from 0 to 1 and radius up to 1.',
-    'After | attach to earlier part using on(parent), under(parent), left(parent), right(parent), back(parent) or front(parent). Optional front(parent,u,v) with u,v from -1 to 1. No fourth argument. Only for unattached shapes at(x,y,z) sets center.',
-    'To connect shapes use bridge=beam(a,top,b,bottom,.1) between existing parts or bar=rod(x,y,z,x,y,z,width). Bent tube curve=sweep(x,y,z,diameter,x,y,z,diameter,x,y,z,diameter). A fitted stripe: stripe=band(body,.3,.5) | paint(trim).',
-    'Chain commands: paint(body) or trim,shadow,accent,light,brass,steel,wood,ivory,#RRGGBB. rotate(x,y,z), mirror(x,parent), row(count,x,spacing), around(hub,8,z). On box: print(sign,TEXT) with <=12 characters. For movement spin(6s,z) or hinge(4s,x,edge_back,-65).',
-  ],
+  object:objectGuide,
 };
 
-export function directInstructions(profile) {
+export function revisionGuide(profile,legacyHuman=false) {
+  if (legacyHuman) return [common,...instructions.human].join('\n');
+  if (profile==='set') return [common,...instructions.set.slice(1)].join('\n');
+  if (!['object','actor'].includes(profile)) throw Error('Tipo de plano desconocido.');
+  return [common,...assembly.slice(1),...instructions[profile].slice(assembly.length+1)].join('\n');
+}
+
+// Cheap models spend less of the reply reproducing the tool catalogue
+// when static builds get a small, task-specific geometry vocabulary.
+// Keep the full guide available for manual clients and visual revisions.
+const motionWords=/\b(?:anim\w*|mov\w*|gira\w*|gir[oe]s?|rotat\w*|spin\w*|swing\w*|action|oscil\w*|vueltas?|abat\w*|abrir|abre|sube|circul\w*|funcion\w*|desliz\w*|loop)\b/i;
+const vehicleWords=/\b(?:auto|coche|camion\w*|furg\w*|bici\w*|van|camper|bus|autobus|caravana|automovil|tren|moto\w*|vehicul\w*|auto\w*|truck|wagon|car|bike|trike|kart|tyres?|ruedas?|tires?|wheels?|vehicle)\b/i;
+const designTips={
+  object:[
+    'Handcraft one distinctive game prop, readable from three angles. Plan 3 big masses first, contrasting functional layers second, lettering, fasteners and glints last. 15-26 parts. A bevel has a rectangular footprint. Form is OVAL like a pear. Use bevel for cases, roofs and machines.',
+    'Use actual mounts instead of at() for details. tile(p,face,u,v,width,height) is a thin plaque. disc(p,face,u,v,diameter,depth) sits flat facing outward. face=front|back|left|right|top|bottom. Sizes in metres. Use stacked discs to recess a dark dial or glass lens inside a bright rim. For trim use band, NOT an oversized box. Every part must touch its support.',
+    'Row of slots: slot=box(.03,.24,.02) | front(case) | row(6,x,.07). Add a short printed label to a box or tile with | print(sign,PORT). Ring faces forward. One asymmetric functional feature. Avoid floating cables.',
+  ],
+  actor:[
+    'Invent a memorable game character, 20-30 parts. Face +Z. One torso made from the outfit. One torso made of clothing at 0. People: torso .82 wide by 1 high, legs and boots 1.26 high. Head .59 high (.78 for JRPG or 1.14 for chibi). Animal mascots: head wider than body. Favor expressive curves and an asymmetric pose.',
+    'Use top(torso) for the head, NEVER inset the head. Human head=portrait(w,h,d,jaw,cheek,boxiness) with traits 0..1 e.g. portrait(.49,.59,.48,.44,.61,.28). Append | eyes(#iris,.38,.1,.4,.32,.12) | mouth(#lips,-.36,.41,.09,.03) on the SAME head line. Customize spread,y,w,h,tilt and mouth y,w,bend,opening. Ears via right(head,0,-.08) | inset() | pair(). hair=drape(head,.83,-.5) fits the scalp, drop .5..2, sweep -1..1. Add asymmetric bangs with | mark(head,.58,.64).',
+    'Animal face: spot(parent,u,v,w,h) embeds an oval. Mount pupils on the eye with spot and pair both. Muzzle LOW via | mark(head,0,-.38). Ears: top(head,-.66,0) | inset() | pair(). stroke(parent,thickness,u,v,u,v,...) follows the surface.',
+    'Place separated legs with bottom(torso,-.6,0) | pair() then shoe(w,h,d) | bottom(legs) | pair(). Toes face +Z. Mount paired shoulders onto the sides of the outfit. Place hands before arms. hand=sphere(.18) | right(shoulder) | move(0,-.57,.29) then arm=rod(shoulder,hand,.21,.14). Repeat pair() on a child mount when its parent is paired. Fit a small prop to a visible hand.',
+  ],
+};
+function briefGuide(profile,brief) {
+  const idea=brief.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const animated=motionWords.test(idea);
+  if(profile==='set') {
+    const [opening,world,camera,items,kinds,shapes]=instructions.set;
+    return [
+      opening.replace('18-32','16-26'),
+      'Compose a coherent small place in 3 planes. 1. Large focal object and one person at different x. 2. Functional supports and small details in contact. 3. Distant landscape comes from world.horizon, never floating props. Keep the sky clear. Spend rows on silhouette and asymmetry, not filler. Limit each JSON row to useful fields.',
+      world,camera.split(' For a moving')[0]+(animated?' '+camera.slice(camera.indexOf('For a moving')):''),
+      items,kinds,shapes,
+      'Assign the SAME group string to all pieces of a custom main object, XYZ remain world coordinates. hero must equal a single placed label exactly. Do not group the floor, actors or background with it. Crag Y is its flat TOP. Place trees and buildings on dry ground, paths only on land. Box for slabs. Tray includes food. A cabin is 6x5x5 with its own roof. For custom buildings use apartment with size [5,4,4] and optional roofShape gable|hip|spire|dome.',
+      'A sign uses finish:{text:"SHOP"} max 16 letters. Colored box surfaces can use finish:{pattern,ink,tiles:3}. '+enums(item.finish.properties,'pattern')+'. Texture broad areas. Kiosk spans 3.75x2.7x2.9. Put a sign above its awning.',
+      'Optional actors:[{x,z,face,outfit,pose,color,accent,yaw}]. Feet start at y=0. '+enums(actor,'face outfit pose hat')+'. Optional hair,skin and gesture: '+enums(actor,'hair skin gesture')+'. Turn actors toward the action. Keep hands away from faces.',
+      'Optional paths:[{kind,points:[[x,z],[x,z]],width}]. '+enums(scene.paths.items.properties,'kind')+'. Boards is a fence. Use walk for a footpath.',
+    ];
+  }
+  if(!designTips[profile]) return instructions[profile];
+  return [
+    ...designTips[profile].slice(0,1),...assembly.slice(0,7),
+    ...(animated?[assembly[7]]:[]),
+    ...designTips[profile].slice(1),
+    ...(profile==='object' ? [
+      'Optional first line style(id) sets palette. id: '+Object.keys(STYLES).join('|')+'.',
+      assembly[8],
+      ...(vehicleWords.test(idea)?[
+        'Road vehicles: bevel lower hull, bevel upper cabin stacked via top(hull). +Z forward, Z length > X width. Glass is thin tiles on the cabin, roof via top(cabin), roof items via top(roof). Side tire example: tire=disc(hull,left,.66,-.91,.7,.27) | inset() | pair() | paint(#292733). Rear pair with u=-.66. Give both axles hubs and add paired headlights on the LOWER hull front below glass.',
+      ]:[]),
+    ]:[]),
+    'Keep IDs exact. Finish EVERY line. Output JSON only. Check both endpoints of every connector exist.',
+  ];
+}
+
+const staticProp={name:'Brújula',program:[
+  'base=bevel(1.62,.35,1.42) | paint(#144C41)',
+  'dial=disc(base,top,0,0,1.24,.09) | paint(#B98444)',
+  'face=disc(dial,top,0,0,1.12,.025) | paint(#FADF9A)',
+  'needle=bevel(.08,.05,.85) | top(face) | rotate(0,30,0) | paint(#D34938)',
+  'pin=sphere(.13) | top(needle) | inset() | paint(#DDC46D)',
+  'badge=tile(base,front,0,0,.68,.19) | print(sign,NORTH)',
+]};
+
+export function directInstructions(profile,legacyHuman=false,brief='',theme,options={}) {
+  if (legacyHuman && profile==='actor') profile='human';
   if (!Object.hasOwn(instructions,profile)) throw Error('Elige escena, personaje u objeto.');
-  return [common,...instructions[profile],'Minimal syntax example only. Invent the requested design: '+JSON.stringify(example[profile])].join('\n');
+  const request=direction(profile,brief,theme,options);
+  const {human,art,era}=request;
+  if(human)return [common,...portraitGuide(request,paintedPerson,brief)].join('\n');
+  if(profile==='set'&&request.fantasy){
+    const sample={...realmExample,era,world:{...realmExample.world,art}};
+    if(request.theme)sample.world.theme=request.theme;
+    return [common,...realmGuide(request.theme,art),'Syntax only. Invent the scene: '+JSON.stringify(sample)].join('\n');
+  }
+  const guide=brief ? briefGuide(profile,brief) : instructions[profile];
+  let sample=brief && profile==='object' && !motionWords.test(brief) ? staticProp : example[profile];
+  const look=[];
+  if(profile==='set'&&art){
+    sample={...sample,era,world:{...sample.world,art}};
+    look.push('Required era "'+era+'" and world.art "'+art+'".');
+    if(art==='ps2')look.push('Give a foreground actor a haircut, iris, expressive brows and a print. '+visageBrief);
+  }
+  if((profile==='object'||profile==='actor')&&art==='ps2')
+    look.push('PS2 painted finish applied locally. Use material for each surface, inset details, three controlled colors and a small warm highlight.');
+  return [common,...guide,...look,'Minimal syntax example only. Invent the requested design: '+JSON.stringify(sample)].join('\n');
 }
 
 // A single direct request has no tool-retry loop. Accept common JSON spelling
-// variants without guessing parts, clamping geometry or dropping unknown keys.
+// variants without dropping unknown parts, properties or supports.
 // Always pass the resulting plan through the exact editor validators.
 function canonical(value, spec, path, edits) {
   function mark() { edits.push(path); }
   if (typeof value === 'string') {
+    if(value==='nothing'&&path.endsWith('/prop')&&spec.enum?.includes('none')){
+      mark();return 'none';
+    }
     if (spec.enum) {
       const match = spec.enum.find(s=>typeof s==='string' && s.toLowerCase()===value.trim().toLowerCase());
       if (match && match!==value) { mark(); return match; }
@@ -89,6 +226,8 @@ function canonical(value, spec, path, edits) {
   }
   if (!spec.properties || !value || typeof value!=='object' || Array.isArray(value)) return value;
   const out={...value};
+  if(spec.properties===actor||/^\/actors\/\d+$/.test(path))
+    portraitWords(out,path,edits,actor.features.properties.eyes.enum);
   const move=(from,to)=>{
     if (Object.hasOwn(out,from) && !Object.hasOwn(out,to)) {
       out[to]=out[from];
@@ -96,9 +235,70 @@ function canonical(value, spec, path, edits) {
       edits.push(path+'/'+to);
     }
   };
+  if(spec===scene.swing && typeof out.axis==='string' && ['x','y','z'].includes(out.axis)) {
+    out.axis=({x:'pitch',y:'yaw',z:'roll'})[out.axis];
+    edits.push(path+'/axis · '+out.axis);
+  }
+  if(/^\/actors\/\d+$/.test(path) && out.expression==='gentle') {
+    out.expression='smile';
+    edits.push(path+'/expression · gentle → smile');
+  }
   if (spec.properties===item) {
     move('type','kind');
     move('name','label');
+    // Keep the entire item and its authored dimensions. Only translate
+    // familiar material names, a regular plural or a dimensioned crate.
+    if (typeof out.kind==='string') {
+      const kind=out.kind.toLowerCase();
+      const singular=kind.endsWith('s') ? kind.slice(0,-1) : '';
+      if (['box','sphere','cone','cylinder','ring'].includes(singular)) {
+        out.kind=singular;
+        edits.push(path+'/kind · '+kind+' → '+out.kind);
+      } else if (kind==='crate' && Array.isArray(out.size) && out.size.length===3) {
+        out.kind='box';
+        edits.push(path+'/kind · crate → box');
+      }
+    }
+    // A cabin already includes a gabled roof. Large round solids use
+    // their equivalent explicit dimensions and the usual size limits.
+    if(out.kind==='cabin' && out.roofShape==='gable') {
+      delete out.roofShape;
+      edits.push(path+'/roofShape · tejado a dos aguas integrado');
+    }
+    if(['cone','cylinder'].includes(out.kind) && out.size===undefined &&
+       typeof out.radius==='number' && out.radius>item.radius.maximum && out.radius<=55 &&
+       typeof out.height==='number' && out.height>0) {
+      out.size=[out.radius*2,out.height,out.radius*2];
+      delete out.radius;
+      delete out.height;
+      edits.push(path+'/size · diámetro y altura');
+    }
+    if(['pine','birch','oak','snag','rock','shard','lantern','candle','brazier','vial'].includes(out.kind)
+       && out.size===undefined && Number.isFinite(out.radius)&&out.radius>0&&out.radius<=55
+       && Number.isFinite(out.height)&&out.height>0&&out.height<=110){
+      out.size=[out.radius*2,out.height,out.radius*2];
+      delete out.radius;
+      delete out.height;
+      edits.push(path+'/size · diámetro y altura');
+    }
+    if(out.kind==='pave'&&out.material==='paving'){
+      out.kind='slab';
+      edits.push(path+'/kind · losa de pavimento');
+    }
+    const surfaces={wood:'timber',brass:'metal',iron:'metal',steel:'metal',cloth:'canvas'};
+    const material=typeof out.material==='string'?out.material.toLowerCase():'';
+    if (Object.hasOwn(surfaces,material)) {
+      out.material=surfaces[material];
+      edits.push(path+'/material · '+material+' → '+out.material);
+    }
+    if (out.material==='tiles' && out.finish?.pattern==='tiles') {
+      out.finish={...out.finish,pattern:'grid'};
+      edits.push(path+'/finish/pattern · tiles → grid');
+    }
+    if (typeof out.opacity==='number' && out.opacity>=.01 && out.opacity<item.opacity.minimum) {
+      edits.push(path+'/opacity · '+out.opacity+' → '+item.opacity.minimum);
+      out.opacity=item.opacity.minimum;
+    }
     if (Array.isArray(out.position) && out.position.length===3 && !['x','y','z'].some(k=>Object.hasOwn(out,k))) {
       [out.x,out.y,out.z]=out.position;
       delete out.position;
@@ -139,25 +339,125 @@ function guideIssue(error) {
   return hint ? error.message+' '+hint : error.message;
 }
 
+// A named group is a real selection in the editor. Only substitute its
+// first row when a missing hero uniquely names an existing assembly.
+// Existing individual (including duplicate) labels always take priority.
+function matchHero(args,fields) {
+  if(typeof args?.hero!=='string' || !Array.isArray(args.items) || args.items.length>80 ||
+     args.items.some(row=>!row || !row.def && (row.label===args.hero || row.of===args.hero))) return;
+  const key=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const tokens=key(args.hero).split(/[\s_-]+/);
+  const hits=new Map();
+  for(const [i,row] of args.items.entries()) {
+    if(row.def || typeof row.group!=='string') continue;
+    const group=key(row.group);
+    if(group===key(args.hero) || group.length>=5 && tokens.includes(group)) {
+      if(!hits.has(row.group)) hits.set(row.group,i);
+    }
+  }
+  if(hits.size===1) {
+    const [[group,i]]=hits;
+    args.hero=i;
+    fields.push('/hero · encuadre del grupo '+group);
+  }
+}
+
+// A set has one motion track. Never throw away other proposed animations
+// silently. Offer only replays that pass the entire editor validator.
+export function sceneChoices(source) {
+  const args=source?.command==='compose_set'?source.args:source;
+  const swings=args?.swing;
+  if(!Array.isArray(swings)&&Array.isArray(args?.items)&&args.items.length<=80){
+    const options=[];
+    function propose(changes,to){
+      const next={...args,...changes};
+      if(changes.hero===undefined&&Object.hasOwn(changes,'hero'))delete next.hero;
+      const input=source===args?next:{...source,args:next};
+      try{prepareDirect('set',input);}catch{return;}
+      options.push({to,input,action:'scene'});
+    }
+    // Character fields may have been placed beside the cast instead of
+    // inside it. A shallow merge would leave the unwanted fields in place.
+    for(const {input,to} of portraitChoices(args)){
+      const clean=source===args?input:{...source,args:input};
+      try{prepareDirect('set',clean);}catch{continue;}
+      options.push({input:clean,to,action:'scene'});
+    }
+    if(options.length)return options;
+    const rings=args.items.filter(o=>o?.kind==='sphere'&&o.spokes!=null&&o.thickness!=null);
+    if(rings.length===1){
+      const row=rings[0],name=row.label??'Pieza '+(args.items.indexOf(row)+1);
+      const replace=(spec,to)=>propose({items:args.items.map(item=>item===row?spec:item)},to);
+      replace({...row,kind:'ring'},name+' · usar aro con radios');
+      const sphere={...row};
+      delete sphere.spokes;delete sphere.thickness;
+      replace(sphere,name+' · esfera sin radios');
+    }
+    if(!options.length){
+      const fallback=themeColors(args);
+      if(fallback)propose({items:fallback.items},fallback.to);
+    }
+    if(!options.length){
+      const fix=innerWallChoice(args);
+      if(fix)propose({items:fix.items},fix.to);
+    }
+    if(!options.length)for(const {items,to} of positionChoices(args.items))
+      propose({items},to);
+    if(!options.length&&!Number.isInteger(args.hero)&&!args.slide&&!args.watch)
+      for(const {items,to} of lineChoices(args.items))propose({items},to);
+    if(!options.length)for(const {items,to} of dimensionChoices(args.items))
+      propose({items},to);
+    if(!options.length)for(const {items,to} of offsetChoices(args))
+      propose({items},to);
+    if(!options.length)for(const {items,to} of mountingChoices(args.items))
+      propose({items},to);
+    // A single unfinished prop can be set aside explicitly. Only isolated
+    // names with 0–2 coordinates: no code, labels, links, IDs or options.
+    if(!options.length&&(!args.hero||typeof args.hero==='string')&&!args.watch&&!args.slide&&args.items.length>=8&&
+       args.items.every(s=>typeof s==='string'&&!s.includes(':#'))){
+      const lost=args.items.map((row,i)=>({i,row})).filter(({row})=>
+        /^[a-z][a-zA-Z]{1,23}(?:\s+-?(?:\d+(?:\.\d+)?|\.\d+)){0,2}$/.test(row.trim()));
+      if(lost.length===1){
+        const {row,i}=lost[0];
+        propose({items:args.items.filter((_,k)=>i!==k)},'Montar sin la pieza incompleta «'+row.trim()+'» · '+(i+1));
+      }
+    }
+    if(!options.length&&typeof args.hero==='string'){
+      const entries=args.items.map((row,index)=>({o:Array.isArray(row)?{...row.at(-1),kind:row[0]}:row,index})).
+        filter(({o})=>o&&!o.def&&o.label===args.hero);
+      if(entries.length>=2&&entries.length<=4)for(const {o,index} of entries)
+        propose({hero:index},'Enfocar '+args.hero+' · '+o.kind+' '+(index+1));
+      if(!entries.length&&args.camera?.length===6)
+        propose({hero:undefined},'Usar la cámara sin enfocar «'+args.hero+'»');
+    }
+    return options.length?options:undefined;
+  }
+  if(!Array.isArray(swings) || swings.length<2 || swings.length>3 ||
+     swings.some(row=>!row || typeof row.pivot!=='string' || row.pivot.length>40)) return;
+  const choices=[];
+  for(const swing of swings) {
+    const next={...args,swing};
+    const input=source===args?next:{...source,args:next};
+    try { prepareDirect('set',input); }
+    catch { return; }
+    choices.push({to:swing.pivot,input});
+  }
+  if(new Set(choices.map(c=>c.to)).size===choices.length) return choices;
+}
+
 export function prepareDirect(profile, input, edits=[]) {
   checkData(input);
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Se esperaba un objeto JSON.');
-  if (profile === 'object') {
-    if (Object.keys(input).some(k=>!['name','program'].includes(k)) || typeof input.program !== 'string'
-      || /(?:^|\n|\x60{3}(?:retrovisor|text)?)\s*build\s*\(/i.test(input.program)) throw Error('El objeto necesita un programa de piezas.');
-    const design = { ...compileWorkshop(input.program), name:input.name ?? 'Objeto', format:'retrovisor-object',version:1 };
-    const result = repair(design);
-    if (!result.ok) throw Error('Revisa las medidas y nombres del objeto.');
-    const changes = result.changes.map(c=>c.piece);
-    return { design:result.design, program:input.program, changes,
-      ...(changes.length ? {original:design,appliedOnInsert:true} : {}) };
-  }
+  if (profile === 'object' || (profile === 'actor' && Object.hasOwn(input,'program')))
+    return assembleDirect(input,profile==='actor',edits);
   const command = profile === 'set' ? 'compose_set' : profile === 'actor' ? 'design_actor' : null;
   if (!command) throw Error('Tipo de plano desconocido.');
   const source = Object.hasOwn(input,'command') ? input : {command,args:input};
   if (source.command!==command) throw Error('El tipo de plano no coincide con tu elección.');
   const fields=[];
-  const args=canonical(source.args,retroSchemas[command],'',fields);
+  const request=profile==='set'?sceneRows(source.args,fields):source.args;
+  const args=canonical(request,retroSchemas[command],'',fields);
+  if(profile==='set') matchHero(args,fields);
   try {
     const plan=validatedPlan({...source,args});
     edits.push(...fields);

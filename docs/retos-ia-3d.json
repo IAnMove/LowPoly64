@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "usage": "Propuesta de evaluación. En la primera petición envía solo brief a través del perfil y modo indicados. Reserva checks para la revisión y edit para una segunda prueba de edición aislada. Una capacidad ausente cuenta como fallo y se documenta.",
+  "cases": [
+    {
+      "id": "O1",
+      "profile": "object",
+      "mode": "Taller",
+      "brief": "Una regadera de cerámica con panza de pera, asa que deja hueco y pico acanalado. Estilo PS2.",
+      "checks": [
+        "panza asimétrica en altura",
+        "asa con hueco pasante",
+        "pico unido, estrecho y ascendente"
+      ],
+      "edit": "Alarga solo el pico y conserva su raíz y el asa."
+    },
+    {
+      "id": "O2",
+      "profile": "object",
+      "mode": "Taller",
+      "brief": "Una radio portátil como un pequeño acordeón, con dos cajas unidas por un fuelle rojo y una antena inclinada. PS1.",
+      "checks": [
+        "dos mitades diferenciadas",
+        "fuelle con pliegues repetidos",
+        "antena con base unida"
+      ],
+      "edit": "Duplica los pliegues sin ensanchar el conjunto."
+    },
+    {
+      "id": "O3",
+      "profile": "object",
+      "mode": "Taller",
+      "brief": "Un farol colgante con forma de capullo abierto, tres hojas de latón y un núcleo luminoso azul.",
+      "checks": [
+        "tres hojas radiales",
+        "luz visible entre hojas",
+        "enganche superior continuo"
+      ],
+      "edit": "Ábrelo más sin mover el núcleo."
+    },
+    {
+      "id": "O4",
+      "profile": "object",
+      "mode": "Taller",
+      "brief": "Una parada de autobús diminuta hecha con una vieja vela de barco, un banco curvo y una placa con el número 7.",
+      "checks": [
+        "cubierta inclinada y tensa",
+        "banco utilizable",
+        "placa legible sin flotar"
+      ],
+      "edit": "Hazla apta para tres personas conservando el número."
+    },
+    {
+      "id": "P1",
+      "profile": "actor",
+      "mode": "Humano editable",
+      "brief": "Retrato PS2 de una salinera mayor. Pómulos altos, pelo cobrizo, un ojo con cicatriz y la mirada desviada hacia la izquierda del encuadre.",
+      "checks": [
+        "edad y pómulos",
+        "pelo cobrizo y cicatriz próxima al ojo",
+        "mirada lateral perceptible"
+      ],
+      "edit": "Mira a la derecha sin girar la cabeza ni cambiar la ropa."
+    },
+    {
+      "id": "P2",
+      "profile": "actor",
+      "mode": "Humano editable",
+      "brief": "Una escribana de fantasía oscura con abrigo amplio, trenza plateada y un libro abierto que lee con ambas manos. Plano medio PS2.",
+      "checks": [
+        "libro abierto entre manos",
+        "cabeza y ojos orientados a la página",
+        "trenza y silueta del abrigo distinguibles"
+      ],
+      "edit": "Pasa a cuerpo entero y alarga el bajo sin cambiar rostro ni pose."
+    },
+    {
+      "id": "P3",
+      "profile": "actor",
+      "mode": "Por piezas",
+      "brief": "Un guardián de marea con cuerpo de caracola, dos patas cortas, una pinza grande y tres ojos sobre tallos. PS1.",
+      "checks": [
+        "caracola como centro del cuerpo",
+        "pinza lateral asimétrica y dos apoyos",
+        "tres ojos elevados separados"
+      ],
+      "edit": "Reduce los tallos a la mitad y conserva los ojos."
+    },
+    {
+      "id": "P4",
+      "profile": "actor",
+      "mode": "Por piezas",
+      "brief": "Un músico ambulante cuyo cuerpo es una caja de música ovalada. Tiene ruedas pequeñas y una manivela trasera. PS2.",
+      "checks": [
+        "caja ovalada frontal",
+        "ruedas en contacto",
+        "manivela identificable de perfil"
+      ],
+      "edit": "Traslada la manivela a un costado sin cambiar las ruedas."
+    },
+    {
+      "id": "S1",
+      "profile": "set",
+      "mode": "Escena libre",
+      "brief": "Una tintorera entrega una flor a un mensajero a través de un mostrador bajo un arco de piedra. Amanecer, fantasía oscura PS2.",
+      "checks": [
+        "dos personas en lados distintos",
+        "flor y manos visibles en el intercambio",
+        "mostrador y arco con apoyo"
+      ],
+      "edit": "Ensancha el mostrador un 25 % y mantén a ambos interlocutores junto al mostrador."
+    },
+    {
+      "id": "S2",
+      "profile": "set",
+      "mode": "Escena libre",
+      "brief": "En un puerto inundado, una barca-taller amarrada a un pontón repara relojes bajo el letrero HORA. Estilo PS1 nocturno.",
+      "checks": [
+        "barca y pontón separados por agua",
+        "al menos un reloj reconocible",
+        "rótulo legible y sostenido"
+      ],
+      "edit": "Convierte la noche en niebla verdosa conservando la composición."
+    },
+    {
+      "id": "S3",
+      "profile": "set",
+      "mode": "Escena libre",
+      "brief": "Patio de vecindad nevado en los noventa. Dos vecinos cuelgan una guirnalda entre balcones y abajo hay una bicicleta roja. PS2.",
+      "checks": [
+        "patio con dos niveles",
+        "guirnalda continua anclada en ambos extremos",
+        "bicicleta roja con dos ruedas reconocibles"
+      ],
+      "edit": "Cambia el color de la bicicleta sin modificar al resto."
+    },
+    {
+      "id": "S4",
+      "profile": "set",
+      "mode": "Escena libre",
+      "brief": "Una biblioteca de montaña construida dentro de un viaducto. Dos arcos con estanterías y un tercero abierto hacia la niebla. PSX.",
+      "checks": [
+        "tres vanos diferenciables",
+        "libros únicamente en dos vanos",
+        "profundidad visible por el vano libre"
+      ],
+      "edit": "Haz que el arco central sea el abierto y mantén el ritmo de los tres."
+    }
+  ]
+}

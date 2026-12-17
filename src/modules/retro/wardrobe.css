@@ -76,6 +76,10 @@
 .ai-palettes [data-palette=jade] { --sky:linear-gradient(170deg,#071645,#127486 40%,#a6f7d8); }
 .ai-palettes [data-palette=rose] { --sky:linear-gradient(170deg,#7051ac,#efa5c2 48%,#ffe2d8); }
 .ai-palettes [data-palette=ash] { --sky:linear-gradient(170deg,#27283b,#887e83 55%,#efd8bd); }
+.ai-palettes [data-palette=garnet] { --sky:linear-gradient(170deg,#120f2c,#56335b 55%,#d58073); }
+.ai-palettes [data-palette=lagoon] { --sky:linear-gradient(170deg,#07172c,#0d515a 55%,#9cd8b7); }
+.ai-palettes [data-palette=soot] { --sky:linear-gradient(170deg,#190f26,#7e282b 55%,#ff944e); }
+.ai-palettes [data-palette=iris] { --sky:linear-gradient(170deg,#272659,#9864ac 55%,#ffcb8b); }
 .ai-palettes [data-palette=moon] { --sky:linear-gradient(170deg,#191845,#7269be 55%,#f1a9c5); }
 .ai-plan .ai-palettes button[aria-pressed=true] { border-color:var(--mint); color:var(--mint); background:#1b3c3b; }
 .ai-atmos .ai-mist { display:grid; grid-template-columns:auto 1fr; gap:4px; margin-block:8px; }

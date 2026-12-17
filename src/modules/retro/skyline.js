@@ -1,3 +1,5 @@
+import { paintCaldera } from './distant-caldera.js';
+import { paintRealm } from './distant-realm.js';
 import { paintHills } from './distant-hills.js';
 import { paintTerraces } from './distant-terraces.js';
 import { paintDecks } from './distant-decks.js';
@@ -9,6 +11,8 @@ import { mix } from './world-colors.js';
 // interactive buildings or terrain appear in the outliner or in GLB bounds.
 export function skyline(data,w,h,world,colors,noise){
   const kind=world.horizon;
+  if(kind==='caldera')return paintCaldera(data,w,h,world,colors,noise);
+  if(kind==='grove'||kind==='citadel')return paintRealm(data,w,h,world,colors,noise);
   if(['plain','sea','clouds'].includes(kind))return;
   if(kind==='terraces'||kind==='karst')return paintHills(data,w,h,world,colors,noise,kind==='terraces'?paintTerraces:null);
   if(kind==='decks')return paintDecks(data,w,h,world,colors);

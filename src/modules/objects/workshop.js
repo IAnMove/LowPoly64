@@ -1,13 +1,15 @@
+import { movableBranches } from './object-branches.js';
 import { swapPart } from './object-swap.js';
 import { scalePart } from './object-scale.js';
 import { STYLES, styleIDs, swatch } from './object-styles.js';
 import { invalid } from './object-assembly.js';
-import { formStatement } from './workshop-forms.js';
+import { MARKS } from './front-art.js';
+import { formStatement, faceShape } from './workshop-forms.js';
 import { compileObject, reviseObject } from './object-design.js';
 import { COMPONENTS } from './object-components.js';
 import { machinePlan, machines } from './mechanism-plan.js';
 import { buildMachine } from './mechanisms.js';
-import { DEFAULT_PALETTE, FACES, SHAPES } from './object-schema.js';
+import { DEFAULT_PALETTE, FACES, SHAPES, MAX_CYCLES, MAX_FOLLOWERS, FINISHES, SURFACES } from './object-schema.js';
 
 export const workshopSamples = {
   mill: ['build(windmill,shaft=right,glazing=front,blades=6)', 'tejado | paint(#ae3b29)'],
@@ -45,16 +47,27 @@ export const workshopGuide = [
   'Optional first line build(windmill,shaft=right,glazing=front,blades=6) or build(locomotive), build(factory), build(walker), build(chest), build(invention).',
   'One statement per line. name = shape(width,height,depth) or name = component() then optional | commands. Y up, +Z front. No JavaScript.',
   'on(parent) under(parent) front(parent,u,v) back(parent) left(parent) right(parent) attach(parent,face,u,v) mount(axle). Optional u,v -1..1. Earlier parents only.',
+  'shoe(w,h,d[,rise,ankle]) builds a sole, toe and cuff in one loft. The toe points along +Z. Rise 0..1, ankle depth .2..1.',
+  'portrait(w,h,d[,jaw,cheek,boxiness]) sculpts a face as an eight-section loft with each trait in 0..1. Add eyes, mouth or ink on that line and use drape for hair.',
+  'form(w,h,d,base,top[,bend,boxiness]) builds an editable loft. End widths 0..2 relative to the waist, bend -1..1 moves the base forward. Boxiness 0..1 goes from round to squared. Try form(1,1.3,.65,.6,.87,.15).',
+  'finish(psx|ps2|story|worn|plain) bakes textures. psx = crisp dither, ps2 = soft hand-painted detail. Choose descriptive names or use | material(' + SURFACES.join('|') + '). Existing prints stay intact.',
   'style(' + styleIDs.join('|') + ') on its own line sets the palette. Or part | style(id) on a component. move(dx,dy,dz) adds an offset. scale(k) or scale(x,y,z) multiplies the local size.',
-  'Copy an earlier part with twin=part | at(x,y,z). Use part | swap(component) or swap(component,w,h,d) to replace its geometry. Shortcuts include box(s), sphere(d), cylinder(d,h) or ring(d,depth).',
+  'Copy an earlier part with twin=part | at(x,y,z). Use part | swap(component) or swap(component,w,h,d) to replace its geometry. Shortcuts: box(s), bevel(s), sphere(d), cylinder(d,h) or ring(d,depth).',
   'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) around(parent,n,axis) at the rim or radial(n,axis,pivot) from the current center. Group reusable parts between module name and end.',
-  'Connect earlier parts with beam(a,top,b,bottom,.1) or rod(x,y,z,x,y,z,width). Use sweep(x,y,z,diameter,...) for bent tubes.',
+  'Join parts using rod(a,b,width), rod(a,b,startWidth,endWidth) for a rounded taper, or beam(a,center,b,base,.1). center, base and tip use the nearest copy or specify a@2. Also rod(x,y,z,x,y,z,width) and sweep(x,y,z,diameter,...). A face of a named end adjusts its connector. A mounted curve is placed by its bounds.',
   'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz, extrude with XY pairs and optional | hole(x,y,...).',
-  'band(body,.3,.5) wraps a stripe around the Y profile. After on/left/etc, use self(face), pin(child), copy(number), gap(clearance) or surface().',
+  'profile(w,h,d,.5,1,.65) closes both ends of a lathe with evenly spaced radii (3..12). Use open(top) for a vessel, or cap(top|bottom|both) on a plain lathe. curve(diameter,x,y,z,x,y,z,...) bends a constant-width rod. tip(parent) mounts the center at the local top end, even after rotation. tip(parent,bottom) uses the base.',
+  'disc(parent,face,u,v,diameter,depth) points out of the selected face. tile(parent,face,u,v,width,height[,depth]) is a thin mounted plaque. Metres, not fractions. Add pair() to mirror.',
+  'drape(parent,drop,sweep[,volume,lean]) fits a crown over an upright shape. Long back, short front. Drop .5..2 relative to height, volume 0..1. Sweep and lean -1..1 shift the crown.',
+  'Draw on real front surfaces. spot(parent,u,v,w,h[,d]) is an inset oval. stroke(parent,width,u,v,u,v,...) follows 2..12 XY points. Use -1..1, [0,0] center. Use mark(parent,u,v) for a proportional accent, or as a modifier to embed a custom shape. pair() mirrors across the parent X center. On an unaligned front, back, top or bottom mount the pair centers on the two halves when it fits.',
+  'band(body,.3,.5) wraps a stripe around the Y profile. After on/left/etc, use self(face), pin(child), copy(number), gap(clearance), surface() or inset() to place the center on the surface.',
   'Box only: cut(box(w,h,d),x,y,z) add(box(w,h,d),x,y,z) intersect(box(w,h,d),x,y,z) shell(face,wall). Or bevel(top|bottom|vertical,r) drill(front|top|right,diameter,u,v).',
   'row(6,x,.4) or grid(6,3,xy,.34,.45) centers an array. colors(#ad3049,#2786af,trim) alternates primitive paint.',
+  'Paint +Z in local XY [-1,1] with | oval(#hex,x,y,w,h), ink(#hex,width,x,y,x,y,...), eyes(#iris,spread,y,w,h[,tilt]) and mouth(#hex,y,width,bend[,opening]). Dimensions are full, positive and at most 2. Up to 12 marks and 6 colors per surface, separate from print.',
   'Print on a box with print(sign,HELLO), print(cover,TITLE), print(pane), panel, boards, tile, brick, vent, stripe or mosaic(0110,1001,0110). Default front, optional face and #ink.',
-  'name | spin(4s,z,pivot) or hinge(4s,x,edge_back,-90), swing, lift, orbit. Pivot can be a root, self, each or edge_FACE. Followers use the same period or divide it by 2..6.',
+  'arm | fold(3s,z,pin,-30) turns the whole free branch of a rod or beam about a fixed end center pin. Use on a still design with named ends. Excludes loops and the lowest support. One fold, up to 8 moving roots.',
+  'arm | hinge(3s,z,pin,-30) | carry(lid,bulb) rotates all three about fixed pin. Add carry immediately after spin, swing or hinge with a named stationary pivot. Up to 8 moving roots total.',
+  'name | spin(4s,z,pivot) or hinge(4s,x,edge_back,-90), swing, lift, orbit. Pivot can be a root, self, each or edge_FACE. Periods must fit one shared loop up to 60s and 8 cycles per part.',
 ].join('\n');
 
 const number = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
@@ -76,6 +89,7 @@ function readCall(input) {
   if (
     args.some(
       (a) => !(op==='print' && /^[a-zA-Z0-9À-ÿА-Яа-яЁё .:+!?&_-]{1,20}$/.test(a)) &&
+        !(['rod','beam'].includes(op) && /^[a-zA-Z][\w-]{0,47}@[1-9]\d{0,2}$/.test(a)) &&
         !(op==='mosaic' && /^[0-9a-fA-F]{2,32}$/.test(a)) &&
         !ident.test(a) && !number.test(a) && !/^#[0-9a-f]{3,6}$/i.test(a) && !/^\d+(\.\d+)?s$/.test(a),
     )
@@ -169,6 +183,7 @@ function animate(recipe, target, kind, args) {
   arity(kind, args, 1, 2, 3, 4);
   const [time, axis = 'y', pivot = 'self', amount] = args;
   const [seconds] = values([time.replace(/s$/, '')]);
+  if (seconds<.25 || seconds>60) fail('Use a period of 0.25..60 seconds.');
   const drive = { target, kind, axis };
   if (pivot === 'each') drive.independent = true;
   else if (pivot.startsWith('edge_') && FACES.includes(pivot.slice(5))) drive.pivotFace = pivot.slice(5);
@@ -182,10 +197,43 @@ function animate(recipe, target, kind, args) {
   if (amount !== undefined) drive.amount = values([amount])[0];
   if (!recipe.motion) recipe.motion = { ...drive, seconds };
   else {
-    const cycles = (recipe.motion.seconds ?? 2) / seconds;
-    if (!Number.isInteger(cycles) || cycles < 1 || cycles > 6)
-      fail('Use the first period divided by 1 to 6.');
-    (recipe.motion.followers ||= []).push({ ...drive, cycles });
+    // A clip has one time base. Find the shortest common loop without
+    // changing any speed. Bound both the duration and work per drive.
+    const motion=recipe.motion;
+    const drives=[motion,...(motion.followers ?? [])];
+    if (drives.some(d=>d.target===target)) fail('Each moving part needs a unique target and one period.');
+    const period=motion.seconds ?? 2;
+    for (let factor=1;factor<=MAX_CYCLES;factor++) {
+      const duration=period*factor;
+      if (duration>60 || !drives.every(d=>(d.cycles ?? 1)*factor<=MAX_CYCLES)) break;
+      const cycles=Math.round(duration/seconds);
+      if (cycles<1 || cycles>MAX_CYCLES || !Number.isFinite(cycles) || Math.abs(cycles*seconds-duration)>1e-8) continue;
+      if (factor>1) {
+        motion.seconds=duration;
+        for (const d of drives) d.cycles=(d.cycles ?? 1)*factor;
+      }
+      (motion.followers ||= []).push({ ...drive, cycles });
+      return;
+    }
+    fail('Use periods with a common loop up to 60s and '+MAX_CYCLES+' cycles per part.');
+  }
+}
+
+// A shared rotation is compiled as ordinary drives. The saved design, GLB
+// and editor use exactly the same axes and cycles as a hand-written group.
+function carry(recipe, leader, previous, targets, paths, line) {
+  const pivot=previous?.args[2];
+  if (!['spin','hinge','swing'].includes(previous?.op) || !pivot || !ident.test(pivot) ||
+      pivot===leader || pivot==='self' || pivot==='each' ||
+      (pivot.startsWith('edge_') && FACES.includes(pivot.slice(5))))
+    fail('Use carry directly after a rotation about a named stationary pivot.');
+  const used=recipe.motion.followers?.length ?? 0;
+  if (!targets.length || used+targets.length>MAX_FOLLOWERS ||
+      targets.some(id=>!ident.test(id) || id===pivot))
+    fail('Use carry with named moving parts excluding the pivot, up to 8 moving parts in total.');
+  for (const id of targets) {
+    animate(recipe,id,previous.op,previous.args);
+    paths.set('/motion/followers/'+(recipe.motion.followers.length-1)+'/target',line);
   }
 }
 
@@ -225,10 +273,23 @@ function modify(part, { op, args }, context) {
     scalePart(context.recipe, part, factors.length === 1 ? factors[0] : factors, fail);
   } else if (op === 'move') {
     arity(op, args, 3);
-    part.at = values(args).map((d,i) => (part.at?.[i] ?? 0) + d);
+    const delta=values(args);
+    const shift=point=>point.map((v,i)=>i<3?v+delta[i]:v);
+    if (part.from) {
+      if (!Array.isArray(part.from) || !Array.isArray(part.to))
+        fail('Move the named endpoints of this connector instead.');
+      part.from=shift(part.from);
+      part.to=shift(part.to);
+    } else if (part.path && !part.attach) part.path=part.path.map(shift);
+    else if (part.on) fail('Move the support of a band or stroke instead.');
+    else part.at=shift(part.at ?? [0,0,0]);
   } else if (op === 'style') {
     if (!part.use) fail('Apply style to a component, or paint a single shape.');
     chooseStyle(part,args);
+  } else if (op === 'material') {
+    arity(op,args,1);
+    if (!SURFACES.includes(a)) fail('Choose material ' + SURFACES.join(', '));
+    part.material=a;
   } else if (op === 'paint') {
     arity(op, args, 1, 2);
     const color = b && Object.hasOwn(STYLES,a) && Object.hasOwn(STYLES[a].palette,b)
@@ -249,6 +310,11 @@ function modify(part, { op, args }, context) {
       if (b && !Object.hasOwn(DEFAULT_PALETTE,b)) fail('Unknown paint slot '+b+'.');
       part.color = color;
     }
+  } else if (MARKS.includes(op)) {
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) fail('Use a hex color for '+op+'.');
+    const marks=part.marks??[];
+    const rest=['eyes','mouth'].includes(op) ? marks.filter(m=>m.op!==op) : marks;
+    part.marks=[...rest,{op,color:a,points:values(args.slice(1))}];
   } else if (op === 'print') {
     arity(op,args,1,2,3,4,5);
     // Common labels from text models carry the same arguments as a sign.
@@ -258,6 +324,7 @@ function modify(part, { op, args }, context) {
     for (const arg of args.slice(1)) {
       if (arg.startsWith('#')) print.ink=arg;
       else if (FACES.includes(arg) || arg==='all' || arg==='sides') print.face=arg;
+      else if (print.pattern==='cover' && print.face && number.test(arg)) print.seed=Number(arg);
       else if ((print.pattern==='sign' || print.pattern==='cover') && print.text===undefined) print.text=arg.replaceAll('_',' ');
       else if (number.test(arg)) print.seed=Number(arg);
       else fail('Use print(pattern,text,face,ink,seed). Text is for sign or cover.');
@@ -265,10 +332,30 @@ function modify(part, { op, args }, context) {
     part.print=print;
   } else if (op === 'mosaic') {
     part.print={pattern:'pixels',rows:args};
+  } else if ((op==='cap' || op==='open') && part.shape==='lathe') {
+    arity(op,args,1);
+    if (!['top','bottom','both'].includes(a)) fail('Choose top, bottom or both for a lathe.');
+    if (op==='open' && ((a!=='top' && !part.profile[0][0]) || (a!=='bottom' && !part.profile.at(-1)[0])))
+      fail('Use a positive radius to open this end.');
+    if (a!=='bottom') part.capTop=op==='cap';
+    if (a!=='top') part.capBottom=op==='cap';
   } else if (op === 'hole' && part.shape === 'extrude') {
     if (args.length < 6 || args.length > 96 || args.length % 2) fail('Use 3..48 XY pairs for a hole.');
     const xy = values(args);
     (part.holes ??= []).push(Array.from({ length: xy.length/2 }, (_,i) => xy.slice(i*2,i*2+2)));
+  } else if (op === 'tip') {
+    arity(op,args,1,2);
+    if (b && !['top','bottom'].includes(b)) fail('Use tip(parent,top) or tip(parent,bottom).');
+    part.attach={to:a,face:b || 'top',tip:true};
+  } else if (op === 'mark') {
+    arity(op,args,3);
+    part.attach={to:a,face:'front',align:values(args.slice(1)),surface:true,center:true};
+  } else if (op === 'pair') {
+    arity(op,args,0,1);
+    part.mirror='x';
+    const parent=part.attach?.to;
+    const about=a ?? parent ?? part.on;
+    if (about) part.mirrorAbout=about;
   } else if (op === 'mirror') {
     arity(op, args, 1, 2);
     part.mirror = a;
@@ -323,11 +410,25 @@ function modify(part, { op, args }, context) {
       fail('Use '+op+'('+first+',u,v) with a named parent and u,v in -1..1. For XYZ offsets add move(x,y,z).');
     }
     if (!FACES.includes(face)) fail('Unknown face ' + face);
-    part.attach = { to: a, face, ...(args.length > start ? { align: values(args.slice(start)) } : {}) };
+    const ref={to:a,face,...(args.length>start?{align:values(args.slice(start))}:{})};
+    // An explicit face of a named connector end refines that endpoint.
+    // Requiring one exact match keeps a third support or a conflict invalid.
+    if(part.from) {
+      const keys=['from','to'].filter(key=>part[key].to===a && part[key].face==='center');
+      if(keys.length!==1) fail('Mount a connector on one of its named centers or change its two endpoints.');
+      part[keys[0]]={...part[keys[0]],...ref};
+      return;
+    }
+    part.attach=ref;
     if (part.use && !part.rotation && facing[face]) part.rotation = [...facing[face]];
   } else if (['self','copy','pin','gap'].includes(op) && part.attach) {
     arity(op, args, 1);
     part.attach[op] = op === 'copy' || op === 'gap' ? values(args)[0] : a;
+  } else if (op === 'inset' && part.attach) {
+    arity(op,args,0);
+    if(part.attach.gap!==undefined || part.attach.tip) fail('Inset needs a face without a gap or tip.');
+    part.attach.center=true;
+    part.attach.surface=true;
   } else if (op === 'surface' && part.attach) {
     arity(op, args, 0);
     part.attach.surface = true;
@@ -360,11 +461,26 @@ function declaration(name, call, parts, context) {
     return copy;
   }
   const { op, args } = readCall(call);
-  if (args.length===1 && ['sphere','box'].includes(op)) args.push(args[0],args[0]);
+  if (args.length===1 && ['sphere','box','bevel'].includes(op)) args.push(args[0],args[0]);
   else if (args.length===2 && ['cylinder','cone','hex'].includes(op)) args.push(args[0]);
   else if (args.length===2 && ['ring','hoop'].includes(op)) args.splice(1,0,args[0]);
   if (['row','grid','repeat','radial','around'].includes(op) && !recipe.modules?.some(m=>m.name===op))
     fail(op+' repeats a shape. Start with '+name+'=box(.1,.3,.1) | '+op+'('+args.join(',')+').');
+  if (['disc','tile','drape'].includes(op) && !recipe.modules?.some(m=>m.name===op))
+    return faceShape(name,op,args,parts,values,fail);
+  if (op==='mark' && !recipe.modules?.some(m=>m.name===op)) {
+    arity(op,args,3);
+    const support=parts.find(p=>p.name===args[0]);
+    if (!support?.size) fail('Use mark on an earlier part with a size, or use spot(parent,u,v,w,h).');
+    const [w,h,d]=support.size;
+    const pointed=['pyramid','cone'].includes(support.shape) && !support.rotation;
+    // A small decal follows the slope of a pointed support. Resolve it
+    // to ordinary primitives so it stays editable in the JSON workshop.
+    const size=[w*(pointed ? .45 : .48),h*(pointed ? .57 : .46),d*.16].map(n=>Math.max(.01,+n.toFixed(5)));
+    return {name,shape:pointed?'pyramid':'sphere',size,
+      ...(pointed?{rotation:[+(-Math.atan2(.45*d,h)*180/Math.PI).toFixed(4),0,0]}:{}),
+      attach:{to:args[0],face:'front',align:values(args.slice(1)),surface:true,center:true}};
+  }
   let part = formStatement(name, op, args, values, fail);
   if (!part) {
     const shape = SHAPES.includes(op);
@@ -381,6 +497,27 @@ function declaration(name, call, parts, context) {
     };
   }
   return part;
+}
+
+// Resolve the default spacing once all modifiers have been read. In
+// particular, an explicit move or placement after pair() has priority.
+function spacePair(part,parts) {
+  const parent=part.attach?.to;
+  if (!parent || part.mirror!=='x') return;
+  const about=part.mirrorAbout;
+  const support=parts.find(p=>p.name===parent);
+  // A pupil paired on two eyes should use the first eye, then reflect
+  // across the pair. Do not raycast into the empty gap between them.
+  if (support?.mirror==='x' && part.attach.copy===undefined) part.attach.copy=1;
+  // A bare pair on a single centered mount would produce two coincident
+  // copies. Default to the centers of the left and right halves only
+  // when both fit. An explicit offset or alignment always wins.
+  else if (support?.size && part.size && !support.mirror && !support.repeat && !support.radial &&
+      about===parent && !part.attach.align && !part.attach.tip && !part.at &&
+      ['top','bottom','front','back'].includes(part.attach.face)) {
+    const width=support.size[0], free=width-part.size[0];
+    if (free>=width/2) part.attach.align=[-width/(2*free),0];
+  }
 }
 
 function partStatement(text, context, paths, line) {
@@ -407,12 +544,23 @@ function partStatement(text, context, paths, line) {
   // error to the wrong line. Track fields changed by each edit separately.
   if (!paths.has(path)) paths.set(path, line);
   const previous = call === undefined ? { ...part } : null;
+  let pair=false, prior;
   for (const statement of ops) {
     const command = readCall(statement);
-    modify(part, command, context);
+    if (command.op==='pair') pair=true;
+    if (command.op==='fold') {
+      if (context.module || context.fold) fail('Use a single fold on a root bar.');
+      arity('fold',command.args,4);
+      context.fold={name,args:command.args,line};
+    } else if (command.op==='carry') carry(recipe,name,prior,command.args,paths,line);
+    else modify(part,command,context);
+    prior=command;
     if (previous && ['pin','gap','self','copy','surface'].includes(command.op))
       paths.set(path + '/attach/' + command.op, line);
   }
+  if (pair) spacePair(part,parts);
+  if(call?.startsWith('tile(') && part.attach && part.print && !part.print.face)
+    part.print.face=part.attach.face;
   if (previous) for (const key of Object.keys(part))
     if (part[key] !== previous[key]) paths.set(path + '/' + key, line);
 }
@@ -445,6 +593,19 @@ export function compileWorkshop(source, base, remove = []) {
         Object.assign(recipe, startMachine(text));
         continue;
       }
+      if (text.startsWith('origin(') && text.endsWith(')')) {
+        const {args}=readCall(text);
+        if (context.module || args.length!==3) fail('Use origin(x,y,z) on the root.');
+        recipe.origin=values(args);
+        continue;
+      }
+      if (text.startsWith('finish(') && text.endsWith(')')) {
+        const {args}=readCall(text);
+        if (context.module || args.length!==1 || !FINISHES.includes(args[0]))
+          fail('Use one root finish from ' + FINISHES.join(', '));
+        recipe.finish=args[0];
+        continue;
+      }
       if (text.startsWith('style(') && text.endsWith(')')) {
         if (context.module) fail('Choose a palette on the root or a component instance.');
         chooseStyle(recipe,readCall(text).args);
@@ -473,6 +634,18 @@ export function compileWorkshop(source, base, remove = []) {
     }
     if (!faults.length) {
       if (context.module) fail('Missing end.');
+      if (context.fold) {
+        const {args,name}=context.fold;
+        line=context.fold.line;
+        const [,axis,pivot,angle]=args;
+        const [degrees]=values([angle]);
+        if (!['x','y','z'].includes(axis) || !degrees || Math.abs(degrees)>120)
+          fail('Use fold with axis x, y or z and a nonzero angle within ±120 degrees.');
+        const group=movableBranches(recipe,compileObject(recipe).layout)
+          .find(g=>g.arm===name && g.pivot===pivot);
+        if (!group) fail('Use fold on a free rod or beam with a fixed center, no loop and no prior motion.');
+        for (const id of group.moving) animate(recipe,id,'hinge',args);
+      }
       compileObject(recipe);
       return recipe;
     }
@@ -488,6 +661,25 @@ export function compileWorkshop(source, base, remove = []) {
       if (details.has(n)) continue;
       const root=match?.[1].startsWith('/parts/') ? recipe.parts[+match[2]] : null;
       const detail={path:'/program/'+n,message:item.path+' '+item.message,...(root?{part:root.name}:{})};
+      // Report a possible spacing for an otherwise valid centered pair.
+      // Keep compilation strict. Only direct AI may retry after this error.
+      if (root?.mirror==='x' && root.attach && root.mirrorAbout===root.attach.to &&
+          item.message.startsWith('Copies coincide') && !root.attach.align?.[0] &&
+          !root.at && !root.rotation && !root.attach.center && !root.attach.tip &&
+          !root.attach.copy && !root.attach.pin && root.attach.gap===undefined &&
+          ['top','bottom','front','back'].includes(root.attach.face)) {
+        const {to,face,align}=root.attach;
+        const support=recipe.parts.find(p=>p.name===to);
+        if (support?.size && root.size && !support.mirror && !support.rotation &&
+            !support.repeat && !support.radial && root.size[0]<support.size[0]/2) {
+          const u=-support.size[0]/(2*(support.size[0]-root.size[0]));
+          detail.pairFit={to,face,align:[+u.toFixed(5),align?.[1] ?? 0]};
+        }
+      }
+      if (root && item.snap) {
+        const index=match[3].match(/^\/points\/(\d+)\/surface$/);
+        detail.snap={...item.snap,...(index?{point:+index[1]}:{})};
+      }
       if (match?.[3].startsWith('/attach/align/') && root?.attach?.align?.length===2 &&
           Object.keys(root.attach).every(k=>['to','face','align'].includes(k))) {
         const {to,face,align}=root.attach;

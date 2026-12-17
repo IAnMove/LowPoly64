@@ -2,6 +2,8 @@ import { PAINTS, STYLES, styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { compileObject, getComponentList } from './object-design.js';
 import { Box3, Vector3 } from 'three';
+import { FINISHES, SURFACES } from './object-schema.js';
+import { MARKS } from './front-art.js';
 import { PRINT_PATTERNS } from './print-art.js';
 import { workshopGuide } from './workshop.js';
 import { exampleForShape } from './catalog-shape-recipes.js';
@@ -11,8 +13,8 @@ import { repairRules } from './object-fix.js';
 import { buildObject, disposeObject, objectSource } from './object-review.js';
 import { DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
 import {
-  DEFAULT_PALETTE, FACES, SHAPES, FORM_SHAPES, OBJECT_SCHEMA, MAX_MODULES, MAX_DEPTH,
-  MAX_PARTS, MAX_PIECES, MAX_TRIANGLES,
+  DEFAULT_PALETTE, FACES, LINK_POINTS, SHAPES, FORM_SHAPES, OBJECT_SCHEMA, MAX_MODULES, MAX_DEPTH,
+  MAX_PARTS, MAX_PIECES, MAX_TRIANGLES, MAX_CYCLES,
 } from './object-schema.js';
 import { machines, machinePlan } from './mechanism-plan.js';
 import { checkData, families, normalizeDesign } from './template-source.js';
@@ -88,7 +90,7 @@ function catalog() {
     },
     limits: { parts: MAX_PARTS, pieces: MAX_PIECES, modules: MAX_MODULES, depth: MAX_DEPTH,
       triangles: MAX_TRIANGLES, suggestedTriangles: DEFAULT_STYLE_BUDGET.maxTriangles, tracks: 64 },
-    shapes: [...SHAPES, ...FORM_SHAPES, 'beam', 'rod', 'sweep', 'tube', 'band'],
+    shapes: [...SHAPES, ...FORM_SHAPES, 'beam', 'rod', 'sweep', 'tube', 'band', 'stroke'],
     palette: DEFAULT_PALETTE, styles: STYLES, faces, components, templates,
     repairs: Object.entries(repairRules).map(([code,rule])=>({code,option:rule.key,default:rule.default,range:[0,rule.limit]})),
     families: [
@@ -96,29 +98,33 @@ function catalog() {
       { id: 'freeform', templates: [], examples },
     ],
     parameters: {
+      finish: FINISHES, material: SURFACES, marks: MARKS,
       partName: { pattern: '^[a-zA-Z0-9_-]+$', length: [1,48] },
       print: { shape:'box', pattern:PRINT_PATTERNS, face:[...FACES,'sides','all'], text:[1,20], seed:[0,65535],
         rows:'pixels only, 2..32 equal rows of 2..32 hexadecimal palette indices, top to bottom', colors:[2,16] },
       size: [0.01,100], at: [-500,500], rotation: [-360,360],
       attach: { to: 'earlier sibling', face: FACES, self: FACES, align: [-1,1], gap: [0,100],
-        copy: [1, MAX_PIECES], pin: 'component child name', surface: 'raycast to actual mesh' },
+        copy: [1, MAX_PIECES], pin: 'component child name', surface: 'raycast to actual mesh', center:'embed center on mount and align within full parent',
+        pad:['disc','tile'], tip:'center at local top or bottom of one parent mesh, including rotated rods' },
       mirror: ['x','z','xz'], mirrorAbout: 'earlier sibling, default origin',
       repeat: { count: [2,32], step: [-100,100], rows:[2,32], rowStep:[-100,100],
         centered: 'center around at instead of starting there', colors:'part.colors cycles 2..16 colors across primitive copies' },
       bevel:{chamfer:[0.001,0.49],default:0.18},
       radial: { count: [2,32], axis: ['x','y','z'], pivot: 'earlier sibling' },
-      lathe: { profile: '[radius,height] from bottom 0 to top 1, max radius 1', rows: [3,12], values: [0,1] },
-      loft: { sections: '[height,width,depth,dx?,dz?] from bottom 0 to top 1', rows: [2,8], size: [0.001,1], offset: [-1,1] },
+      lathe: { profile: '[radius,height] from bottom 0 to top 1, max radius 1', rows: [3,12], values: [0,1],
+        capTop:'boolean, defaults to false',capBottom:'boolean, defaults to false' },
+      loft: { sections: '[height,width,depth,dx?,dz?] from bottom 0 to top 1', rows: [2,8], boxiness:[0,1], size: [0.001,1], offset: [-1,1] },
       extrude: { outline: 'XY polygon', points: [3,48], holes: [0,4], coordinate: [-500,500] },
       solid: { ops: ['cut','add','intersect'], count: [1,8], at: [-100,100] },
       sweep: { path: '[x,y,z,diameter]', rows: [2,16], coordinate: [-500,500], diameter: [0.01,100] },
       tube: { path: 'like sweep, hollow and open at both ends', wall: [0.001,10], maxWall: 'less than the minimum radius' },
-      beam: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100] },
-      rod: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100] },
-      band: { on: 'earlier single body', range: 'two increasing local Y fractions in 0..1', thickness: [0.0001,2],
-        bodies: ['box','taper','pyramid','cylinder','hex','cone','sphere','loft','lathe'] },
+      beam: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100], face:[...FACES,...LINK_POINTS] },
+      rod: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100], endWidth:[.01,100], face:[...FACES,...LINK_POINTS] },
+      stroke: { on:'earlier part, visible +Z surface', points:'[x,y] relative to center', rows:[2,12], coordinate:[-1,1], width:[0.01,100] },
+      band: { on: 'earlier body with one mesh per copy, including repeated or mirrored bodies', range: 'two increasing local Y fractions in 0..1', thickness: [0.0001,2],
+        bodies: ['box','bevel','taper','pyramid','cylinder','hex','cone','sphere','loft','lathe','ring','wedge','extrude'] },
       motion: { kind: ['spin','hinge','swing','lift','orbit'], axis: ['x','y','z'], seconds: [0.25,60],
-        amount: [-360,360], lift: [-100,100], cycles: [1,6], followers: [0,7], pivotFace:FACES },
+        amount: [-360,360], lift: [-100,100], cycles: [1,MAX_CYCLES], followers: [0,7], pivotFace:FACES },
     },
     editing: 'Use template + parameters, override palette or replace whole parts by name. Compile once to expand into a standalone editable design. Use attach.gap for a deliberate separation.',
   };

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { invalid } from './object-assembly.js';
+import { serializedTransform } from './object-review.js';
 import { resultHeader, summary, withObject } from './object-report.js';
 import { printPixels } from './print-art.js';
 import { printFor } from './print-map.js';
@@ -8,10 +9,6 @@ import { glbWriter } from './glb-writer.js';
 import { jointNodes } from './glb-joints.js';
 import { zlibSync } from 'three/addons/libs/fflate.module.js';
 import { rgbPng } from './rgb-png.js';
-
-// Math.sin/cos may differ by one double-precision ULP between JS engines.
-// Canonicalize authored rotations below the precision of the float tracks.
-const rotationValue = (n) => Math.round(n*1e12)/1e12;
 
 function texture({ doc, block }, image) {
   const { width, height } = image;
@@ -23,10 +20,13 @@ function texture({ doc, block }, image) {
     const src = (y * width + x) * 4;
     rgb.set(pixels.subarray(src, src + 3), ((height - 1 - y) * width + x) * 3);
   }
-  doc.samplers ??= [{ magFilter: 9728, minFilter: 9728, wrapS: 33071, wrapT: 33071 }];
+  doc.samplers ??= [];
+  const linear=image.filter==='linear',magFilter=linear?9729:9728;
+  let sampler=doc.samplers.findIndex(s=>s.magFilter===magFilter);
+  if(sampler<0)sampler=doc.samplers.push({magFilter,minFilter:linear?9987:9728,wrapS:33071,wrapT:33071})-1;
   const bufferView = block(rgbPng(width, height, rgb, zlibSync));
   const source = (doc.images ??= []).push({ bufferView, mimeType: 'image/png' }) - 1;
-  return { index: (doc.textures ??= []).push({ source, sampler: 0 }) - 1 };
+  return { index: (doc.textures ??= []).push({ source, sampler }) - 1 };
 }
 
 function geometry(writer) {
@@ -75,9 +75,13 @@ export function buildObjectGLB(input, options = {}) {
         const mesh = pivot.children[0];
         const position = new Vector3().setFromMatrixPosition(mesh.matrixWorld);
         if (parent) position.sub(parent.origin);
+        // Inferred ground contact depends on rotated extremities.
+        // Leave fixed origins and the actual editor transforms untouched.
+        const translation = position.toArray();
         const node = {
-          name: pivot.name, mesh: getMesh(mesh), translation: position.toArray(),
-          rotation: pivot.quaternion.toArray().map(rotationValue), scale: pivot.scale.toArray(),
+          name: pivot.name, mesh: getMesh(mesh),
+          translation: ctx.design.origin ? translation : translation.map(serializedTransform),
+          rotation: pivot.quaternion.toArray().map(serializedTransform), scale: pivot.scale.toArray(),
           extras: { retrovisor_id: pivot.name, retrovisor_part: part.name, retrovisor_copy: Math.floor(i / perCopy) + 1 },
         };
         (parent?.children ?? doc.scenes[0].nodes).push(doc.nodes.push(node) - 1);

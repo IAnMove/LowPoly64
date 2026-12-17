@@ -1,4 +1,5 @@
 import { printImage, PRINT_FACES } from './print-art.js';
+import { paintAssembly } from './paint-atlas.js';
 
 const prints=new WeakMap();
 export const printFor = (mesh)=>prints.get(mesh);
@@ -20,7 +21,7 @@ function bindUVs(mesh, face, {width:w, height:h}) {
 
 // The same atlas and UVs are used by the CPU renderer, exported meshes and
 // the optional editor canvas. No font, external image or browser is needed.
-export function applyPrints(group, pieces, decorate) {
+export function applyPrints(group, pieces, decorate, recipe, definition) {
   const cache=new Map();
   pieces.forEach((piece,i)=>{
     if (!piece.print) return;
@@ -39,6 +40,10 @@ export function applyPrints(group, pieces, decorate) {
     const data=cache.get(key);
     prints.set(mesh,data);
     bindUVs(mesh,face,data.image);
+    decorate?.(mesh,data);
+  });
+  if (recipe) paintAssembly(group,recipe,definition,(mesh,data)=>{
+    prints.set(mesh,data);
     decorate?.(mesh,data);
   });
 }

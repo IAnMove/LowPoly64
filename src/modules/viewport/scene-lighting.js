@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { studioBackdrop } from './studio-background.js';
 import { skyCanvas } from '../retro/sky-paint.js';
 
 export const defaultLighting = Object.freeze({
@@ -26,13 +27,21 @@ export const lightingLooks = {
 };
 
 // A vertical screen-space ramp fills the entire background at every orbit angle.
-export function makeSky({ sky, horizon, world }) {
+export function makeSky({ sky, horizon, world, studio }) {
   if(world){
     const map=new THREE.CanvasTexture(skyCanvas(world));
     map.mapping=THREE.EquirectangularReflectionMapping;
     map.colorSpace=THREE.SRGBColorSpace;
     map.magFilter=map.minFilter=THREE.LinearFilter;
     map.generateMipmaps=false;
+    return map;
+  }
+  if (studio) {
+    const data=studioBackdrop(256,256,sky,horizon,true);
+    const map=new THREE.DataTexture(new Uint8Array(data.buffer),256,256);
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.magFilter=map.minFilter=THREE.LinearFilter;
+    map.needsUpdate=true;
     return map;
   }
   const data = new Uint8Array(256 * 4);
@@ -56,6 +65,12 @@ export function makeLights(settings, exportOnly = false) {
     const fill = new THREE.HemisphereLight('#e0ecff', '#b48f91', settings.bounce);
     fill.name = 'Sky bounce';
     lights.add(fill);
+  }
+  if (!exportOnly && settings.studio && settings.bounce>0) {
+    const rim=new THREE.DirectionalLight('#cbdffd',settings.bounce*1.35);
+    rim.name='Studio rim';
+    rim.position.set(4,3,-5);
+    lights.add(rim);
   }
   if (settings.sun_intensity > 0) {
     const sun = new THREE.DirectionalLight(settings.sun, settings.sun_intensity);

@@ -1,17 +1,30 @@
+import { jewel } from './portrait-garb.js';
+import { realmOf } from './realms.js';
 import { tint } from './kit.js';
 
 export function circlet(k,a,w,accent){
   const gem=a.accent??accent;
-  const gold='#e6b35a';
+  const rich=k.map.world?.art==='ps2';
+  const gold=rich?realmOf(k.map.world)?.metal??'#dbaf68':'#e6b35a';
   for(const s of [-1,1]){
     const band=[[.008,.158,.115],[.039,.176,.107],[.089,.17,.071],[.108,.158,-.013],[.057,.162,-.111]];
     for(let i=1;i<band.length;i++){
       const side=([x,y,z])=>[s*x*w,y,z];
       k.rod('Diadema',side(band[i-1]),side(band[i]),.007,gold,'metal',.007,6);
     }
+    if(rich){
+      const xy=[[.008,.165,.117],[.033,.191,.113],[.059,.208,.098],[.042,.174,.106]];
+      for(let j=1;j<xy.length;j++){
+        const side=([x,y,z])=>[s*x*w,y,z];
+        k.rod('Filigrana',side(xy[j-1]),side(xy[j]),.0035,gold,'metal',.002,6);
+      }
+      jewel(k,'Granate',[s*.046*w,.181,.113],.008,gem,gold);
+      continue;
+    }
     k.rod('Filigrana',[s*.011,.172,.112],[s*.037*w,.206,.107],.008,gold,'metal',.002,6);
     k.ball('Perla',[s*.081*w,.17,.081],[.008,.01,.009],gem,'crystal');
   }
+  if(rich)return jewel(k,'Diadema · camafeo',[0,.175,.119],.022,gem,gold);
   k.box('Engaste',[0,.171,.118],[.036,.036,.014],gold,'metal',[0,0,Math.PI*.25]);
   k.box('Gema',[0,.171,.126],[.024,.024,.009],gem,'crystal',[0,0,Math.PI*.25]);
 }

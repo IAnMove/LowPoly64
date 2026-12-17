@@ -191,35 +191,35 @@ test('surface anchors follow a slope, choose individual instances and move strut
 test('strict provider schema accepts new variants, anchors and individual copies', () => {
   const schema = PROVIDER_TOOLS.find((t) => t.name === 'preview_object').parameters;
   const validate = new Ajv().compile(schema);
-  const common = { mirror: null, mirrorAbout: null, repeat: null, radial: null, color: null };
-  const placement = { ...common, at: null, rotation: null, attach: null };
+  const common = { mirror: null, mirrorAbout: null, repeat: null, radial: null, material: null, color: null };
+  const placement = { ...common, marks:null, at: null, rotation: null, attach: null };
   const parts = [
     { ...placement, ...plate },
     {
       ...placement,
       name: 'hat',
-      shape: 'loft',
+      shape: 'loft', boxiness:null,
       size: [1, 1, 1],
       sections: [
         [0, 1, 1],
         [1, 0.4, 0.5],
       ],
-      attach: { ...face, pin: null, self: null, gap: null, copy: 1, align: [1, 0] },
+      attach: { ...face, pin: null, self: null, tip: null, center: null, pad:null, gap: null, copy: 1, align: [1, 0] },
     },
     {
       ...common,
       name: 'rail',
       shape: 'beam',
-      width: 0.2,
+      width: 0.2, endWidth: null,
       from: { ...face, pin: null, gap: null, align: [1, 0], copy: null },
       to: [3, 1, 1],
     },
   ];
-  const recipe = { name: 'n', format: null, version: null, origin: null, style: null, palette: null, modules: null, motion: null, parts };
+  const recipe = { name: 'n', format: null, version: null, origin: null, style: null, finish: null, palette: null, modules: null, motion: null, parts };
   assert.ok(validate({ recipe, base: null, remove: null, render: null }), JSON.stringify(validate.errors));
-  recipe.motion = { target: 'hat', kind: 'spin', axis: 'y', seconds: 2, amount: null, pivot: null,
+  recipe.motion = { target: 'hat', kind: 'spin', axis: 'y', seconds: 2, cycles: null, amount: null, pivot: null,
     pivotFace: null, independent: null, followers: null };
-  recipe.parts.push({ ...placement, name:'rack', shape:'box', size:[.3,.5,.1], chamfer:null, profile:null,
+  recipe.parts.push({ ...placement, name:'rack', shape:'box', size:[.3,.5,.1], chamfer:null, profile:null, capTop:null, capBottom:null,
     colors:['trim','body'], print:{pattern:'cover',face:null,text:'RETRO',ink:null,accent:null,seed:null,rows:null,colors:null},
     repeat:{count:3,step:[.4,0,0],rows:2,rowStep:[0,.6,0],centered:true} });
   assert.ok(validate({ recipe, base: null, remove: null, render: null }), JSON.stringify(validate.errors));

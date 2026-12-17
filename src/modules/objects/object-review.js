@@ -14,12 +14,15 @@ const designs = new WeakMap();
 const sources = new WeakMap();
 export const objectSource = (group) => sources.get(group);
 
-export function buildObject(input, createGroup = buildPieceGroups, decorate) {
+// Math.sin/cos may differ by one double-precision ULP between JS engines.
+// Round only at serialization, well below the precision of vertex data.
+export const serializedTransform = n => Math.round(n * 1e12) / 1e12;
+
+export function buildObject(input, createGroup = buildPieceGroups, decorate, paint=true) {
   const recipe = normalizeDesign(input);
   const definition = compileObject(recipe);
   const group = createGroup(definition, { compileAnimations: false });
   group.name = definition.name;
-  applyPrints(group,definition.pieces,decorate);
   const box = new THREE.Box3().setFromObject(group, true);
   const offset = box.getCenter(new THREE.Vector3());
   offset.y = box.min.y;
@@ -47,6 +50,7 @@ export function buildObject(input, createGroup = buildPieceGroups, decorate) {
     }
   }
   group.updateMatrixWorld(true);
+  applyPrints(group,definition.pieces,decorate,paint?recipe:null,definition);
   let joints = [];
   if (recipe.motion) {
     const copies = new Map(recipe.parts.map((p)=>[p.name,copyCount(p)]));
@@ -135,7 +139,27 @@ function separated(a, b, tolerance) {
   });
 }
 
-export function inspectObject(group) {
+// Count detached groups as well as meshes. Losing one small connector can
+// split a prop into two islands while reducing the number of loose meshes.
+// Reuse the same contact test and intentional clearances as the inspector.
+function looseGroups(children,connected,bridges,touching) {
+  const free=new Set(children.map((_,i)=>i).filter(i=>!connected.has(i)));
+  if (free.size>128) return; // bound extra pair tests on large imports
+  let count=0;
+  while (free.size) {
+    const queue=[free.values().next().value];
+    free.delete(queue[0]);
+    count++;
+    for (const i of queue) for (const j of free) {
+      if (!bridges.get(children[i])?.includes(j) && !bridges.get(children[j])?.includes(i) && !touching(i,j)) continue;
+      queue.push(j);
+      free.delete(j);
+    }
+  }
+  return count;
+}
+
+export function inspectObject(group, { complete=false } = {}) {
   const { metrics, warnings, withinBudget } = evaluateStyleBudget(group);
   const bounds = new THREE.Box3().setFromObject(group, true);
   const size = bounds.getSize(new THREE.Vector3());
@@ -201,11 +225,13 @@ export function inspectObject(group) {
     });
   if (floating.length) {
     if (rows) issues.push(...meshGaps(rows, connected, issues, touching).map((issue) => ({ id:issue.code, ...issue })));
-    issues.push({ id: 'disconnected', count: floating.length, parts: floating.slice(0, 12) });
+    issues.push({ id: 'disconnected', count: floating.length, parts: complete?floating:floating.slice(0,12) });
   }
   if (metrics.meshes > 2 && metrics.materialColors.length === 1) issues.push({ id: 'single-color' });
   const design = designs.get(group);
+  const groups=complete && floating.length ? looseGroups(group.children,connected,bridges,touching) : undefined;
   return {
+    ...(complete && floating.length?{unattached:{meshes:floating.length,...(groups!==undefined?{groups}:{})}}:{}),
     ...(design || {}),
     pieces: metrics.meshes,
     triangles: metrics.triangles,

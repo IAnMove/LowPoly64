@@ -123,7 +123,8 @@ test('AI builds in the requesting tab, restores stopped changes, and groups undo
     await page.locator('.ai-remix [name=traffic]').selectOption('empty');
     await page.locator('.ai-remix [name=hero]').selectOption('none');
     await page.locator('.ai-remix button').click();
-    await expect(page.locator('.ai-remix [role=status]')).toContainText('Sin llamadas');
+    // This transition rebuilds the whole street and its textures in WebGL.
+    await expect(page.locator('.ai-remix [role=status]')).toContainText('Sin llamadas',{timeout:30000});
     await expect.poll(names).toHaveLength(20);
     expect(jobs).toHaveLength(5);
     const day=await view();

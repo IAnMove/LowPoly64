@@ -210,6 +210,7 @@ test('an embedded stripe becomes a closed surface band with stable names and mea
 test('surface bands keep their local frame on rotated lofts, lathes and adjacent sections', () => {
   for (const shape of capabilities().parameters.band.bodies) {
     const base = { name:'body', shape, size:[1.4,2,1], rotation:[10,25,-40] };
+    if (shape === 'extrude') base.outline = [[0,0],[1,0],[1,1],[0,1]];
     if (shape === 'lathe') base.profile = [[0,0],[1,0.2],[0.4,0.4],[0.9,0.8],[0,1]];
     if (shape === 'loft') base.sections = [[0,0.5,0.4],[0.4,1,1,0.1,-0.05],[1,0.5,0.5]];
     const design = { name:shape,parts:[base,{name:'stripe',shape:'band',on:'body',range:[0.14,0.87]}] };
@@ -217,6 +218,41 @@ test('surface bands keep their local frame on rotated lofts, lathes and adjacent
     assert.deepEqual(out.issues, [],shape);
     assert.ok(part(out,'stripe').mesh.vertices.flat().every(Number.isFinite));
   }
+});
+
+test('bands follow chamfered cuboids from their rectangular caps to their octagonal shoulders',()=>{
+  assert.ok(capabilities().parameters.band.bodies.includes('bevel'));
+  for(const range of [[0,1],[0.12,0.82],[0,0.025],[0.92,1],[0.08,0.14]]){
+    const body={name:'shell',shape:'bevel',size:[2,2.8,.56],chamfer:.25};
+    const edge={name:'stripe',shape:'band',on:'shell',range,color:'#7E6BFF'};
+    const design={name:'case',parts:[body,edge]};
+    const out=valid(compile(design));
+    const stripe=part(out,'stripe');
+    approx(stripe.bounds.min[1]-part(out,'shell').bounds.min[1],2.8*range[0]);
+    approx(stripe.bounds.max[1]-part(out,'shell').bounds.min[1],2.8*range[1]);
+    const mesh=stripe.mesh;
+    const counts=new Map();
+    for(const triangle of mesh.triangles){
+      const vs=triangle.map(i=>new Vector3(...mesh.vertices[i]));
+      const [a,b,c]=vs;
+      assert.ok(b.clone().sub(a).cross(c.clone().sub(a)).length()>1e-10,'collapsed face at cap');
+      const ids=vs.map(v=>v.toArray().map(x=>x.toFixed(7)).join(','));
+      for(let j=0;j<3;j++){
+        const key=[ids[j],ids[(j+1)%3]].sort().join(' ');
+        counts.set(key,(counts.get(key)||0)+1);
+      }
+    }
+    assert.ok([...counts.values()].every(n=>n===2),'closed band');
+  }
+  const supported={name:'housing',parts:[
+    {name:'body',shape:'wedge',size:[1,1,1]},
+    {name:'edge',shape:'band',range:[.2,.7],on:'body'}]};
+  assert.ok(capabilities().parameters.band.bodies.includes('wedge'));
+  valid(compile(supported));
+  const unsupported={name:'hose',parts:[
+    {name:'body',shape:'sweep',path:[[0,0,0,.2],[1,1,0,.2]]},
+    supported.parts[1]]};
+  assert.equal(compile(unsupported).ok,false);
 });
 
 test('mirrors about displaced supports, component pins, independent joints and template changes', () => {

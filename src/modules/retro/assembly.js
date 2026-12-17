@@ -1,3 +1,4 @@
+import { realmCost } from './realm-fields.js';
 // Named rows are part definitions in local coordinates. Only the small
 // instance list is sent over MCP; expansion happens in the editor.
 export function partsByName(rows=[]){
@@ -101,6 +102,8 @@ export function assemblyCost(plan) {
   const defs=partsByName(plan.items);
   const stack=new Set(),memo=new Map();
   const primitiveCost=row=>{
+    const modules=realmCost(row);
+    if(modules)return modules;
     if(row.kind==='room'&&row.material==='glass')return 12;
     if(row.kind==='palm')return 5;
     if(row.spokes)return 2+row.spokes;

@@ -74,7 +74,11 @@ export function createContactShadows(scene, root) {
     if (!layer) { layer = makeLayer(); scene.add(layer); }
     layer.visible = true;
     layer.material.opacity = intensity;
-    const allowFloor = settings?.guides ?? true;
+    // Full-body portraits have a sky and hidden construction guides.
+    // The invisible stage at the feet still receives contact shadows.
+    const portrait = settings?.world?.land === false && settings.contact > 0 && root.children.length === 1 &&
+      root.children[0].children.some(child=>child.name==='Cabeza');
+    const allowFloor = settings?.studio || portrait || (settings?.guides ?? true);
     const meshes = [];
     let dirty = force || previousFloor !== allowFloor;
     root.updateWorldMatrix(true, true);

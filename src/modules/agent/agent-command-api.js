@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
+import { captureViewportCanvas } from '../viewport/viewport-shot.js';
 import { applySceneRepairs, editCamera, editLighting, sceneSettings, restoreSceneSettings, rememberView } from '../viewport/scene-settings.js';
 import { measureFrame } from '../viewport/scene-meter.js';
 import { inspectScene, planRepairs } from '../viewport/scene-review.js';
@@ -212,39 +213,8 @@ function makeSceneResult(command, data, changedIds = [], warnings = []) {
 }
 
 async function captureViewport(args) {
-  // The model needs to inspect the actual design, including selected parts.
-  // Keep selection, controls and history intact, even when WebGL throws.
-  const helper = state.transformControls?.getHelper();
-  const visible = helper?.visible;
-  const highlights = new Map();
-  try {
-    if (helper) helper.visible = false;
-    if (state.originalEmissive.size) {
-      state.userObjects.traverse(node => {
-        const color = node.material?.emissive;
-        const original = state.originalEmissive.get(node.uuid);
-        if (!color || !original || highlights.has(color)) return;
-        highlights.set(color, color.clone());
-        color.copy(original);
-      });
-    }
-    state.stage.shadows.update(state.stage.lighting, true);
-    state.renderer.render(state.scene, state.camera);
-  } finally {
-    for (const [color, highlight] of highlights) color.copy(highlight);
-    if (helper) helper.visible = visible;
-  }
-  const source = state.renderer.domElement;
-  const scale = Math.min(1, args.max_width / source.width, args.max_height / source.height);
-  const width = Math.max(1, Math.round(source.width * scale));
-  const height = Math.max(1, Math.round(source.height * scale));
-  let canvas = source;
-  if (width !== source.width || height !== source.height) {
-    canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext('2d').drawImage(source, 0, 0, width, height);
-  }
+  const canvas = captureViewportCanvas(args.max_width,args.max_height);
+  const {width,height} = canvas;
   const dataUrl = canvas.toDataURL('image/png');
   if (getSerializedByteLength(dataUrl) > MAX_CAPTURE_BYTES) {
     throw new AgentCommandError(

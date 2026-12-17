@@ -1,5 +1,6 @@
 import { styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
+import { MARKS } from './front-art.js';
 import { PRINT_PATTERNS } from './print-art.js';
 
 // One closed contract for pasted recipes, MCP, local models and strict providers.
@@ -38,6 +39,10 @@ export const SHAPES = [
   'hoop',
   'lathe',
 ];
+export const FINISHES = ['plain','psx','ps2','story','worn'];
+export const SURFACES = ['plain','paint','cloth','leather','fur','skin','metal','glass','wood','stone','rubber','leaf','light','eye','paper'];
+export const MAX_CYCLES = 8;
+export const MAX_FOLLOWERS = 7;
 export const MAX_PARTS = 96;
 export const MAX_PIECES = 240;
 export const MAX_TRIANGLES = 32768;
@@ -85,6 +90,9 @@ const anchor = record(
   },
   ['to', 'face'],
 );
+// Center and local ends are connector targets only. Ordinary mounts and
+// motion pivots still require one of the six axis-aligned faces.
+export const LINK_POINTS = ['center','base','tip'];
 const endpoint = { anyOf: [vector(-500, 500), { $ref: '#/$defs/anchor' }] };
 const contour = {
   type: 'array',
@@ -95,11 +103,17 @@ const contour = {
 // Inline the grammar once per tool. Local references keep the shared fields
 // out of every alternative in both root parts and user-defined modules.
 const definitions = {
-  anchor,
+  anchor: {
+    ...anchor,
+    properties:{...anchor.properties, face:{type:'string',enum:[...FACES,...LINK_POINTS]}},
+  },
   mount: {
     ...anchor,
     properties: {
       ...anchor.properties,
+      tip: { type:'boolean', description:'Mount the center at a single parent mesh local top or bottom, even after rotation.' },
+      pad: { type:'string',enum:['disc','tile'],description:'With surface, measure contact across a round or rectangular mounting area.' },
+      center: { type:'boolean', description:'Place the center on the support. Align uses the full parent extent, independent of child size.' },
       self: { type: 'string', enum: FACES, description: 'Local face of the new part to turn toward the support.' },
     },
   },
@@ -122,8 +136,9 @@ const definitions = {
   ),
 };
 const color = { $ref: '#/$defs/color' };
+const material = {type:'string',enum:SURFACES,description:'Optional hint for the local painted finish.'};
 const copies = {
-  name: partName,
+  name: partName, material,
   mirror: {
     type: 'string',
     enum: ['x', 'z', 'xz'],
@@ -148,13 +163,22 @@ const print = record({
   rows:{type:'array',minItems:2,maxItems:32,items:{type:'string',pattern:'^[0-9a-fA-F]{2,32}$'}},
   colors:{type:'array',minItems:2,maxItems:16,items:hex},
 },['pattern']);
+const marks={
+  type:'array',minItems:1,maxItems:12,
+  items:record({op:{type:'string',enum:MARKS},color:hex,
+    points:{type:'array',minItems:3,maxItems:25,items:{type:'number',minimum:-1,maximum:2}},
+  },['op','color','points']),
+  description:'Paint on local +Z in normalized XY. Oval [x,y,w,h], ink [width,x,y,x,y,...], eyes [spread,y,w,h,tilt], mouth [y,w,bend,opening].',
+};
 const primitive = record(
   {
     ...placement,
     shape: { type: 'string', enum: SHAPES },
-    color, print,
+    color, print, marks,
     colors:{type:'array',minItems:2,maxItems:16,items:color,description:'Cycle colors across repeats before mirroring.'},
     chamfer:{type:'number',minimum:0.001,maximum:0.49,description:'Bevel only. Fraction of the shortest dimension.'},
+    capTop: { type:'boolean', description:'Lathe only. Close the upper rim with a flat face.' },
+    capBottom: { type:'boolean', description:'Lathe only. Close the lower rim with a flat face.' },
     profile: {
       type: 'array',
       minItems: 3,
@@ -191,6 +215,7 @@ const span = record(
       maximum: 100,
       description: 'Square beam width or round rod diameter.',
     },
+    endWidth: {type:'number',minimum:.01,maximum:100,description:'Optional second diameter for a rounded, tapered rod.'},
     color,
   },
   ['name', 'shape', 'from', 'to', 'width'],
@@ -198,6 +223,8 @@ const span = record(
 const curve = record(
   {
     ...copies,
+    attach: placement.attach,
+    at: {...placement.at,description:'Offset from a mount, or translation of all path coordinates.'},
     shape: { type: 'string', enum: ['sweep'] },
     color,
     path: {
@@ -224,6 +251,7 @@ const extrude = record(
   {
     ...placement,
     shape: { type: 'string', enum: ['extrude'] },
+    marks,
     color,
     outline: { $ref: '#/$defs/contour' },
     holes: {
@@ -239,6 +267,8 @@ const loft = record(
   {
     ...placement,
     shape: { type: 'string', enum: ['loft'] },
+    boxiness: {type:'number',minimum:0,maximum:1,description:'Cross-section from elliptical (0) to gently squared (1).'},
+    marks,
     color,
     sections: {
       type: 'array',
@@ -255,6 +285,7 @@ const solid = record(
   {
     ...placement,
     shape: { type: 'string', enum: ['solid'] },
+    marks,
     color,
     ops: {
       type: 'array',
@@ -274,16 +305,32 @@ const solid = record(
 );
 const band = record(
   {
-    name: partName,
+    name: partName, material,
     shape: { type: 'string', enum: ['band'] },
-    on: { ...partName, description: 'Earlier single body. Follows the actual local Y sections.' },
+    on: { ...partName, description: 'Earlier one-mesh body, including copies. Follows each actual local Y section.' },
     range: { ...vector(0, 1), minItems: 2, maxItems: 2, description: 'Fractional heights, from bottom to top.' },
     thickness: { type: 'number', minimum: 0.0001, maximum: 2 },
     color,
   },
   ['name', 'shape', 'on', 'range'],
 );
+const stroke = record(
+  {
+    ...copies,
+    shape: { type:'string', enum:['stroke'] },
+    on: { ...partName, description:'Project onto the visible +Z surface of an earlier part.' },
+    width: { type:'number', minimum:0.01, maximum:100, description:'Line diameter in metres.' },
+    points: {
+      type:'array', minItems:2, maxItems:12,
+      items:{ ...vector(-1,1), minItems:2, maxItems:2 },
+      description:'Normalized [x,y] pairs on the front of the parent. The center is [0,0].',
+    },
+    color,
+  },
+  ['name','shape','on','width','points'],
+);
 const drive = {
+  cycles: { type:'integer', minimum:1, maximum:MAX_CYCLES, description:'Full cycles during the shared clip.' },
   target: { ...partName, description: 'Root part or module to move as one rigid assembly.' },
   pivot: { ...partName, description: 'Optional root part defining the center of rotation.' },
   pivotFace: { type:'string',enum:FACES,description:'Hinge, swing or spin about this face center. Local for one mesh, assembly bounds for groups.' },
@@ -297,11 +344,12 @@ const drive = {
     description: 'Swing or hinge degrees, lift distance, or negative for reverse spin.',
   },
 };
-const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid, band, tube] } };
+const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid, band, tube, stroke] } };
 const parts = { type: 'array', minItems: 1, maxItems: MAX_PARTS, items: { $ref: '#/$defs/part' } };
 
 const fields = {
   style,
+  finish: {type:'string',enum:FINISHES,description:'Optional local material pass. Native prints take priority.'},
   format: { type: 'string', enum: ['retrovisor-object'] },
   version: { type: 'integer', enum: [1] },
   origin: { ...vector(-1000, 1000), description: 'Fixed base center in author coordinates. Omit for automatic grounding.' },
@@ -314,14 +362,8 @@ const fields = {
       followers: {
         type: 'array',
         minItems: 1,
-        maxItems: 7,
-        items: record(
-          {
-            ...drive,
-            cycles: { type: 'integer', minimum: 1, maximum: 6 },
-          },
-          ['target', 'kind'],
-        ),
+        maxItems: MAX_FOLLOWERS,
+        items: record(drive,['target','kind']),
       },
     },
     ['target', 'kind'],
@@ -344,6 +386,7 @@ const variantByShape = new Map([
   ['solid', 6],
   ['band', 7],
   ['tube', 8],
+  ['stroke', 9],
 ]);
 // Keep diagnostics focused on the branch that the author actually used.
 // Both the UI and agent need actionable paths for the next revision.

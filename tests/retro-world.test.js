@@ -250,3 +250,35 @@ test('reflected lights follow the camera only on a visible horizontal floor and 
   cleanup();
   assert.equal(rig.getObjectByName('Reflejo'),undefined);
 });
+
+test('the rain layer uses seeded, fading strokes of bounded length and never enters export',()=>{
+  const sample=seed=>{
+    const settings={points:[]};
+    directWorld({weather:'rain'},seed,'night',camera,settings,true);
+    const stage=makeLights(settings);
+    const remove=addWorldEffects(stage,settings,null,new T.Group());
+    const air=stage.getObjectByName('Aire');
+    assert.ok(air?.isLineSegments);
+    const {position,color}=air.geometry.attributes;
+    assert.equal(position.count%2,0);
+    assert.ok(position.count>0 && position.count<=4096);
+    assert.equal(color.count,position.count);
+    assert.equal(color.itemSize,4);
+    for(let i=0;i<position.count;i+=2){
+      const a=new T.Vector3().fromBufferAttribute(position,i);
+      const b=new T.Vector3().fromBufferAttribute(position,i+1);
+      assert.ok(a.y<b.y && a.distanceTo(b)<.5);
+      assert.ok(color.getW(i)>color.getW(i+1));
+    }
+    const strokes=position.array.slice();
+    assert.equal(makeLights(settings,true).getObjectByName('Aire'),undefined);
+    let disposed=0;
+    for(const obj of [air.geometry,air.material])obj.addEventListener('dispose',()=>disposed++);
+    remove();
+    assert.equal(disposed,2);
+    assert.equal(stage.getObjectByName('Aire'),undefined);
+    return strokes;
+  };
+  assert.deepEqual(sample(121),sample(121));
+  assert.notDeepEqual(sample(22),sample(121));
+});

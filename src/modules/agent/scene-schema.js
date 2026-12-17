@@ -57,6 +57,7 @@ export const sceneSchemas = {
       horizon: { ...color, description: 'Lower sky and distance fog color.' },
       ambient: color, ambient_intensity: number(0, 5),
       bounce: { ...number(0, 4), description: 'Soft hemisphere fill for dark faces, e.g. 1.2.' },
+      studio: { type:'boolean', description:'Studio backdrop, rim light and contact shadows on an invisible floor.' },
       contact: { ...number(0, 1), description: 'Soft contact shadow strength on terrain or visible floor. Try 0.65.' },
       finish: { type: 'string', enum: ['natural', 'cartridge', 'arcade'], description: 'Stylize lit materials. Cartridge softens dark facets, arcade adds stepped shading and a rim.' },
       sun: color, sun_intensity: number(0, 8),

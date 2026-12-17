@@ -31,7 +31,8 @@ Para crear una escena desde cero elige **Escena libre** y describe una acción, 
 | Campo de escena | Qué elige el modelo |
 | --- | --- |
 | `era` | `ps1` para texturas de píxel marcado, `ps2` para mapas más finos y `n64` para color filtrado |
-| `world.art` | `cel` para anime, `ink` para tinta, `wash` para gouache o `noir` para novela negra. Omítelo para conservar el acabado habitual |
+| `world.theme` | `gothic`, `wisp`, `cinder` o `fable`. [Prueba los retratos y el reparto](ps2-portraits.md) |
+| `world.art` | `psx` para trama y píxel marcado, `ps2` para superficies y caras pintadas, `cel` para anime, `ink` para tinta, `wash` para gouache o `noir` para novela negra. Omítelo para conservar el acabado habitual |
 | `world.palette` | `gold`, `neon`, `meadow`, `copper`, `coast`, `moon`, `jade`, `rose` o `ash` |
 | `world.horizon` | `clouds`, `peaks`, `city`, `pines`, `canyon`, `sea`, `plain`, `spires`, `foundry`, `karst` (acantilados), `terraces` (pueblo en una ladera) o `decks` (ciudad elevada) |
 | `world.weather` | `clear`, `stars`, `rain`, `snow`, `dust`, `fireflies`, `petals`, `aurora` o `embers` |

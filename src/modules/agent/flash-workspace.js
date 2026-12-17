@@ -7,6 +7,8 @@ import { previewWorld } from '../retro/world-demo.js';
 import { readPlan } from '../retro/plan-file.js';
 import { objectVariants, offerObject, replayObject } from './flash-object-panel.js';
 const briefs = { ...retroBriefs, object: 'Un gramófono de madera oscura, un disco negro que gira, manivela y una gran bocina de latón. Estilo juego de PS2.' };
+import { paintTrials, portraitTrials, sceneTrials, surfaceLabels } from './direct-appearance.js';
+import { reviewButtons, showCorrections } from './direct-improve.js';
 import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
 import './flash-workspace.css';
 
@@ -22,7 +24,8 @@ const examples = [
   ['Tinta PS2', 'Un cocinero sirve fideos bajo una marquesina. Un banco de peces de luz cruza la avenida en plena tormenta. Ciudad portuaria de los años 90, novela gráfica a tinta de PS2.', 'set'],
 ];
 
-const sampleBrief = text => Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
+const characterBrief='Un espíritu del bosque con orejas de hoja, ojos grandes, botas de cuero y una linterna de cobre. Estilo juego de PS1.';
+const sampleBrief = text => text===characterBrief || Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
 
 const labels = {
   design_actor:'Personaje', compose_set:'Composición', review_view:'Visibilidad del plano', draft_object:'Revisión geométrica',
@@ -167,6 +170,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         <details class="ai-usage" hidden><summary></summary><p></p></details>
         <ol class="ai-steps"></ol>
         <p class="ai-outcome"></p>
+        ${reviewButtons}
         <details class="ai-remix ai-local" hidden>
           <summary>Variar la calle · 0 tokens</summary>
           <div class="ai-choices">
@@ -219,6 +223,11 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     ].join(' · ');
     usage.hidden = false;
   }
+  // Start loading the street tools while the user chooses the variant.
+  // The actual action below still surfaces any import failure.
+  remix.ontoggle=()=>{
+    if (remix.open) void import('../viewport/neon-demo.js').catch(()=>{});
+  };
   function offerVariations(plan) {
     if (!plan) return;
     const {street,light='night'}=plan;
@@ -312,6 +321,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       outcome.textContent='Abierto sin llamar a Flash. Ctrl+Z recupera la escena anterior.';
       back.hidden=false;
       showPlan(plan,plan,false);
+      if (direct) keyFlow.remember(mode.value,plan);
     }catch(error){
       current.textContent=before||'No se pudo abrir el plano';
       outcome.textContent=error.message;
@@ -343,6 +353,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         offerObject(objectPanel,entry,()=>controller||chatBusy(),(label,pieces)=>{
           current.textContent=label+' · '+pieces+' piezas';
         },variants);
+        if (direct && entry.program && variants.active==='fitted') keyFlow.remember('object',entry,entry.prompt);
       } else {
         const plan=moving?(await import('../../data/psx/manillar-local.json')).default:
           worldDemo?previewWorld(entry.plan,params):entry.plan;
@@ -352,6 +363,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
           moving?'Giro del manillar · Prueba local sobre el diseño de Flash':
           'DeepSeek Flash · '+data.pieces+' piezas'+(data.fitCount?' · '+data.fitCount+(data.fitCount===1?' ajuste local':' ajustes locales'):data.cargo?.length?' · Carga ajustada en local':data.interiors?' · Interior ajustado en local':'');
         showPlan(plan,worldDemo?entry.plan:plan);
+        if (direct) keyFlow.remember(plan.command==='design_actor'?'actor':'set',plan,entry.prompt);
         if(worldDemo&&plan!==entry.plan)current.textContent='Plano de Flash · Variante local · '+data.pieces+' piezas';
       }
       outcome.textContent=moving?'La dirección y el agarre se han vinculado en local. Pulsa «Probar giro» o cambia el recorrido y aplica el plano.':entry.prompt;
@@ -375,16 +387,17 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   // replay path as a saved plan applies a successful result as one undo step.
   let previous, elapsed, applying=false;
   const keyFlow = directWorkspace(el,{
-    begin(local,target) {
+    begin(local,target,visual) {
       if (!direct || opening || blocked() || document.body.dataset.workspace!=='ai') return;
       previous = [remix,planPanel,objectPanel,back].map(node=>node.hidden);
       for (const node of [remix,planPanel,objectPanel,back,usage]) node.hidden=true;
       controller = new AbortController();
+      el('.ai-corrections').hidden=true;
       progress.hidden=false;
       steps.replaceChildren();
       outcome.textContent='';
       progress.dataset.state='running';
-      current.textContent=local ? 'Comprobando el plano…' : target.label+' está diseñando…';
+      current.textContent=local ? 'Comprobando el plano…' : target.label+(visual?' está revisando la imagen…':' está diseñando…');
       connection.textContent=local ? 'Construcción local' : 'Una petición directa a '+target.provider;
       const started=Date.now();
       if (!local) elapsed=setInterval(()=>{
@@ -394,7 +407,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       if (local) stop.hidden=true;
       return controller;
     },
-    async apply(profile, plan, job) {
+    async apply(profile, plan, job, camera) {
       job.signal.throwIfAborted();
       if (state.generationId || chatBusy()) throw Error('Termina la edición activa antes de abrir el plano.');
       applying=true;
@@ -402,17 +415,27 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       connection.textContent='Plano validado en local';
       current.textContent='Montando las piezas…';
       stop.hidden=true;
-      if (profile==='object') {
+      if (plan.design) {
         const options=objectVariants(plan);
-        await replayObject(plan,()=>job.signal.aborted || state.generationId);
-        offerObject(objectPanel,plan,()=>controller||chatBusy(),null,options);
+        await replayObject(plan,()=>job.signal.aborted || state.generationId,camera);
+        offerObject(objectPanel,plan,()=>controller||chatBusy(),null,options,keyFlow.switchLocal);
       } else {
-        await replay(plan);
+        await replay(plan,undefined,undefined,camera);
         showPlan(plan,plan,false);
       }
       back.hidden=false;
     },
-    end({local, target, used, message, edits}) {
+    restore({plan,edits}) {
+      objectPanel.hidden=planPanel.hidden=remix.hidden=usage.hidden=true;
+      if (plan.design) offerObject(objectPanel,plan,()=>controller||chatBusy(),null,null,keyFlow.switchLocal);
+      else showPlan(plan,plan,false);
+      showCorrections(el('.ai-corrections'),plan.localVariant==='raw'?[]:edits);
+      progress.dataset.state='done';
+      current.textContent='Resultado anterior · '+objectCount();
+      outcome.textContent='Has recuperado el resultado anterior sin otra petición.';
+      update();
+    },
+    end({local, target, used, message, edits, profile, visual, trial, link, appearance}) {
       applying=false;
       clearInterval(elapsed);
       if (message) {
@@ -422,8 +445,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         outcome.textContent=message;
       } else {
         progress.dataset.state='done';
-        current.textContent=(local?'Plano local':target.label)+' · '+objectCount();
-        outcome.textContent=(edits.length?'Formato ajustado en local · '+edits.length+(edits.length===1?' campo. ':' campos. '):'')+
+        const figure=profile==='actor' && !objectPanel.hidden;
+        current.textContent=(visual?'Revisión visual · ':'')+(appearance?surfaceLabels[appearance]+' · 0 tokens':link?'Unión local · 0 tokens':local?'Plano local':target.label)+' · '+
+          (figure?'Personaje por piezas':objectCount());
+        showCorrections(el('.ai-corrections'),edits);
+        outcome.textContent=(trial ? 'Respuesta guardada de '+trial.model+' · '+trial.outputTokens+
+          ' tokens de salida originales. Reproducción local sin coste. '+(trial.focus?'Petición original «'+trial.focus+'» ':'') : '')+
           'Puedes editar el resultado o volver al estado anterior con Ctrl+Z.';
       }
       showDirectUsage(usage,used,target);
@@ -459,11 +486,12 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     el('.ai-cover p').textContent = direct ? 'Conexión directa desde tu navegador' : 'Del texto al editor 3D';
     el('label[for=ai-mode]').hidden = mode.hidden = el('footer').hidden = direct;
     prompt.spellcheck = !direct;
-    if (direct) prompt.placeholder = profile === 'actor' ? 'Una carterista de PS2 con un pañuelo rojo y botas…' :
+    if (direct && profile==='actor') el('.ai-cover p').textContent='Forma libre · cuerpo, rasgos y accesorios por piezas';
+    if (direct) prompt.placeholder = profile === 'actor' ? 'Un búho mecánico con ojos de reloj y una bufanda roja…' :
       profile === 'object' ? 'Un reloj de sobremesa con un sol de latón que gira…' : 'Un tren nocturno sobre un mar de nubes, estilo PS1…';
     const objectMode = mode.value==='object' || (mode.value==='edit' && !objectPanel.hidden);
     el('[data-object-demos]').hidden=!objectMode;
-    el('[data-scene-demos]').hidden=objectMode;
+    el('[data-scene-demos]').hidden=objectMode || (direct && profile==='actor');
     el('.ai-examples').hidden=objectMode || (direct && profile==='actor');
     const needsUpdate = (mode.value === 'psx' && !supportsPsx) || (Object.hasOwn(retroBriefs,mode.value) && !supportsRetro)
       || (mode.value==='object' && !supportsObject);
@@ -510,7 +538,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   for (const b of el('.ai-retro-picks').children) b.onclick=()=>{
     const key=b.dataset.profile;
     if (!prompt.value.trim() || sampleBrief(prompt.value))
-      prompt.value=briefs[key];
+      prompt.value=direct && key==='actor'?characterBrief:briefs[key];
     mode.value=key;
     update();
     prompt.focus();
@@ -543,7 +571,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   retry.onclick = () => void connect();
   stop.onclick = () => controller?.abort();
   keep.onclick = () => controller?.abort('keep');
-  on('scene:objects-changed', update);
+  // Group callbacks can run before redo has restored its history cursor.
+  on('scene:objects-changed', ()=>queueMicrotask(update));
   window.addEventListener('retrovisor:agent-status', update);
   window.addEventListener('retrovisor:workspace', event => {
     if (event.detail === 'ai') { update(); if (!direct && !base) void connect(); }
@@ -640,8 +669,13 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   };
   if (direct && mode.value==='edit' && objectDemo) mode.value='object';
   else if (direct && demo==='flash-actor') mode.value='actor';
+  const trialId=direct && !demo && params.get('trial');
+  const realm=Object.hasOwn(sceneTrials,trialId);
+  const recorded=realm || Object.hasOwn(portraitTrials,trialId) || Object.hasOwn(paintTrials,trialId) || ['radio','lamp','owl','frog','mouse'].includes(trialId);
+  if (recorded) mode.value=realm?'set':paintTrials[trialId] ?? (['radio','lamp'].includes(trialId)?'object':'actor');
   if (webOnly) show('direct');
   else update();
+  if (recorded) void keyFlow.tryFlash(()=>!state.userObjects.children.length && !prompt.value.trim(),trialId);
 
   return {
     showChat() { chosen = true; show('chat'); },

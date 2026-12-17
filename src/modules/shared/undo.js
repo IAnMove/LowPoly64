@@ -5,6 +5,16 @@ let undoStack = [];
 let redoStack = [];
 let grouping = false;
 
+// Track a specific undo position without retaining any scene or action.
+// Depth alone is ambiguous after undo + edit, or once the stack is full.
+const cursors = new WeakMap();
+export function historyCursor() {
+  const latest = undoStack.at(-1);
+  if (!latest) return null;
+  if (!cursors.has(latest)) cursors.set(latest, Symbol());
+  return cursors.get(latest);
+}
+
 function disposeAction(action) {
   try {
     action?.dispose?.();

@@ -11,22 +11,42 @@ for (const [file,expected] of Object.entries(checks)) {
 }
 const guide = await readFile(new URL('./agent.txt',import.meta.url),'utf8');
 assert.ok(Buffer.byteLength(guide) < 1250);
+assert.ok(guide.includes('rod(a,b,.06)') && guide.includes('beam(a@2,tip,b,center,.08)'));
 for (const family of Object.values(styles().styles))
   for (const id of family) assert.ok(guide.includes(id));
 const starter = compile({ program: guide.split('Ejemplo de sintaxis\n').at(-1) });
 assert.ok(starter.ok, JSON.stringify(starter.issues));
 assert.equal(starter.joints.length, 1);
 assert.ok(starter.triangles < 800);
+const details=compile({program:[
+  'base=profile(1,1,.8,.5,1,.7)',
+  'ojo=spot(base,-.4,.1,.2,.3) | pair()',
+  'boca=stroke(base,.04,-.3,-.2,0,-.3,.3,-.2)',
+  'casco=bevel(.72,.18,.6) | top(base)',
+  'franja=band(casco,.2,.3)',
+].join('\n')});
+assert.ok(details.ok,JSON.stringify(details.issues));
+assert.equal(details.pieceCount,6);
+assert.ok(exportGLB(details.design).ok);
 const index = capabilities();
 assert.equal(index.version,1);
 for (const shape of index.shapes) assert.ok(compile(index.shapeExamples[shape]).ok,shape);
 const images=JSON.parse(await readFile(new URL('./catalog-images.json',import.meta.url),'utf8'));
-const sheet=renderCatalog({shapes:index.shapes});
-assert.deepEqual(sheet.items,images['catalog-shapes.png']);
-assert.ok(sheet.data.startsWith('iVBOR'));
+for (const family of ['shapes','components','templates']) {
+  const ids=index[family].map(entry=>typeof entry==='string'?entry:entry.id);
+  const pages=Object.entries(images).filter(([id])=>id.startsWith('catalog-'+family));
+  assert.deepEqual(pages.flatMap(([,items])=>items.map(item=>item.id)),ids);
+  for (let start=0;start<ids.length;start+=20) {
+    const sheet=renderCatalog({[family]:ids.slice(start,start+20),start:start+1});
+    const [file,items]=pages[start/20];
+    assert.deepEqual(sheet.items,items);
+    assert.equal(items[0].number,start+1);
+    assert.ok(sheet.data.startsWith('iVBOR'));
+    assert.equal((await readFile(new URL('./'+file,import.meta.url))).toString('base64'),sheet.data);
+  }
+}
+assert.equal(images['catalog-shapes.png'][0].number,1);
 assert.equal(images['catalog-components-2.png'][0].number,21);
-const pages = Object.entries(images).filter(([id])=>id.startsWith('catalog-components-'));
-assert.deepEqual(pages.flatMap(([,items])=>items.map(i=>i.id)),index.components.map(c=>c.id));
 assert.equal(images['catalog-components-3.png'][0].number,41);
 assert.deepEqual(JSON.parse(await readFile(new URL('./styles.json',import.meta.url),'utf8')),styles());
 for (const [id,components] of Object.entries(styles().styles))
@@ -46,6 +66,52 @@ const load = async (id) => JSON.parse(await readFile(new URL('./examples/'+id+'.
 for (const file of await readdir(new URL('./examples/',import.meta.url))) {
   if (file.endsWith('.json') && checks['examples/'+file]) assert.ok(compile(await load(file.slice(0,-5))).ok,file);
 }
+const assemblies=JSON.parse(await readFile(new URL('./flash-assemblies.json',import.meta.url),'utf8'));
+for (const [id,pieces,triangles] of [['mouse',43,2520],['lamp',15,856]]) {
+  const example=await load('flash-'+id);
+  assert.equal(assemblies[id].original ?? assemblies[id].example,'examples/flash-'+id+'.json');
+  assert.equal(example.name,assemblies[id].reply.name);
+  const check=compile(example);
+  assert.equal(check.pieceCount,pieces);
+  assert.equal(check.triangles,triangles);
+  assert.deepEqual(exportGLB(example).glb,await readFile(new URL('./examples/flash-'+id+'.glb',import.meta.url)));
+}
+const painted=JSON.parse(await readFile(new URL('./flash-finishes.json',import.meta.url),'utf8'));
+for (const [id,pieces,triangles] of [['fox',42,2664],['explorer',34,2476]]) {
+  const recipe=painted[id];
+  const example=await load('flash-'+id);
+  assert.equal(recipe.example,'examples/flash-'+id+'.json');
+  assert.equal(example.finish,recipe.finish);
+  const check=compile(example);
+  assert.equal(check.pieceCount,pieces);
+  assert.equal(check.triangles,triangles);
+  assert.ok(check.materials.some(material=>material.texture));
+  const saved=await readFile(new URL('./examples/flash-'+id+'.glb',import.meta.url));
+  assert.deepEqual(exportGLB(example).glb,saved);
+  assert.deepEqual(exportGLB(recipe.source).glb,saved);
+  assert.deepEqual(exportGLB(repair(recipe.source).design).glb,saved);
+}
+const flashArm=await load('flash-lamp-fold');
+const recorded=assemblies.lamp;
+assert.equal(recorded.example,'examples/flash-lamp-fold.json');
+const byFlash=edit(await load('flash-lamp'),recorded.review.reply.edits[0]);
+assert.ok(byFlash.ok,JSON.stringify(byFlash.issues));
+assert.deepEqual(byFlash.design.motion,compile(flashArm).design.motion);
+const clip=exportGLB(flashArm);
+assert.equal(clip.stats.joints,7);
+assert.equal(clip.stats.animations,1);
+assert.deepEqual(clip.glb,await readFile(new URL('./examples/flash-lamp-fold.glb',import.meta.url)));
+const articulated=await load('lamp-motion');
+const lampPatch=JSON.parse(await readFile(new URL('./lamp-motion-patch.json',import.meta.url),'utf8'));
+const sourceLamp=await load('flash-lamp');
+assert.equal(compile(sourceLamp).joints.length,0);
+const reanimated=edit(sourceLamp,lampPatch.edits.join('\n'));
+assert.ok(reanimated.ok,JSON.stringify(reanimated.issues));
+assert.deepEqual(reanimated.design.motion,compile(articulated).design.motion);
+const elbow=exportGLB(articulated);
+assert.equal(elbow.stats.joints,7);
+assert.equal(elbow.stats.animations,1);
+assert.deepEqual(elbow.glb,await readFile(new URL('./examples/lamp-motion.glb',import.meta.url)));
 for (const id of ['astrolabe','print']) {
   const asset = exportGLB(await load(id));
   assert.equal(asset.stats.animations,1);

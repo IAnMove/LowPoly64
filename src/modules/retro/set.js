@@ -1,3 +1,5 @@
+import { assembled } from './realm-props.js';
+import { realmOf } from './realms.js';
 import { shadeItem } from './luminous.js';
 import { Kit, random, paintPart } from './kit.js';
 import { instance, partsByName, gripPoint } from './assembly.js';
@@ -9,6 +11,8 @@ import { actorTargets, copyAngles } from './targets.js';
 import { swingSession } from './turn-motion.js';
 import { fillSurface } from './stack.js';
 import { surfaceHints } from './surface-detail.js';
+import { storeDetails } from './store-fit.js';
+import { bankFor } from './shore-fit.js';
 import { makeProp } from './props.js';
 import { insideRoom } from './layout.js';
 import { snowSurface } from './snow.js';
@@ -20,17 +24,18 @@ const wardrobe=['#5e3241','#31435d','#504232','#165c55','#71422b','#3a2f46'];
 export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
   const rng=random(plan.seed),pick=values=>values[Math.floor(rng()*values.length)];
   const groups=[];
-  const ground=plan.ground??'concrete',winter=ground==='snow'||ground==='ice';
+  const theme=realmOf(plan.world);
+  const ground=plan.ground??(theme?'paving':'concrete'),winter=ground==='snow'||ground==='ice';
   if(ground!=='none'){
     const [surface,color,span]=({
       snow:['snow','#fff8ff',460],ice:['ice','#faf2ff',320],concrete:[['concrete',2,2,{seed:plan.seed}],'#ffffff',400],
-      sand:['sand','#e7b075',400],water:['water','#47a8bc',420],paving:['paving','#bcb7aa',320],
-      wood:['timber','#f7dec9',150],tile:plan.world?['glazed','#d8ddd8',120]:['tiles','#ffece5',120],
-      grass:plan.world?['moss','#8aa751',400]:['wool','#637447',400],
+      sand:['sand','#e7b075',400],water:['water','#47a8bc',420],paving:['paving',theme?.floor??'#bcb7aa',320],
+      wood:['timber',theme?.wood??'#f7dec9',150],tile:plan.world?['glazed','#d8ddd8',120]:['tiles','#ffece5',120],
+      grass:plan.world?['moss',theme?.plant??'#8aa751',400]:['wool','#637447',400],
     })[ground];
     const floor=new Kit('Suelo',map);
     // UVs in metres keep the grain stable on a long shot and on a close-up.
-    const r=span/(ground==='tile'?2.8:ground==='wood'?3.6:ground==='concrete'?2.5:ground==='paving'?4.5:8);
+    const r=span/(ground==='tile'?2.8:ground==='wood'?3.6:ground==='concrete'?2.5:ground==='paving'?(theme?1.9:4.5):8);
     floor.custom('Pavimento',[0,0,0],{vertices:[[-span,0,-span],[span,0,-span],[span,0,span],[-span,0,span]],
       faces:[[0,2,1],[0,3,2]],uvs:[[0,0],[r,0],[r,r],[0,r]]},color,surface);
     const group=floor.build();
@@ -57,7 +62,7 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
   }
   const rooms=plan.items?.filter(r=>r.kind==='room'&&!r.def)??[];
   const defs=partsByName(plan.items);
-  const dress=surfaceHints(plan,defs);
+  const dress=surfaceHints(plan,defs),store=storeDetails(plan);
   const assemblies=new Map();
   const swing=plan.swing||plan.slide?swingSession(plan,sampleBody):null;
   function part(spec,level=-1){
@@ -108,7 +113,7 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
     }
     if(spec.mirror)root.scale.x*=-1;
     if(level>=0&&level===swing.path.length-1)swing.capture(root);
-    if(spec.finish){
+    if(spec.finish&&!assembled.has(root)){
       // Apply a generated map to the primary surface, preserving the
       // subordinate details of an existing prop (wheels, window trim, etc.).
       const pivot=root.children[0];
@@ -128,6 +133,11 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
           const report=[];
           const options={face:pick(faces),outfit:winter?'overcoat':'tracksuit',
             color:pick(wardrobe),hat:winter?pick(['beanie','ushanka','scarf','hair']):'hair',
+            ...(theme?{color:pick([theme.fabric,theme.wood,theme.deep,theme.roof]),accent:theme.metal,
+              hat:obj.hair||obj.cut?'hair':'hood',outfit:'tunic',gear:['belt','cape']}:{}),
+            // Explicit proportions use the same neutral head in groups as
+            // in the portrait editor. Keep the RNG sequence for the cast.
+            ...(obj.visage?{face:'custom'}:{}),
             era:plan.era,snap:plan.snap,detail:count<=3,...obj,...actorTargets(plan.items,{...obj,era:plan.era,snap:plan.snap})};
           if(plan.world){
             // Motion resamples exactly the same costume as the visible body.
@@ -162,7 +172,15 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
           if((obj.kind==='lamp'||obj.kind==='counter')&&rooms.some(r=>insideRoom(r,obj)))
             obj.indoor=true;
           dress(obj,spec);
+          store(obj,spec);
           const prop=part(obj,spec===swing?.path[0]?0:-1);
+          const bank=bankFor(plan,spec);
+          if(bank){
+            const foot=makeProp(map,{...bank,x:0,z:0},random((plan.seed??37)+list.indexOf(spec)),winter);
+            foot.name='Orilla';
+            foot.scale.divide(prop.scale);
+            prop.add(foot);
+          }
           cast?.rows?.set(prop,spec);
           if(!obj.group) groups.push(prop);
           else {

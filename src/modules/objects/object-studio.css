@@ -360,6 +360,10 @@
   #object-studio section {
     padding: 14px;
   }
+  #object-studio[data-autoplay] .os-stage {
+    grid-row: 1;
+    border-bottom: 1px solid var(--line);
+  }
   #object-studio .os-edit {
     border-bottom: 1px solid var(--line);
     border-right: 0;

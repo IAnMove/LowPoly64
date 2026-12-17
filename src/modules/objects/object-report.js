@@ -50,10 +50,11 @@ export function failure(error, input, operation) {
 export function withObject(input, operation, fn) {
   let group;
   try {
-    group = buildObject(input);
+    // Geometry-only checks must not bake the same appearance on every repair attempt.
+    group = buildObject(input,undefined,undefined,['compile','renderViews','renderCatalog','exportGLB'].includes(operation));
     const source = objectSource(group);
     const rows = partRows(group, source);
-    return fn({ group, ...source, rows, report: inspectObject(group) });
+    return fn({ group, ...source, rows, report: inspectObject(group,{complete:operation==='repair' || operation==='inspect'}) });
   } catch (e) {
     return failure(e, input, operation);
   } finally {
@@ -116,8 +117,10 @@ export function summary(ctx, operation) {
       ...layout[i], path, worldCenter: bounds.getCenter(new Vector3()).toArray(),
       ...(boxes.length > 1 ? { centers: boxes.map((b) => b.getCenter(new Vector3()).toArray()) } : {}),
       ...(part.attach ? { attach: part.attach, offset: part.at ?? [0,0,0] } : {}),
+      ...(part.shape === 'stroke' ? { on:part.on, points:part.points, width:part.width } : {}),
       ...(part.shape === 'band' ? { on: part.on, range: part.range } : {}),
     })),
+    ...(report.unattached?{unattached:report.unattached}:{}),
     issues: structuredIssues(rows, report),
   };
 }

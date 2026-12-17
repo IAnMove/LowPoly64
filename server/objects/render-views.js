@@ -1,3 +1,4 @@
+import { studioBackdrop, studioColors } from '../../src/modules/viewport/studio-background.js';
 import { rgbPng } from '../../src/modules/objects/rgb-png.js';
 // CPU orthographic previews for local visual agents. The input is the same
 // bounded workshop recipe, never a shader, script, URL or filesystem path.
@@ -20,15 +21,16 @@ function settings(options) {
   const fail = (field) => invalid('/options/'+field, 'Invalid offline view option.', undefined, 'INVALID_OPTION');
   if (options === null || typeof options !== 'object' || Array.isArray(options)) fail('');
   for (const key of Object.keys(options))
-    if (!['views','width','height','time','background','mask','focus','isolate','picks','image'].includes(key)) fail(key);
+    if (!['views','width','height','time','background','mask','focus','isolate','picks','image','studio'].includes(key)) fail(key);
   const { views = ['front','profile','three-quarter'], width = 384, height = width, time = 0,
-    background = '#17202c', mask = false } = options;
+    studio = false, background = studio ? studioColors.sky : '#17202c', mask = false } = options;
   if (!Array.isArray(views) || !views.length || views.length > 4 || new Set(views).size !== views.length ||
     views.some((v) => typeof v !== 'string' || !Object.hasOwn(previewAngles,v))) fail('views');
   for (const [k,v] of Object.entries({width,height}))
     if (!Number.isInteger(v) || v < 64 || v > 1024) fail(k);
   if (!Number.isFinite(time) || time < 0 || time > 60) fail('time');
   if (typeof background !== 'string' || !/^#[a-fA-F0-9]{6}$/.test(background)) fail('background');
+  if (typeof studio !== 'boolean') fail('studio');
   if (typeof mask !== 'boolean') fail('mask');
   const {focus,isolate=false,picks,image=true}=options;
   checkPicks(picks);
@@ -36,11 +38,49 @@ function settings(options) {
   if (focus!==undefined && (!Array.isArray(focus) || !focus.length ||
       focus.some((id)=>typeof id!=='string' || id.length>80))) fail('focus');
   if (typeof isolate!=='boolean' || (isolate && !focus)) fail('isolate');
-  return {views,width,height,time,background,mask,focus,isolate,picks,image};
+  return {views,width,height,time,background,mask,focus,isolate,picks,image,studio};
 }
 
 const key = new Vector3(-4,7,5).normalize(), rim = new Vector3(4,3,-5).normalize();
 const channel = (linear) => Math.round(255*Math.min(1, linear <= 0.0031308 ? 12.92*linear : 1.055*linear**(1/2.4)-0.055));
+
+// Ground shadow footprints use the projected bounds of mesh contacts
+// only. They are never written to the depth, picking or identity buffers.
+function groundShadows(rgb,group,vp,width,height) {
+  const shadows=new Uint8Array(width*height);
+  const box=new Box3(),size=new Vector3(),p=new Vector3(),right=new Vector3(),back=new Vector3();
+  let budget=width*height*6;
+  for (const pivot of group.children) {
+    box.setFromObject(pivot,true).getSize(size);
+    const span=Math.min(size.x,size.z);
+    if (!span || box.min.y>.36*span || box.max.y<.001) continue;
+    box.getCenter(p);
+    p.y=0;
+    right.copy(p).add(new Vector3(size.x,0,0)).applyMatrix4(vp);
+    back.copy(p).add(new Vector3(0,0,size.z)).applyMatrix4(vp);
+    p.applyMatrix4(vp);
+    right.sub(p);
+    back.sub(p);
+    const x=(p.x+1)*width/2,y=(1-p.y)*height/2;
+    const rx=Math.max(1,Math.hypot(right.x,back.x)*width*.59);
+    const ry=Math.max(height*.013,Math.hypot(right.y,back.y)*height*.6);
+    const startX=Math.max(0,Math.floor(x-rx)),startY=Math.max(0,Math.floor(y-ry));
+    const endX=Math.min(width,Math.ceil(x+rx)),endY=Math.min(height,Math.ceil(y+ry));
+    if (startX>=endX || startY>=endY) continue;
+    budget-=(endX-startX)*(endY-startY);
+    if (budget<0) break;
+    for (let j=startY;j<endY;j++) for(let i=startX;i<endX;i++) {
+      const f=1-((i-x)/rx)**2-((j-y)/ry)**2;
+      if (f>0) shadows[j*width+i]=Math.max(shadows[j*width+i],Math.round(f*f*163));
+    }
+  }
+  for (let i=0;i<shadows.length;i++) if(shadows[i]) {
+    const t=shadows[i]/255;
+    rgb[3*i]+=(10-rgb[3*i])*t;
+    rgb[3*i+1]+=(9-rgb[3*i+1])*t;
+    rgb[3*i+2]+=(27-rgb[3*i+2])*t;
+  }
+}
 
 function draw(ctx, id, options, focus, budget, raw=false) {
   const { group } = ctx;
@@ -55,14 +95,31 @@ function draw(ctx, id, options, focus, budget, raw=false) {
   const depth = new Float32Array(width*height).fill(Infinity);
   const ids = new Uint8Array(width*height);
   const query = pixelQueries(options,camera,ctx);
-  const rgb = options.image && new Uint8ClampedArray(width*height*3);
+  const rgb = options.image && (options.studio ?
+    studioBackdrop(width,height,background,studioColors.horizon) : new Uint8ClampedArray(width*height*3));
   const base = parseInt(background.slice(1),16);
-  if (rgb) for (let i=0;i<rgb.length;i+=3) {
+  if (rgb && options.studio && !focus) groundShadows(rgb,group,vp,width,height);
+  if (rgb && !options.studio) for (let i=0;i<rgb.length;i+=3) {
     rgb[i] = base>>16; rgb[i+1] = (base>>8)&255; rgb[i+2] = base&255;
   }
   const visibility = group.children.map((node,index) => ({
     piece:node.name, id:index+1, pixels:0, bounds:[width,height,0,0],
   }));
+  const lower=new Color(),upper=new Color();
+  function sample(print,u,v){
+    const {width,height,rows,filter}=print.image;
+    const dx=Math.max(0,Math.min(width-1,u*width-(filter==='linear'?.5:0)));
+    const dy=Math.max(0,Math.min(height-1,v*height-(filter==='linear'?.5:0)));
+    const x=Math.floor(dx),y=Math.floor(dy);
+    const first=print.colors[parseInt(rows[y][x],16)];
+    if(filter!=='linear')return first;
+    // Use the same half-texel centres and linear-light interpolation as
+    // the editor's sRGB material. Never change the palette entries.
+    const r=Math.min(x+1,width-1),t=Math.min(y+1,height-1);
+    lower.lerpColors(first,print.colors[parseInt(rows[y][r],16)],dx-x);
+    upper.lerpColors(print.colors[parseInt(rows[t][x],16)],print.colors[parseInt(rows[t][r],16)],dx-x);
+    return lower.lerp(upper,dy-y);
+  }
   function raster(a,b,c,material,index,print) {
     const area = (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
     if (area >= -1e-8) return;
@@ -88,12 +145,7 @@ function draw(ctx, id, options, focus, budget, raw=false) {
       if (query?.hits.has(i)) query.hits.set(i,{normal,z});
       if (!rgb) continue;
       let paint=material;
-      if (print) {
-        const {width,height,rows}=print.image;
-        const col=Math.max(0,Math.min(width-1,Math.floor(width*(a.u*s+b.u*t+c.u*u))));
-        const row=Math.max(0,Math.min(height-1,Math.floor(height*(a.v*s+b.v*t+c.v*u))));
-        paint=print.colors[parseInt(rows[row][col],16)];
-      }
+      if(print)paint=sample(print,a.u*s+b.u*t+c.u*u,a.v*s+b.v*t+c.v*u);
       rgb[3*i]=channel(paint.r*kr*(a.tint.r*s+b.tint.r*t+c.tint.r*u));
       rgb[3*i+1]=channel(paint.g*kg*(a.tint.g*s+b.tint.g*t+c.tint.g*u));
       rgb[3*i+2]=channel(paint.b*kb*(a.tint.b*s+b.tint.b*t+c.tint.b*u));

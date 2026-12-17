@@ -72,7 +72,9 @@ function pivotPoint(nodes, face) {
 // Shared by the editor and the binary exporter. Lift samples are in scene
 // units and every other drive uses degrees around a fixed assembly axis.
 export function driveFrames({ kind, travel, seconds, cycles }) {
-  const steps = 32 * cycles;
+  // Keep the 240-key editor limit, including the final key. Every
+  // quarter-cycle remains an exact sample for hinges and swings.
+  const steps = (cycles<=6 ? 32 : 24) * cycles;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const t = (i * cycles) / steps;
     const value = kind === 'spin' || kind === 'orbit' ? travel * t

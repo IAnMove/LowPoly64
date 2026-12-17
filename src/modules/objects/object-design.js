@@ -50,6 +50,8 @@ export function reviseObject(base, changes, remove = []) {
 
 function geometryFor(part, path) {
   const [width, height, depth] = part.size;
+  if (part.shape !== 'lathe' && (part.capBottom!==undefined || part.capTop!==undefined))
+    invalid(path + (part.capBottom!==undefined?'/capBottom':'/capTop'), 'Only lathe uses flat end caps.');
   if (part.profile && part.shape !== 'lathe') invalid(path + '/profile', 'Only lathe uses a profile.');
   if (part.chamfer !== undefined && part.shape !== 'bevel') invalid(path + '/chamfer','Only bevel uses a chamfer.');
   if (part.colors && !part.repeat && !part.radial) invalid(path + '/colors','Provide a row, grid or radial array to cycle colors.');
@@ -125,11 +127,11 @@ function geometryFor(part, path) {
           'Use [radius,height] pairs with height increasing from 0 to 1, maximum radius 1 and positive interior radii.',
         );
       }
-      return shape('lathe', { points: points.map(([r, y]) => [r / 2, (y - 0.5) * height]), segments: 8 }, [
-        width,
-        1,
-        depth,
-      ]);
+      return shape('lathe', {
+        points: points.map(([r, y]) => [r / 2, (y - 0.5) * height]), segments: 8,
+        ...(part.capTop ? { capTop:true } : {}),
+        ...(part.capBottom ? { capBottom:true } : {}),
+      }, [width, 1, depth]);
     }
   }
 }

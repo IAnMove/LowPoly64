@@ -49,7 +49,7 @@ export function decorate(input, options={}) {
     const report=summary(ctx,'decorate');
     const center=new Vector3(...report.bounds.center);
     const design=structuredClone(ctx.design), changes=[];
-    const candidates=ctx.rows.filter(({part})=>part.shape==='box' && !part.print);
+    const candidates=ctx.rows.filter(({part})=>part.shape==='box' && !part.print && !part.marks);
     const groups=new Map();
     for(const {part} of candidates) if(card(part)) {
       const key=part.size.join(',');

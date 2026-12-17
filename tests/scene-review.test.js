@@ -109,6 +109,9 @@ test('contact shadow layer batches footprints, follows transforms and stays out 
   assert.equal(layer.count,1);
   shadows.update({contact:0.4,guides:false},true);
   assert.equal(layer.count,0);
+  shadows.update({contact:0.6,guides:false,studio:true},true);
+  assert.equal(layer.count,1);
+  assert.equal(root.getObjectByName(layer.name),undefined);
   shadows.update({contact:0},true);
   assert.equal(layer.visible,false);
   shadows.dispose();

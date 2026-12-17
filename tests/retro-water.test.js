@@ -49,6 +49,7 @@ test('the mirror follows the true floor, the camera and moving objects without e
   const {renderer,root,objects,marker,floor,layer,shots,camera,settings,update}=setup();
   const cleanup=addWorldEffects(root,settings,renderer,objects);
   const surface=root.getObjectByName('Reflejo del entorno');
+  assert.equal(surface.material.uniforms.rain.value,0);
   let released=0;
   for(const thing of [surface.getRenderTarget(),surface.geometry,surface.material])thing.addEventListener('dispose',()=>released++);
   assert.equal(objects.getObjectByName(surface.name),undefined);
@@ -77,6 +78,7 @@ test('reflections are optional, skip unlit stages and restore renderer state aft
   world.sheltered=true;assert.equal(groundReflection(root,settings,renderer,objects),undefined);
   delete world.sheltered;world.sheen=.58;
   const release=groundReflection(root,settings,renderer,objects);
+  assert.equal(root.children[0].material.uniforms.rain.value,1);
   renderer.render=()=>{throw Error('draw failed');};
   assert.throws(update,/draw failed/);
   assert.equal(renderer.getRenderTarget(),previous);assert.equal(renderer.xr.enabled,true);

@@ -1,5 +1,6 @@
 import { checkWatch } from './watch-targets.js';
 import { heroRow } from './hero.js';
+import { realmKinds, realmFields, realmSurfaces } from './realm-fields.js';
 import { worldField } from './world-spec.js';
 import { completeCamera } from './aim.js';
 import { checkPathSection } from './path-strip.js';
@@ -31,24 +32,24 @@ const finish=obj({
 });
 const actor = {
   name:text,
-  face,...bodyFields,
+  face:pick('custom',...face.enum),...bodyFields,
   features:{...obj({eyes:face,nose:face,mouth:face,iris:hex,
     marks:{...list(pick('freckles','mole','scar','wrinkles','blush','liner','stubble','lipstick','paint'),1,4),uniqueItems:true}}),
     description:'Build a new face texture by mixing regions from different faces, then tint and add marks.'},
   fabric:{...finish,description:'Print on torso.'},
   build:pick('slim','regular','stocky'),
   hair:pick('black','brown','grey','auburn','blond'),
-  hat:pick('ushanka','beanie','scarf','hair','cap','peaked','flat'),
+  hat:pick('ushanka','beanie','scarf','hair','cap','peaked','flat','hood'),
   outfit:pick('leather','tracksuit','overcoat','knit','hockey','work','suit','jacket','overalls','coverall','tunic'),
   color:hex,accent:hex,pants:hex,
-  pose:pick('stand','walk','offer','toast','eat','sit','sweep','push','skate','carry'),
-  prop:pick('none','tape','glass','burger','bag','broom','stick','case','fries'),
+  pose:pick('stand','walk','offer','toast','eat','sit','sweep','push','skate','carry','read'),
+  prop:pick('none','tape','glass','burger','bag','broom','stick','case','fries','lantern','vial','tome','flower'),
   look:{...num(-65,65),description:'Turn head degrees.'},
   scale:num(.55,1.35),
 };
 export const propKinds = ['cabin','apartment','room','pine','birch','palm','oak','patch','rock','kiosk','car','bus','van','pole','signal','bridge',
   'lamp','table','chair','counter','radio','tv','tapes','tray','burger','cup','bottle','plate','fruit','tree',
-  'goal','bench','awning','arch','chandelier','window','box','cylinder','cone','sphere','roof','sign','beam','cloth','crag','shard','column',...solidKinds];
+  'goal','bench','awning','arch','chandelier','window','box','cylinder','cone','sphere','roof','sign','beam','cloth','crag','shard','column',...realmKinds,...solidKinds];
 const address={...text,maxLength:245};
 const target={anyOf:[address,list(pos,3,3)]};
 const targets={...obj({rightHand:target,leftHand:target,rightFoot:target,leftFoot:target}),minProperties:1,
@@ -61,11 +62,12 @@ const fill={...obj({of:text,cols:slots(12),rows:slots(12),layers:slots(6),margin
   description:'For loose contents and stock. On the horizontal supporting box, table or counter, stack a detailed def with fill:{of:"unit",cols:3,rows:2,layers:2}. X columns, Z rows, Y layers. Up to 36. Uniform shrink to fit. Margin in metres from edges.'};
 const pathKinds=['rail','road','river','fence','wire','walk','wall','boards','metro','strip'];
 export const retroSchemas={
-  design_actor:obj({...actor,...common,shot:pick('full','bust','portrait'),yaw},['face','outfit']),
+  design_actor:obj({...actor,...common,world:worldField,shot:pick('full','bust','portrait'),yaw},['face','outfit']),
   compose_set:obj({
     ...common,
     snap:{type:'boolean',description:'Leave on by default for seats, legs, platforms, contact and reach. False for literal placement.'},
     world:worldField,
+    framing:{...pick('wide','cast'),description:'Optional. Fit scenery (wide) or actors (cast) to the viewport from the camera direction. Takes precedence over hero. Omit for the original camera.'},
     watch:{...list(address,1,3),uniqueItems:true,
       description:'Check 1-3 key subjects at the first frame before MCP insertion. Use placed labels, copy/detail paths, and @0 for actor 0. No repeated rows. If occluded, send only the suggested fix or a small edit of your own.'},
     hero:{anyOf:[text,{type:'integer',minimum:0,maximum:79}],
@@ -79,10 +81,10 @@ export const retroSchemas={
     fov:num(18,88),
     items:{...list(obj({
       kind:pick(...propKinds,'copy'),x:pos,z:pos,y:pos,yaw,scale:num(.08,5),color:hex,label:text,
-      ...solidFields,finish,fit,fill,
+      ...solidFields,...realmFields,finish,fit,fill,
       panel:{...pick('port','dial','vent','arch','grid','console'),description:'Raised detailed +Z front on a solid box. Port = round glass hatch. Dial = gauge. Turn via yaw.'},
       trim:{...hex,description:'Loft, coil or sweep underside, roof edge, panel accent, column band, crag turf, tree trunk, patch flowers or room wainscot.'},
-      cut:{...pick('square','triangle','fork'),description:'Cloth only. A curved panel centered on XYZ, size [width,height,billow]. Triangle has its mast on the left. Mirror if needed.'},
+      cut:{...pick('square','triangle','fork'),description:'Cut of a cloth or hanging banner. Cloth is centered, with its mast on the left for a triangle. Banner is base-anchored and tapers downward.'},
       glow:{...num(0,3),description:'Emit the item color. .25 for a rune, 1 for a luminous object or neon tube, 2 for a local lamp. Cluster small sources.'},
       opacity:{...num(.05,1),description:'1 opaque, .4 translucent. Combine with glow for magic or tinted glass.'},
       empty:{type:'boolean',description:'Tray without its meal.'},
@@ -96,11 +98,11 @@ export const retroSchemas={
       radius:num(.004,3), pitch:yaw,roll:yaw,
       roofShape:{...pick('gable','hip','spire','dome'),description:'Roof or apartment. For a facade with windows and a pitched roof use apartment with size [width, total height, depth], roofShape, wall color and roof trim. Omit roofShape for a flat roof.'},
       height:{...num(.001,110),description:'Column, pole and lamp start at base y. Cylinder and cone center at y. Cone points up. Use radius + height OR size. A pole with dimensions is a plain shaft, otherwise a utility pole.'},
-      material:pick('shingles','ceramic','timber','glass','wool','leather','stone','concrete','tiles','ice','snow','metal','rust','paper','enamel','crystal','canvas','shale','moss','sand','water','flow','foliage','paving'),
+      material:pick('shingles','ceramic','timber','glass','wool','leather','stone','concrete','tiles','ice','snow','metal','rust','paper','enamel','crystal','canvas','shale','moss','sand','water','flow','foliage','paving',...realmSurfaces),
       repeat:{type:'integer',minimum:1,maximum:24},step:list(pos,2,3),
       around:{...list(pos,2,2),description:'Repeat in a circle round [x,z], rotating each.'},
       scatter:num(.01,85),
-    },['kind','x','z']),1,80),description:'Props only. 80 rows. +Z front. XYZ on base except centered primitives and profiles. Size XYZ metres. Crag = rugged tapered rock shelf, flat TOP exactly at y, extends down by height. Column = fluted support, shard = faceted crystal, both grow UP from y. Palm = tall fronds, oak = leafy, tree = Christmas only, patch = tuft with optional trim flowers, rock = boulder, all sized from base. Water is horizontal, material flow for vertical currents. Room material glass makes a see-through hall with a curved roof and iron ribs. Other materials cover walls. Use window for outdoor views and rain on glass. Polylines in paths. Repeat with step [dx,dz] or [dx,dy,dz], around or scatter. Invent with box/cylinder/sphere (CENTER XYZ, size XYZ, cylinder axle Y, pitch 90 for axle Z, roll 90 for axle X. Angles in degrees), sign/roof/window (base, size XYZ, sign finish.text), beam (XYZ to end [X,Y,Z], radius .04). Apply finish to primitives. Cup is a soda with straw. For hollow vessels use lathe with wall, optionally handle. Table/counter heights .76/1.05. Awning Y=0 on posts, above 1.5 is wall-mounted. Sit/eat at chair XZ. Room size XYZ (default 8,3.2,7). Apartment is exterior. Give it a size for small houses. Without size a block is 14x24x9 metres.'},
+    },['kind','x','z']),1,80),description:'Props only. 80 rows. For modular scenery combine a sized arch (crown, infill, stock), rosette, plinth, steps, lantern, candle, brazier, vial, tome, shelf, banner, snag, flower (single stem) and bouquet (vase with flowers). All sit on Y, face +Z and scale to size. Stained and runes are surface maps.  +Z front. XYZ on base except centered primitives and profiles. Size XYZ metres. Crag = rugged tapered rock shelf, flat TOP exactly at y, extends down by height. Column = fluted support, shard = faceted crystal, both grow UP from y. Palm = tall fronds, oak = leafy, tree = Christmas only, patch = tuft with optional trim flowers, rock = boulder, all sized from base. Water is horizontal, material flow for vertical currents. Room material glass makes a see-through hall with a curved roof and iron ribs. Other materials cover walls. Use window for outdoor views and rain on glass. Polylines in paths. Repeat with step [dx,dz] or [dx,dy,dz], around or scatter. Invent with box/cylinder/sphere (CENTER XYZ, size XYZ, cylinder axle Y, pitch 90 for axle Z, roll 90 for axle X. Angles in degrees), sign/roof/window (base, size XYZ, sign finish.text), beam (XYZ to end [X,Y,Z], radius .04). Apply finish to primitives. Cup is a soda with straw. For hollow vessels use lathe with wall, optionally handle. Table/counter heights .76/1.05. Awning Y=0 on posts, above 1.5 is wall-mounted. Sit/eat at chair XZ. Room size XYZ (default 8,3.2,7). Apartment is exterior. Give it a size for small houses. Without size a block is 14x24x9 metres.'},
     paths:{...list(obj({kind:pick(...pathKinds),points:list(list(pos,2,2),2,12),width:num(.01,18),
       cars:{type:'integer',minimum:0,maximum:9},color:hex,height:num(.01,18)},['kind','points']),1,10),
       description:'Polyline [x,z]. Strip = solid ribbon (width,height from .01). For road, river, walk omit height. Rail with width <= .4 and no cars = one metal rail. Otherwise width >= .1, height >= .2. Rail or metro: cars adds solid vehicles (9m each, sealed). For accessible interiors use 0 cars and build hollow shells.'},
@@ -141,7 +143,13 @@ export function itemConflicts(row,index){
   if(row.height!=null&&(!['column','cylinder','cone','pole','lamp'].includes(row.kind)||row.size))
     wrong('height','height requires a cylinder, cone, lamp, pole or column. Choose radius + height or size.');
   if(row.panel&&(row.kind!=='box'||row.opening||row.wall))wrong('panel','Use panel on a solid box.');
-  if(row.cut!=null&&row.kind!=='cloth')wrong('cut','Use cut only with cloth in items.');
+  if(row.cut!=null&&!['cloth','banner'].includes(row.kind))wrong('cut','Use cut only with cloth or banner.');
+  if(row.crown!=null&&row.kind!=='arch')wrong('crown','Use crown on an arch.');
+  if(row.surround!=null&&row.kind!=='arch')wrong('surround','Use surround on an arch.');
+  if(row.infill!=null&&row.kind!=='arch')wrong('infill','Use infill on an arch.');
+  if(row.stock!=null&&row.kind!=='shelf'&&!(row.kind==='arch'&&(!row.infill||row.infill==='shelves')))
+    wrong('stock','Use stock on a shelf or an arch with shelves.');
+  if(row.steps!=null&&row.kind!=='steps')wrong('steps','Use steps on a staircase.');
   if(row.empty!=null&&row.kind!=='tray')wrong('empty','Use empty only for trays.');
   if(row.standoff&&row.kind!=='beam')wrong('standoff','Use standoff only on a beam.');
   if(row.end&&row.kind!=='beam')wrong('end','Use end for a beam.');

@@ -6,7 +6,7 @@ const directions = ['left', 'right', 'bottom', 'top', 'back', 'front'];
 const EPS = 1e-6;
 const clean = (x) => +x.toFixed(7) || 0;
 const single = (p) => !p.repeat && !p.radial && !p.mirror;
-const fixed = (p) => p.shape === 'band' || p.from || p.path;
+const fixed = (p) => p.on || p.from || p.path;
 
 export function partRows(group, { design, layout }) {
   let index = 0;

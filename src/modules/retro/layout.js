@@ -1,4 +1,7 @@
 import { fitPanels } from './panel-fit.js';
+import { fitShore } from './shore-fit.js';
+import { fitRealm } from './realm-fit.js';
+import { fitStores } from './store-fit.js';
 import { fitOrigins } from './origin-fit.js';
 import { fitArchitecture } from './architecture-fit.js';
 import { fitUprights } from './upright-fit.js';
@@ -223,7 +226,7 @@ export function resolveSet(input) {
   const bound=bindCargo(plan);
   if(bound)adjustments.cargo=bound.changes;
   const fitted=bound?.plan??plan;
-  const fits=[...origins,...fitPanels(fitted),...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
+  const fits=[...origins,...fitShore(fitted),...fitStores(fitted),...fitRealm(fitted),...fitPanels(fitted),...fitArchitecture(fitted),...fitUprights(fitted),...fitLinks(fitted),...fitRods(fitted),...fitPacks(fitted),...fitReach(fitted),...fitLegs(fitted),...fitSightlines(fitted)];
   if(fits.length)adjustments.fits=fits;
   return {plan:fitted,adjustments};
 }

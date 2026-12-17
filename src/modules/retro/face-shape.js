@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { loft, tint } from './kit.js';
 
 // Move the nose on the existing skull. Atlas UVs stay on the same loops.
-export function sculptFace(p,u,j,nose){
+export function sculptFace(p,u,j,nose,painted=false){
   if(!nose||j<3||j>7)return;
   const bell=Math.exp(-u*u*(nose==='broad'?12:29));
   const depth=({
@@ -10,9 +10,10 @@ export function sculptFace(p,u,j,nose){
     snub:[0,.004,.012,.002,0],
     broad:[.003,.016,.018,.008,0],
   })[nose];
-  p[2]+=bell*depth[j-3];
-  if(nose==='hooked'&&j<6)p[1]-=bell*(j===4?.013:.006);
-  if(nose==='snub'&&j<6)p[1]+=bell*(j===5?.01:.005);
+  const gain=painted?.42:1;
+  p[2]+=bell*depth[j-3]*gain;
+  if(nose==='hooked'&&j<6)p[1]-=bell*(j===4?.013:.006)*gain;
+  if(nose==='snub'&&j<6)p[1]+=bell*(j===5?.01:.005)*gain;
   if(nose==='broad')p[0]*=1+.38*bell;
 }
 
@@ -23,7 +24,7 @@ const profiles={
   long:[.164,.057,-.052],
   droop:[.132,-.069,-.028],
 };
-export function addEars(k,kind,skin,w){
+export function addEars(k,kind,skin,w,painted=false){
   for(const s of [-1,1]){
     if(!profiles[kind]){
       const r=kind==='round'?1.43:1;
@@ -36,7 +37,13 @@ export function addEars(k,kind,skin,w){
       const rows=inner?
         [[.14,.005,.003],[.27,.023,.005],[.48,.019,.004],[.7,.009,.003],[.87,.001,.001]]:
         [[0,.019,.016],[.16,.038,.023],[.35,.043,.019],[.57,.032,.014],[.83,.014,.006],[1,.001,.001]];
-      return loft(rows,k.map.era==='ps1'?7:10,p=>{
+      return loft(rows,painted?14:k.map.era==='ps1'?7:10,(p,uv,angle)=>{
+        if(painted){
+          // Map both ears tip to root, with the upper helix at the
+          // top of the paint. Keep the same UVs as the silhouette bends.
+          uv[0]=.025+.95*uv[1];
+          uv[1]=.5-s*.47*Math.sin(angle);
+        }
         const [h,t,z]=p;
         p[0]=s*(.07*w+length*t);
         p[1]=.098-s*h+lift*t**1.5+.011*Math.sin(Math.PI*t);
@@ -44,8 +51,8 @@ export function addEars(k,kind,skin,w){
       });
     };
     const inset=new Color(skin).lerp(new Color('#9c5350'),.36).multiplyScalar(.69);
-    k.custom('Oreja',[0,0,0],ear(false),skin);
-    k.custom('Pliegue de oreja',[0,0,0],ear(true),'#'+inset.getHexString());
+    k.custom('Oreja',[0,0,0],ear(false),skin,painted?'pinna':null);
+    k.custom('Pliegue de oreja',[0,0,0],ear(true),painted?skin:'#'+inset.getHexString(),painted?'concha':null);
   }
 }
 

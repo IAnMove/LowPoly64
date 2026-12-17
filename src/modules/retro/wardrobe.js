@@ -1,17 +1,20 @@
-import { bodyFields } from './body-fields.js';
+import { portraitTraits } from './portrait-shape.js';
+import { bodyFields, garmentCut } from './body-fields.js';
 import { bindCargo } from './cargo.js';
 
 // These values are the same strings Flash writes. A missing field keeps
 // the renderer default, including seeded variations in crowd rows.
 const controls={
-  faceArt:['Dibujo del rostro',{cel:'Cel · color plano',ink:'Tinta y sombra',atlas:'Realista'}],
+  collar:['Cuello del abrigo',{stand:'Alto bordado',lapels:'Solapas',scarf:'Bufanda'}],
+  facialHair:['Vello facial',{clean:'Afeitado',stubble:'Sombra',moustache:'Bigote',beard:'Barba',goatee:'Perilla'}],
+  faceArt:['Dibujo del rostro',{cel:'Cel · color plano',ink:'Tinta y sombra',portrait:'PS2 · Pintado',atlas:'Realista'}],
   face:['Rostro',{moustache:'Bigote',smile:'Sonrisa',freckles:'Pecas',beard:'Barba',gentle:'Sereno',young:'Juvenil'}],
   build:['Complexión',{slim:'Delgada',regular:'Media',stocky:'Corpulenta'}],
   outfit:['Prenda',{leather:'Chaqueta de cuero',tracksuit:'Chándal',overcoat:'Abrigo',knit:'Jersey',hockey:'Hockey',work:'Ropa de trabajo · auto',jacket:'Cazadora',overalls:'Peto de trabajo',coverall:'Mono con bolsillos',suit:'Traje',tunic:'Túnica'}],
-  hat:['Cabeza',{hair:'Sin gorro',ushanka:'Gorro ruso',beanie:'Gorro de lana',scarf:'Pañuelo',cap:'Gorra',peaked:'Gorra de plato',flat:'Gorra plana'}],
+  hat:['Cabeza',{hair:'Sin gorro',ushanka:'Gorro ruso',beanie:'Gorro de lana',scarf:'Pañuelo',cap:'Gorra',peaked:'Gorra de plato',flat:'Gorra plana',hood:'Capucha'}],
   shoes:['Calzado',{shoes:'Zapatos',boots:'Botas altas',rollers:'Patines de ruedas',blades:'Patines de hielo'}],
-  pose:['Pose',{stand:'De pie',walk:'Andar',offer:'Ofrecer',toast:'Brindar',eat:'Comer',sit:'Sentarse',sweep:'Barrer',push:'Empujar',skate:'Patinar',carry:'Llevar'}],
-  prop:['En la mano',{none:'Nada',tape:'Cinta de vídeo',glass:'Copa',burger:'Hamburguesa',bag:'Bolsa',broom:'Escoba',stick:'Palo de hockey',case:'Maletín',fries:'Patata frita'}],
+  pose:['Pose',{stand:'De pie',walk:'Andar',offer:'Ofrecer',toast:'Brindar',eat:'Comer',sit:'Sentarse',sweep:'Barrer',push:'Empujar',skate:'Patinar',carry:'Llevar',read:'Leer'}],
+  prop:['En la mano',{none:'Nada',tape:'Cinta de vídeo',glass:'Copa',burger:'Hamburguesa',bag:'Bolsa',broom:'Escoba',stick:'Palo de hockey',case:'Maletín',fries:'Patata frita',lantern:'Farol',tome:'Libro',vial:'Frasco',flower:'Flor'}],
   frame:['Silueta',{regular:'Media',slim:'Estrecha',athletic:'Atlética',broad:'Ancha',curvy:'Con curvas',lanky:'Espigada',compact:'Compacta'}],
   jaw:['Mandíbula',{round:'Redonda',square:'Cuadrada',narrow:'Estrecha',long:'Alargada'}],
   skin:['Tono de piel',{light:'Claro',warm:'Cálido',olive:'Oliva',brown:'Moreno',deep:'Oscuro'}],
@@ -28,16 +31,22 @@ const controls={
 const featureNames=new Set(['eyes','nose','mouth','iris','marks']);
 for(const [key,title] of Object.entries({eyes:'Ojos',nose:'Nariz',mouth:'Boca'}))
   controls[key]=[title,controls.face[1]];
+controls.face[1]={custom:'Personalizado',...controls.face[1]};
 const colors={color:'Principal',accent:'Detalles',pants:'Parte inferior'};
 const gearNames={glasses:'Gafas',shades:'Gafas de sol',headphones:'Auriculares',backpack:'Mochila',
-  scarf:'Bufanda',apron:'Delantal',belt:'Cinturón',lanyard:'Acreditación',vest:'Chaleco',gloves:'Guantes',cape:'Capa',satchel:'Bandolera',circlet:'Diadema con gema'};
+  scarf:'Bufanda',apron:'Delantal',belt:'Cinturón',lanyard:'Acreditación',vest:'Chaleco',gloves:'Guantes',cape:'Capa',satchel:'Bandolera',circlet:'Diadema con gema',
+  epaulets:'Hombreras bordadas',earrings:'Pendientes'};
 const markNames={freckles:'Pecas',mole:'Lunar',scar:'Cicatriz',wrinkles:'Arrugas',blush:'Colorete',
   liner:'Delineado',stubble:'Barba corta',lipstick:'Pintalabios',paint:'Pintura facial'};
 const limits={gear:bodyFields.gear.maxItems,marks:4};
-const allowed=new Set([...Object.keys(controls),...Object.keys(colors),...featureNames,'gear','look','nod','scale','lean','twist','headScale','armScale','legScale','skinColor','hairColor','width','stride','tuck']);
+const visageLabels={eyes:'Tamaño de ojos',spacing:'Separación de ojos',slant:'Ángulo de ojos',arch:'Arco de cejas',lids:'Apertura de ojos',
+  gazeX:'Mirada izquierda / derecha',gazeY:'Mirada abajo / arriba',irisScale:'Tamaño del iris',lips:'Volumen de labios',bridge:'Puente de la nariz',smirk:'Media sonrisa',cheeks:'Pómulos',age:'Líneas de expresión'};
+const sculpt=Object.keys(bodyFields.visage.properties).map(key=>'visage-'+key);
+const allowed=new Set(['hem','flare',...sculpt,...Object.keys(controls),...Object.keys(colors),...featureNames,'gear','look','nod','scale','lean','twist','headScale','armScale','legScale','skinColor','hairColor','width','stride','tuck']);
 
-const fieldGroup=name=>featureNames.has(name)?'features':['width','stride','tuck'].includes(name)?'stance':null;
-const read=(actor,name)=>fieldGroup(name)?actor[fieldGroup(name)]?.[name]:actor[name];
+const fieldGroup=name=>sculpt.includes(name)?'visage':featureNames.has(name)?'features':['width','stride','tuck'].includes(name)?'stance':null;
+const key=name=>sculpt.includes(name)?name.slice(7):name;
+const read=(actor,name)=>fieldGroup(name)?actor[fieldGroup(name)]?.[key(name)]:actor[name];
 
 export function remixActor(args,index,name,value){
   if(!allowed.has(name))throw Error('Opción de personaje desconocida.');
@@ -55,8 +64,12 @@ export function remixActor(args,index,name,value){
   const target=group?{...row[group]}:updated;
   if(name==='skin')delete updated.skinColor;
   if(name==='hair')delete updated.hairColor;
-  if(value===''||(Array.isArray(value)&&!value.length))delete target[name];
-  else target[name]=value;
+  if(value===''||(Array.isArray(value)&&!value.length))delete target[key(name)];
+  else {
+    target[key(name)]=value;
+    if(group==='visage'&&(![undefined,'portrait'].includes(row.faceArt) ||
+        ['cel','ink','wash','noir'].includes(args.world?.art)))updated.faceArt='portrait';
+  }
   if(target!==updated){
     if(Object.keys(target).length)updated[group]=target;
     else delete updated[group];
@@ -109,8 +122,15 @@ export function mountWardrobe(root,part,parse,write,message){
     ${choices('face','build','outfit','hat','pose','prop')}
     <details>
       <summary>Combinar rostros</summary>
-      <p>Elige de qué rostro tomar cada rasgo.</p>
-      ${choices('faceArt','eyes','nose','mouth','expression')}
+      <p>Combina los rasgos y ajusta sus proporciones en el retrato pintado.</p>
+      ${choices('faceArt','eyes','nose','mouth','expression','facialHair')}
+      <details class="wardrobe-portrait"><summary>Esculpir rostro · PS2</summary>
+        <div class="ai-choices">${sculpt.map(name=>{
+          const {minimum,maximum}=bodyFields.visage.properties[key(name)];
+          return '<label>'+visageLabels[key(name)]+' <span></span><input name="'+name+'" type="range" min="'+minimum+'" max="'+maximum+'" step=".01"></label>';
+        }).join('')}</div>
+        <button type="button" data-clear-visage>Recuperar proporciones de la base</button>
+      </details>
       <div class="wardrobe-iris">${colorControl('iris','Color del iris')}</div>
       ${checklist('marks','Detalles de la cara',markNames)}
     </details>
@@ -125,7 +145,7 @@ export function mountWardrobe(root,part,parse,write,message){
         <label>Escala <span></span><input name="scale" type="range" min=".55" max="1.35" step=".01"></label>
         <label>Cabeza <span></span><input name="headScale" type="range" min=".8" max="1.7" step=".01"></label>
         <label>Giro del torso <span></span><input name="twist" type="range" min="-55" max="55"></label>
-        <label>Mirada vertical <span></span><input name="nod" type="range" min="-30" max="40"></label>
+        <label>Inclinación de cabeza <span></span><input name="nod" type="range" min="-30" max="40"></label>
         <label>Inclinación <span></span><input name="lean" type="range" min="-20" max="46"></label>
         <label>Brazos <span></span><input name="armScale" type="range" min=".7" max="1.4" step=".01"></label>
         <label>Piernas <span></span><input name="legScale" type="range" min=".6" max="1.3" step=".01"></label>
@@ -137,6 +157,13 @@ export function mountWardrobe(root,part,parse,write,message){
     <details>
       <summary>Ropa y colores</summary>
       ${choices('sleeves','bottom','shoes')}
+      <div class="wardrobe-cut" hidden>
+        <div class="ai-choices">
+          <label>Largo <span></span><input name="hem" type="range" min="0" max="1" step=".01"></label>
+          <label>Vuelo <span></span><input name="flare" type="range" min="0" max="1" step=".01"></label>
+        </div>
+        ${choices('collar')}
+      </div>
       <div class="wardrobe-colors">
         ${Object.entries(colors).map(([key,title])=>colorControl(key,title)).join('')}
       </div>
@@ -155,6 +182,13 @@ export function mountWardrobe(root,part,parse,write,message){
     const unit=fieldGroup(input.name)==='stance'?' cm':' %';
     input.previousElementSibling.textContent=isAngle?input.value+'°':Math.round(input.value*100)+unit;
   }
+  root.querySelector('[data-clear-visage]').onclick=()=>{
+    try{
+      const args=parse(),index=solo?null:cast.selectedIndex;
+      const next=sculpt.reduce((updated,name)=>remixActor(updated,index,name,''),args);
+      write(next);sync(next,solo);
+    }catch{message.textContent='Corrige primero el JSON del plano.';}
+  };
   for(const field of ranges)field.oninput=()=>rangeLabel(field);
 
   function sync(args,isSolo,reset=false){
@@ -180,9 +214,13 @@ export function mountWardrobe(root,part,parse,write,message){
       field.options[0].disabled=solo&&['face','outfit'].includes(field.name);
       field.value=read(actor,field.name)??'';
     }
+    root.querySelector('.wardrobe-cut').hidden=!['tunic','overcoat'].includes(actor.outfit);
+    root.querySelector('[name=collar]').closest('.ai-choices').hidden=actor.outfit!=='overcoat';
+    const base=portraitTraits({...actor,visage:undefined});
+    const defaults={...garmentCut(actor,args.world),'visage-bridge':0,'visage-smirk':0,'visage-arch':base.arch,'visage-slant':base.tilt/.205,
+      'visage-gazeX':0,'visage-gazeY':0,'visage-cheeks':base.cheek,'visage-age':base.age,look:0,nod:0,lean:0,twist:0,
+      width:actor.pose==='skate'?.52:.30,stride:{walk:.498,push:.36,skate:.58}[actor.pose]??0,tuck:0};
     for(const field of ranges){
-      const step={walk:.498,push:.36,skate:.58}[actor.pose]??0;
-      const defaults={look:0,nod:0,lean:0,twist:0,width:actor.pose==='skate'?.52:.30,stride:step,tuck:0};
       field.value=read(actor,field.name)??defaults[field.name]??1;
       rangeLabel(field);
     }

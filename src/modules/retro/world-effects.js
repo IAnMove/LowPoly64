@@ -1,6 +1,6 @@
 import { groundReflection } from './ground-reflection.js';
 import * as THREE from 'three';
-import { stream } from './world-noise.js';
+import { stream, noiseField, ramp } from './world-noise.js';
 
 function flareMap(){
   const n=96;
@@ -106,12 +106,45 @@ function addGleams(root,world,points,objects){
   }
 }
 
+// A pair of translucent banks in world space. Depth testing lets a near
+// pillar interrupt the haze. Keep the centre clear for the subject.
+function addMist(root,world,tint) {
+  if(world.weather!=='mist'||world.sheltered||world.haze===0)return;
+  const noise=noiseField(world.seed^0xfed2);
+  const W=384,H=48,S=Math.min(68,Math.max(3,world.span));
+  const [x,y,z]=world.focus;
+  for(let i=0;i<2;i++){
+    const buffer=new Uint8Array(4*W*H);
+    for(let b=0;b<H;b++)for(let a=0;a<W;a++){
+      const u=a/W,v=(b+.5)/H;
+      const n=noise(u*11,v*3+i*8,11),rag=noise(u*31,v*6+i,31);
+      const veil=ramp(.02,.22,v)*ramp(.42+n*.54,.19,v);
+      const k=4*(W*b+a);
+      buffer[k]=buffer[k+1]=buffer[k+2]=255;
+      buffer[k+3]=Math.round(230*veil*(n*.72+rag*.28));
+    }
+    const map=new THREE.DataTexture(buffer,W,H);
+    map.wrapS=THREE.RepeatWrapping;
+    map.minFilter=map.magFilter=THREE.LinearFilter;
+    map.needsUpdate=true;
+    const radius=S*(.68+i*.85);
+    const height=S*(.41+.24*i);
+    const bank=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,40,1,true),
+      new THREE.MeshBasicMaterial({color:tint||'#9cc9bb',map,transparent:true,opacity:.22+(world.haze??.4)*.5,
+        side:THREE.BackSide,depthWrite:false,fog:false}));
+    bank.name='Bruma';
+    bank.position.set(x,(world.land ? 0 : y-.17*S)+height*.31,z);
+    bank.raycast=()=>{};
+    root.add(bank);
+  }
+}
+
 function addAir(root,{weather,span,focus,seed,sheltered}){
   if(!['snow','rain','fireflies','petals','dust','embers'].includes(weather))return;
   if(sheltered&&['snow','rain','petals'].includes(weather))return;
   const rng=stream(seed^0x772d);
   const rain=weather==='rain',petals=weather==='petals',glow=weather==='fireflies'||weather==='embers';
-  const n=rain?1370:glow?122:petals?172:630;
+  const n=rain?1770:glow?122:petals?172:630;
   const size=Math.max(2,Math.min(span*1.7,66));
   const coords=[],colors=[];
   const palette=({
@@ -124,10 +157,16 @@ function addAir(root,{weather,span,focus,seed,sheltered}){
     const y=(rng()-.47)*size;
     const r=(.17+.83*rng())*Math.min(.011*size,.29);
     const c=palette[i%2].clone().multiplyScalar(.5+rng()*.51);
-    if(rain||petals){
+    if(rain) {
+      // Short world-space streaks at a fixed pixel width stay legible in
+      // small previews without turning into long wedges near the lens.
+      const len=r*1.52;
+      coords.push(x,y,z,x-len*.21,y+len,z+len*.095);
+      colors.push(c.r,c.g,c.b,.95,c.r,c.g,c.b,.04);
+    }else if(petals){
       const theta=rng()*Math.PI;
-      const dx=rain?.017*r:.37*r*Math.sin(theta),dz=rain?.007*r:.37*r*Math.cos(theta);
-      coords.push(x-dx,y,z-dz,x+dx,y,z+dz,x+(rain?-.35:.2)*r,y+(rain?1.95:.57)*r,z+(rain?.06:.33)*r);
+      const dx=.37*r*Math.sin(theta),dz=.37*r*Math.cos(theta);
+      coords.push(x-dx,y,z-dz,x+dx,y,z+dz,x+.2*r,y+.57*r,z+.33*r);
       for(let j=0;j<3;j++)colors.push(c.r,c.g,c.b);
     }else{
       coords.push(x,y,z);colors.push(c.r,c.g,c.b);
@@ -135,10 +174,10 @@ function addAir(root,{weather,span,focus,seed,sheltered}){
   }
   const geom=new THREE.BufferGeometry();
   geom.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
-  geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,rain?4:3));
   const common={depthWrite:false,transparent:true,vertexColors:true};
-  const air=rain||petals?
-    new THREE.Mesh(geom,new THREE.MeshBasicMaterial({...common,side:THREE.DoubleSide,opacity:rain?.28:.91})):
+  const air=rain?new THREE.LineSegments(geom,new THREE.LineBasicMaterial({...common,opacity:.43})):petals?
+    new THREE.Mesh(geom,new THREE.MeshBasicMaterial({...common,side:THREE.DoubleSide,opacity:.91})):
     new THREE.Points(geom,new THREE.PointsMaterial({...common,size:Math.min(size*.0038,.078),
       opacity:glow?.95:.64,blending:glow?THREE.AdditiveBlending:THREE.NormalBlending}));
   air.position.fromArray(focus);
@@ -188,6 +227,7 @@ export function addWorldEffects(rig,settings,renderer,objects){
   overlays.name='Retrovisor_Atmosphere';
   addHalos(overlays,points);
   if(world){
+    addMist(overlays,world,settings.horizon);
     addAir(overlays,world);
     addGleams(overlays,world,points,objects);
   }

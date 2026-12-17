@@ -1,3 +1,4 @@
+import { realmBounds } from './realm-fields.js';
 import { handleLayout } from './surface-handle.js';
 import { boxSection } from './box-shell.js';
 
@@ -7,6 +8,9 @@ export const solidKinds = ['lathe', 'extrude', 'pipe', 'ring', 'loft', 'sweep', 
 // Editor primitives, contact tests and carried items use the same local box.
 export function primitiveSize({kind,size,radius,height}){
   if(size)return size;
+  if(Object.hasOwn(realmBounds,kind))return [...realmBounds[kind]];
+  if(kind==='cloth')return [1,1,.18];
+  if(kind==='arch')return [4.68,5.84,.88];
   if(kind==='bridge')return [3,1.14,7.33];
   if(kind==='crag')return [4,3,4];
   if(kind==='table')return [1.66,.76,.954];

@@ -1,8 +1,12 @@
 import { spanRatio, undersideCurve, bandSample } from './bends.js';
+import { paintRealmSurface, inscription } from './realm-print.js';
 import { plate } from './illustration.js';
 import * as THREE from 'three';
 import { buildPieceGroups } from '../viewport/piece-groups.js';
+import { paintPortrait } from './portrait-paint.js';
+import { paintStrands, paintEar, paintFolds, paintBraid, paintMedal, paintSash } from './portrait-material.js';
 import { paintFaceArt } from './face-art.js';
+import { storePaint } from './store-paint.js';
 import { paintSurface } from './surface-detail.js';
 import { innerBand, paintCeramic, shadeInterior } from './vessel-finish.js';
 import { paintFacade } from './facade.js';
@@ -64,7 +68,7 @@ export async function makePalette(era,world,planSeed) {
   function map(style,color='#ffffff',rx=1,ry=1,options={}) {
     const {features,seed,finish,part,work}=options;
     const id=JSON.stringify([style,color,rx,ry,features,seed,finish,part,options.facade,options.sign,options.underside,options.sweep,options.aspect,options.wet,options.expression,options.skinColor,work,options.cavity,
-      options.faceArt,options.faceArt&&[options.hair,options.hairColor,options.accent]]);
+      options.trim,options.turn,options.inscription,options.ink,options.faceArt,options.faceArt&&[options.hair,options.hairColor,options.accent,options.visage,options.noseShape,options.facialHair]]);
     if (!cache.has(id)) {
       const isFace=style.startsWith('face');
       const sign=style.startsWith('text:');
@@ -72,17 +76,35 @@ export async function makePalette(era,world,planSeed) {
       const grain=['wool','birch','stone','leather','fur','skin'].includes(style);
       const largePrint=world&&finish&&part&&(finish.tiles??0)>6;
       const small=era==='ps1'||era==='n64';
-      const size=largePrint?128:grain&&!finish&&!work?(small?32:48):small?64:128;
+      const architectural=['stained','rose-glass','arch-glass','stock-books','stock-vials','stock-candles','heraldry','runes'].includes(style);
+      const painted=world?.art==='ps2',portrait=isFace&&options.faceArt==='portrait';
+      const size=portrait?(small?96:256):style==='tress'?128:style==='galloon'?128:painted&&grain?96:architectural?(small?96:160):largePrint?128:grain&&!finish&&!work?(small?32:48):small?64:128;
       const lettering=part&&finish?.text&&!finish.art;
       const board=options.sign&&lettering;
       const canvas=document.createElement('canvas');
-      const w=canvas.width=pane||options.wet?384:board?384:sign||lettering?256:Math.min(384,size*rx);
+      const w=canvas.width=pane||options.wet?384:board?384:sign||lettering||options.inscription?256:Math.min(384,size*rx);
       const h=canvas.height=pane||options.wet?160:board||sign?64:Math.min(options.aspect&&!small?768:384,Math.round(size*ry*(options.aspect??1)));
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
       // Three's box UVs put the top at v=1. Retrovisor exports flipY=false.
       ctx.translate(0,h); ctx.scale(1,-1);
-      if(isFace&&options.faceArt){
+      if(portrait)paintPortrait(ctx,w,color,options);
+      else if(style==='nape'){
+        ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+        const shade=ctx.createLinearGradient(0,0,0,h);
+        for(const [d,c] of [[0,'#2b0f24c9'],[.28,'#4e19355c'],[.61,'#35112589'],[1,'#340b2255']])shade.addColorStop(d,c);
+        ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+      }
+      else if(style==='tress')paintStrands(ctx,color);
+      else if(style==='pinna'||style==='concha')paintEar(ctx,color,style==='concha');
+      else if(style==='sash')paintSash(ctx,color,options.trim??'#bc8d4a');
+      else if(style==='enamel-jewel')paintMedal(ctx,color,options.trim??'#bc8d4a');
+      else if(style==='galloon')paintBraid(ctx,color,options.trim??'#bc8d4a');
+      else if(isFace&&options.faceArt){
         paintFaceArt(ctx,Number(style.slice(4)),w,color,options);
+      }else if(paintRealmSurface(ctx,style,color,world,options,seed??planSeed)){
+        // Shared by native primitives, procedural architecture and cloth.
+      }else if(['canopy','shop-panel','shop-glass'].includes(style)){
+        storePaint(ctx,style,color,options.trim);
       }else if(style==='facade'){
         paintFacade(ctx,color,options.facade,seed??planSeed);
       }else if(style.startsWith('inset:')){
@@ -154,15 +176,18 @@ export async function makePalette(era,world,planSeed) {
         }
         ctx.globalAlpha=1;
       }
+      if(painted&&!part&&(style==='wool'||style==='leather'))paintFolds(ctx,style==='leather');
       if(work)paintWork(ctx,work);
       if(finish)printMap(ctx,finish,!part,era==='ps1',board,options.aspect);
+      if(options.inscription)inscription(ctx,options,world);
       if(options.wet)paintRaindrops(ctx,random((planSeed??37)^901));
-      if(world?.art&&!isFace&&!pane&&!sign&&!lettering)plateMap(ctx,world.art);
+      if(portrait)plateMap(ctx,small?'psx':'ps2');
+      else if(world?.art&&!isFace&&!pane&&!sign&&!lettering)plateMap(ctx,world.art);
       if(era==='n64'&&!isFace&&!pane&&!sign&&!lettering)cartridgeInk(ctx);
       if(options.cavity!=null)shadeInterior(ctx,options.cavity);
       const tex=new THREE.CanvasTexture(canvas);
       configureTexture(tex);
-      if(era==='n64'||board||sign||pane||options.wet)setRetroFilter(tex,'soft');
+      if((painted||portrait)&&!small||era==='n64'||board||sign||pane||options.wet)setRetroFilter(tex,'soft');
       else if(era==='ps1')setRetroFilter(tex,'crisp');
       else if(!isFace)setRetroFilter(tex,'mipmap');
       tex.name='Retrovisor '+(finish?(part?'print':'fabric'):work?'tejido · '+(work.cut??work.part):style);
@@ -178,10 +203,11 @@ export async function makePalette(era,world,planSeed) {
 }
 
 export function paintPart(mesh,map,spec){
-  const style=spec.material??(spec.finish?.pattern==='stone'?'porphyry':'flat');
+  const fabric=spec.kind==='awning' && (!spec.material || spec.material==='canvas');
+  const style=fabric?'canopy':spec.material??(spec.finish?.pattern==='stone'?'porphyry':'flat');
   const tube=['sweep','coil'].includes(spec.kind);
   const aspect=tube&&spec.finish?Math.min(10,Math.max(1,spanRatio(spec))):undefined;
-  const tex=map(style,spec.color??'#b2b4b8',1,1,{part:true,sign:spec.kind==='sign',
+  const tex=map(style,spec.color??(fabric?'#ad3941':'#b2b4b8'),1,1,{part:true,sign:spec.kind==='sign',trim:fabric?spec.trim:undefined,
     aspect,sweep:spec.kind==='sweep'&&spec.trim?spec.profile:undefined,underside:tube||spec.kind==='loft'?spec.trim:null,wet:spec.wet,finish:spec.finish,cavity:innerBand(spec)});
   mesh.material.map?.dispose();
   mesh.material.color.set('#ffffff');
@@ -220,6 +246,7 @@ export function loft(rows,segments=12,deform) {
 
 // Coordinates are local to the individual prop. These are native named pivots,
 // preserving side selection, transformations, texture editing, JSON and GLB.
+export const emissions=new WeakMap();
 export class Kit {
   constructor(name,map) { this.name=name; this.map=map; this.parts=[]; this.skins=[]; }
   add(name,type,params,position,color,surface,rotation,scale) {
@@ -251,9 +278,20 @@ export class Kit {
   shape(name,p,rows,color,surface,rotation,n=12) {
     return this.custom(name,p,loft(rows,this.map.era==='ps1'?Math.max(6,Math.round(n*.67)):n),color,surface,rotation);
   }
+  emitter(part,color,glow=1,reach=1) {
+    if(glow>0){
+      part.materialType='Basic';
+      (this.emitters??=[]).push([this.parts.indexOf(part),{color,glow,reach}]);
+    }
+    return part;
+  }
   build([x,y,z]=[0,0,0],yaw=0,scale=1) {
     const obj=buildPieceGroups({name:this.name,pieces:this.parts},{createMaterial:this.map.createMaterial});
     obj.name=this.name;obj.position.set(x,y,z);obj.rotation.y=yaw*rad;obj.scale.setScalar(scale);
+    for(const [i,source] of this.emitters??[]) {
+      const mesh=obj.children[i]?.children[0];
+      if(mesh)emissions.set(mesh,source);
+    }
     for(const [i,map] of this.skins) {
       if(!map)continue;
       const m=obj.children[i].children[0];

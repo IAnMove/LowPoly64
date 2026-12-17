@@ -2,10 +2,11 @@ import { Box3, Vector3 } from 'three';
 import { rememberTextureTransform } from '../shared/textures.js';
 import { setOpacity, updateMaterialType } from '../shared/materials.js';
 import { bakeRetroAO } from '../viewport/vertex-colors.js';
-import { paintPart } from './kit.js';
+import { assembled } from './realm-props.js';
+import { paintPart, emissions } from './kit.js';
 import { hex, mix, rgb } from './world-colors.js';
 
-const lights=new WeakMap(),windows=new WeakMap();
+const lights=emissions,windows=new WeakMap();
 const regular=['coil','sweep','loft','rock','oak','patch','crag','shard','column','cloth','box','beam','sphere','ring','pipe','lathe','cylinder','extrude'];
 const round=['coil','sweep','loft','sphere','lathe','cylinder','pipe','ring'];
 
@@ -17,6 +18,14 @@ export function shadeItem(root,spec,map){
   const {kind,glow=0,opacity}=spec;
   const material=spec.material??(kind==='shard'?'crystal':kind==='cloth'?'canvas':undefined);
   const color=spec.color??(kind==='shard'?'#63c7e4':'#b4eeff');
+  if(assembled.has(root)){
+    if(opacity!=null)root.traverse(m=>{if(m.isMesh)setOpacity(m,opacity);});
+    if(glow>0&&!root.children.some(c=>lights.has(c.children[0]))){
+      updateMaterialType(mesh,'Basic');
+      lights.set(mesh,{color:spec.color??'#'+mesh.material.color.getHexString(),glow});
+    }
+    return;
+  }
   if(kind==='window'&&map.world){
     windows.set(mesh,spec);
   }else if(regular.includes(kind)){
@@ -89,7 +98,7 @@ export function installIllumination(groups,light,map){
       if(pane&&map.sky)windowMap(mesh,map,pane);
       const source=lights.get(mesh);
       if(!source)return;
-      const {color,glow}=source;
+      const {color,glow,reach=1}=source;
       const bounds=new Box3().setFromObject(mesh,true);
       if(bounds.isEmpty())return;
       const at=bounds.getCenter(new Vector3());
@@ -97,7 +106,7 @@ export function installIllumination(groups,light,map){
       const [x,y,z]=bounds.getSize(new Vector3()).toArray().sort((a,b)=>b-a);
       const size=Math.min(6,Math.max(.047,Math.sqrt(x*y)*.78+.22*z));
       const halo=Math.min(24,.07+size*(.84+.24*glow));
-      const power=Math.min(186,(.13+5.6*size**1.45)*glow);
+      const power=Math.min(186,(.13+5.6*size**1.45)*glow*reach);
       sources.push({color,at,halo,power});
     });
   }

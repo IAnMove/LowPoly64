@@ -545,6 +545,11 @@ export function openObjectStudio(options = {}) {
       if (extend.checked && !recipe)
         throw new Error(lang('Primero carga un objeto válido.', 'Load a valid object first.'));
       const next = compileWorkshop(script.value, extend.checked ? recipe : null);
+      // Replaying the AI panel's commands must preserve the exported model
+      // name. A new sample or a different assembly keeps its own name.
+      if (!extend.checked && options.program && recipe?.name && next.name==='Taller' &&
+          recipe.parts?.length===next.parts.length && next.parts.every((p,i)=>p.name===recipe.parts[i].name))
+        next.name=recipe.name;
       applyChecked(next, null);
       status.textContent = lang(
         'Construido. Puedes deshacer o editar la receta.',
@@ -632,11 +637,6 @@ export function openObjectStudio(options = {}) {
         else {
           const [master, ...followers] = remaining;
           // Preserve the common time base if a follower becomes the master.
-          if ((master.cycles || 1) !== 1)
-            throw new Error(
-              lang('Quita primero los movimientos con varios ciclos.', 'Remove multi-cycle followers first.'),
-            );
-          delete master.cycles;
           delete master.followers;
           next.motion = {
             ...master,
@@ -739,8 +739,10 @@ export function openObjectStudio(options = {}) {
   dialog.showModal();
   preview(null, options.recipe ? null : draftPlan);
   if (options.autoplay && !play.disabled) {
-    const section=play.closest('details');
-    if (section) section.open=true;
+    // On a phone the two columns stack. A play request should open directly
+    // on the animation, with the editor still available below it.
+    dialog.setAttribute('data-autoplay', '');
     play.click();
+    play.focus({ preventScroll: true });
   }
 }

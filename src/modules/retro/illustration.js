@@ -1,6 +1,8 @@
 // Apply color steps and ink accents in texture space. They follow the
 // surface as it moves and remain in the GLB with no postprocessing.
 export function plate(data,w,h,art,sky=false){
+  if(art==='ps2')return painted(data,w,h,sky);
+  if(art==='psx')return dither(data,w,h,sky);
   if(art==='wash'||art==='noir')return printPlate(data,w,h,art==='noir',sky);
   const cel=art==='cel';
   const original=new Uint8ClampedArray(data);
@@ -29,9 +31,29 @@ export function plate(data,w,h,art,sky=false){
 
 export function dressArt(actor,world){
   const art=world?.art;
+  if(art==='ps2'||(actor.face==='custom'||actor.visage||actor.facialHair)&&(!art||art==='psx'))
+    actor.faceArt??='portrait';
+  if(art==='psx')return;
   actor.faceArt??=art==='wash'?'cel':art==='noir'?'ink':art;
   if(actor.faceArt==null)delete actor.faceArt;
   if(actor.faceArt==='cel')actor.headScale??=1.16;
+}
+
+// One shared threshold per pixel keeps greys neutral. Dither is anchored
+// to the UV chart rather than the viewport, including the sky panorama.
+const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function dither(bytes,w,h,sky){
+  const gain=sky?.78:.93;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=(y*w+x)*4;
+    const err=((bayer[(y&3)*4+(x&3)]-7.5)/16)*gain;
+    const l=bytes[p]*.28+bytes[p+1]*.6+bytes[p+2]*.12;
+    const shade=(l-100)*(sky?.028:.072);
+    for(let i=p;i<p+3;i++){
+      const n=(bytes[i]+shade)*(31/255);
+      bytes[i]=Math.round(Math.max(0,Math.min(31,Math.round(n+err)))*255/31);
+    }
+  }
 }
 
 // Grain follows the UVs, not the camera. Two sizes of overlapping marks
@@ -79,6 +101,29 @@ function printPlate(a,w,h,noir,sky){
         const light=c===0?254:c===1?242:216;
         a[i+c]=shade+(light-shade)*(l/255)+(color-l)*.97+value;
       }
+    }
+  }
+}
+
+// Preserve dark materials and the slivers of light between them. A small
+// palette bias, brush grain and short edge shade are baked into the map.
+// Broad tones stay smooth so lit faces do not shimmer when the camera moves.
+function painted(a,w,h,sky){
+  const copy=new Uint8ClampedArray(a);
+  const value=i=>(copy[i]*3+copy[i+1]*6+copy[i+2])*.1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x),l=value(i);
+    const right=i+(x+1===w?1-w:1)*4,bottom=y+1===h?i:i+4*w;
+    const edge=Math.max(value(right)-l,value(bottom)-l,0);
+    const grain=pigment(x,y)*5+pigment((x+(y>>1))>>2,y>>1)*8;
+    const brush=(grain-Math.min(18,edge*.29))*(sky?.42:.88);
+    const mid=Math.min(1,l/48,(255-l)/36);
+    const soft=Math.max(0,1-edge*.025)*.07;
+    for(let c=0;c<3;c++){
+      const base=copy[i+c],ink=(copy[right+c]+copy[bottom+c]-2*base)*soft;
+      const tone=(c===0?(l-79)*.065:c===1?1:(94-l)*.058)*mid;
+      const lit=base*.96+l*.04+3.1*mid+tone+brush+ink;
+      a[i+c]=lit*.77+Math.round(lit/6)*1.38;
     }
   }
 }

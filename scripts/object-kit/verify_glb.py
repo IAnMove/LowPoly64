@@ -40,8 +40,8 @@ def check(design, folder, animate=True):
             assert out["ok"], out
             return out
         compiled, receipt = [request(msg) for msg in queries]
-        duration = compiled["joints"][0]["seconds"]
-        times = [duration * i / 32 for i in range(33)] if animate else [0]
+        duration = compiled["joints"][0]["seconds"] if compiled["joints"] else 0
+        times = [duration * i / 32 for i in range(33)] if animate and duration else [0]
         samples = request({"op": "sampleMotion", "options": {"times": times}})
         bridge.stdin.close()
         assert bridge.wait(timeout=45) == 0
@@ -69,13 +69,14 @@ def check(design, folder, animate=True):
         assert match["axis"] == control["retrovisor_axis"]
         assert close(match["range"], control["retrovisor_range"])
         assert set(match["pieces"]) == {o["retrovisor_id"] for o in control.children_recursive if o.type == "MESH"}
+    painted = {m["id"] for m in compiled["materials"] if m.get("texture")}
     textured = set()
     for key, ob in meshes.items():
         low, high = (rest[key]["bounds"][k] for k in ("min", "max"))
         points = [ob.matrix_world @ v.co for v in ob.data.vertices]
         assert close([min(p[k] for p in points) for k in range(3)], (low[0], -high[2], low[1])), key
         assert close([max(p[k] for p in points) for k in range(3)], (high[0], -low[2], high[1])), key
-        if rest[key]["material"].startswith("print-"):
+        if rest[key]["material"] in painted:
             assert ob.data.uv_layers
             tex = next(n for n in ob.active_material.node_tree.nodes if n.type == "TEX_IMAGE")
             assert tex.image.packed_file and tex.interpolation == "Closest"
@@ -99,6 +100,7 @@ if __name__ == "__main__":
         display = {"name": "Panel", "program": "style(arcade)\nbody=box(2,2,.4)\nvideo=crt() | front(body) | hinge(2s,y,edge_left,-85)"}
         check(display, output)
         check(display, output, animate=False)
+        check({**display, "program": "finish(psx)\n" + display["program"]}, output)
         luna = HERE / "examples" / "flash-luna.json"
         if luna.is_file():
             check(json.loads(luna.read_text(encoding="utf-8")), output)
@@ -106,4 +108,9 @@ if __name__ == "__main__":
             plans = HERE.parents[1] / "src" / "data" / "psx" / "object-plans.json"
             check(json.loads(plans.read_text(encoding="utf-8"))["flash-luna"]["design"], output)
         check({"name": "Lift", "program": "style(aether)\nbase=box(1,.2,1)\ngem=crystal() | on(base) | lift(2s,y,self,.7)"}, output)
+        for example_name in ("lamp-motion", "flash-lamp-fold", "flash-fox", "flash-explorer"):
+            example = HERE / "examples" / (example_name + ".json")
+            if example.is_file():
+                print("Checking", example_name)
+                check(json.loads(example.read_text(encoding="utf-8")), output)
     print("OK Retrovisor direct GLB", bpy.app.version_string)

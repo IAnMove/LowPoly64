@@ -1,3 +1,4 @@
+import { paintVault } from './distant-vault.js';
 import { paintOrbits } from './sky-orbits.js';
 import { plate } from './illustration.js';
 import { paintAurora } from './distant-city.js';
@@ -78,11 +79,15 @@ export function paintSky(world,w=2048,h=1024){
   const {seed,bearing,elevation}=world;
   const noise=noiseField(seed);
   const pixels=new Uint8ClampedArray(w*h*4);
+  if(world.horizon==='vault'){
+    paintVault(pixels,w,h,world,colors,noise);
+    return finishSky(pixels,w,h,world,colors);
+  }
   const cloudSea=world.horizon==='clouds',sea=world.horizon==='sea';
   const visible=world.sun!=='hidden';
   const veil=visible&&world.orbit?new Uint8Array(w*h):null;
   const radius=dark?.042:sunset?.061:.037;
-  const solar=mix(edge,[255,254,232],dark?.46:.8);
+  const solar=world.orbit==='blood'?[255,67,48]:mix(edge,[255,254,232],dark?.46:.8);
   const glint=new Float32Array(w);
   for(let i=0;i<w;i++)glint[i]=Math.cos(((i+.5)/w-.5)*tau-bearing);
   const cos=Math.cos(elevation),sin=Math.sin(elevation);
@@ -145,6 +150,10 @@ export function paintSky(world,w=2048,h=1024){
   }
   if(cloudSea)lowerClouds(pixels,w,h,world,colors,noise);
   skyline(pixels,w,h,world,colors,noise);
+  return finishSky(pixels,w,h,world,colors);
+}
+
+function finishSky(pixels,w,h,world,colors){
   if(world.art)plate(pixels,w,h,world.art,true);
   if(world.land){
     // Fade distant paint into exactly the color at the far end of Three's
@@ -164,7 +173,7 @@ export function paintSky(world,w=2048,h=1024){
 let last;
 export function skyCanvas(world){
   const {palette,horizon,weather,sun,time,seed,bearing,elevation}=world;
-  const key=JSON.stringify([palette,horizon,weather,sun,time,seed,bearing,elevation,world.land,world.art,world.orbit,world.disc]);
+  const key=JSON.stringify([palette,horizon,weather,sun,time,seed,bearing,elevation,world.land,world.art,world.orbit,world.disc,world.theme]);
   if(last?.key===key)return last.canvas;
   const w=2048,h=1024;
   const canvas=document.createElement('canvas');

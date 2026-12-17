@@ -1,11 +1,35 @@
 import { sole } from './limb-ik.js';
-import { tint } from './kit.js';
+import { loft, tint } from './kit.js';
 
 // The contact target is always the point directly below the ankle plus
 // sole.forward. Wheels and blades replace part of the boot's height.
 export function footwear(k,a,foot,s,ink,trim){
   const [x,y,z]=foot,turn=[0,s*.106,0];
   const type=a.shoes;
+  const painted=a.world?.art==='ps2';
+  if(painted&&(!type||type==='shoes'||type==='boots')){
+    const boot=type==='boots',toe=boot?'#654735':tint(ink,1.58);
+    const origin=[x,y-sole.drop-sole.height*.5,z+sole.forward];
+    // Match the IK ground exactly, with a round toe and a narrower heel.
+    const make=(name,rows,color,surface)=>k.custom(name,origin,loft(rows,16,(p,uv,theta)=>{
+      p[0]*=1+.087*Math.cos(theta)+.119*Math.sin(2*theta)**2;
+      if(p[2]>.097)p[1]+=(p[2]-.097)*.214;
+    }),color,surface,turn);
+    make('Suela',[[0,.079,.146],[.011,.086,.153],[.026,.086,.153],[.033,.082,.15]],ink,'leather');
+    make('Cerco',[[.024,.086,.153],[.031,.086,.153]],boot?'#92705a':'#5c5260','leather');
+    make('Puntera',[[.031,.083,.15],[.056,.082,.149],[.077,.08,.134,-.01],[.101,.075,.109,-.029],
+      [.137,.074,.083,-.059],[.151,.072,.077,-.063]],toe,'leather');
+    const calf=[x-.061*Math.sin(turn[1]),origin[1],origin[2]-.061*Math.cos(turn[1])];
+    if(boot){
+      k.shape('Caña',calf,[[.096,.076,.084],[.143,.085,.091],[.172,.081,.084],[.204,.09,.092],
+        [.26,.095,.1],[.322,.103,.109]],toe,'leather',turn,14);
+      k.shape('Vuelta',calf,[[.272,.107,.116],[.283,.11,.119],[.323,.108,.115],[.329,.1,.108]],tint(toe,.73),'leather',turn,14);
+      k.shape('Ribete',calf,[[.277,.11,.118],[.286,.111,.12]],trim,'patina',turn,14);
+    }
+    k.shape('Correa',calf,[[.117,.086,.091],[.145,.088,.092]],tint(toe,.55),'leather',turn,12);
+    k.box('Hebilla',[calf[0]+s*.049,calf[1]+.131,calf[2]+.073],[.041,.033,.014],boot?trim:'#af967c','metal',[0,s*.627,0]);
+    return;
+  }
   if(!type||type==='shoes'){
     k.ball('Zapato',[x,y-.033,z+.057],[.09,.086,.157],ink,'wool',turn);
     k.box('Suela',[x,y-sole.drop,z+sole.forward],[.169,sole.height,.273],'#191921',null,turn);

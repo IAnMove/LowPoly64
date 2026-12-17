@@ -4,6 +4,7 @@ import {
   normalizeGeometryDefinition,
 } from './custom-geometries.js';
 import { applyVertexColors } from './vertex-colors.js';
+import { paintUVs } from './paint-uv.js';
 import { GEOMETRY_BUILDERS } from './geometry-builders.js';
 
 const MAX_TEMPLATE_PARENT_DEPTH = 12;
@@ -30,8 +31,8 @@ function applyTemplatePieceMetadata(target, piece) {
 
 // Keep pivot transforms, vertex gradients and geometry identical for the editor
 // and offline compilers. Only the editor supplies textures and shader hooks.
-function lambert(_type, { color, vertexColors, opacity }) {
-  return new THREE.MeshLambertMaterial({ color, vertexColors: !!vertexColors, opacity, flatShading: true });
+function lambert(_type, { color, vertexColors, opacity, flatShading = true }) {
+  return new THREE.MeshLambertMaterial({ color, vertexColors: !!vertexColors, opacity, flatShading });
 }
 
 export function buildPieceGroups(def, {
@@ -68,11 +69,13 @@ export function buildPieceGroups(def, {
     // Create mesh with offset from pivot
     if (geoType !== 'label') {
       const geometry = builder(geometryDef.params);
+      if (geometryDef.params.uvLayout==='atlas6') paintUVs(geometry);
       // Apply face colors first (converts to non-indexed), then vertex colors
       const hasFC = piece.faceColors && applyFaceColors?.(geometry, piece.faceColors);
       const hasVC = (piece.vertexColors && applyVertexColors(geometry, piece.vertexColors)) || hasFC;
       const mat = createMaterial(['Basic', 'Lambert', 'Phong', 'Standard'].includes(piece.materialType) ? piece.materialType : currentMaterialType, {
         color: piece.color || '#ffcc00',
+        flatShading: piece.flatShading === false ? false : undefined,
         vertexColors: hasVC,
         opacity: piece.opacity !== undefined ? piece.opacity : 1,
       });

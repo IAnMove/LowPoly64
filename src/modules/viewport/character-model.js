@@ -356,6 +356,7 @@ function templateToGeometry(template, size, extraParams = {}) {
         type: 'limbLoft',
         params: {
           sides: extraParams.sides ?? 6,
+          ...(extraParams.boxiness?{boxiness:extraParams.boxiness}:{}),
           sections: cloneOptionalValue(extraParams.sections) || defaultLimbLoftSectionsFromSize(size),
           capTop: extraParams.capTop ?? true,
           capBottom: extraParams.capBottom ?? true,
@@ -367,6 +368,8 @@ function templateToGeometry(template, size, extraParams = {}) {
         params: {
           points: cloneOptionalValue(extraParams.points) || defaultLathePointsFromSize(size),
           segments: extraParams.segments ?? 8,
+          ...(extraParams.capTop ? { capTop: true } : {}),
+          ...(extraParams.capBottom ? { capBottom: true } : {}),
         },
       };
     case 'plane':
@@ -424,6 +427,7 @@ export function characterModelToPieces(model) {
         position: [...piece.offset],
       };
 
+      if (piece.params?.uvLayout==='atlas6') converted.geometry.params.uvLayout='atlas6';
       if (piece.rotation) converted.rotation = [...piece.rotation];
       if (piece.scale) converted.scale = [...piece.scale];
       if (piece.parent) converted.parent = piece.parent;

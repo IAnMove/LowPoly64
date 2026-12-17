@@ -17,6 +17,10 @@ function describe(plan,f){
     const label=o.kind==='window'?'Ventana en la pared':'Sobre la mesa';
     return [label+' · '+title(o,f.item),'Desplazamiento de '+cm(f.distance)+'.'];
   }
+  if(f.kind==='glazing')return ['Rosetón · '+title(plan.items[f.item],f.item),
+    'Se adelanta '+cm(f.distance)+' para que el arco no tape el cristal.'];
+  if(f.kind==='clearSeat')return ['Banco · '+title(plan.items[f.support],f.support),
+    'El personaje avanza '+cm(f.distance)+' para liberar las piernas.'];
   if(f.kind==='panels')return ['Paneles · '+title(plan.items[f.copy],f.copy),
     'Unión de dos piezas en espejo. Huecos iniciales de '+f.gaps.map(cm).join(' y ')+'.'];
   if(f.kind==='origin')return ['Origen · '+title(plan.items[f.item],f.item),
@@ -27,8 +31,20 @@ function describe(plan,f){
     'Elevada '+cm(f.gap)+' hasta la cota compartida por pies y soportes.'];
   if(f.kind==='rail')return ['Barandilla · '+title(plan.items[f.item],f.item),
     f.count+' columnas hasta la barra superior. Separación inicial de '+cm(f.gap)+'.'];
+  if(f.kind==='beacon')return [title(plan.items[f.item],f.item)+' → '+title(plan.items[f.support],f.support),
+    'Poste ajustado entre su base y la luz. Separación inicial de '+cm(f.gap)+'.'];
   if(f.kind==='upright')return [title(plan.items[f.item],f.item)+' → '+title(plan.items[f.support],f.support),
     (f.count===1?'Un apoyo':f.count+' apoyos')+' entre el suelo y la pieza superior. Separación inicial de '+cm(f.gap)+'.'];
+  if(f.kind==='exchange')return ['Conversación','Se orientan los pies, el torso y la mirada de las dos figuras sin moverlas de sitio.'];
+  if(f.kind==='cap')return ['Cubierta · '+title(plan.items[f.item],f.item),
+    'Se cierra un hueco de '+cm(f.distance)+' sobre la torre sin separar sus remates.'];
+  if(f.kind==='floorPath')return ['Paso '+(f.path+1),'Se apoya en el suelo para no cruzar dos tableros a media altura.'];
+  if(f.kind==='front')return ['Fachada · '+title(plan.items[f.item],f.item),
+    'Retrasada '+cm(f.distance)+' para alinear los huecos sin atravesar el edificio vecino.'];
+  if(f.kind==='canopy')return ['Rótulo · '+title(plan.items[f.item],f.item),
+    'Elevado '+cm(f.gap)+' sobre la tela del toldo.'];
+  if(f.kind==='shore')return [title(plan.items[f.item],f.item)+' → '+title(plan.items[f.support],f.support),
+    'Apoyo en la orilla · '+(f.gap>0?'sube ':'baja ')+cm(Math.abs(f.gap))+'.'];
   if(f.kind==='sightline')return ['Farola · '+title(plan.items[f.item],f.item),
     'Desplazada '+cm(f.distance)+' para no tapar el rótulo.'];
   if(f.kind==='link')return ['Soportes · '+plan.items[f.item].def,
@@ -53,8 +69,8 @@ function describe(plan,f){
 // Keep the same lens and eye for both versions, even when the actor turns.
 function closeUp(plan,f){
   if(f.kind==='panels')return panelCamera(plan,f);
-  if(f.kind==='placement')return;
-  if(['link','sightline','upright','rail','roof','deck','origin'].includes(f.kind))return;
+  if(['placement','glazing','clearSeat'].includes(f.kind))return;
+  if(['link','sightline','beacon','upright','exchange','cap','floorPath','front','canopy','shore','rail','roof','deck','origin'].includes(f.kind))return;
   let target,delta;
   if(f.kind==='joint'){
     const cap=plan.items[f.support];

@@ -9,7 +9,7 @@ const surface={
   uniforms:{
     color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null},
     water:{value:1},opacity:{value:0},fade:{value:new T.Vector2(100,300)},
-    phase:{value:0},
+    phase:{value:0},rain:{value:0},
   },
   vertexShader:`
     uniform mat4 textureMatrix;
@@ -27,7 +27,7 @@ const surface={
   fragmentShader:`
     uniform sampler2D tDiffuse;
     uniform vec2 fade;
-    uniform float water,opacity,phase;
+    uniform float water,opacity,phase,rain;
     varying vec4 projected;
     varying vec3 point;
     #include <logdepthbuf_pars_fragment>
@@ -51,6 +51,22 @@ const surface={
       float wave=sin(p.x*3.2+p.y*7.0+phase)+.6*sin(p.y*18.0-p.x*1.3);
       float height=.43*wave+(streak-.5)*1.48;
       vec2 offset=vec2(.0046*height,.014*height+.006*sin(32.0*p.y));
+      // Local rings disturb only the reflected view. Anchor every drop
+      // to the floor, fade to the ordinary reflection beyond the subject.
+      float droplet=0.0;
+      if(rain>.5 && distanceToEye<24.0){
+        vec2 wet=p*1.35+phase;
+        vec2 id=floor(wet);
+        float k=noise2(id);
+        vec2 center=vec2(k,noise2(id+9.54))*.55+.225;
+        vec2 xy=fract(wet)-center;
+        float radius=length(xy);
+        float edge=abs(radius-(.062+.129*noise2(id-3.1)));
+        float fadeOut=1.0-smoothstep(7.5,24.0,distanceToEye);
+        float glint=.56+.44*smoothstep(-.05,.07,xy.x*sin(39.0*k)+xy.y*cos(39.0*k));
+        droplet=(1.0-smoothstep(.002,.021,edge))*step(.54,k)*glint*fadeOut;
+        offset+=droplet*xy*.057;
+      }
       // Reduce displacement at the edge instead of fading the whole
       // reflection there. A screen-space vignette would follow the camera.
       float border=min(min(uv.x,uv.y),min(1.0-uv.x,1.0-uv.y));
@@ -62,7 +78,8 @@ const surface={
       float angle=1.0-clamp(eye.y/distanceToEye,0.0,1.0);
       float fresnel=.26+.74*angle*angle;
       float a=opacity*fresnel*haze*(.86+.24*streak);
-      gl_FragColor=vec4(reflected*vec3(.89,.97,1.0),a);
+      reflected+=droplet*vec3(.15,.21,.23);
+      gl_FragColor=vec4(reflected*vec3(.89,.97,1.0),min(.9,a+droplet*.125*haze));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -124,6 +141,7 @@ export function groundReflection(root,settings,renderer,objects){
   material.polygonOffsetUnits=material.polygonOffsetFactor=-1;
   const {uniforms}=material;
   uniforms.water.value=water?1:0;
+  uniforms.rain.value=world.weather==='rain'?1:0;
   uniforms.phase.value=(world.seed%4001)*.011;
   if(fog)uniforms.fade.value.fromArray(fog);
   const refresh=changedView(objects);

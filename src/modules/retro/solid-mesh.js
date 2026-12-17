@@ -96,7 +96,7 @@ function ring({ radius = .5, thickness = radius * .1, arc = 360 }, low) {
   return sweep(frames, low ? 6 : 8, arc === 360);
 }
 
-function extrude({ profile, depth = .2 }) {
+export function extrude({ profile, depth = .2 }) {
   const pts = extrusionOutline(profile).map(p => new Vector2(...p));
   const triangles = ShapeUtils.triangulateShape(pts, []);
   const { data, add, faces, quad } = mesh();

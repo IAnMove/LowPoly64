@@ -1,3 +1,5 @@
+import { realmOf } from './realms.js';
+
 // A ruled cloth panel, with separate front and lining and a narrow seam.
 // The same grid supports hung fabric, asymmetric pennants, collars and hems.
 export function fabric(columns,rows,point,offset){
@@ -38,7 +40,7 @@ export function hungCloth([w,h,d],cut='square',low=false){
   },[0,0,-Math.min(.012,w*.01,h*.01,d*.41)]);
 }
 
-export function travelingCloth(k,fit,accessories,accent){
+export function travelingCloth(k,fit,accessories,accent,fastened=false){
   const {shoulders,depth,seated}=fit;
   const back=accessories.includes('backpack'),cape=accessories.includes('cape');
   if(cape){
@@ -51,8 +53,9 @@ export function travelingCloth(k,fit,accessories,accent){
         .075*t*t+.052*wave(6*u*Math.PI)*(.27+.67*drop);
       return [x,y,z];
     },[0,0,-.013]);
-    k.custom('Capa',[0,0,0],cut,accent,['canvas',1,1,{part:true,finish:{pattern:'stripe',tiles:1,ink:'#e3ae5e',wear:.06}}]);
-    for(const s of [-1,1]){
+    const coat=realmOf(k.map.world)?'heraldry':['canvas',1,1,{part:true,finish:{pattern:'stripe',tiles:1,ink:'#e3ae5e',wear:.06}}];
+    k.custom('Capa',[0,0,0],cut,accent,coat);
+    if(k.map.world?.art!=='ps2'||!fastened)for(const s of [-1,1]){
       k.rod('Broche',[s*.172*shoulders,1.42,-.082],[s*.145*shoulders,1.427,.093],.044,accent,'wool');
       k.ball('Disco',[s*.145*shoulders,1.413,.109],[.041,.039,.023],'#e9b554','metal');
     }
@@ -60,14 +63,21 @@ export function travelingCloth(k,fit,accessories,accent){
   if(!accessories.includes('scarf')||(!k.map.world&&!cape))return;
   // The tail clears a pack instead of vanishing inside it, and stays
   // attached to the same torso even when the actor twists or leans.
-  const length=seated?.54:.89;
-  const scarf=fabric(12,2,(u,v)=>{
+  const rich=k.map.world?.art==='ps2';
+  const length=rich?(seated?.42:.72):seated?.54:.89;
+  const scarf=fabric(12,rich?5:2,(u,v)=>{
+    if(rich){
+      const x=-.078-u*length;
+      const y=1.458+(v-.5)*(.074+.084*u)+.056*wave(u*7.7)-.32*u+.041*u*v;
+      const z=-.082-u*(back?.55:.41)+.042*wave(u*8)+.035*v+.019*wave(v*8);
+      return [x,y,z];
+    }
     const x=-.078-u*length;
     const y=1.49+(v-.5)*(.079+.051*u)+.088*wave(u*8.6)-.13*u;
     const z=-.082-u*(back?.55:.39)+.033*wave(u*9)+.024*v;
     return [x,y,z];
   },[0,0,.011]);
-  k.custom('Pañuelo al viento',[0,0,0],scarf,accent,'canvas');
+  k.custom('Pañuelo al viento',[0,0,0],scarf,accent,rich?'galloon':'canvas');
 }
 
 export function tunic(k,fit,shade,trim){

@@ -1,4 +1,5 @@
 import { mid, tint } from './kit.js';
+import { livery, scarf, pendant } from './portrait-garb.js';
 import { travelingCloth, tunic } from './cloth.js';
 import { satchel } from './ornaments.js';
 import { backpack } from './pack-gear.js';
@@ -8,8 +9,12 @@ const ink='#29232b';
 export function outerwear(k,a,fit,shade,trim) {
   const {depth:d,shoulders:w,hips,waist,seated,length}=fit;
   const gear=a.gear??[];
-  if(a.outfit==='tunic')tunic(k,fit,shade,trim);
-  travelingCloth(k,fit,gear,trim);
+  const painted=k.map.world?.art==='ps2';
+  if(a.outfit==='tunic'){
+    if(painted||a.hem!=null||a.flare!=null)livery(k,a,fit,shade,trim);
+    else tunic(k,fit,shade,trim);
+  }
+  travelingCloth(k,fit,gear,trim,a.outfit==='tunic'||gear.includes('epaulets'));
   if(gear.includes('satchel'))satchel(k,fit,trim);
   const vest=gear.includes('vest');
   const f=d*.16+(vest?.029:0);
@@ -45,10 +50,11 @@ export function outerwear(k,a,fit,shade,trim) {
   }
   if(gear.includes('belt')){
     k.cylinder('Cinturón',[0,1.004,0],.246*waist,.255*hips,.074,ink,'leather',null,16).scale=[1,1,.76*d/waist];
-    k.box('Hebilla',[0,1.008,f+.025],[.108,.071,.034],'#bd9c56');
+    k.box('Hebilla',[0,1.008,f+.025],[.108,.071,.034],'#bd9c56',painted?'patina':null);
     k.box('Pasador',[0,1.008,f+.047],[.069,.037,.012],ink);
   }
-  if(gear.includes('lanyard')){
+  if(gear.includes('lanyard')&&painted&&k.map.world.theme)pendant(k,fit,shade);
+  else if(gear.includes('lanyard')){
     const z=f+(gear.includes('apron')?.069:.042);
     for(const s of [-1,1]) k.rod('Cordón',[s*.086,1.464,.109],[0,1.198,z],.0079,trim);
     k.box('Credencial',[0,1.147,z],[.079,.104,.012],'#efebdc');
@@ -56,6 +62,7 @@ export function outerwear(k,a,fit,shade,trim) {
     k.box('Retrato',[-.014,1.14,z+.008],[.031,.037,.009],'#727183');
   }
   if(gear.includes('scarf') && a.outfit!=='overcoat'){
+    if(painted)return scarf(k,fit,shade,trim);
     k.cylinder('Bufanda',[0,1.472,.016],.132,.172,.12,trim,'wool',null,15);
     k.box('Pliegue',[-.083,1.294,f+.024],[.114,.333,.039],trim,'wool',[.049,0,-.17]);
     k.box('Raya',[-.106,1.172,f+.044],[.113,.025,.01],shade,'wool',[.049,0,-.17]);

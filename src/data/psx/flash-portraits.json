@@ -1,0 +1,37 @@
+{
+  "queen": {
+    "profile": "actor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "brief": "Una reina exiliada de pelo plateado, mirada fría y joyas turquesa sobre su traje ceremonial granate. Retrato de fantasía oscura de PS2.",
+    "outputTokens": 249,
+    "raw": "{\"name\":\"Reina exiliada\",\"era\":\"ps2\",\"world\":{\"art\":\"ps2\",\"theme\":\"gothic\"},\"shot\":\"portrait\",\"yaw\":20,\"look\":-6,\"pose\":\"stand\",\"hat\":\"hair\",\"outfit\":\"overcoat\",\"frame\":\"curvy\",\"jaw\":\"narrow\",\"skin\":\"light\",\"cut\":\"long\",\"expression\":\"focused\",\"color\":\"#6E1226\",\"accent\":\"#2FD6C4\",\"pants\":\"#240C13\",\"hairColor\":\"#C9CED6\",\"skinColor\":\"#F0D6C8\",\"gear\":[\"circlet\",\"earrings\"],\"fabric\":{\"pattern\":\"brocade\",\"ink\":\"#3A0A16\",\"tiles\":9},\"visage\":{\"eyes\":0.86,\"spacing\":1,\"lids\":0.72,\"lips\":1.05,\"age\":0.42,\"slant\":0.55,\"arch\":0.7,\"bridge\":0.3,\"cheeks\":-0.35,\"smirk\":-0.4},\"features\":{\"iris\":\"#2FD6C4\",\"marks\":[\"liner\",\"lipstick\"]}}"
+  },
+  "cartographer": {
+    "profile": "actor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "brief": "Retrato de una cartógrafa elfa con pelo azabache, mirada ámbar y una cicatriz en la ceja. Dark fantasy, PS2.",
+    "outputTokens": 290,
+    "raw": "{\"era\":\"ps2\",\"world\":{\"art\":\"ps2\",\"theme\":\"gothic\"},\"shot\":\"bust\",\"name\":\"Vespera Mapwright\",\"outfit\":\"overcoat\",\"frame\":\"slim\",\"jaw\":\"narrow\",\"skin\":\"warm\",\"cut\":\"swept\",\"expression\":\"focused\",\"pose\":\"read\",\"prop\":\"tome\",\"gesture\":\"reach\",\"hat\":\"hood\",\"yaw\":12,\"look\":-38,\"nod\":6,\"twist\":-18,\"color\":\"#5A1424\",\"accent\":\"#E8B04A\",\"pants\":\"#2A1820\",\"hairColor\":\"#14121A\",\"skinColor\":\"#D9A57E\",\"ears\":\"pointed\",\"noseShape\":\"hooked\",\"visage\":{\"eyes\":1.08,\"spacing\":0.93,\"lids\":0.86,\"lips\":0.82,\"age\":0.34,\"slant\":0.42,\"arch\":0.36,\"bridge\":0.58,\"cheeks\":-0.3,\"smirk\":0.12},\"features\":{\"iris\":\"#D98C1F\",\"marks\":[\"scar\",\"liner\",\"mole\"]},\"gear\":[\"belt\",\"gloves\",\"lanyard\",\"cape\"],\"fabric\":{\"pattern\":\"brocade\",\"ink\":\"#E8B04A\",\"tiles\":6}}"
+  },
+  "keeper": {
+    "profile": "actor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "brief": "Un viejo barquero de piel oscura con la barba blanca y un farol, guardián de un pantano de almas. Fantasía oscura de PS2. Plano de cintura.",
+    "outputTokens": 285,
+    "raw": "{\"name\":\"Bram Vane\",\"era\":\"ps2\",\"world\":{\"art\":\"ps2\",\"theme\":\"wisp\"},\"shot\":\"portrait\",\"outfit\":\"overcoat\",\"frame\":\"regular\",\"jaw\":\"square\",\"skin\":\"light\",\"cut\":\"short\",\"expression\":\"focused\",\"pose\":\"stand\",\"prop\":\"lantern\",\"gesture\":\"hip\",\"hat\":\"hood\",\"yaw\":22,\"look\":-38,\"nod\":6,\"twist\":-10,\"color\":\"#20363A\",\"accent\":\"#45E0C6\",\"pants\":\"#2A2F33\",\"hairColor\":\"#E8EDE9\",\"skinColor\":\"#2E1F18\",\"gear\":[\"scarf\",\"gloves\"],\"fabric\":{\"pattern\":\"fold\",\"ink\":\"#16282B\",\"tiles\":6},\"visage\":{\"eyes\":1.02,\"spacing\":1.06,\"lids\":0.86,\"lips\":0.9,\"age\":0.82,\"slant\":0.1,\"arch\":0.25,\"bridge\":0.55,\"cheeks\":-0.2,\"smirk\":-0.15},\"features\":{\"iris\":\"#CFE8E4\",\"marks\":[\"wrinkles\",\"scar\"]},\"ears\":\"long\",\"noseShape\":\"hooked\",\"facialHair\":\"beard\"}"
+  },
+  "ysolde": {
+    "profile": "actor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "brief": "Retrato de una cartógrafa elfa con pelo azabache, mirada ámbar y una cicatriz en la ceja. Dark fantasy, PS2.",
+    "outputTokens": 342,
+    "raw": "{\"era\":\"ps2\",\"world\":{\"art\":\"ps2\",\"theme\":\"gothic\"},\"shot\":\"portrait\",\"name\":\"Ysolde\",\"face\":\"freckles\",\"outfit\":\"leather\",\"expression\":\"focused\",\"pose\":\"stand\",\"gesture\":\"hip\",\"hair\":\"black\",\"cut\":\"swept\",\"hat\":\"hair\",\"build\":\"slim\",\"frame\":\"slim\",\"skin\":\"light\",\"shoes\":\"boots\",\"bottom\":\"trousers\",\"sleeves\":\"long\",\"jaw\":\"narrow\",\"yaw\":-17,\"look\":14,\"nod\":-3,\"twist\":8,\"scale\":1.02,\"color\":\"#3B1420\",\"accent\":\"#C6892E\",\"pants\":\"#221C2A\",\"hairColor\":\"#0E0D14\",\"skinColor\":\"#E6D2BE\",\"gear\":[\"circlet\",\"scarf\",\"belt\",\"gloves\"],\"fabric\":{\"pattern\":\"panel\",\"ink\":\"#5A2030\",\"tiles\":6},\"visage\":{\"eyes\":1.08,\"spacing\":1.04,\"slant\":0.22,\"arch\":0.18,\"lips\":0.86,\"cheeks\":-0.12,\"age\":0.3},\"features\":{\"eyes\":\"narrow amber eyes, heavy upper lids, dark liner pulled to a point\",\"nose\":\"long straight bridge, slightly hooked tip\",\"mouth\":\"thin closed lips, one corner faintly lifted\",\"iris\":\"#C6892E\",\"marks\":[\"scar\",\"mole\",\"liner\",\"blush\"]},\"ears\":\"pointed\",\"noseShape\":\"hooked\"}"
+  },
+  "marsh": {
+    "profile": "actor",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "brief": "Un viejo barquero de piel oscura con la barba blanca y un farol, guardián de un pantano de almas. Fantasía oscura de PS2. Plano de cintura.",
+    "outputTokens": 284,
+    "raw": "{\"era\":\"ps2\",\"world\":{\"art\":\"ps2\",\"theme\":\"wisp\"},\"name\":\"Custodio del Pantano\",\"shot\":\"bust\",\"face\":\"custom\",\"outfit\":\"overcoat\",\"frame\":\"broad\",\"jaw\":\"square\",\"skin\":\"deep\",\"cut\":\"short\",\"expression\":\"tired\",\"pose\":\"stand\",\"prop\":\"lantern\",\"gesture\":\"reach\",\"hat\":\"beanie\",\"yaw\":20,\"look\":-8,\"nod\":4,\"color\":\"#20363a\",\"accent\":\"#6fe8d2\",\"pants\":\"#2a2420\",\"hairColor\":\"#d9d6cc\",\"skinColor\":\"#4b3226\",\"gear\":[\"scarf\",\"gloves\",\"satchel\"],\"fabric\":{\"pattern\":\"fold\",\"ink\":\"#34565a\",\"tiles\":5},\"visage\":{\"eyes\":0.9,\"spacing\":1.02,\"lids\":0.82,\"lips\":0.9,\"age\":0.88,\"slant\":-0.2,\"arch\":0.3,\"bridge\":0.45,\"cheeks\":-0.3,\"smirk\":-0.15},\"features\":{\"iris\":\"#7ff2df\",\"marks\":[\"wrinkles\",\"stubble\"]},\"facialHair\":\"beard\",\"noseShape\":\"broad\"}"
+  }
+}

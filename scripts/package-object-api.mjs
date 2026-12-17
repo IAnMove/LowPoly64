@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import JSZip from 'jszip';
 import { styles, exportGLB, capabilities, decorate, renderViews, renderCatalog, repair, matchReference, revise } from '../object-api.js';
+import { editableWorkshop } from '../src/modules/agent/direct-appearance.js';
+import { prepareDirect } from '../src/modules/agent/deepseek-plan.js';
+import { revisedInput, reviewSource } from '../src/modules/agent/direct-review.js';
+import { reconnectReview } from '../src/modules/agent/direct-remount.js';
 import { wheelDesign, bandDesign, printDesign, radioDesign, radioReference } from '../tests/fixtures/object-bridge.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -49,37 +53,39 @@ for (const name of ['verify_glb.py','quickstart.mjs','export_glb.py'])
 await json('catalog.json',capabilities({schema:true,workshop:true}));
 await json('styles.json',styles());
 const guide = [
-  'Devuelve entre 4 y 18 líneas de Taller sin explicaciones. Crea un objeto original de unos 800 triángulos. Y hacia arriba, +Z al frente. Empieza por la silueta y reutiliza piezas.',
-  'Empieza con style(id). La primera palabra de cada fila es el id. Mezcla motivos de cualquier familia.',
+  'Solo 4–18 líneas de Taller. Un objeto de ~800 triángulos. +Y arriba, +Z frente.',
+  'style(id) al inicio. Estilo y motivos por fila.',
   ...Object.entries(styles().styles).map(([id,parts])=>id+' '+parts.join(' ')),
-  'Usa nombre=forma(ancho,alto,fondo) o nombre=motivo(). Nombres únicos en ASCII. Formas disponibles box bevel taper pyramid wedge cylinder cone sphere hex ring. Encadena con |.',
-  'Apoya en una pieza anterior con on(base), under(base), left(base), right(base), back(base) o front(base). Opcional front(base,u,v) con u,v entre -1 y 1.',
-  'Aplica paint(color) con body, trim, shadow, accent, light, brass o #RRGGBB. Rotula una box con print(sign,TEXTO).',
-  'Copia con mirror(x,base), row(4,x,.3) o around(eje,8,z). Giro con spin(5s,z).',
+  'nombre=forma(ancho,alto,fondo) | modificador(). ID ASCII único. box bevel taper pyramid wedge cylinder cone sphere hex ring o motivo().',
+  'at(x,y,z) o front(p,u,v), back(p), top(p), bottom(p), left(p), right(p). u,v de -1 a 1. Extremo tip(p,top).',
+  'Primero las juntas, rod(a,b,.06) o beam(a@2,tip,b,center,.08). center, base o tip. @2 es la segunda copia.',
+  'profile(1,1,.8,.5,1,.7) cerrado o con open(top). Franja band(p,.2,.3). ojo=spot(p,-.4,.1,.2,.3) | pair() y boca=stroke(p,.04,-.3,-.2,0,-.3,.3,-.2).',
+  'paint(body) o trim, shadow, accent, light, brass, #RRGGBB. En box print(sign,TEXTO).',
+  'mirror(x,p), row(4,x,.3), around(eje,8,z). Giro spin(5s,z).',
+  'barra | fold(3s,z,pin,-30) gira todo el extremo libre sobre el centro de pin fijo.',
   'Ejemplo de sintaxis',
   'style(works)',
   'hull=bevel(2,1.3,.85)',
   'port=porthole(.83,.83,.2) | front(hull,-.68,0) | spin(5s,z)',
   'plate=box(.7,.23,.05) | front(hull,.7,.5) | print(sign,PORT)',
+  'tip1=sphere(.16) | at(.82,.08,.72)',
+  'lever=rod(plate,tip1,.07)',
 ].join('\n');
 await add('agent.txt',guide+'\n');
 const index=capabilities({compact:true});
 await json('index.json',index);
-const componentIDs=index.components.map((c)=>c.id);
-const sheets={
-  shapes:{shapes:index.shapes},
-  ...Object.fromEntries(Array.from({length:Math.ceil(componentIDs.length/20)},(_,i) => [
-    'components-'+(i+1),{components:componentIDs.slice(i*20,i*20+20),start:i*20+1},
-  ])),
-  templates:{templates:index.templates.map((t)=>t.id)},
-};
+// Keep the original first-page filenames and stable catalog numbers.
 const pages={};
-for (const [page,options] of Object.entries(sheets)) {
-  const {ok,issues,data,items}=renderCatalog(options);
-  if (!ok) throw Error(JSON.stringify(issues));
-  const file='catalog-'+page+'.png';
-  await add(file,Buffer.from(data,'base64'));
-  pages[file]=items;
+for (const family of ['shapes','components','templates']) {
+  const ids=index[family].map(entry=>typeof entry==='string'?entry:entry.id);
+  for (let start=0;start<ids.length;start+=20) {
+    const {ok,issues,data,items}=renderCatalog({[family]:ids.slice(start,start+20),start:start+1});
+    if (!ok) throw Error(JSON.stringify(issues));
+    const page=start || family==='components' ? '-'+(start/20+1) : '';
+    const file='catalog-'+family+page+'.png';
+    await add(file,Buffer.from(data,'base64'));
+    pages[file]=items;
+  }
 }
 await json('catalog-images.json',pages);
 const astrolabe = { name:'Astrolabio', program:[
@@ -151,6 +157,71 @@ for (const [i,time] of [0,1.5].entries()) {
     views:['three-quarter']}).views[0];
   await add('examples/flash-quiosco-psx-'+(i ? 'open':'rest')+'.png',Buffer.from(view.data,'base64'));
 }
+// Replay the same answers as the editor at packaging time. The portable API
+// needs only the finished workshop programs, not a provider or a browser.
+const trials=JSON.parse(await read('src/data/psx/flash-assemblies.json'));
+const assemblies={};
+for (const id of ['mouse','lamp']) {
+  const {profile,reply,review}=trials[id];
+  const corrections=[];
+  const base=prepareDirect(profile,reply,corrections);
+  let plan=base;
+  if (review) {
+    const input=revisedInput(reviewSource(base),review.reply,corrections,true);
+    plan=reconnectReview(base,prepareDirect(profile,input,corrections),corrections);
+  }
+  if (plan.warnings.length) throw Error(id+' '+JSON.stringify(plan.warnings));
+  const source=reviewSource(plan);
+  const glb=exportGLB(source);
+  if (!glb.ok) throw Error(id+' '+JSON.stringify(glb.issues));
+  const path='examples/flash-'+id+(review?.motion?'-fold':'');
+  await json(path+'.json',source);
+  await add(path+'.glb',glb.glb);
+  const preview=renderViews(source,{views:['three-quarter'],width:480});
+  await add(path+'.png',Buffer.from(preview.views[0].data,'base64'));
+  assemblies[id]={...trials[id],corrections,example:path+'.json'};
+  // A local teaching example. Do not mix it into the recorded Flash answer.
+  if (id==='lamp') {
+    const rest=reviewSource(base);
+    const still=exportGLB(rest);
+    if (!still.ok) throw Error(JSON.stringify(still.issues));
+    const stillView=renderViews(rest,{views:['three-quarter'],width:480});
+    assemblies[id].original='examples/flash-lamp.json';
+    await json('examples/flash-lamp.json',rest);
+    await add('examples/flash-lamp.glb',still.glb);
+    await add('examples/flash-lamp.png',Buffer.from(stillView.views[0].data,'base64'));
+    const patch={edits:['arm2 | hinge(3s,z,joint2,-40) | carry(joint3,neck,shade,trim,bulb,glow)']};
+    const pose=revisedInput(rest,patch,[],true);
+    const moving=exportGLB(pose);
+    if (!moving.ok) throw Error(JSON.stringify(moving.issues));
+    await json('lamp-motion-patch.json',patch);
+    await json('examples/lamp-motion.json',pose);
+    await add('examples/lamp-motion.glb',moving.glb);
+  }
+}
+await json('flash-assemblies.json',assemblies);
+// Each entry separates the unedited reply from the local assembly and the
+// reproducible source. Consumers can keep the short program for later edits.
+const finishes=JSON.parse(await read('src/data/psx/flash-finishes.json'));
+const painted={};
+for (const id of ['fox','explorer']) {
+  const trial=finishes[id], corrections=[];
+  const plan=prepareDirect(trial.profile,trial.reply,corrections);
+  if (plan.warnings.length) throw Error(id+' '+JSON.stringify(plan.warnings));
+  const design={...plan.design,finish:trial.finish};
+  const source={name:design.name,program:editableWorkshop(plan.program,design)};
+  const asset=exportGLB(design);
+  const fixed=repair(source);
+  if (!asset.ok || !fixed.ok || !asset.glb.equals(exportGLB(fixed.design).glb) || !asset.glb.equals(exportGLB(source).glb))
+    throw Error('Cannot replay painted '+id+' from the compact program.');
+  const path='examples/flash-'+id;
+  await json(path+'.json',design);
+  await add(path+'.glb',asset.glb);
+  const preview=renderViews(design,{views:['three-quarter'],width:480,height:480,studio:true});
+  await add(path+'.png',Buffer.from(preview.views[0].data,'base64'));
+  painted[id]={...trial,source,corrections,example:path+'.json'};
+}
+await json('flash-finishes.json',painted);
 await json('sha256.json',checksums);
 const smoke=execFileSync(process.execPath,['verify.mjs'],{cwd:portable,encoding:'utf8'});
 const pipe=execFileSync(process.execPath,['object-bridge.mjs'],{cwd:portable,encoding:'utf8',

@@ -4,6 +4,32 @@ All notable changes to Retrovisor 3D are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Editable PS2-style portraits, ten facial controls, tailored coats, tunics, hair and jewellery, and a PS2 material finish for workshop objects. The AI panel can switch art, lighting and framing without a model request. Five portrait responses and a flower market by DeepSeek Flash can be replayed locally.
+- Short set rows support flowers and bouquets, positions relative to a counter, and explicit choices for ambiguous measurements. Scene cameras can frame the cast or the full set.
+
+- Four PSX fantasy environments, procedural masonry, leaded glass, banners, lights, book and potion shelves, a reading pose and a local backdrop picker. Five replayable Flash responses open without a key.
+- Compact scene lines with relative mounts and lathe profiles, validated before editing. Local suggestions can resolve conflicting placements or bring a stack back to the floor.
+
+- Switch local finishes for object and character assemblies, compare scene artwork without new requests and replay six recorded Flash trials. The selected look survives editing and object export.
+- The workshop and Node API now share shaped portraits, shoes, cloth and hair shells, tapered connectors, surface-mounted discs, printed plates and indexed material textures. Optional studio renders reuse the same geometry.
+- Correct small gaps across connected fittings without displacing their supports. Reopen locally adjusted positions and the original base center in an editable workshop program.
+- Assisted scenes account for attached silhouettes, nearby characters, shop signs and waterline supports when framing a shot.
+- Direct AI can build original characters from parts. Surface strokes, paired features, equal-height profiles, curves and end mounts work in the workshop and the Node compiler.
+- Visual review previews the rendered viewport, plan and provider before a separate user-approved request. Selecting a point identifies the visible part in the captured view. Named edits, geometry checks, recorded Flash trials and a before/after slider are included.
+- The local connection editor can select individual copies on a frozen view, connect parts, retarget rods and beams or move a radial array to another hub. The workshop and Node API resolve named ends on tilted parts. Two new recordings show Flash building a desk lamp and revising a mouse character.
+- The workshop infers free branches from named bars and fixed pivots. A reviewer can send a short `fold` edit without rewriting the model. The same operation works offline and in the recorded Flash lamp animation.
+- A single `carry(...)` after a hinge, swing or spin rotates up to seven named parts with their leader about a fixed pivot. The Node kit includes a separate local motion patch for the recorded lamp and an animated GLB.
+- A NaN Flash preset, reasoning controls and optional tab-only credential memory work across direct AI profiles.
+
+### Fixed
+
+- Local validation can recover common JSON and workshop spelling errors before insertion. Ambiguous supports can be resolved locally. Incomplete revisions can keep the previous version of a part. Fitted bands wrap bevels and copies, repeated details can fit their support and end caps can follow tilted shafts.
+- The workshop closes the ends of `profile` solids and supports intentional openings. Existing `lathe` recipes retain their original end geometry. Local fitting checks small surface misses and symmetric gaps. A comparison expands to show both assemblies when the revised one outgrows the original frame.
+- On small screens, playing an animation opens the workshop with the model and playback controls before the editing form.
+- Multiple motions can share a bounded clip with up to eight cycles per drive, preserving compatible periods and the existing per-track key limit.
+
 ## [0.9.0] — 2026-12-15
 
 ### Added

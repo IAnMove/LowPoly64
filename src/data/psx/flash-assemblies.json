@@ -1,0 +1,157 @@
+{
+  "owl": {
+    "profile": "actor",
+    "brief": "Un búho mecánico aprendiz de cartero. Ojos enormes y expresivos, bufanda roja al viento y una saca de cuero cruzada. Personaje de aventura de PS1.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "outputTokens": 833,
+    "reply": {
+      "name": "Búho Cartero Mecánico",
+      "program": "body=profile(.86,1.05,.72,.55,1,.72,.8) | at(0,1.25,0) | paint(#3D5C8C)\nbelly=profile(.7,.8,.58,.6,1,.85,.9) | front(body,0,-.02) | paint(#E3C98E)\nhead=sphere(1.1,.92,.96) | on(body) | paint(#4A6DA3)\nheadcap=profile(.94,.34,.82,.35,.7,1,.8) | under(head,0,1) | paint(#2E466E)\nmask=profile(.92,.62,.8,.5,.85,1,.9) | front(head,0,-.08) | paint(#F1DEC0)\nfaceplate=sphere(.86,.4,.75) | front(head,0,.5) | paint(#E8D2AE)\neyeL=spot(faceplate,.36,.2,.4,.46,.25) | paint(#D9EAF5)\neyeR=spot(faceplate,-.36,.2,.4,.46,.25) | paint(#D9EAF5)\npupilL=spot(eyeL,.1,0,.2,.24,.14) | paint(#151A2E)\npupilR=spot(eyeR,.1,0,.2,.24,.14) | paint(#151A2E)\nglint=spot(pupilL,.12,.3,.06,.06) | paint(#FFFFFF)\nbrowL=stroke(faceplate,.05,.18,.42,.5,.46) | paint(#2E466E)\nbrowR=stroke(faceplate,.05,-.18,.42,-.5,.46) | paint(#2E466E)\nbeak=cone(.3,.36,.32) | front(faceplate,0,-.26) | rotate(-42,0,0) | paint(#E0A030)\nears=profile(.3,.4,.14,.4,1,.9) | under(head,-.4,1) | pair() | paint(#2E466E)\nscarf=profile(.96,.3,.84,.85,1,.8) | at(0,1.95,0) | rotate(8,0,0) | paint(#B5342B)\nscarftail=profile(.36,.62,.26,.3,.55,1) | on(scarf) | at(.55,0,-.62) | rotate(-38,25,0) | paint(#B5342B)\nwingL=profile(.28,.95,.5,.3,.95,.55) | front(body,-.46,.08) | rotate(0,0,-28) | paint(#2E466E)\nwingR=profile(.28,.95,.5,.3,.95,.55) | front(body,.46,.08) | rotate(0,0,28) | paint(#2E466E)\nsatchel=box(.66,.56,.32) | front(body,.54,-.1) | rotate(-6,0,12) | paint(#8A4B2E)\nstrap=profile(.14,.98,.14,.9,.95,1) | front(body,0,.02) | rotate(0,0,-38) | paint(#6B3A24)\nfeet=box(.24,.18,.42) | under(body,-.3,1) | pair() | paint(#E0A030)\nclaws=cone(.1,.14,.1) | front(feet,0,.7) | rotate(-70,0,0) | pair() | paint(#3A2A1E)\n"
+    },
+    "review": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "outputTokens": 101,
+      "focus": "Que la cara quede integrada en la cabeza, los ojos tengan brillo y el extremo de la bufanda esté unido al cuello.",
+      "reply": {
+        "edits": [
+          "scarftail=profile(.36,.62,.26,.3,.55,1) | on(scarf) | at(.38,0,-.62) | rotate(-38,25,0) | paint(#B5342B) | move(-0.107376,0.020354,0.054527)",
+          "glint=spot(pupilR,-.12,-.3,.06,.06) | paint(#FFFFFF)"
+        ]
+      }
+    }
+  },
+  "radio": {
+    "profile": "object",
+    "brief": "Una radio portátil de camping de los noventa con asa, dos mandos grandes, dial y antena inclinada. Plástico crema y naranja, estética de PS1.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "outputTokens": 687,
+    "reply": {
+      "name": "Camp Radio 90s",
+      "program": "style(arcade)\nbody=bevel(1.5,.95,.45) | paint(#F0E4C8)\nface=box(1.38,.72,.05) | front(body,0,.02) | paint(#E8D9B8)\ngrille=box(.72,.5,.06) | front(face,-.24,0) | paint(#2B2B33)\nslat=box(.68,.035,.02) | front(grille,0,.78) | row(7,y,.16) | paint(#4A4A55)\nspkr=cylinder(.26,.04,.26) | front(grille,.0,.0) | rotate(90,0,0) | spin(5s,z) | paint(#D96B1F)\nspkrc=cone(.16,.05,.16) | front(spkr,0,0) | rotate(90,0,0) | paint(#2B2B33)\nknob=cylinder(.2,.12,.2) | front(face,.62,.0) | rotate(90,0,0) | paint(#2B2B33)\nknobc=cylinder(.13,.16,.13) | front(knob,0,0) | rotate(90,0,0) | paint(#D96B1F)\nknob2=cylinder(.2,.12,.2) | front(face,.62,-.62) | rotate(90,0,0) | paint(#2B2B33)\nknob2c=cylinder(.13,.16,.13) | front(knob2,0,0) | rotate(90,0,0) | paint(#D96B1F)\ndial=ring(.38,.38,.05) | front(face,.42,.55) | rotate(90,0,0) | paint(#2B2B33)\ndialg=sphere(.32,.32,.06) | front(dial,0,0) | paint(#F7EED2)\nneedle=box(.02,.2,.02) | front(dial,0,.3) | paint(#D96B1F) | spin(8s,z)\nbadge=box(.34,.1,.02) | front(face,-.24,.62) | paint(#D96B1F) | print(badge,CAMP)\nhandle=ring(.62,.3,.07) | on(body,0,.2) | paint(#D96B1F)\ntrim=band(body,.08,.14) | paint(#D96B1F)\nant=cylinder(.035,1.1,.035) | on(body,.62,.78) | rotate(0,0,24) | paint(#3A3A44)\nantip=sphere(.07,.07,.07) | on(ant,0,.98) | paint(#D96B1F)\nfoot=box(.16,.1,.16) | under(body,-.5,-.5) | paint(#2B2B33) | mirror(x,foot)"
+    }
+  },
+  "frog": {
+    "profile": "actor",
+    "brief": "Una ranita de ojos saltones con botas de agua amarillas, un impermeable azul y una gran hoja a modo de paraguas. Estilo juego de 1998.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "outputTokens": 807,
+    "reply": {
+      "name": "Ranita Impermeable",
+      "program": "body=profile(.78,.62,.62,.55,.9,1,.7) | at(0,.78,0) | paint(#6FA84B)\nbelly=profile(.58,.48,.2,.5,.85,1,.7) | at(0,.8,.27) | paint(#D9E8A6)\nhead=profile(.74,.5,.6,.62,.95,1,.78) | at(0,1.28,.03) | paint(#7DB854)\ncheek=sphere(.2,.16,.12) | on(head,-.68,-.32) | mirror(.68,head) | paint(#E9688A)\neyeL=sphere(.27,.29,.23) | on(head,-.01,.62) | paint(#FFF8E0)\neyeR=sphere(.27,.29,.23) | on(head,.01,.62) | copy(1) | mirror(.01,head) | paint(#FFF8E0)\npupil=spot(eyeL,.05,.02,.13,.17) | copy(1) | mirror(.05,eyeL) | paint(#1B2A3F)\nglint=spot(pupil,-.25,.28,.048,.055) | copy(1) | mirror(-.25,pupil) | paint(#FFFFFF)\nsmile=stroke(head,.045,-.34,-.5,0,-.6,.34,-.5) | paint(#3F5E2E)\nhat=profile(.68,.44,.54,.72,.95,1,.8) | at(.02,1.68,0) | paint(#2F6FB0)\nbrim=cylinder(.8,.07,.64) | at(.02,1.5,.06) | paint(#1F4E82)\nhatband=band(hat,.4,.55) | paint(#F2C230)\nleg=cylinder(.17,.34,.17) | under(body,-.52,.95) | mirror(.52,body) | paint(#6FA84B)\nboot=profile(.26,.42,.34,.82,1,.78,.9) | under(leg,-.02,.62) | copy(1) | mirror(-.02,leg) | paint(#F2C230)\nbootrim=cylinder(.29,.1,.37) | tip(boot) | copy(1) | mirror(0,boot) | paint(#D9A61C)\narm=profile(.16,.52,.16,.75,1,.7) | right(body,-.78,.42) | rotate(-42,0,10) | paint(#6FA84B)\nhand=sphere(.19,.16,.17) | tip(arm) | paint(#86C25A)\narmR=profile(.16,.5,.16,.75,1,.7) | left(body,-.78,.42) | rotate(38,0,-14) | paint(#6FA84B)\nhandR=sphere(.19,.16,.17) | tip(armR) | paint(#86C25A)\nstalk=rod(.6,1.95,.1,.9,2.55,.12,.07) | paint(#4C7A28)\nleaf=profile(.52,1.15,.09,.1,.7,1,.82,.12) | at(.98,2.72,.1) | rotate(0,0,-24) | paint(#3F8A3A)\nleafvein=stroke(leaf,.03,0,-.35,0,0,.02,.42) | paint(#8FD06A)"
+    },
+    "review": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "outputTokens": 228,
+      "focus": "He señalado un ojo en el sombrero. Pon los dos ojos grandes, separados y con brillo en la cara por debajo del ala del sombrero. Conserva el resto.",
+      "point": {
+        "fromLeftPct": 42,
+        "fromTopPct": 45.7,
+        "part": "glint"
+      },
+      "reply": {
+        "edits": [
+          "eyeL=sphere(.27,.29,.23) | at(-.2,1.32,.45) | paint(#FFF8E0)",
+          "eyeR=sphere(.27,.29,.23) | at(.2,1.32,.45) | paint(#FFF8E0)",
+          "pupil=spot(eyeL,.05,.02,.13,.17) | paint(#1B2A3F)",
+          "pupilR=spot(eyeR,-.05,.02,.13,.17) | paint(#1B2A3F)",
+          "glint=spot(pupil,-.25,.28,.048,.055) | paint(#FFFFFF)",
+          "glintR=spot(pupilR,.25,.28,.048,.055) | paint(#FFFFFF)",
+          "stalk | move(-.57,-.25,-.1)",
+          "leaf | move(-.57,-.25,-.1)",
+          "leafvein | move(-.57,-.25,-.1)"
+        ],
+        "remove": [
+          "cheek",
+          "smile"
+        ]
+      }
+    }
+  },
+  "mouse": {
+    "profile": "actor",
+    "brief": "Una ratoncita de campo con orejas enormes, peto azul y botas de agua. Sujeta el tallo de una margarita amarilla gigante a modo de sombrilla. Aventura de PS1.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "outputTokens": 750,
+    "reply": {
+      "name": "Mundito",
+      "program": [
+        "torso=profile(.72,.78,.54,.86,1,.72,1) | at(0,-.42,0) | paint(#4E9BD6)",
+        "collar=bevel(.74,.16,.58) | at(0,-.07,0) | paint(#356FA8)",
+        "strap=box(.1,.62,.06) | at(-.2,-.44,.29) | pair() | paint(#2E5D92)",
+        "buckle=box(.14,.14,.09) | at(0,-.42,.31) | paint(#F2C64B)",
+        "pocket=box(.26,.18,.06) | at(0,-.64,.3) | paint(#3A7CBE)",
+        "head=sphere(1.3,1.02,.96) | at(0,.36,.05) | paint(#C98F62)",
+        "snout=sphere(.5,.36,.46) | at(0,.24,.52) | paint(#E9C79C)",
+        "nose=sphere(.16,.12,.14) | at(0,.31,.76) | paint(#E8697E)",
+        "eye=spot(head,-.38,.04,.21,.28) | pair() | paint(#2A2238)",
+        "glint=spot(eye,-.18,.24,.06,.07) | pair() | paint(#FFFFFF)",
+        "cheek=spot(head,-.62,-.2,.2,.12) | pair() | paint(#EE8C8C)",
+        "smile=stroke(snout,.035,-.25,-.3,0,-.44,.25,-.3) | paint(#6E3B44)",
+        "ear=profile(.46,.72,.2,.55,1,1,.35) | at(-.56,.9,-.05) | pair() | paint(#B47C55)",
+        "inner=profile(.3,.52,.1,.5,1,.9,.3) | at(-.56,.9,.04) | pair() | paint(#F3A7A0)",
+        "arm=cylinder(.15,.56,.15) | at(-.46,-.32,.02) | pair() | paint(#4E9BD6)",
+        "hand=sphere(.21,.19,.21) | tip(arm,bottom) | paint(#E9C79C)",
+        "leg=cylinder(.2,.34,.2) | at(-.2,-.78,0) | pair() | paint(#4E9BD6)",
+        "boot=profile(.28,.42,.42,.8,1,1,.86) | at(-.2,-.9,.06) | pair() | paint(#F2C230)",
+        "sole=box(.32,.08,.5) | at(-.2,-1.08,.08) | pair() | paint(#7A4A2C)",
+        "stem=cylinder(.05,1.72,.05) | at(.6,.16,.3) | rotate(-12,0,8) | paint(#8BC34A)",
+        "grip=rod(hand,stem,.05) | paint(#8BC34A)",
+        "petal=sphere(.24,.44,.12) | around(stem,10,0) | paint(#FFE066)",
+        "core=sphere(.2,.2,.2) | tip(stem,top) | paint(#F5A623)"
+      ]
+    },
+    "review": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "outputTokens": 97,
+      "focus": "Sube la flor entera por encima de las orejas para que se vea como una sombrilla. Junta los brazos con el peto y que el tallo llegue hasta la mano. Conserva la cara.",
+      "reply": {
+        "edits": [
+          "arm | move(0.04,0,0)",
+          "hand=sphere(.21,.19,.21) | at(-.41,-.6,.2) | pair() | paint(#E9C79C)",
+          "grip=rod(hand,stem,base,.05) | paint(#8BC34A)",
+          "petal | around(core)",
+          "stem | move(0,0.82,0)"
+        ]
+      }
+    }
+  },
+  "lamp": {
+    "profile": "object",
+    "brief": "Una lámpara de sobremesa articulada de dos brazos, con base pesada azul, pantalla roja inclinada y bombilla encendida. Estilo juego de 1998.",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "outputTokens": 426,
+    "reply": {
+      "name": "Lámpara Articulada 98",
+      "program": [
+        "style(arcade)",
+        "base=profile(1.5,.26,1.1,.96,1,1,.82) | at(0,.13,0) | paint(#2446B8)",
+        "rim=band(base,.62,.78) | paint(#3C66E8)",
+        "knob=sphere(.18) | top(base,.62,0) | paint(#FFD23C)",
+        "joint1=sphere(.2) | at(.62,.34,.05) | paint(#151A30)",
+        "rod1=rod(base,knob,joint1,center,.09) | paint(#C9D2E6)",
+        "joint2=sphere(.17) | at(-.42,.95,.05) | paint(#151A30)",
+        "arm1=rod(joint1,center,joint2,center,.13) | paint(#E8EDF7)",
+        "joint3=sphere(.17) | at(-.15,1.5,.08) | paint(#151A30)",
+        "arm2=rod(joint2,center,joint3,center,.13) | paint(#E8EDF7)",
+        "neck=rod(joint3,center,shade,base,.1) | paint(#151A30)",
+        "shade=cone(.54,.42,.54) | at(-.15,1.78,.3) | rotate(22,0,0) | paint(#E0301E)",
+        "trim=band(shade,.72,.86) | paint(#FFB81C)",
+        "bulb=sphere(.2) | bottom(shade,0,0) | paint(#FFF3A0)",
+        "glow=sphere(.11) | bottom(shade,0,-.22) | paint(#FFD23C)",
+        "tag=box(.1,.22,.06) | top(base,-.62,0) | paint(#FFD23C)"
+      ]
+    },
+    "review": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "outputTokens": 21,
+      "inputTokens": 2669,
+      "motion": true,
+      "focus": "Anímala para que baje la pantalla y vuelva a subir doblando el codo. Deja la base quieta y que no se desmonte.",
+      "reply": {
+        "edits": [
+          "arm2 | fold(4,z,joint2,-30)"
+        ]
+      }
+    }
+  }
+}

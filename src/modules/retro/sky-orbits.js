@@ -67,6 +67,7 @@ function sphereLayer(data,w,h,body,veil,noise){
           const high=noise(u*46+12*z,v*46+z);
           const rock=.13*high+.18*terrain;
           value=clamp(.14+litSide*(.64+rock)-.095*ramp(.57,.72,terrain));
+          if(style==='blood')value=clamp(.36+.24*litSide+.4*high-.35*ramp(.48,.62,terrain));
         }
       }
       let ring=0,light=0;
@@ -103,6 +104,11 @@ export function paintOrbits(data,w,h,world,colors,veil,noise){
   const lit=mix(colors.edge,tint,orbit==='eclipse'?.93:.54);
   const shade=mix(colors.far,colors.dark?[27,35,77]:[54,49,105],.59);
   const basis={bearing,elevation,radius:disc,lit,shade,side,style:orbit,tilt:side*.41};
+  if(orbit==='blood'){
+    basis.lit=[255,132,88];
+    basis.shade=[155,31,44];
+    basis.tilt=side*.16;
+  }
   sphereLayer(data,w,h,basis,veil,noise);
   if(orbit==='moons'){
     sphereLayer(data,w,h,{...basis,bearing:bearing+disc*side*1.42/Math.cos(elevation),

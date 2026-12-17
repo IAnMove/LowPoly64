@@ -126,5 +126,6 @@ export function loft(part, path, invalid) {
       [radiusZ, offsetZ] = z(row);
     return { y: (row[0] - 0.5) * height, radiusX, radiusZ, offsetX, offsetZ };
   });
-  return { type: 'limbLoft', params: { sides: 8, sections, capTop: true, capBottom: true } };
+  return { type: 'limbLoft', params: { sides: 8, sections, capTop: true, capBottom: true,
+    ...(part.boxiness?{boxiness:part.boxiness}:{}) } };
 }

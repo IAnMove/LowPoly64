@@ -74,6 +74,7 @@ export function serializeGeometryDefinition(type, params = {}) {
   if (normalizedType === 'custom') {
     const result = {
       type: 'custom',
+      ...(cleanParams.uvLayout==='atlas6' ? {params:{uvLayout:'atlas6'}} : {}),
       vertices: cloneNestedTriples(cleanParams.vertices),
       faces: cloneNestedTriples(cleanParams.faces),
     };
@@ -288,6 +289,7 @@ export function createTaperedBoxGeometry({
 
 export function createLimbLoftGeometry({
   sides = 6,
+  boxiness = 0,
   sections = [
     { y: -1, radiusX: 0.35, radiusZ: 0.3, offsetX: 0, offsetZ: 0 },
     { y: 1, radiusX: 0.25, radiusZ: 0.22, offsetX: 0, offsetZ: 0 },
@@ -307,14 +309,18 @@ export function createLimbLoftGeometry({
     offsetZ: section.offsetZ ?? 0,
   }));
 
+  // A superellipse changes the fullness of an eight-sided ring without
+  // changing its extrema, topology, or the vertices of any legacy loft.
+  const square=Number.isFinite(boxiness)?Math.min(1,Math.max(0,boxiness)):0;
+  const adjust=v=>!square?v:Math.abs(v)<1e-8?0:Math.sign(v)*Math.pow(Math.abs(v),1-.88*square);
   const vertices = [];
   for (const section of safeSections) {
     for (let side = 0; side < safeSides; side += 1) {
       const angle = (side / safeSides) * Math.PI * 2;
       vertices.push(
-        section.offsetX + Math.cos(angle) * section.radiusX,
+        section.offsetX + adjust(Math.cos(angle)) * section.radiusX,
         section.y,
-        section.offsetZ + Math.sin(angle) * section.radiusZ
+        section.offsetZ + adjust(Math.sin(angle)) * section.radiusZ
       );
     }
   }
@@ -362,6 +368,7 @@ export function createLimbLoftGeometry({
   geometry.parameters = {
     sides: safeSides,
     sections: cloneGeometryParamValue(safeSections),
+    ...(square?{boxiness:square}:{}),
     capTop: !!capTop,
     capBottom: !!capBottom,
   };
@@ -378,6 +385,8 @@ export function createLatheGeometry({
     [0.1, 1],
   ],
   segments = 8,
+  capTop = false,
+  capBottom = false,
 } = {}) {
   const safeSegments = Math.max(4, Math.min(12, Math.round(segments || 8)));
   const safePoints = (Array.isArray(points) && points.length >= 3 ? points : [
@@ -414,6 +423,13 @@ export function createLatheGeometry({
       if (safePoints[ring + 1][0] > 0) indices.push(b, d, c);
     }
   }
+  // Opposite winding for the two convex ends. Reuse ring vertices to
+  // preserve the indices of existing per-vertex colors.
+  const top=(safePoints.length-1)*safeSegments;
+  for (let j=1;j<safeSegments-1;j++) {
+    if (capBottom && safePoints[0][0]>0) indices.push(0,j,j+1);
+    if (capTop && safePoints.at(-1)[0]>0) indices.push(top,top+j+1,top+j);
+  }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
@@ -426,6 +442,8 @@ export function createLatheGeometry({
   geometry.parameters = {
     points: cloneGeometryParamValue(safePoints),
     segments: safeSegments,
+    ...(capTop ? { capTop: true } : {}),
+    ...(capBottom ? { capBottom: true } : {}),
   };
   geometry.type = 'LatheGeometry';
 

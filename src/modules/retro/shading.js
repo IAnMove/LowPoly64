@@ -6,6 +6,8 @@ export function finishIndex(light){
   if(art==='ink')return 4;
   if(art==='wash')return 5;
   if(art==='noir')return 6;
+  if(art==='psx')return 7;
+  if(art==='ps2')return 8;
   return light?.finish==='cartridge'?1:light?.finish==='arcade'?2:0;
 }
 
@@ -32,6 +34,26 @@ const FINISH_FRAGMENT = `
       outgoingLight = max(vec3(0.0), outgoingLight + paint * (band - level) * 0.78);
       outgoingLight += paint * vec3(0.08, 0.1, 0.16);
       outgoingLight += (paint + 0.08) * vec3(0.29, 0.38, 0.54) * smoothstep(0.65, 0.83, edge);
+    } else if (rvFinish > 7.5) {
+      // Sixth-generation painted RPGs: warm reflected light on forms and
+      // a narrow cool rim at grazing angles. Roll off only the brightest
+      // direct reflections so the pigment survives next to a lantern.
+      float shadow = 1.0 - smoothstep(0.0, 0.34, lightness);
+      float rim = pow(edge, 3.8) * (0.32 + 0.68 * shadow);
+      vec3 fabric = sqrt(max(vec3(0.0), paint));
+      outgoingLight += fabric * vec3(0.037, 0.021, 0.031) * shadow;
+      outgoingLight += (fabric + 0.08) * vec3(0.076, 0.092, 0.145) * rim;
+      vec3 high = max(outgoingLight - 0.74, vec3(0.0));
+      outgoingLight -= high * high / (0.39 + high);
+    } else if (rvFinish > 6.5) {
+      // Quantize the lit result too, so smooth and untextured surfaces
+      // belong to the same palette as the PSX maps. A single ordered
+      // threshold per pixel avoids coloured noise along neutral seams.
+      vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
+      float threshold = cell.y > 0.5 ? (cell.x > 0.5 ? 0.375 : 0.875)
+                                    : (cell.x > 0.5 ? 0.625 : 0.125);
+      vec3 levels = floor(sqrt(max(outgoingLight,vec3(0.0))) * 31.0 + threshold) / 31.0;
+      outgoingLight = levels * levels;
     } else if (rvFinish > 5.5) {
       // Etched pools of light. Facial features and small engravings retain
       // some of their midtones even in shadow. Emissive signs are unlit.
