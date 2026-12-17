@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "demo": "vite --host 127.0.0.1 --open \"/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2\"",
     "agent:dev": "node ./scripts/run-agent-dev.mjs",
     "object:bridge": "node ./scripts/object-bridge.mjs",
     "object:package": "node ./scripts/package-object-api.mjs",

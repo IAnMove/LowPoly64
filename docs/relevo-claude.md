@@ -28,7 +28,7 @@ node --test --test-concurrency=2 tests/object-api.test.js tests/agent-workshop.t
 npx.cmd playwright test --project=smoke tests/e2e/retro-portraits.spec.js tests/e2e/retro-realms.spec.js --workers=1
 ```
 
-**Pendiente de comprobar al pasar el relevo.** Pasaron las 710 pruebas unitarias y la auditoría de las 299 plantillas. El último `npm.cmd run verify` se detuvo al agotar los 30 s de arranque de Chromium en `audit:avatar-visual`, antes de compilar. Con Chrome disponible, repite `npm.cmd run audit:avatar-visual` y ejecuta `npm.cmd run build` por separado. Hay que confirmar el guardado y la reapertura del rostro a resolución nativa, el GLB y la carga desde los selectores de escenas. La primera prueba de reapertura descubrió un valor de halo inválido ya corregido. La segunda encontró una diferencia en una miniatura remuestreada. Se cambió la comparación a todos los píxeles. No declares que una textura sobrevive intacta basándote solo en el tamaño del archivo o en una captura. Consulta los resultados posteriores antes de repetir.
+**Comprobado para la beta pública.** `npm.cmd run verify` terminó con las 710 pruebas unitarias, la auditoría de las 299 plantillas, las 28 capturas de avatares y la compilación. Pasaron también los 11 casos de `retro-portraits.spec.js` y `retro-realms.spec.js` en Chromium. Cubren la comparación del mapa facial a resolución nativa después de guardar y abrir, la exportación GLB y los selectores de escenas. La comprobación de cámara admite el redondeo de OrbitControls a diez decimales. Las piezas y el plano restaurado se siguen comparando de forma exacta. Para repetir la prueba manual desde una instalación limpia, sigue la [guía de demos](retrovisor-demo/README.md).
 
 ## Qué sabemos realmente
 

@@ -2,7 +2,24 @@
 
 Build retro 3D scenes, characters and articulated objects in the browser. Edit the pieces, record a voice track or export an animated GLB. The editor runs locally and can turn a short prompt into a scene through a provider you choose.
 
-## Try v0.9.0 without installing dependencies
+[![Watch the 36-second Retrovisor trailer with the exiled queen, the lantern keeper and a rainy ramen stall](docs/retrovisor-demo/portada.jpg)](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4)
+
+**[Ver el tráiler · 36 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor.mp4)** · [Cómo probar las escenas en español](docs/retrovisor-demo/README.md) · [Watch two models come together · 8 s](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/piezas.mp4)
+
+## Beta pública · Try it from `main`
+
+**Para probar la reina del vídeo**, [descarga la rama `main`](https://github.com/IAnMove/LowPoly64/archive/refs/heads/main.zip), descomprime el ZIP y abre una terminal en la carpeta que contiene `package.json`. Usa Node.js 24 o 22.12+ y ejecuta estos dos comandos.
+
+```sh
+npm ci
+npm run demo
+```
+
+The demo opens [the exiled queen](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2) in Spanish. Compare **PSX** and **PS2**, try [the night stall](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=stall&finish=psx) or [the fox courier](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=fox), then export a GLB. The included demos replay saved DeepSeek Flash responses locally without a key. New requests use your chosen provider and may cost money. Stop the local server with Ctrl+C.
+
+## Earlier release · v0.9.0
+
+The trailer uses the newer portraits and environments on `main`. The packaged v0.9.0 download below has an earlier set of examples.
 
 Download [retrovisor-local.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-local.zip), extract it and run `node scripts/preview-deepseek.mjs` with Node 22 or newer. Open [Atocha](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-atocha), [the vendor](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-actor) or [the mechanical model](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-luna). These are editable replays of saved DeepSeek Flash plans. They work without a key or a billable request. Press Ctrl+C in the terminal to stop the local server.
 
@@ -20,7 +37,7 @@ To run a second isolated local editor, set `RETROVISOR_APP_PORT` and `RETROVISOR
 
 ### Build a scene with DeepSeek Flash
 
-**Compare PS1 and PS2.** Open [the exiled queen](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2) or [a flower market](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=market&shot=cast) with no key. Switch between **PSX** and **PS2** in **Acabado**. Try **AI → Mi clave → Personaje → Humano editable** to sculpt a face, tune the silhouette and light it in four fantasy settings. **Por piezas** keeps free-form character assembly. See [the workflow and sample plans](docs/ps2-portraits.md).
+**Compare PS1 and PS2.** The following portrait links use the static build on port 5194. From a current checkout, run `npm ci`, `npm run build` and `npm run preview:deepseek` first. For the development server on port 5176, use the [beta demo guide](docs/retrovisor-demo/README.md). Open [the exiled queen](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2) or [a flower market](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=market&shot=cast) with no key. Switch between **PSX** and **PS2** in **Acabado**. Try **AI → Mi clave → Personaje → Humano editable** to sculpt a face, tune the silhouette and light it in four fantasy settings. **Por piezas** keeps free-form character assembly. See [the workflow and sample plans](docs/ps2-portraits.md).
 
 **PSX fantasy environments.** In **AI → Mi clave → Escena libre**, replay an abbey, apothecary, lakeside shrine, scribe or ferryman without a key. Pick **Gótico**, **Ánimas**, **Ascua** or **Fábula** before a new request or change the light, surface treatment and horizon locally afterwards. The model arranges independent volumes, characters and props. See the [walkthrough and short scene syntax](docs/psx-realms.md).
 
@@ -108,6 +125,7 @@ See the [0.9.0 release notes](RELEASE.md) and the [earlier candidate review](doc
 
 ```bash
 npm ci
+npm run demo     # open the saved queen example in your browser
 npm run dev      # http://127.0.0.1:5176/
 npm run build    # production build in dist/
 npm run release:package  # web, local preview, Node kit and SHA-256 hashes in artifacts/release/v<version>/

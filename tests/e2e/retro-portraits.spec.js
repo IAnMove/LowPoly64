@@ -206,7 +206,9 @@ test('the flower market can add two supports as an explicit reversible edit with
   expect(after.actors).toEqual(before.actors);
   expect(after.items.slice(0,before.items.length)).toEqual(before.items);
   expect(after.items.slice(before.items.length).map(i=>i.kind)).toEqual(['lathe','lathe']);
-  expect(await position()).toEqual(camera);
+  // OrbitControls can round-trip Cartesian coordinates through spherical angles.
+  const restored=await position();
+  for(let i=0;i<3;i++)expect(restored[i]).toBeCloseTo(camera[i],10);
   await page.locator('[data-revert-review]').click();
   await expect(add).toBeVisible({timeout:90000});
   expect(await source(page)).toEqual(before);
