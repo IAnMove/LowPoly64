@@ -4,7 +4,7 @@
 
 ## Pega esto en Claude
 
-> Trabaja en Retrovisor. Para ahorrar contexto lee solo hasta «Lista de trabajo» y revisa el estado de Git antes de editar. Hay cambios locales amplios que debes conservar. Empieza por el paso 0 y el primer experimento. Prueba primero las respuestas ya guardadas. Separa el texto original del modelo, las transformaciones del programa y las decisiones humanas. Elige un defecto frecuente, resuélvelo con una operación que sirva en al menos tres casos distintos y enséñame un antes y un después con el mismo texto de entrada. Incluye un caso fallido. No escribas plantillas para los encargos del banco. Los ensayos de pago necesitan mi autorización para el proveedor y el límite de gasto. No publiques nada.
+> Trabaja en Retrovisor. Para ahorrar contexto lee solo hasta «Lista de trabajo» y revisa el estado de Git antes de editar. Conserva el trabajo local que encuentres. Empieza por el paso 0 y el primer experimento. Prueba primero las respuestas ya guardadas. Separa el texto original del modelo, las transformaciones del programa y las decisiones humanas. Elige un defecto frecuente, resuélvelo con una operación que sirva en al menos tres casos distintos y enséñame un antes y un después con el mismo texto de entrada. Incluye un caso fallido. No escribas plantillas para los encargos del banco. Los ensayos de pago necesitan mi autorización para el proveedor y el límite de gasto. No publiques nada.
 
 ## Criterio de diseño
 
@@ -18,9 +18,9 @@ Ejemplo de admisión de una pieza nueva. Un tubo de sección variable que sigue 
 
 ## 0. No perder el trabajo
 
-1. Ejecuta `git status --short --branch`, `git rev-parse HEAD` y `git diff --stat`. La base al preparar el relevo era `acf7088` en `main`. El trabajo local incluye cambios anteriores y archivos nuevos que no aparecen en `git diff`. No hagas reset, limpieza ni sustituciones en bloque. Si recibes el parche, comprueba primero si ya está aplicado con `git apply --reverse --check ruta-del-parche`. En una copia limpia de la base usa primero `git apply --check ruta-del-parche`.
+1. Ejecuta `git status --short --branch`, `git rev-parse HEAD` y `git diff --stat`.Los retratos, las ambientaciones y los ejemplos del relevo ya se integraron en `main` con `b0fd181`. Si trabajas sobre esa versión o una posterior, puedes empezar directamente en el código. Comprueba también los archivos nuevos sin seguimiento y conserva los cambios locales.
 2. Consulta [personajes PS2](ps2-portraits.md), [ambientes PSX](psx-realms.md) y [API de objetos](object-api.md) según la tarea. Los ficheros bajo `artifacts/` son locales. No dependas de ellos para un clon nuevo.
-3. En Windows, con dependencias instaladas, ejecuta `npm.cmd run dev` y abre la URL que imprime Vite con `/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2`. Para la escena usa `/?studio=ai&provider=deepseek&trial=market&shot=cast`. También hay `abbey`, `keeper`, `ysolde`, `cartographer` y `marsh`. Los ejemplos se reconstruyen en local. Evita recargar una pestaña de trabajo con cambios sin guardar.
+3. En Windows, con dependencias instaladas, ejecuta `npm.cmd run demo` para abrir la reina en español. Para la escena usa `/?studio=ai&provider=deepseek&trial=market&shot=cast`. También hay `abbey`, `keeper`, `ysolde`, `cartographer` y `marsh`. Los ejemplos se reconstruyen en local. Evita recargar una pestaña de trabajo con cambios sin guardar.
 4. Ejecuta la comprobación corta antes y después. Para validar una entrega utiliza también `npm.cmd run verify` y las pruebas de navegador. Revisa el log de la última ejecución si existe en `artifacts/retro-lab/mundos/ps2-verify.log`.
 
 ```powershell

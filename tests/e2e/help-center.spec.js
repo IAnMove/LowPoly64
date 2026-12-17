@@ -35,3 +35,21 @@ test('documents the workflows and shares language with the editor', async ({ pag
   await page.goto('/help.html');
   await expect(page.locator('#help-lang-toggle')).toHaveText('EN 🇺🇸');
 });
+
+test('the localized demo opens the standalone help page in the active language', async ({ page }) => {
+  await page.goto('/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2');
+  const help = page.locator('a[data-i18n="help"]');
+  await expect(help).toHaveAttribute('href', '/help.html?lang=es');
+  const opening = page.waitForEvent('popup');
+  await help.click();
+  const guide = await opening;
+  await expect(guide.locator('#help-lang-toggle')).toHaveText('ES 🇪🇸');
+  await expect(guide.locator('#object-json')).toContainText('JSON de objetos');
+  await guide.locator('#help-lang-toggle').click();
+  await expect(guide.locator('html')).toHaveAttribute('lang', 'en');
+  await guide.reload();
+  await expect(guide.locator('#help-lang-toggle')).toHaveText('EN 🇺🇸');
+  await guide.close();
+  await page.locator('#lang-toggle').click();
+  await expect(help).toHaveAttribute('href', '/help.html?lang=en');
+});

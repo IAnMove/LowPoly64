@@ -222,7 +222,7 @@
       if (!['stop',undefined].includes(answer?.finish_reason) || typeof text !== 'string' || !text.trim() ||
           text.length > 65536 || (password && text.includes(password))) return finish({error:'invalid',usage:used});
       let value,adjusted;
-      try { ({value,adjusted}=readDirectJSON(text)); }
+      try { ({value,adjusted}=readDirectJSON(text,{describe:true})); }
       catch { return finish({error:'invalid',usage:used}); }
       const clean = JSON.stringify(value);
       if ((password && clean.includes(password)) || /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(clean)) return finish({error:'invalid',usage:used});

@@ -83,7 +83,11 @@ test('agent reviews a prop, corrects one part and exports the committed group', 
     base: first.data.previewId, render: false,
     recipe: { parts: [{ name: 'grip', shape: 'box', size: [2, 0.25, 0.3], at: [0, 7, 0] }] },
   });
-  expect(gap.data.issues[0].parts).toContain('grip');
+  // Both the surface measurement and the connectivity summary are actionable.
+  expect(gap.data.issues).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'MESH_GAP', piece: 'grip', related: 'handle_post' }),
+    expect.objectContaining({ id: 'disconnected', parts: expect.arrayContaining(['grip']) }),
+  ]));
   const fixed = await command('preview_object', {
     base: gap.data.previewId, render: false,
     recipe: { parts: [recipe.parts.find(part => part.name === 'grip')], palette: { body: '#225599' } },

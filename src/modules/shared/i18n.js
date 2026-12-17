@@ -559,6 +559,11 @@ function applyTranslations() {
   });
 
   document.documentElement.lang = currentLang;
+  // The standalone help page lives at the root, even on /es/ and /en/ routes.
+  if (urlLang) {
+    const help = document.querySelector('a[data-i18n="help"]');
+    if (help) help.href = '/help.html?lang=' + currentLang;
+  }
   const flag = document.getElementById('lang-toggle');
   if (flag) flag.textContent = currentLang === 'en' ? 'EN 🇺🇸' : 'ES 🇪🇸';
 

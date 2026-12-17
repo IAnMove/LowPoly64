@@ -42,8 +42,8 @@ export const directControls = `
     <datalist id="ai-nan-options"><option value="deepseek-v4-flash">Flash</option></datalist>
     <p id="ai-target-note" role="status"></p>
     ${previewControls}
-    <div class="ai-key-slot"></div>
     <p class="ai-direct-cost"><span data-request-cost></span><a data-api-cost target="_blank" rel="noopener noreferrer" href="https://api-docs.deepseek.com/quick_start/pricing"> · Tarifas ↗</a></p>
+    <div class="ai-key-slot"></div>
     <details class="ai-private">
       <summary>Conexión y privacidad</summary>
       <p>Acepta la URL base o completa de una API compatible con OpenAI Chat Completions. Por ejemplo, a una base que termine en /v1 se le añade /chat/completions. El proveedor debe permitir peticiones desde el navegador mediante CORS.</p>
@@ -403,7 +403,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
     const edits=adjustment?[adjustment]:[];
     try {
       if (trial) {
-        if (trial.raw) ({value,adjusted}=readDirectJSON(trial.raw));
+        if (trial.raw) ({value,adjusted}=readDirectJSON(trial.raw,{describe:true}));
         else value=trial.reply;
       } else if(corrected) {
         value=corrected;
@@ -411,7 +411,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
         value=recovery.input;
       } else if (local) {
         if (resemblesSecret(json.value)) throw Error(keyHint);
-        ({value,adjusted}=readDirectJSON(json.value));
+        ({value,adjusted}=readDirectJSON(json.value,{describe:true}));
         if (value && typeof value==='object' && (Object.hasOwn(value,'edits') || Object.hasOwn(value,'remove'))) {
           if (!review.source?.program) throw Error('Primero abre el montaje al que se refieren estos cambios.');
           base=review.plan;
@@ -433,7 +433,14 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
         if (view.folds) checkFoldReply(value,view.folds);
         value=revisedInput(view.base.source,value,edits,view.keepParts);
       }
-      if (adjusted) edits.push(adjusted==='dsml'?'JSON · cierres sobrantes del modelo':'JSON · puntuación, cierres o decimales');
+      if (adjusted) {
+        const labels = {
+          comma:'comas finales', line:'saltos de línea', tab:'tabulaciones', title:'comillas del título',
+          decimal:'decimales', closing:'cierres de corchetes', dsml:'cierres sobrantes del modelo',
+        };
+        const fixes = [adjusted].flat().filter(id=>Object.hasOwn(labels,id)).map(id=>labels[id]);
+        edits.push('JSON · '+(fixes.join(', ') || 'puntuación'));
+      }
       let plan=prepareDirect(profile,value,edits);
       if (view?.keepParts && plan.design) {
         const kept=new Set(plan.design.parts.map(part=>part.name));

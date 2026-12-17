@@ -76,16 +76,8 @@ test('loads, paints, inserts, reopens, persists, exports, and undo/redoes a PNG 
   });
   const pngBuffer = Buffer.from(dataURL.split(',')[1], 'base64');
 
-  await expect(page.locator('[data-i18n=pngFlatModel]')).toBeVisible();
-  const openError = await page.evaluate(async () => {
-    try {
-      await window.openPngModelWorkbench();
-      return null;
-    } catch (error) {
-      return error?.stack || error?.message || String(error);
-    }
-  });
-  expect(openError).toBeNull();
+  await page.locator('#scene-files > summary').click();
+  await page.locator('[data-i18n=pngFlatModel]').click();
   await expect(page.locator('#png-model-modal')).toBeVisible();
   await page.locator('#png-model-file').setInputFiles({ name: 'fish.png', mimeType: 'image/png', buffer: pngBuffer });
   await expect(page.locator('#png-model-status')).toContainText('Ready', { timeout: 20000 });

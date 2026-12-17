@@ -20,7 +20,7 @@ export function artSelector(el,clearSource){
     const kind=mode==='actor'?(human?'Humano editable':'Por piezas'):'';
     const name=look==='ps2'?'PS2':look==='psx'?'PS1':'';
     const detail=realms[key]?.hint??(fantasy?'El modelo elegirá la paleta.':set?
-      'Combina los gráficos con una paleta o déjala en automático.':
+      'Elige una paleta o deja que la IA decida.':
       human?'Puedes variar la cara, el pelo y la ropa.':'Piezas libres para cualquier silueta.');
     root.dataset.selected=key??'';
     hint.textContent=[kind,name,detail].filter(Boolean).join(' · ');

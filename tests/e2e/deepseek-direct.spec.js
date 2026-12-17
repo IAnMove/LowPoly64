@@ -188,6 +188,7 @@ test('phone layout supports an editable object, local copy/paste and GLB without
   await page.setViewportSize({width:390,height:844});
   const {key,send,state,brief,requests,clean}=await open(page);
   await expect(page.locator('.ai-key-slot iframe')).toBeInViewport({ratio:.99});
+  await expect(page.locator('.ai-direct-cost')).toBeInViewport({ratio:.99});
   expect(await page.locator('#ai-endpoint').evaluate(field=>field.scrollWidth<=field.clientWidth)).toBe(true);
   await page.locator('[data-profile=object]').click();
   await brief.fill('Un portillo de metal');
@@ -609,7 +610,8 @@ test('small screens can build a free character, recover JSON, and decline a visu
   expect(requests[0].postDataJSON().messages[0].content).not.toContain('outfit=');
   await expect(page.locator('.ai-object-plan > summary')).toContainText('Personaje por piezas');
   await expect(page.locator('.ai-object-plan [data-result]')).toContainText('4 piezas');
-  await expect(page.locator('.ai-corrections')).toContainText('comas finales');
+  await expect(page.locator('.ai-corrections')).toContainText('saltos de línea, comas finales');
+  await expect(page.locator('.ai-corrections')).not.toContainText('decimales');
   const before=await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children[0].uuid);
   await page.locator('[data-improve]').click();
   await expect(page.locator('[data-preview]')).toBeVisible();

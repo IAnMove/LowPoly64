@@ -26,7 +26,7 @@ test('agent panel previews full images, downloads complete JSON and identifies t
   });
   await bootstrapApp(page, '/', { requireEditorModals: false });
   await page.getByRole('tab', { name: 'AI', exact: true }).click();
-  await page.getByRole('button', { name: 'Chat y objetos', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat local', exact: true }).click();
   await page.getByRole('button', { name: 'COMPROBAR', exact: true }).click();
   await expect(page.locator('.rv-agent-capabilities')).toContainText('visión ✗');
   await page.locator('.rv-agent-input').fill('Guarda el personaje');
@@ -65,7 +65,7 @@ test('agent remembers the current object across preview, placement and follow-up
   });
   await bootstrapApp(page, '/', { requireEditorModals: false });
   await page.getByRole('tab', { name: 'AI', exact: true }).click();
-  await page.getByRole('button', { name: 'Chat y objetos', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat local', exact: true }).click();
   const request = async text => {
     await page.locator('.rv-agent-input').fill(text);
     await page.locator('.rv-agent-send').click();

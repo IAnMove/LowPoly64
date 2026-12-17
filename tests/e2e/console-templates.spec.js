@@ -125,6 +125,7 @@ test('paste a model response, transfer to the character studio and preview custo
   await expect(studio.locator('[data-key=hat]')).toHaveValue('acorn', { timeout: 20000 });
   await studio.locator('[data-key=jacket]').selectOption('pink');
   await studio.locator('[data-consoles]').click();
+  await expect(view).toBeVisible({ timeout: 20000 });
   await expect(view.locator('[data-actor] option:checked')).toContainText('Mora');
   await page.setViewportSize({ width: 390, height: 820 });
   await view.locator('[data-system=ps1]').click();

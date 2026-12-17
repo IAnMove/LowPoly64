@@ -770,11 +770,17 @@ const content = {
 };
 
 function getLang() {
-  return localStorage.getItem(STORAGE_KEY) || 'en';
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'es' || requested === 'en') return requested;
+  try { return localStorage.getItem(STORAGE_KEY) === 'es' ? 'es' : 'en'; }
+  catch { return 'en'; }
 }
 
 function setLang(lang) {
-  localStorage.setItem(STORAGE_KEY, lang);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  history.replaceState(history.state, '', url);
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* The URL retains the choice. */ }
 }
 
 function fillList(id, items) {

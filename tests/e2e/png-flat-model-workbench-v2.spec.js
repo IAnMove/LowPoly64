@@ -33,23 +33,15 @@ test('keeps confirmation transactional and applies presentation changes without 
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await page.locator('#png-model-side-style').selectOption('solid');
-  await page.waitForFunction(async () => {
-    const { getPngModelWorkbenchDiagnostics } = await import('/src/modules/png-model/png-model-ui.js');
-    const current = getPngModelWorkbenchDiagnostics();
-    return (
-      !current.pending
-      && current.topology
-      && current.settings.name === 'TRANSACTIONAL FISH'
-      && current.settings.sideColor === '#123456'
-      && current.settings.sideStyle === 'solid'
-    );
-  });
-  const presented = await diagnostics(page);
-  expect(presented.topology).toEqual(initial.topology);
-  expect(presented.settings).toMatchObject({
-    name: 'TRANSACTIONAL FISH',
-    sideColor: '#123456',
-    sideStyle: 'solid',
+  // Presentation settings and the rebuilt preview must belong to the same frame.
+  await expect.poll(() => diagnostics(page), { timeout: 30000 }).toMatchObject({
+    pending: false,
+    topology: initial.topology,
+    settings: {
+      name: 'TRANSACTIONAL FISH',
+      sideColor: '#123456',
+      sideStyle: 'solid',
+    },
   });
 
   const disabledImmediately = await page.evaluate(() => {

@@ -102,6 +102,9 @@ test('independent periods use the shortest shared clip and keep the editor and G
 test('only safe JSON punctuation is repaired, never expressions, missing records or truncated objects',()=>{
   const text='{"name":"un ,} y \\"a\\"","program":"one=box(1)\ntwo=sphere(.4) | on(one)",}';
   assert.deepEqual(readDirectJSON(text),{value:{name:'un ,} y "a"',program:'one=box(1)\ntwo=sphere(.4) | on(one)'},adjusted:true});
+  assert.deepEqual(readDirectJSON(text,{describe:true}).adjusted,['line','comma']);
+  assert.deepEqual(readDirectJSON('{"x":.2,"y":-.3,"label":"literal ,}"}',{describe:true}).adjusted,['decimal']);
+  assert.deepEqual(readDirectJSON('{"label":"literal ,}"}',{describe:true}),{value:{label:'literal ,}'}});
   assert.deepEqual(readDirectJSON('{"values":[1,2,],"name":"yes",}').value,{values:[1,2],name:'yes'});
   assert.deepEqual(readDirectJSON('{"a":"[1,2,]"}'),{value:{a:'[1,2,]'}});
   for (const bad of ['{"a":[,]}','{"a":[3,,]}','eval(123)','{"a":2','{"a": ,}','{"a":null} and code','{"a":null} []'])
@@ -167,6 +170,8 @@ test('only the exact trailing Flash envelope and compatible relative edits are r
   const text=JSON.stringify(patch);
   const {value,adjusted}=readDirectJSON(text+footer);
   assert.equal(adjusted,'dsml');
+  assert.deepEqual(readDirectJSON(text+footer,{describe:true}),{value:patch,adjusted:['dsml']});
+  assert.deepEqual(readDirectJSON('{"items":[.2,.3,],}'+footer,{describe:true}).adjusted,['dsml','decimal','comma']);
   const changes=[];
   const normalized=revisedInput(source,value,changes);
   assert.deepEqual(normalized,revisedInput(source,{edits:patch.edits.slice().reverse()}));
