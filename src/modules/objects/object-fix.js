@@ -25,6 +25,16 @@ function tolerances(options, rows) {
   return { ...defaults, ...options };
 }
 
+// A projected stroke is rebuilt in local coordinates after a rigid
+// translation. Subtracting its new centre can change the last few bits.
+// Keep exact topology and require every local coordinate to agree.
+function sameProjectedStroke(a,b) {
+  if(!a?.vertices || !b?.vertices || a.vertices.length!==b.vertices.length)return false;
+  const {vertices:before,...rest}=a, {vertices:after,...next}=b;
+  return JSON.stringify(rest)===JSON.stringify(next) && before.every((v,i)=>
+    v.length===after[i].length && v.every((n,k)=>Math.abs(n-after[i][k])<1e-10));
+}
+
 export function unchangedOutside(original, revised, edited, translated = new Map()) {
   if (original.group.children.length !== revised.group.children.length) return false;
   // A stationary axle may be the pivot of an entirely different moving part.
@@ -41,8 +51,10 @@ export function unchangedOutside(original, revised, edited, translated = new Map
     const exact = delta ? mesh.matrixWorld.elements.every((v,k) =>
       Math.abs(other.matrixWorld.elements[k] - v - (delta[k-12] ?? 0)) <= 1e-6)
       : mesh.matrixWorld.equals(other.matrixWorld);
-    return exact &&
-      JSON.stringify(mesh.userData.geometryParams) === JSON.stringify(other.userData.geometryParams);
+    if (!exact) return false;
+    const a=mesh.userData.geometryParams, b=other.userData.geometryParams;
+    return JSON.stringify(a)===JSON.stringify(b) ||
+      Boolean(delta && row.part.trace && sameProjectedStroke(a,b));
   }));
 }
 

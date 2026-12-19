@@ -454,19 +454,21 @@ function schedulePreview(delay = PREVIEW_DEFAULT_DELAY) {
     clearTimeout(avatarForgeState.rebuildTimer);
   }
 
+  // Invalidate an in-flight build as soon as the recipe changes. It may
+  // finish during the debounce and consume the new camera's reframe flag.
+  const nonce = ++avatarForgeState.rebuildNonce;
   avatarForgeState.rebuildTimer = setTimeout(() => {
     avatarForgeState.rebuildTimer = null;
-    void rebuildPreview();
+    void rebuildPreview(nonce);
   }, delay);
 }
 
-async function rebuildPreview() {
-  if (!avatarForgeState.open) return;
+async function rebuildPreview(nonce) {
+  if (!avatarForgeState.open || nonce !== avatarForgeState.rebuildNonce) return;
 
   createPreviewRuntime();
   resizePreviewViewport(true);
 
-  const nonce = ++avatarForgeState.rebuildNonce;
   const recipe = cloneAvatarRecipe(avatarForgeState.recipe);
   avatarForgeState.building = true;
   renderActionState();
@@ -752,6 +754,7 @@ export function getAvatarForgePreviewDiagnostics() {
 
   return {
     open: avatarForgeState.open,
+    previewPending: avatarForgeState.rebuildTimer !== null || avatarForgeState.building,
     previewView: avatarForgeState.previewView,
     previewViewPinned: avatarForgeState.previewViewPinned,
     previewFocusMode: avatarForgeState.previewFocusMode,

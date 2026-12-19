@@ -1,5 +1,6 @@
 import Ajv from 'ajv';
-import { assemble, invalid } from './object-assembly.js';
+import { invalid } from './object-assembly.js';
+import { assembleAsset } from './asset-geometry.js';
 import { COMPONENTS } from './object-components.js';
 import { extrude, loft } from './object-forms.js';
 import { bevel } from '../viewport/bevel.js';
@@ -48,7 +49,7 @@ export function reviseObject(base, changes, remove = []) {
   };
 }
 
-function geometryFor(part, path) {
+function geometryFor(part, path, tier = 0) {
   const [width, height, depth] = part.size;
   if (part.shape !== 'lathe' && (part.capBottom!==undefined || part.capTop!==undefined))
     invalid(path + (part.capBottom!==undefined?'/capBottom':'/capTop'), 'Only lathe uses flat end caps.');
@@ -60,7 +61,7 @@ function geometryFor(part, path) {
     case 'solid':
       return { geometry: rectangularSolid(part, path, invalid), asymmetric: true };
     case 'extrude':
-      return { geometry: extrude(part, path, invalid), asymmetric: true };
+      return { geometry: extrude(part, path, invalid, tier), asymmetric: true };
     case 'loft':
       return { geometry: loft(part, path, invalid), asymmetric: true };
     case 'box':
@@ -151,7 +152,7 @@ export function compileObject(recipe) {
     }));
     invalid(errors[0].path, errors[0].message, errors);
   }
-  const assembled = assemble(recipe, geometryFor);
+  const assembled = assembleAsset(recipe, geometryFor);
   if (recipe.motion) {
     const drives = [recipe.motion, ...(recipe.motion.followers || [])];
     const targets = new Set(drives.map((d) => d.target));

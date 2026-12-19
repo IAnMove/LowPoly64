@@ -1,7 +1,9 @@
+import { isPainted } from '../shared/game-art.js';
 // Apply color steps and ink accents in texture space. They follow the
 // surface as it moves and remain in the GLB with no postprocessing.
 export function plate(data,w,h,art,sky=false){
-  if(art==='ps2')return painted(data,w,h,sky);
+  if(art==='ps3')return; // Preserve full-range albedo for the physical material.
+  if(isPainted(art))return painted(data,w,h,sky);
   if(art==='psx')return dither(data,w,h,sky);
   if(art==='wash'||art==='noir')return printPlate(data,w,h,art==='noir',sky);
   const cel=art==='cel';
@@ -31,7 +33,7 @@ export function plate(data,w,h,art,sky=false){
 
 export function dressArt(actor,world){
   const art=world?.art;
-  if(art==='ps2'||(actor.face==='custom'||actor.visage||actor.facialHair)&&(!art||art==='psx'))
+  if(isPainted(art)||(actor.face==='custom'||actor.visage||actor.facialHair)&&(!art||art==='psx'))
     actor.faceArt??='portrait';
   if(art==='psx')return;
   actor.faceArt??=art==='wash'?'cel':art==='noir'?'ink':art;

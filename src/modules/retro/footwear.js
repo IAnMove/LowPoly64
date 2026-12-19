@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { sole } from './limb-ik.js';
 import { loft, tint } from './kit.js';
 
@@ -6,7 +7,7 @@ import { loft, tint } from './kit.js';
 export function footwear(k,a,foot,s,ink,trim){
   const [x,y,z]=foot,turn=[0,s*.106,0];
   const type=a.shoes;
-  const painted=a.world?.art==='ps2';
+  const painted=isPainted(a.world?.art);
   if(painted&&(!type||type==='shoes'||type==='boots')){
     const boot=type==='boots',toe=boot?'#654735':tint(ink,1.58);
     const origin=[x,y-sole.drop-sole.height*.5,z+sole.forward];

@@ -1,3 +1,4 @@
+import { paletteIndex } from '../../src/modules/objects/print-art.js';
 import { studioBackdrop, studioColors } from '../../src/modules/viewport/studio-background.js';
 import { rgbPng } from '../../src/modules/objects/rgb-png.js';
 // CPU orthographic previews for local visual agents. The input is the same
@@ -107,17 +108,17 @@ function draw(ctx, id, options, focus, budget, raw=false) {
   }));
   const lower=new Color(),upper=new Color();
   function sample(print,u,v){
-    const {width,height,rows,filter}=print.image;
+    const {width,height,filter}=print.image;
     const dx=Math.max(0,Math.min(width-1,u*width-(filter==='linear'?.5:0)));
     const dy=Math.max(0,Math.min(height-1,v*height-(filter==='linear'?.5:0)));
     const x=Math.floor(dx),y=Math.floor(dy);
-    const first=print.colors[parseInt(rows[y][x],16)];
+    const first=print.colors[paletteIndex(print.image,x,y)];
     if(filter!=='linear')return first;
     // Use the same half-texel centres and linear-light interpolation as
     // the editor's sRGB material. Never change the palette entries.
     const r=Math.min(x+1,width-1),t=Math.min(y+1,height-1);
-    lower.lerpColors(first,print.colors[parseInt(rows[y][r],16)],dx-x);
-    upper.lerpColors(print.colors[parseInt(rows[t][x],16)],print.colors[parseInt(rows[t][r],16)],dx-x);
+    lower.lerpColors(first,print.colors[paletteIndex(print.image,r,y)],dx-x);
+    upper.lerpColors(print.colors[paletteIndex(print.image,x,t)],print.colors[paletteIndex(print.image,r,t)],dx-x);
     return lower.lerp(upper,dy-y);
   }
   function raster(a,b,c,material,index,print) {

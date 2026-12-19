@@ -1,3 +1,4 @@
+import { DETAILS } from './surface-detail.js';
 import { PAINTS, STYLES, styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { compileObject, getComponentList } from './object-design.js';
@@ -11,7 +12,7 @@ import { invalid } from './object-assembly.js';
 import { failure } from './object-report.js';
 import { repairRules } from './object-fix.js';
 import { buildObject, disposeObject, objectSource } from './object-review.js';
-import { DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
+import { ASSET_BUDGETS, DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
 import {
   DEFAULT_PALETTE, FACES, LINK_POINTS, SHAPES, FORM_SHAPES, OBJECT_SCHEMA, MAX_MODULES, MAX_DEPTH,
   MAX_PARTS, MAX_PIECES, MAX_TRIANGLES, MAX_CYCLES,
@@ -99,6 +100,11 @@ function catalog() {
     ],
     parameters: {
       finish: FINISHES, material: SURFACES, marks: MARKS,
+      gameAssets: {
+        budgets: ASSET_BUDGETS, ps2plus:'painted, smooth contours', ps3:'PBR with normal and packed ORM maps',
+        exportGLB: {game:true, description:'One atlas material, one mesh per rigid assembly. Editable nodes by default.'},
+      },
+      detail: {pattern:DETAILS,count:[1,24],ink:'#RRGGBB',example:'detail(inlay,6,#edc571)'},
       partName: { pattern: '^[a-zA-Z0-9_-]+$', length: [1,48] },
       print: { shape:'box', pattern:PRINT_PATTERNS, face:[...FACES,'sides','all'], text:[1,20], seed:[0,65535],
         rows:'pixels only, 2..32 equal rows of 2..32 hexadecimal palette indices, top to bottom', colors:[2,16] },
@@ -114,9 +120,10 @@ function catalog() {
       lathe: { profile: '[radius,height] from bottom 0 to top 1, max radius 1', rows: [3,12], values: [0,1],
         capTop:'boolean, defaults to false',capBottom:'boolean, defaults to false' },
       loft: { sections: '[height,width,depth,dx?,dz?] from bottom 0 to top 1', rows: [2,8], boxiness:[0,1], size: [0.001,1], offset: [-1,1] },
-      extrude: { outline: 'XY polygon', points: [3,48], holes: [0,4], coordinate: [-500,500] },
+      extrude: { outline: 'XY polygon', points: [3,48], holes: [0,4], inflate:'optional, dome both faces within size', coordinate: [-500,500] },
       solid: { ops: ['cut','add','intersect'], count: [1,8], at: [-100,100] },
-      sweep: { path: '[x,y,z,diameter]', rows: [2,16], coordinate: [-500,500], diameter: [0.01,100] },
+      sweep: { path: '[x,y,z,diameter]', rows: [2,16], coordinate: [-500,500], diameter: [0.01,100],
+        brush: { optional:true, depths:'optional depth in metres per knot, same length as path', plane:['xy','xz','yz'] } },
       tube: { path: 'like sweep, hollow and open at both ends', wall: [0.001,10], maxWall: 'less than the minimum radius' },
       beam: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100], face:[...FACES,...LINK_POINTS] },
       rod: { from: 'XYZ or anchor', to: 'XYZ or anchor', width: [0.01,100], endWidth:[.01,100], face:[...FACES,...LINK_POINTS] },
@@ -159,7 +166,7 @@ function select(index, options) {
   const ids=subset('components',components,index.components.map((c)=>c.id),'UNKNOWN_COMPONENT');
   const allowed=subset('shapes',shapes,index.shapes,'UNKNOWN_SHAPE');
   const ranges = Object.fromEntries(Object.entries(index.parameters).filter(([key]) =>
-    !index.shapes.includes(key) ? !compact || ['size','at','rotation','attach'].includes(key)
+    !index.shapes.includes(key) ? !compact || ['size','at','rotation','attach','finish','material','detail'].includes(key)
       : allowed.includes(key) && (!compact || shapes!==undefined)));
   const list = chosen.filter((f)=>template===undefined || f.templates.includes(template));
   const result = {

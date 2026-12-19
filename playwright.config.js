@@ -11,8 +11,8 @@ const releaseVideo = process.env.RETROVISOR_RELEASE_VIDEO === '1'
   : 'off';
 
 const webServerCommand = process.platform === 'win32'
-  ? 'node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 41733 --strictPort'
-  : 'node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 41733 --strictPort';
+  ? 'node ./node_modules/vite/bin/vite.js --mode test --host 127.0.0.1 --port 41733 --strictPort'
+  : 'node ./node_modules/vite/bin/vite.js --mode test --host 127.0.0.1 --port 41733 --strictPort';
 
 const launchOptions = {
   args: [

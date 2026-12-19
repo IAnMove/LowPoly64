@@ -1,3 +1,4 @@
+import { restoreGameMaterial } from '../shared/game-material.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { serializeNativeGltfGroup, deserializeNativeGltfGroup, validateNativeGltfJSON } from './native-gltf.js';
@@ -50,7 +51,7 @@ import {
   setRestoredAgentId,
 } from '../agent/agent-object-ids.js';
 
-const STORAGE_KEY = 'lowpoly64-scene';
+import { savedScene, storeScene } from './scene-slot.js';
 const MAX_SCENE_OBJECTS = 400;
 const PNG_MODEL_GENERATED_ROLES = new Set(['surface', 'sides']);
 const PNG_MODEL_GENERATED_OWNED_USER_DATA_KEYS = new Set([
@@ -745,6 +746,7 @@ async function deserializeObject(data) {
       } else if (data.mesh.texture) {
         await restoreTexture(mesh, data.mesh.texture);
       }
+      restoreGameMaterial(mesh, data.mesh.gameSurface);
     }
     // Recurse for nested PivotGroup children
     if (data.children) {
@@ -866,6 +868,7 @@ async function deserializeObject(data) {
     } else if (data.texture) {
       await restoreTexture(mesh, data.texture);
     }
+    restoreGameMaterial(mesh, data.gameSurface);
     return mesh;
   }
   return null;
@@ -1258,10 +1261,10 @@ export async function deserializeScene(json) {
   return { avatarHeadMigrationCount };
 }
 
-export function saveToLocalStorage() {
+export async function saveToLocalStorage() {
   try {
     const data = serializeScene();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    await storeScene(JSON.stringify(data));
     showToast(t('sceneSaved'));
   } catch (error) {
     showToast(t('sceneSaveError') + (error?.message || ''));
@@ -1269,15 +1272,13 @@ export function saveToLocalStorage() {
 }
 
 export async function loadFromLocalStorage() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    showToast(t('noSavedScene'));
-    return;
-  }
-  if (!confirm(t('confirmLoadScene'))) {
-    return;
-  }
   try {
+    const raw = await savedScene();
+    if (!raw) {
+      showToast(t('noSavedScene'));
+      return;
+    }
+    if (!confirm(t('confirmLoadScene'))) return;
     const data = JSON.parse(raw);
     const result = await deserializeScene(data);
     showSceneLoadedToast(result);

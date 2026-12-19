@@ -35,16 +35,19 @@ def indexed_texture(material, spec):
     image = bpy.data.images.new(material.name, width=spec["width"], height=spec["height"], alpha=False)
     image.colorspace_settings.name = "sRGB"
     colors = [tuple(b / 255.0 for b in bytes.fromhex(c[1:])) + (1.0,) for c in spec["palette"]]
-    image.pixels.foreach_set([v for row in spec["rows"] for c in row for v in colors[int(c, 16)]])
+    step = 2 if spec["format"] == "indexed8" else 1
+    image.pixels.foreach_set([v for row in spec["rows"] for i in range(0, len(row), step)
+                              for v in colors[int(row[i:i+step], 16)]])
     image.update()
     image.pack()
     sample = material.node_tree.nodes.new("ShaderNodeTexImage")
     sample.image = image
-    sample.interpolation = "Closest"
+    sample.interpolation = "Linear" if spec.get("filter") == "linear" else "Closest"
     return sample.outputs["Color"]
 
 
-def make_material(piece, texture):
+def make_material(piece, description):
+    texture = description.get("texture")
     color = tuple(linear(b) for b in bytes.fromhex(piece["color"][1:])) + (1.0,)
     material = bpy.data.materials.new(piece["material"])
     material.diffuse_color = color
@@ -52,7 +55,8 @@ def make_material(piece, texture):
     tree = material.node_tree
     bsdf = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = color
-    bsdf.inputs["Roughness"].default_value = 0.85
+    bsdf.inputs["Roughness"].default_value = description.get("roughness", 0.85)
+    bsdf.inputs["Metallic"].default_value = description.get("metalness", 0.0)
     surface = indexed_texture(material, texture) if texture else None
     if "colors" in piece["mesh"]:
         attr = tree.nodes.new("ShaderNodeVertexColor")
@@ -67,6 +71,9 @@ def make_material(piece, texture):
         surface = mix.outputs[0]
     if surface is not None:
         tree.links.new(surface, bsdf.inputs["Base Color"])
+        if description.get("emission", 0) > 0 and "Emission Color" in bsdf.inputs:
+            tree.links.new(surface, bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = description["emission"]
     return material
 
 
@@ -82,7 +89,7 @@ def import_object(result, collection=None):
     collection.objects.link(root)
     root["retrovisor_joints"] = json.dumps(result["joints"])
     result_map, materials = {}, {}
-    textures = {m["id"]: m.get("texture") for m in result["materials"]}
+    descriptions = {m["id"]: m for m in result["materials"]}
     for piece in result["pieces"]:
         key, src = piece["id"], piece["mesh"]
         mesh = bpy.data.meshes.new(key)
@@ -96,9 +103,14 @@ def import_object(result, collection=None):
             tint = mesh.color_attributes.new(name="Retrovisor", type="FLOAT_COLOR", domain="POINT")
             for i, rgb in enumerate(src["colors"]):
                 tint.data[i].color = (*rgb[:3], 1.0)
+        desc = descriptions[piece["material"]]
+        if desc.get("flatShading") is False and "normals" in src:
+            for poly in mesh.polygons:
+                poly.use_smooth = True
+            mesh.normals_split_custom_set_from_vertices([z_up(p) for p in src["normals"]])
         mat_key = (piece["material"], "colors" in src)
         if mat_key not in materials:
-            materials[mat_key] = make_material(piece, textures[piece["material"]])
+            materials[mat_key] = make_material(piece, desc)
         mesh.materials.append(materials[mat_key])
         obj = bpy.data.objects.new(key, mesh)
         collection.objects.link(obj)

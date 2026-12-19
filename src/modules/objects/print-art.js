@@ -1,4 +1,4 @@
-import { letters, paintText } from './print-font.js';
+import { letters, paintText, strokeText } from './print-font.js';
 
 export const PRINT_PATTERNS = ['sign','cover','pane','panel','vent','boards','brick','tile','stripe','facade','pixels'];
 export const PRINT_FACES = ['right','left','top','bottom','front','back'];
@@ -171,21 +171,74 @@ function pixelArt(spec, color, aspect) {
   return Array.from({length:h},(_,y)=>Array.from(data.subarray(y*w,y*w+w),(n)=>digit[n]).join(''));
 }
 
+// A stamped plate at game resolution. Work directly in a small indexed
+// canvas so its glyph coverage also survives a headless Node export.
+function namePlate(spec, base, aspect) {
+  const glyphs=letters(spec.text ?? '');
+  const width=Math.max(54, 10*glyphs.length+28, Math.round(224*Math.min(1,aspect)));
+  const h=Math.max(32, Math.round(176*Math.min(1,1/aspect)));
+  const colors=palette(base,spec);
+  const body=bytes(colors[0]), ink=bytes(colors[1]);
+  for (let i=1;i<=6;i++) colors[i+9]=hex(mix(body,ink,i/7));
+  const pad=Math.max(3,Math.round(Math.min(width,h)*.085));
+  const pixels=new Uint8Array(width*h), coverage=new Uint8Array(pixels.length);
+  for (let y=0;y<h;y++) for (let x=0;x<width;x++) {
+    const u=Math.min(x,width-1-x), v=Math.min(y,h-1-y);
+    const edge=Math.min(u,v);
+    let id=edge<2 ? (y<h/2?3:2) : edge<3 ? 5 : 0;
+    if (edge===pad && u+v>2*pad+1) id=9;
+    if (width>h*1.6 && u>pad*1.6 && u<pad*2.15 && v>h*.26) id=4;
+    pixels[x+y*width]=id;
+  }
+  function line(a,b,c,d,r) {
+    const dx=c-a, dy=d-b, len=dx*dx+dy*dy;
+    const ymax=Math.min(h,Math.ceil(Math.max(b,d)+r+1));
+    const xmax=Math.min(width,Math.ceil(Math.max(a,c)+r+1));
+    for (let y=Math.max(0,Math.floor(b-r-1));y<ymax;y++)
+      for (let x=Math.max(0,Math.floor(Math.min(a,c)-r-1));x<xmax;x++) {
+        const u=x+.5-a, v=y+.5-b;
+        const t=len?Math.min(1,Math.max(0,(u*dx+v*dy)/len)):0;
+        const p=x+y*width;
+        const alpha=Math.min(1,Math.max(0,r+.52-Math.hypot(u-dx*t,v-dy*t)));
+        coverage[p]=Math.max(coverage[p],Math.round(alpha*7));
+      }
+  }
+  const gutter=pad*(width>h*1.6 ? 3.2 : 1.7);
+  strokeText(glyphs,gutter,2*pad,width-2*gutter,h-4*pad,line);
+  const rows=['0'.repeat(width),'0'.repeat(width)];
+  for (let y=h-1;y>=0;y--) {
+    let row='';
+    for (let x=0;x<width;x++) {
+      const i=x+y*width, f=coverage[i];
+      row+=digit[f===7?1:f?9+f:pixels[i]];
+    }
+    rows.push(row);
+  }
+  return {format:'indexed4',origin:'bottom-left',filter:'linear',colorSpace:'sRGB',
+    width,height:h+2,palette:colors,rows};
+}
+
 // Bottom-up indexed pixels suit the editor's flipY=false convention and
 // Blender's pixel buffers. The two base rows are used for undecorated faces.
-export function printImage(spec, base, aspect) {
+export function printImage(spec, base, aspect, smooth=false) {
+  if (smooth && spec.pattern==='sign' && spec.text) return namePlate(spec,base,aspect);
   const artwork=pixelArt(spec,base,aspect);
   const width=artwork[0].length, blank='0'.repeat(width);
   return {format:'indexed4',origin:'bottom-left',filter:'nearest',colorSpace:'sRGB',
     width,height:artwork.length+2,palette:palette(base,spec),rows:[blank,blank,...artwork.reverse()]};
 }
 
+export function paletteIndex(image,x,y) {
+  const row=image.rows[y];
+  return parseInt(image.format==='indexed8' ? row.slice(2*x,2*x+2) : row[x],16);
+}
+
 export function printPixels(image) {
   const colors=image.palette.map(bytes);
   const data=new Uint8ClampedArray(image.width*image.height*4);
   let i=0;
-  for (const row of image.rows) for (const c of row) {
-    const [r,g,b]=colors[parseInt(c,16)];
+  for (let y=0;y<image.height;y++) for (let x=0;x<image.width;x++) {
+    const [r,g,b]=colors[paletteIndex(image,x,y)];
     data[i++]=r;data[i++]=g;data[i++]=b;data[i++]=255;
   }
   return data;

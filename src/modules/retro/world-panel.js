@@ -1,10 +1,11 @@
+import { consoleEra, isGameArt } from '../shared/game-art.js';
 import { effectiveLook, realms, setRealm, worldDefaults } from './realms.js';
 import { applyMood, worldMoods } from './world-moods.js';
 import { worldField, horizonNames } from './world-spec.js';
 
 const labels={
   ...Object.fromEntries(Object.entries(realms).map(([k,t])=>[k,t.title])),
-  ...horizonNames,psx:'PS1 · PSX',ps2:'PS2 · Pintado',mist:'Bruma baja',blood:'Luna de sangre',
+  ...horizonNames,psx:'PS1 · PSX',ps2:'PS2 · Pintado',ps2plus:'PS2+ · Ilustrado',ps3:'PS3 · Materiales PBR',mist:'Bruma baja',blood:'Luna de sangre',
   garnet:'Granate',lagoon:'Laguna',soot:'Hollín',iris:'Iris',
   cel:'Anime',ink:'Tinta',wash:'Gouache',noir:'Novela negra',gold:'Oro',neon:'Neón',meadow:'Pradera',copper:'Cobre',coast:'Costa',moon:'Luna',jade:'Jade',rose:'Rosa',ash:'Ceniza',
   clear:'Despejado',stars:'Estrellas',rain:'Lluvia',snow:'Nieve',dust:'Polvo',fireflies:'Luciérnagas',petals:'Pétalos',aurora:'Aurora',embers:'Ascuas',
@@ -79,7 +80,7 @@ export function mountWorld(root,parse,write,message){
         const next={...args.world};
         if(value==='')delete next[name];
         else next[name]=value;
-        if(name==='art'&&(value==='psx'||value==='ps2'))args.era=value==='psx'?'ps1':'ps2';
+        if(name==='art'&&consoleEra(value))args.era=consoleEra(value);
         if(name==='orbit'&&value&&next.sun==='hidden')delete next.sun;
         if(!Object.keys(next).length)delete args.world;
         else args.world=next;
@@ -87,7 +88,7 @@ export function mountWorld(root,parse,write,message){
       write(args);
       const look=effectiveLook(args,isSolo);
       light.value=look.light;
-      if(consoleField)consoleField.value=look.era;
+      if(consoleField)consoleField.value=isGameArt(args.world?.art)?args.world.art:look.era;
       sync(args,isSolo);
     }catch{message.textContent='Corrige primero el JSON del plano.';}
   }

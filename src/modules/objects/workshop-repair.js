@@ -1,4 +1,4 @@
-import { DEFAULT_STYLE_BUDGET } from '../viewport/style-budget.js';
+import { styleBudget } from '../viewport/style-budget.js';
 import { repair } from './object-fix.js';
 import { buildObject, disposeObject, inspectObject } from './object-review.js';
 
@@ -63,7 +63,7 @@ export function repairObject(recipe, before) {
   next.parts = next.parts.filter((p) => !deleted.has(p.name));
   changes.push(...deleted);
   closeGaps(next, before, changes);
-  let excess = before.triangles - DEFAULT_STYLE_BUDGET.maxTriangles;
+  let excess = before.triangles - styleBudget(recipe.finish).maxTriangles;
   const candidates = next.parts
     .filter((p) => p.shape === 'bevel' && !p.rotation)
     .sort((a, b) => Math.max(...a.size) - Math.max(...b.size));

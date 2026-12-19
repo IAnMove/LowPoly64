@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src blob:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Retrovisor · Assets de juego</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M7 6 1 12l6 6M17 6l6 6-6 6M14 4l-4 16"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6M6 9v6m12-6v6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 2 9M3 4v6h6"/></symbol>
+    <symbol id="i-wire" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10m9-5L12 2 3 17"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.6 4.6l1.7 1.7m11.4 11.4 1.7 1.7M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+  </defs></svg>
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 28" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 2h24v4h5v10h-5v4h-4v3h5v4h-9v-4h-4v-4H9v8H1zm8 6v5h13V8z"/></svg>RETROVISOR</div>
+    <span class="division">Assets de juego</span>
+    <div class="actions">
+      <button id="source"><svg><use href="#i-code"/></svg>Receta</button>
+      <button id="download" class="primary"><svg><use href="#i-down"/></svg><span><b>Descargar </b>GLB</span></button>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="heading" aria-live="polite">
+        <p class="eyebrow"><span id="counter"></span><span id="category"></span></p>
+        <h1 id="title">Kestrel K7</h1>
+      </div>
+      <div class="style">
+        <div id="looks" role="group" aria-label="Acabado">
+          <button data-look="ps2">PS2</button><button data-look="ps2plus">PS2+</button><button data-look="ps3" aria-pressed="true">PS3</button>
+        </div>
+        <button id="compare" aria-pressed="false"><svg><use href="#i-split"/></svg>Comparar</button>
+      </div>
+    </div>
+    <div class="viewport">
+      <div id="stage">
+        <canvas aria-label="Modelo 3D interactivo. Arrastra para girar y acerca con la rueda o dos dedos." tabindex="0"></canvas>
+        <div id="split" hidden>
+          <div class="line"><span id="leftLabel"></span><span id="rightLabel"></span></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Posición de la comparación">
+        </div>
+      </div>
+      <div class="controls">
+        <button id="motion" title="Pausar animación" aria-label="Pausar animación"><svg><use href="#i-pause"/></svg></button>
+        <button id="light" title="Cambiar luz" aria-label="Cambiar luz" aria-pressed="false"><svg><use href="#i-sun"/></svg></button>
+        <button id="wire" title="Ver malla" aria-label="Ver malla" aria-pressed="false"><svg><use href="#i-wire"/></svg></button>
+        <button id="reset" title="Centrar modelo" aria-label="Centrar modelo"><svg><use href="#i-reset"/></svg></button>
+      </div>
+      <div id="status" role="status">Abriendo el modelo…</div>
+    </div>
+    <section class="summary" aria-label="Información del modelo">
+      <div class="signature"><strong id="look"></strong><span id="author"></span></div>
+      <div class="stats" id="stats"></div>
+    </section>
+  </main>
+  <footer>
+    <button id="prev" title="Modelo anterior" aria-label="Modelo anterior"><svg><use href="#i-left"/></svg></button>
+    <nav id="models" aria-label="Modelos"></nav>
+    <button id="next" title="Modelo siguiente" aria-label="Modelo siguiente"><svg><use href="#i-right"/></svg></button>
+  </footer>
+  <dialog aria-labelledby="model">
+    <form method="dialog"><button id="close" title="Cerrar" aria-label="Cerrar"><svg><use href="#i-close"/></svg></button></form>
+    <span id="origin" class="eyebrow"></span><h2 id="model"></h2>
+    <p id="brief"></p>
+    <pre tabindex="0"><code></code></pre>
+    <div class="dialog-foot"><span>Programa editable en el taller de Retrovisor.</span>
+      <button id="recipe" class="primary"><svg><use href="#i-down"/></svg>Guardar TXT</button>
+    </div>
+  </dialog>
+  <noscript>Activa JavaScript para ver los GLB. Este visor incluye los modelos y funciona sin conexión.</noscript>
+  <script type="application/json" id="thumbs">{"pending":true}</script>
+  <script type="application/json" id="data">/* DATA */</script>
+  <script>/* JS */</script>
+  <!-- LICENSE -->
+</body>
+</html>

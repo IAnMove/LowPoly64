@@ -47,11 +47,14 @@ def check(name):
         tex = next(m for m in result["materials"] if m["id"] == row["material"]).get("texture")
         if tex:
             sampler = next(node for node in obj.data.materials[0].node_tree.nodes if node.type == "TEX_IMAGE")
-            assert sampler.interpolation == "Closest" and sampler.image.packed_file
+            filtering = "Linear" if tex.get("filter") == "linear" else "Closest"
+            assert sampler.interpolation == filtering and sampler.image.packed_file
             assert tuple(sampler.image.size) == (tex["width"], tex["height"])
             data = list(sampler.image.pixels)
             for x, y in [(0, 0), (1, 3), (tex["width"]//2, tex["height"]//2)]:
-                color = bytes.fromhex(tex["palette"][int(tex["rows"][y][x], 16)][1:])
+                step = 2 if tex["format"] == "indexed8" else 1
+                code = tex["rows"][y][x*step:(x+1)*step]
+                color = bytes.fromhex(tex["palette"][int(code, 16)][1:])
                 start = 4 * (y*tex["width"] + x)
                 assert same(data[start:start+3], [v/255.0 for v in color], 0.005), row["id"]
     rest = {k: obj.matrix_world.copy() for k, obj in objects.items()}
@@ -73,6 +76,6 @@ def check(name):
 
 
 for sample in ("mount-gap-repaired", "stripe-repaired", "print", "flash-trolebus", "flash-gramofono", "flash-pez",
-               "flash-quiosco", "flash-quiosco-psx", "radio-fitted"):
+               "flash-quiosco", "flash-quiosco-psx", "radio-fitted", "game-mareas"):
     check(sample)
 print("OK Retrovisor API v1 in Blender", bpy.app.version_string)

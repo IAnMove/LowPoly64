@@ -7,6 +7,7 @@ import { updatePropertiesPanel, updateMultiSelectionPanel } from './ui.js';
 import { pushAction } from '../shared/undo.js';
 import { updateAnimationMixer } from '../animation/animation.js';
 import { retroRender } from './retro-effects.js';
+import { aiPreviewFrames } from './ai-preview-frames.js';
 import { emit, on } from '../../event-bus.js';
 
 export function initScene() {
@@ -38,6 +39,16 @@ export function initScene() {
   // User objects group
   state.userObjects = new THREE.Group();
   state.scene.add(state.userObjects);
+  state.userObjects.addEventListener('childadded', preview.invalidate);
+  state.userObjects.addEventListener('childremoved', preview.invalidate);
+  canvas.addEventListener('webglcontextrestored', preview.invalidate);
+  // Toolbar toggles (wireframe, flat shading, etc.) can change materials
+  // without moving the camera or replacing an object.
+  document.addEventListener('click', preview.invalidate, true);
+  document.addEventListener('change', preview.invalidate, true);
+  document.addEventListener('keydown', event => {
+    if (!event.target?.closest?.('input,textarea,[contenteditable]')) preview.invalidate();
+  });
 
   // Grid
   const grid = new THREE.GridHelper(50, 50, 0xffcc00, 0x444444);
@@ -59,6 +70,7 @@ export function initScene() {
 
   // OrbitControls
   state.orbitControls = new OrbitControls(state.camera, state.renderer.domElement);
+  state.orbitControls.addEventListener('change', preview.invalidate);
   state.orbitControls.enableDamping = true;
   state.orbitControls.dampingFactor = 0.12;
   state.orbitControls.minDistance = 5;
@@ -183,6 +195,7 @@ export function initScene() {
   });
 
   state.transformControls.addEventListener('change', () => {
+    preview.invalidate();
     const obj = state.transformControls.object;
     if (!obj) return;
     if (obj.userData?.isAnimFrameProxy) return;
@@ -259,6 +272,7 @@ export function initScene() {
 }
 
 export function onResize() {
+  preview.invalidate();
   const container = document.getElementById('viewport');
   const w = container.clientWidth;
   const h = container.clientHeight;
@@ -394,6 +408,7 @@ function updateBones() {
   });
 }
 
+const preview = aiPreviewFrames();
 const clock = new THREE.Timer();
 if (typeof document !== 'undefined') {
   clock.connect(document);
@@ -414,8 +429,12 @@ function animate(timestamp) {
   if (document.body.dataset.workspace === 'speech'
     || document.getElementById('object-studio')?.open
     || document.getElementById('cast-studio')?.open
-    || document.getElementById('console-templates')?.open) return;
+    || document.getElementById('console-templates')?.open) {
+    preview.invalidate();
+    return;
+  }
   state.orbitControls.update();
+  if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state)) return;
   updateAnimationMixer(delta);
   updateBones();
   state.stage.shadows.update(state.stage.lighting);

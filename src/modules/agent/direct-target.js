@@ -2,8 +2,22 @@ export const DEEPSEEK_ENDPOINT = 'https://api.deepseek.com/chat/completions';
 export const DEEPSEEK_MODEL = 'deepseek-flash';
 export const NAN_ENDPOINT = 'https://api.nan.builders/v1/chat/completions';
 export const NAN_MODEL = 'deepseek-v4-flash';
+export const MUSE_MODEL = 'muse-glimmer-1.5';
+export const MISTRAL_MODEL = 'mistral-5-nano';
 
-const loopback = hostname => ['localhost','127.0.0.1','[::1]'].includes(hostname);
+// Capabilities are bound to an exact model and provider. An arbitrary server
+// cannot change the cost or grant itself new options through /v1/models.
+export const outputLimits=Object.freeze([1024,2048,4096,8192,16384,32768]);
+const modes = {
+  nan:Object.freeze(['none','minimal','low','medium','high','xhigh','max']),
+  native:Object.freeze(['none','low','high','max']),
+  muse:Object.freeze(['default','low','medium','high','xhigh']),
+  mistral:Object.freeze(['default','low','high','max']),
+  other:Object.freeze([]),
+};
+
+import { loopback, privateEndpoint } from './key-document.mjs';
+export { privateEndpoint };
 export const resemblesSecret = text => /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(text);
 export const keyHint = 'Parece una clave API. Pégala solo en el campo de clave.';
 
@@ -13,7 +27,7 @@ function problem(field,message) {
 
 // Only the visible controls can choose a target. Nothing is taken from URL
 // parameters, local storage, the model's answer or another editor session.
-export function directTarget(address, name, page=globalThis.location, effort) {
+export function directTarget(address, name, page=globalThis.location, effort, consent, budget) {
   const raw=address.trim(), model=name.trim();
   if (resemblesSecret(raw)) problem('endpoint',keyHint);
   if (resemblesSecret(model)) problem('model',keyHint);
@@ -31,7 +45,8 @@ export function directTarget(address, name, page=globalThis.location, effort) {
     problem('endpoint','Para conectar con un modelo de este equipo abre Retrovisor en localhost.');
   if (url.hostname==='[::1]')
     problem('endpoint','El campo aislado necesita localhost o 127.0.0.1 en lugar de [::1].');
-  if (url.protocol!=='https:' && !local)
+  const lan=privateEndpoint(raw,page);
+  if (url.protocol!=='https:' && !local && (!lan || lan!==consent))
     problem('endpoint','Usa HTTPS para enviar una clave a otro equipo.');
   const sameLoopback=local && loopback(page?.hostname) && url.protocol===page.protocol && url.port===page.port;
   if (sameLoopback || url.origin===page?.origin || (!local && url.hostname===page?.hostname))
@@ -54,8 +69,13 @@ export function directTarget(address, name, page=globalThis.location, effort) {
   // NaN Flash defaults to high reasoning, which can consume the whole
   // completion before the model writes a single byte of the scene.
   const nanFlash=url.href===NAN_ENDPOINT && model===NAN_MODEL;
-  const nativeThinking=official && [DEEPSEEK_MODEL,'deepseek-v4-pro'].includes(model);
-  const preferred=nanFlash?'none':nativeThinking?'low':null;
-  const reasoning=preferred && ['none','low'].includes(effort) ? effort : preferred;
-  return Object.freeze({endpoint:url.href,model,host:url.host,provider,label,official,openai,local,nanFlash,reasoning});
+  const nativeThinking=official && [DEEPSEEK_MODEL,'deepseek-v4-pro','deepseek-v4.1-flash'].includes(model);
+  const localModel=local || Boolean(lan);
+  const muse=localModel && model===MUSE_MODEL;
+  const mistral=localModel && model===MISTRAL_MODEL;
+  const efforts=nanFlash?modes.nan:nativeThinking?modes.native:muse?modes.muse:mistral?modes.mistral:modes.other;
+  const reasoning=efforts.includes(effort)?effort:nanFlash?'none':efforts.length?'low':null;
+  const maxTokens=outputLimits.includes(budget) && (budget<=8192 || efforts.length || localModel) ? budget : 8192;
+  return Object.freeze({endpoint:lan??url.href,model,host:url.host,provider,label,official,openai,local,nanFlash,
+    reasoning,efforts,maxTokens,...(lan?{lan:true}:{}),...(muse?{muse:true}:{}),...(mistral?{mistral:true}:{})});
 }

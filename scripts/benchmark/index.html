@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; connect-src data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src blob:">
+<title>Retrovisor · Duelo de modelos 3D</title>
+<style>@font-face{font-family:Arcade;src:url(data:font/woff2;base64,/* FONT */) format('woff2');font-display:swap}/* STYLE */</style>
+</head>
+<body>
+<header><div class="shell">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 52 38" fill="none">
+    <path d="M5 33 11 8h30l6 25z" fill="#121825" stroke="#90eed5" stroke-width="2.5"/>
+    <path d="M10 26h32M12 19h28" stroke="#90eed5" opacity=".48"/>
+    <path d="M15 22a11 11 0 0 1 22 0" fill="#ffb365"/><path d="m18 33 7-11h2l7 11" fill="#f97366"/>
+    <path d="M3 33h46M26 27v4" stroke="#fafff8" stroke-width="2"/>
+  </svg>RETROVISOR</div>
+  <div class="spacer"></div><span class="edition">LAB / <span id="version"></span></span>
+  <button id="ranking">Resultados</button>
+</div></header>
+<main class="shell">
+  <div class="intro"><h1>Duelo de modelos 3D</h1><p id="subtitle">Elige el diseño que mejor cumple cada encargo. Los nombres quedan ocultos hasta que decidas revelarlos.</p></div>
+  <nav aria-label="Retos" id="rounds"></nav>
+  <div id="variants" hidden>
+    <label for="pairing">Razonamiento</label>
+    <select id="pairing"></select>
+    <span>Los cambios de ajuste conservan tu voto inicial.</span>
+  </div>
+  <section id="brief" aria-labelledby="job"><div><span id="step" class="tag"></span><h2 id="job"></h2></div><p id="request"></p></section>
+  <div id="pair"></div>
+  <div id="voting">
+    <span id="label">¿Qué versión elegirías?</span>
+    <div id="choices" role="group" aria-label="Tu voto"></div>
+    <button id="next">Siguiente →</button>
+  </div>
+  <details id="rubric" hidden>
+    <summary id="markTitle">Valorar cada requisito <span>· opcional</span></summary>
+    <div id="ratings"></div>
+  </details>
+  <div class="bar"><span id="status" role="status"></span><button id="reveal">Revelar modelos</button></div>
+  <div id="comparison" hidden></div>
+  <footer>
+    <strong>RETROVISOR / 3D</strong>
+    <span>Los votos se borran al recargar la página. Este informe funciona sin conexión.</span>
+  </footer>
+</main>
+<dialog id="viewer" aria-labelledby="viewTitle">
+  <div class="top"><h2 id="viewTitle"></h2><button class="dismiss" aria-label="Cerrar visor">✕</button></div>
+  <div class="space"><canvas id="prop" hidden></canvas><canvas id="set" hidden></canvas><p class="loading" role="status"></p></div>
+  <div class="tools"><span>Arrastra para girar · Zoom con dos dedos o la rueda</span>
+    <button id="front" hidden>Frente</button><button id="profile" hidden>Perfil</button>
+    <button id="play">Pausar</button><button id="center">Centrar</button></div>
+</dialog>
+<dialog id="details" aria-labelledby="detailsTitle"><div class="top"><h2 id="detailsTitle">Resultados</h2><button class="dismiss" aria-label="Cerrar detalles">✕</button></div>
+  <div id="detailsBody"></div></dialog>
+<script type="application/json" id="data">/* DATA */</script>
+<script>/* JS */</script>
+<!-- LICENSE -->
+</body></html>

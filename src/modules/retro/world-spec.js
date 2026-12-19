@@ -1,3 +1,4 @@
+import { gameLooks } from '../shared/game-art.js';
 // One compact art direction for the model. The saved stage also records the
 // resolved direction and framing so orbiting or reloading never moves the sun.
 import { realmNames, realms } from './realms.js';
@@ -12,7 +13,7 @@ const pick=(...values)=>({type:'string',enum:values});
 const range=(minimum,maximum)=>({type:'number',minimum,maximum});
 const fields={
   theme:{...pick(...realmNames),description:'Pigments for stonework, cloth, lamps and glass. gothic = blue slate and brass, wisp = spectral greens, cinder = iron and embers, fable = lavender and gold. Other world fields override defaults.'},
-  art:{...pick('cel','ink','wash','noir','psx','ps2'),description:'Shared look for people, textures, sky and light. Cel: anime. Ink: comic. Wash: hand-painted gouache. Noir: navy etching, ivory and red. PSX: low-colour dithered surface maps. PS2: painted portraits, cloth, hair, detailed textures. Omit for realism.'},
+  art:{...pick('cel','ink','wash','noir','psx','ps2',...gameLooks),description:'Shared look for people, textures, sky and light. Cel: anime. Ink: comic. Wash: hand-painted gouache. Noir: navy etching, ivory and red. PSX: low-colour dithered surface maps. PS2: painted portraits, cloth, hair, detailed textures. ps2plus: smoother painted surfaces. ps3: PBR, relief, metallic reflections. Both use era ps2. Omit for realism.'},
   palette:pick('gold','neon','meadow','copper','coast','moon','jade','rose','ash',...realmNames.map(id=>realms[id].sky.palette)),
   horizon:pick(...Object.keys(horizonNames)),
   weather:pick('clear','stars','rain','snow','dust','fireflies','petals','aurora','embers','mist'),

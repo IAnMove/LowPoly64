@@ -1,3 +1,5 @@
+import { isPainted, isGameArt } from '../shared/game-art.js';
+import { finishGameKit } from './game-kit.js';
 import { heroRow } from './hero.js';
 import { composeView } from './compose-view.js';
 import { directShot } from './shot-director.js';
@@ -71,6 +73,9 @@ export async function buildRetro(command,args,aspect) {
   if(args.era!==era)args={...args,era};
   if(theme)args={...args,ground:args.ground??'paving',world:worldDefaults(args.world),light:time};
   const map=await makePalette(era,args.world,args.seed);
+  // Keep the extra tessellation for heroes and small sets. A crowd uses
+  // the same high-detail materials on a less expensive rig.
+  if(!solo&&map.detail)map.detail=(args.actors?.length??0)>3?0:1;
   const resolved=solo ? null : resolveSet(args);
   if(resolved) args=resolved.plan;
   if(args.slide){
@@ -105,7 +110,7 @@ export async function buildRetro(command,args,aspect) {
     }
     // Ease the camera towards a face turned away from the torso. Do
     // not undo an intentional profile, rotate the actor or change its rig.
-    if((args.world?.art==='ps2'||args.world?.art==='psx'&&(args.face==='custom'||args.visage))&&Math.abs(args.yaw??0)<40&&Math.abs(args.look??0)>=20){
+    if((isPainted(args.world?.art)||args.world?.art==='psx'&&(args.face==='custom'||args.visage))&&Math.abs(args.yaw??0)<40&&Math.abs(args.look??0)>=20){
       const angle=(args.yaw??0)+(args.twist??0)+args.look;
       const limit=args.shot==='full'?31:args.shot==='portrait'?16:21;
       const turn=Math.sign(angle)*Math.max(0,Math.abs(angle)-limit)*Math.PI/180;
@@ -115,7 +120,7 @@ export async function buildRetro(command,args,aspect) {
     }
     if(args.world){
       map.sky=directWorld(args.world,args.seed??37,time,camera,light,false);
-      if(theme||args.world.art==='ps2'){
+      if(theme||isPainted(args.world.art)){
         light.points=portraitLights(args.world,s,y);
         light.contact=args.shot==='full'?.73:0;
       }
@@ -140,5 +145,6 @@ export async function buildRetro(command,args,aspect) {
     }
     installIllumination(groups,light,map);
   }
+  if (isGameArt(map.world?.art)) finishGameKit(groups,map);
   return {groups,view:{camera,lighting:light},adjustments:resolved?.adjustments};
 }

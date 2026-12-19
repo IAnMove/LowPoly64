@@ -1,3 +1,5 @@
+import { DETAILS } from './surface-detail.js';
+import { gameLooks } from '../shared/game-art.js';
 import { styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { MARKS } from './front-art.js';
@@ -39,7 +41,7 @@ export const SHAPES = [
   'hoop',
   'lathe',
 ];
-export const FINISHES = ['plain','psx','ps2','story','worn'];
+export const FINISHES = ['plain','psx','ps2',...gameLooks,'story','worn'];
 export const SURFACES = ['plain','paint','cloth','leather','fur','skin','metal','glass','wood','stone','rubber','leaf','light','eye','paper'];
 export const MAX_CYCLES = 8;
 export const MAX_FOLLOWERS = 7;
@@ -137,8 +139,13 @@ const definitions = {
 };
 const color = { $ref: '#/$defs/color' };
 const material = {type:'string',enum:SURFACES,description:'Optional hint for the local painted finish.'};
+const detail = record({
+  pattern: {type:'string',enum:DETAILS},
+  count: {type:'integer',minimum:1,maximum:24},
+  ink: hex,
+},['pattern']);
 const copies = {
-  name: partName, material,
+  name: partName, material, detail,
   mirror: {
     type: 'string',
     enum: ['x', 'z', 'xz'],
@@ -166,7 +173,7 @@ const print = record({
 const marks={
   type:'array',minItems:1,maxItems:12,
   items:record({op:{type:'string',enum:MARKS},color:hex,
-    points:{type:'array',minItems:3,maxItems:25,items:{type:'number',minimum:-1,maximum:2}},
+    points:{type:'array',minItems:2,maxItems:25,items:{type:'number',minimum:-1,maximum:2}},
   },['op','color','points']),
   description:'Paint on local +Z in normalized XY. Oval [x,y,w,h], ink [width,x,y,x,y,...], eyes [spread,y,w,h,tilt], mouth [y,w,bend,opening].',
 };
@@ -242,6 +249,16 @@ const curve = record(
   },
   ['name', 'shape', 'path'],
 );
+// Brushes share the ordinary editable path. Keep the cross-section profile
+// separate so a translation can never change its depth.
+const brushCurve = record({
+  ...curve.properties,
+  marks,
+  brush: record({
+    depths: { type:'array', minItems:2, maxItems:16, items:{type:'number',minimum:.01,maximum:100} },
+    plane: { type:'string', enum:['xy','xz','yz'] },
+  }),
+}, curve.required);
 const tube = record({
   ...curve.properties,
   shape: { type:'string', enum:['tube'] },
@@ -305,7 +322,7 @@ const solid = record(
 );
 const band = record(
   {
-    name: partName, material,
+    name: partName, material, detail,
     shape: { type: 'string', enum: ['band'] },
     on: { ...partName, description: 'Earlier one-mesh body, including copies. Follows each actual local Y section.' },
     range: { ...vector(0, 1), minItems: 2, maxItems: 2, description: 'Fractional heights, from bottom to top.' },
@@ -344,7 +361,25 @@ const drive = {
     description: 'Swing or hinge degrees, lift distance, or negative for reverse spin.',
   },
 };
-const $defs = { ...definitions, part: { anyOf: [primitive, instance, span, curve, extrude, loft, solid, band, tube, stroke] } };
+const partVariants = (sweep, line, contour=extrude) => ({ anyOf: [primitive, instance, span, sweep, contour, loft, solid, band, tube, line] });
+const $defs = { ...definitions, part: partVariants(curve, stroke) };
+const tracedStroke = record({
+  ...stroke.properties,
+  marks,
+  trace: { type:'boolean', description:'Round the ends and project on the first instance before reflecting.' },
+}, stroke.required);
+const inflated = record({
+  ...extrude.properties,
+  inflate:{type:'boolean',description:'Dome both caps from the declared perimeter and any holes.'},
+}, extrude.required);
+const drawingDefs = {
+  ...definitions,
+  mount: record({
+    ...definitions.mount.properties,
+    nearest: { type:'boolean', description:'If a surface ray misses, hug the closest visible edge.' },
+  }, definitions.mount.required),
+  part: partVariants(brushCurve, tracedStroke, inflated),
+};
 const parts = { type: 'array', minItems: 1, maxItems: MAX_PARTS, items: { $ref: '#/$defs/part' } };
 
 const fields = {
@@ -375,7 +410,10 @@ const fields = {
     items: record({ name: partName, parts }, ['name', 'parts']),
   },
 };
-export const OBJECT_SCHEMA = { ...record(fields, ['name', 'parts']), $defs };
+// An editing/rendering hint saved by Workshop. Keep the provider's strict
+// nullable recipe contract stable, including its set of required keys.
+const paintMode = { type:'string', enum:['palette'], description:'Use explicit materials and mesh-based shading only.' };
+export const OBJECT_SCHEMA = { ...record({ ...fields, paintMode }, ['name', 'parts']), $defs: drawingDefs };
 
 const variantByShape = new Map([
   ['beam', 2],

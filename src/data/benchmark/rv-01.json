@@ -1,0 +1,454 @@
+{
+  "version": "rv-01",
+  "base": {
+    "a": {
+      "model": "muse-glimmer-1.5",
+      "effort": "low",
+      "results": [
+        {
+          "id": "sol",
+          "hash": "348b45eaac648f5aac7ed2c0c2b50b60e485e02dcc2a729ac11ea7827b3bf9c7",
+          "stamp": "2026-12-18T23:39:35.672Z",
+          "ms": 8061,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1549,
+            "output": 1037,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"name\": \"Amanecer Automata\", \"program\": [\"style(deco)\", \"base=bevel(1.5,.28,1.1) | at(0,.14,0) | paint(#2E3A4A) | material(metal)\", \"counter=bevel(1.3,.18,.95) | top(base) | paint(#8A5A33) | material(wood)\", \"body=bevel(1.15,1.15,.85) | top(counter) | paint(#C9A86A) | material(paint)\", \"roof=bevel(1.35,.22,1.05) | top(body) | paint(#B03A2E) | material(paint)\", \"chimney=box(.22,.4,.22) | top(roof,.45,0) | paint(#6B4A2F) | material(wood)\", \"face=bevel(1.0,.85,.12) | front(body,0,.35) | paint(#F2D38A) | material(paint)\", \"sun=cylinder(.38,.07) | rotate(90,0,0) | front(face,0,0) | paint(#FFC93C) | material(light) | spin(6s,z)\", \"sunCore=cylinder(.18,.09) | rotate(90,0,0) | front(face,0,0) | paint(#FFF3A6) | material(light)\", \"sunRay=bevel(.06,.24,.03) | front(face,0,0) | rotate(0,0,45) | paint(#E67E22) | material(paint)\", \"slot=box(.09,.28,.04) | front(body,-.32,-.35) | paint(#1A1A22) | material(metal)\", \"slotPlate=tile(body,front,-.32,-.35,.28,.42) | paint(#D9B36A) | material(metal)\", \"coin=sphere(.07) | front(body,-.32,-.22) | paint(#FFD700) | material(metal)\", \"sign=tile(body,front,0,.72,.8,.24) | paint(#243447) | material(paint) | print(sign,AMANECE)\", \"armL=rod(body,jar,.07) | paint(#5D4037) | material(metal)\", \"jarShelf=bevel(.55,.12,.55) | at(.95,.68,.25) | paint(#7A4A2B) | material(wood)\", \"jar=profile(.38,.55,.38,.55,.62,.58,.5,.42) | top(jarShelf) | open(top) | paint(#BFE8E2) | material(glass)\", \"dawn=profile(.34,.28,.34,.5,.52,.48,.4) | top(jarShelf) | paint(#FF9E5E) | material(light)\", \"cork=cylinder(.15,.14) | top(jar) | paint(#C89B6A) | material(wood)\", \"knob=sphere(.09) | top(cork) | paint(#E74C3C) | material(paint)\", \"eyeL=sphere(.08) | front(face,-.32,.28) | paint(#243447) | material(metal)\", \"eyeR=sphere(.08) | front(face,.32,.28) | paint(#243447) | material(metal)\", \"mouth=box(.35,.07,.03) | front(face,0,-.28) | paint(#7B241C) | material(paint)\", \"legL=box(.14,.16,.14) | bottom(base,-.55,0) | paint(#1A1A22) | material(metal)\", \"legR=box(.14,.16,.14) | bottom(base,.55,0) | paint(#1A1A22) | material(metal)\", \"bandTrim=band(body,.88,.94) | paint(#E67E22) | material(paint)\"]}",
+          "contentHash": "12b52c3330ccf13b7bdfa0db80544fe886062750d7e10d6bbc9fb1dfec328135"
+        },
+        {
+          "id": "correo",
+          "hash": "c503f13e9c9e4fb15557700108d5c04f62b94d9bc5b31362746e0829e057b1d2",
+          "stamp": "2026-12-18T23:39:43.735Z",
+          "ms": 15371,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1603,
+            "output": 1799,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"name\":\"Brisa, el Correo de las Islas Cielo\",\"program\":[\"body=form(.95,1,.82,.72,.58,.18) | paint(#2A8A9E) | material(cloth)\",\"belly=form(.72,.62,.3,.25,.3,-.2) | at(0,-.12,.38) | paint(#F2E3C8) | material(fur)\",\"scarf=bevel(.88,.26,.62) | top(body) | rotate(-8,0,0) | paint(#E85D4A) | material(cloth)\",\"scarfTail=bevel(.28,.52,.18) | at(.34,.32,.42) | rotate(12,0,14) | paint(#E85D4A) | material(cloth)\",\"head=form(1.32,.92,.98,.42,.5,.08) | top(body) | paint(#F2E3C8) | material(fur)\",\"ear=cone(.28,.62,.28) | top(head,-.68,0) | inset() | pair() | paint(#E85D4A)\",\"innerEar=cone(.14,.34,.14) | top(ear) | inset() | pair() | paint(#FFD94D)\",\"eye=spot(head,-.42,.12,.38,.5) | pair() | paint(#16384A)\",\"pupil=spot(eye,0,.02,.42,.52) | pair() | paint(#FFD94D)\",\"muzzle=form(.62,.34,.5,.55,.35,.3) | at(0,-.3,.48) | paint(#E8C9A0) | material(fur)\",\"beak=cone(.28,.32,.28) | at(0,-.28,.72) | rotate(90,0,0) | paint(#FF8A3D)\",\"nose=sphere(.11) | at(0,-.2,.78) | paint(#C94A3A)\",\"cheek=spot(head,-.62,-.18,.42,.34) | pair() | paint(#F4A6A0)\",\"hat=cylinder(.72,.28,.72) | top(head) | paint(#1F6B7E) | material(cloth)\",\"hatBrim=cylinder(1.05,.1,1.05) | top(head) | rotate(-4,0,0) | paint(#E85D4A) | material(cloth)\",\"hatBand=cylinder(.74,.12,.74) | top(head) | paint(#FFD94D) | material(paint)\",\"badge=sphere(.16) | top(hat) | paint(#FFD94D) | material(metal) | detail(inlay,6,#2A8A9E)\",\"leg=form(.34,.5,.42,.7,.55,0) | bottom(body,-.55,0) | pair() | paint(#2A8A9E) | material(fur)\",\"boot=bevel(.4,.22,.58) | bottom(leg) | pair() | paint(#7A4A2E) | material(leather)\",\"wing=form(.42,.78,.18,.55,.35,.25) | left(body,.95,.15,0) | rotate(0,-18,12) | paint(#F2E3C8) | material(fur)\",\"wingTip=form(.3,.42,.16,.5,.3,.2) | at(.92,.48,-.12) | rotate(0,-18,18) | paint(#E85D4A) | material(fur)\",\"tail=form(.5,.85,.42,.8,.45,.3) | at(-.1,.15,-.48) | rotate(28,0,18) | paint(#E85D4A) | material(fur)\",\"tailTip=sphere(.22) | at(-.32,.62,-.62) | paint(#FFD94D)\",\"hand=sphere(.18) | right(body) | move(0,-.42,.32) | pair() | paint(#F2E3C8) | material(fur)\",\"arm=rod(body,hand,.18,.13) | pair() | paint(#2A8A9E)\",\"mailbag=bevel(.9,1.05,.55) | at(0,.32,-.62) | paint(#8A5A36) | material(leather) | detail(panel)\",\"bagFlap=bevel(.92,.32,.58) | at(0,.78,-.62) | rotate(6,0,0) | paint(#6E4528) | material(leather)\",\"bagStamp=sphere(.16) | at(0,.5,-.92) | paint(#FFD94D) | material(paint)\",\"strap=rod(body,mailbag,.08) | paint(#FFD94D) | material(leaf)\",\"parcel=bevel(.58,.42,.5) | top(mailbag) | rotate(-4,8,0) | paint(#F2E3C8) | material(wood) | detail(wrap,3,#E85D4A)\",\"parcel2=bevel(.42,.34,.4) | at(-.68,.62,-.55) | rotate(10,0,-8) | paint(#2A8A9E) | material(wood)\",\"envelope=bevel(.52,.34,.08) | at(0,-.34,.92) | rotate(8,0,0) | paint(#FFFFFF) | material(paper)\",\"seal=sphere(.11) | at(0,-.34,1.0) | paint(#E85D4A) | material(paint)\"]}",
+          "contentHash": "9b3eacfe36800bcd470bdb3bc4d4f508acae27175ddd403a4f55b27bf5fbb175"
+        },
+        {
+          "id": "puerto",
+          "hash": "2fea56bbe91676914e692b16433b277033a718727c73481d767ec8989097f23d",
+          "stamp": "2026-12-18T23:39:59.108Z",
+          "ms": 11968,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1973,
+            "output": 2255,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"era\": \"ps2\", \"light\": \"night\", \"ground\": \"paving\", \"world\": {\"theme\": \"coast\", \"palette\": \"neon\", \"horizon\": \"sea\", \"weather\": \"rain\", \"art\": \"ps2\"}, \"camera\": [6.5, 3.2, 8.5, -0.5, 1.6, -2.5], \"fov\": 46, \"hero\": \"Last Ferry\", \"items\": [{\"kind\": \"box\", \"label\": \"Pier Deck\", \"x\": 0, \"y\": 0.35, \"z\": 2.5, \"size\": [14, 0.7, 4.5], \"color\": \"#4A3F36\", \"material\": \"wood\", \"finish\": {\"pattern\": \"wood\", \"ink\": \"#2B211A\", \"tiles\": 4}}, {\"kind\": \"box\", \"label\": \"Last Ferry\", \"x\": -2.5, \"y\": 0.75, \"z\": -2.2, \"size\": [6.5, 1.2, 3.2], \"color\": \"#C23B2E\", \"material\": \"metal\", \"trim\": \"#E8C86A\", \"group\": \"ferry\"}, {\"kind\": \"box\", \"label\": \"Ferry Deckhouse\", \"x\": -2.5, \"y\": 1.95, \"z\": -2.2, \"size\": [4.2, 1.3, 2.4], \"color\": \"#E8E0D0\", \"material\": \"enamel\", \"group\": \"ferry\"}, {\"kind\": \"box\", \"label\": \"Ferry Window Band\", \"x\": -2.5, \"y\": 2.1, \"z\": -1.02, \"size\": [3.9, 0.55, 0.1], \"color\": \"#9FD8E8\", \"material\": \"glass\", \"glow\": 2, \"group\": \"ferry\"}, {\"kind\": \"box\", \"label\": \"Ferry Funnel\", \"x\": -3.6, \"y\": 3.25, \"z\": -2.2, \"size\": [0.9, 1.1, 0.9], \"color\": \"#2E5E7A\", \"material\": \"metal\", \"trim\": \"#E8C86A\", \"group\": \"ferry\"}, {\"kind\": \"cylinder\", \"label\": \"Funnel Cap\", \"x\": -3.6, \"y\": 3.85, \"z\": -2.2, \"radius\": 0.48, \"height\": 0.18, \"color\": \"#1B1B1B\", \"material\": \"metal\", \"group\": \"ferry\"}, {\"kind\": \"box\", \"label\": \"Ferry Bow Light\", \"x\": 0.75, \"y\": 1.25, \"z\": -2.2, \"size\": [0.25, 0.25, 0.25], \"color\": \"#FFE9A0\", \"glow\": 3, \"material\": \"glass\", \"group\": \"ferry\"}, {\"kind\": \"cone\", \"label\": \"Ferry Mast\", \"x\": -1.2, \"y\": 3.6, \"z\": -2.2, \"radius\": 0.12, \"height\": 1.4, \"color\": \"#C8C8C8\", \"material\": \"metal\", \"group\": \"ferry\"}, {\"kind\": \"beam\", \"label\": \"Ferry Rigging\", \"x\": -1.2, \"y\": 4.2, \"z\": -2.2, \"end\": [-4.2, 1.3, -2.2], \"radius\": 0.03, \"color\": \"#111111\", \"material\": \"metal\", \"group\": \"ferry\"}, {\"kind\": \"sign\", \"label\": \"Destination Sign\", \"x\": 2.6, \"y\": 3.2, \"z\": 0.2, \"size\": [3.4, 0.9, 0.18], \"color\": \"#1B3A5C\", \"glow\": 3, \"material\": \"enamel\", \"finish\": {\"text\": \"LAST FERRY\"}}, \"yaw\": -18}, {\"kind\": \"box\", \"label\": \"Sign Post\", \"x\": 2.6, \"y\": 1.5, \"z\": 0.2, \"size\": [0.14, 3, 0.14], \"color\": \"#333333\", \"material\": \"metal\", \"yaw\": -18}, {\"kind\": \"sign\", \"label\": \"Harbour Sign\", \"x\": -4.5, \"y\": 2.6, \"z\": 0.4, \"size\": [2.2, 0.6, 0.15], \"color\": \"#6B1E2E\", \"glow\": 2, \"material\": \"enamel\", \"finish\": {\"text\": \"MUELLE 4\"}}, \"yaw\": 12}, {\"kind\": \"lamp\", \"x\": -1.5, \"z\": 3.6, \"color\": \"#FFE9A0\", \"glow\": 3, \"material\": \"metal\"}, {\"kind\": \"lamp\", \"x\": 4.2, \"z\": 3.6, \"color\": \"#7EE8FF\", \"glow\": 3, \"material\": \"metal\"}, {\"kind\": \"lamp\", \"x\": -4.8, \"z\": 3.4, \"color\": \"#FFE9A0\", \"glow\": 2, \"material\": \"metal\"}, {\"kind\": \"pole\", \"x\": -4.8, \"z\": 0.2, \"color\": \"#2E2E2E\", \"material\": \"metal\"}, {\"kind\": \"cylinder\", \"x\": -4.8, \"y\": 0.6, \"z\": 0.2, \"radius\": 0.28, \"height\": 0.25, \"color\": \"#222222\", \"material\": \"metal\"}, {\"kind\": \"box\", \"label\": \"Dock Box\", \"x\": 4.8, \"y\": 0.85, \"z\": 1.6, \"size\": [1.1, 1.1, 1.1], \"color\": \"#8A5A2E\", \"material\": \"timber\"}, {\"kind\": \"box\", \"label\": \"Luggage Crate\", \"x\": 4.8, \"y\": 0.35, \"z\": 2.9, \"size\": [1.0, 0.7, 0.7], \"color\": \"#6B7A3A\", \"material\": \"timber\", \"trim\": \"#E8C86A\"}, {\"kind\": \"box\", \"label\": \"Life Ring\", \"x\": 1.8, \"y\": 1.6, \"z\": 0.9, \"size\": [0.7, 0.7, 0.08], \"color\": \"#E8E0D0\", \"material\": \"wool\", \"trim\": \"#C23B2E\", \"yaw\": 8}, {\"kind\": \"cylinder\", \"label\": \"Puddle\", \"x\": 1.2, \"y\": 0.72, \"z\": 3.2, \"radius\": 0.9, \"height\": 0.03, \"color\": \"#3A7CA5\", \"material\": \"water\", \"glow\": 1, \"opacity\": 0.75}, {\"kind\": \"cylinder\", \"label\": \"Water Reflection\", \"x\": -2.5, \"y\": 0.05, \"z\": -5.5, \"radius\": 2.2, \"height\": 0.06, \"color\": \"#2A6A8A\", \"material\": \"water\", \"glow\": 1, \"opacity\": 0.7}, {\"kind\": \"rock\", \"x\": 6.2, \"y\": 0.4, \"z\": -1.5, \"scale\": 1.2, \"color\": \"#5A5E66\", \"material\": \"stone\"}, {\"kind\": \"rock\", \"x\": -6.4, \"y\": 0.35, \"z\": -1.0, \"scale\": 0.9, \"color\": \"#4A4E55\", \"material\": \"stone\"}], \"actors\": [{\"x\": 0.8, \"z\": 3.2, \"face\": \"gentle\", \"pose\": \"stand\", \"outfit\": \"jacket\", \"color\": \"#2E5E7A\", \"accent\": \"#E8C86A\", \"hat\": \"hood\", \"hair\": \"black\", \"skin\": \"warm\", \"yaw\": -135, \"visage\": {\"eyes\": 1.12, \"spacing\": 1.05, \"lids\": 0.82, \"lips\": 0.9, \"age\": 0.32, \"slant\": 0.35, \"arch\": 0.6, \"bridge\": -0.3, \"cheeks\": 0.25, \"smirk\": 0.3, \"irisScale\": 1.1, \"gazeX\": -0.6, \"gazeY\": 0.15}}], \"paths\": [{\"kind\": \"walk\", \"points\": [[-6, 4.2], [6, 4.2]], \"width\": 1.2}]}",
+          "contentHash": "e325cdfa6a8487b018de69716a30a86c05e6b5669a16a7dde859da90433019e6"
+        },
+        {
+          "id": "mapa",
+          "hash": "5722c6ed17d187fe920dacaf7eea3eea4e28b5c94535fc4c4a26c577dd38d4c4",
+          "stamp": "2026-12-18T23:40:11.078Z",
+          "ms": 6257,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 952,
+            "output": 773,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"era\":\"ps2\",\"world\":{\"art\":\"ps3\",\"theme\":\"wisp\"},\"name\":\"Mirelle Vane, Last Cartographer of the Sunken Realm\",\"shot\":\"portrait\",\"yaw\":20,\"look\":-5,\"nod\":4,\"twist\":0,\"face\":\"custom\",\"outfit\":\"tunic\",\"frame\":\"lanky\",\"jaw\":\"narrow\",\"skin\":\"olive\",\"skinColor\":\"#B9977B\",\"cut\":\"bun\",\"hair\":\"hair\",\"hairColor\":\"#D8D2C4\",\"expression\":\"surprised\",\"pose\":\"read\",\"prop\":\"tome\",\"color\":\"#1B2A38\",\"accent\":\"#2FFFE6\",\"pants\":\"#101A24\",\"hem\":0.82,\"flare\":0.35,\"collar\":\"scarf\",\"gear\":[\"circlet\",\"earrings\",\"scarf\",\"belt\",\"vest\"],\"fabric\":{\"pattern\":\"seal\",\"ink\":\"#2FFFE6\",\"tiles\":3},\"visage\":{\"eyes\":1.05,\"spacing\":0.95,\"lids\":0.72,\"lips\":0.85,\"age\":0.78,\"slant\":0.25,\"arch\":-0.35,\"bridge\":0.4,\"cheeks\":0.1,\"smirk\":-0.2,\"irisScale\":1.12,\"gazeX\":0,\"gazeY\":0},\"features\":{\"iris\":\"#2FFFE6\",\"marks\":[\"wrinkles\",\"mole\",\"blush\"]},\"ears\":\"long\",\"noseShape\":\"snub\"}",
+          "contentHash": "f29b6abe7498371b3382936692ee1b763c98a8ec8a140a807ad25652d845294d"
+        },
+        {
+          "id": "abismo",
+          "hash": "3c7554a6adc9dfcd8c6bbddbd7002f0baac69a5f6cdc29b56183f04edbd6b604",
+          "stamp": "2026-12-18T23:40:17.336Z",
+          "ms": 9873,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1402,
+            "output": 1261,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"name\":\"Guitarra Abisal Embrujada\",\"program\":[\"body=bevel(1.12,1.28,.24) | paint(#0F3D44) | material(wood)\",\"belly=bevel(.82,1.08,.28) | front(body) | inset() | paint(#145E5E) | material(paint)\",\"gill=bevel(.06,.78,.26) | left(body) | rotate(0,0,12) | paint(#0A252C) | material(paint)\",\"gill2=bevel(.06,.78,.26) | right(body) | rotate(0,0,-12) | paint(#0A252C) | material(paint)\",\"tail=bevel(.22,.62,.08) | bottom(body) | rotate(0,0,0) | paint(#1A6B6E) | material(paint)\",\"tailTip=bevel(.34,.28,.06) | bottom(tail) | paint(#2AA5A5) | material(paint)\",\"finL=bevel(.48,.28,.06) | left(body) | rotate(0,0,-28) | paint(#1A6B6E) | material(paint)\",\"finR=bevel(.48,.28,.06) | right(body) | rotate(0,0,28) | paint(#1A6B6E) | material(paint)\",\"neck=box(.23,1.28,.14) | top(body) | paint(#4A2E1B) | material(wood)\",\"neckBand=band(neck,.35,.55) | paint(#7CFFD9) | material(glass)\",\"fretboard=box(.20,1.18,.04) | front(neck) | paint(#171717) | material(rubber)\",\"headstock=bevel(.26,.52,.12) | top(neck) | paint(#0F3D44) | material(wood)\",\"headBand=band(headstock,.3,.6) | paint(#B8863B) | material(metal)\",\"eyeL=disc(body,front,-.62,.28,.24,.05) | paint(#B8863B) | material(metal)\",\"pupilL=disc(eyeL,front,0,0,.13,.03) | paint(#060B0C) | material(glass)\",\"eyeR=disc(body,front,.62,.28,.24,.05) | paint(#B8863B) | material(metal)\",\"pupilR=disc(eyeR,front,0,0,.13,.03) | paint(#060B0C) | material(glass)\",\"glowMark=disc(body,front,0,-.38,.34,.04) | paint(#7CFFD9) | material(glass)\",\"pickup1=disc(body,front,-.18,.02,.42,.06) | paint(#D9D9D9) | material(metal)\",\"pickup2=disc(body,front,.18,.02,.42,.06) | paint(#D9D9D9) | material(metal)\",\"bridge=bevel(.52,.14,.07) | front(body) | paint(#B8863B) | material(metal)\",\"knob1=cylinder(.07,.07,.08) | front(body) | at(.38,-.32,.12) | paint(#D94F4F) | material(rubber)\",\"knob2=cylinder(.07,.07,.08) | front(body) | at(.38,-.18,.12) | paint(#7CFFD9) | material(glass)\",\"sign=tile(body,front,0,-.72,.62,.16) | paint(#F2E2B3) | print(sign,ABYSS)\",\"string1=rod(neck,headstock,.012) | paint(#E8E8E8) | material(metal)\",\"string2=rod(body,headstock,.012) | paint(#C8C8C8) | material(metal)\",\"string3=rod(body,headstock,.012) | paint(#A8A8A8) | material(metal)\"]}",
+          "contentHash": "2482b29267379ec1c406075404e27cc46790530b4991bbe555ef69c239a80a55"
+        },
+        {
+          "id": "faro",
+          "hash": "ef3410c0a6404800d25899d2e88c8838f555b5deab482fdd12c0eb5f1543ed46",
+          "stamp": "2026-12-19T00:26:23.990Z",
+          "ms": 21984,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1673,
+            "output": 2480,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"name\":\"Faro Brillo, el caracol farero\",\"program\":[\"foot=form(1.3,.28,1.8,.88,.92,.05) | paint(#B9832A) | material(rubber)\",\"body=form(1.05,.62,1.4,.86,.9,.08) | top(foot) | paint(#2E7D7B) | detail(inlay,4,#D9A441) | material(leather)\",\"tail=sphere(.3) | back(body) | paint(#1F5E5C) | material(leather)\",\"head=form(.98,.78,.92,.86,.72,.04) | front(body,0,.12) | paint(#D9A441) | material( metal)\",\"crest=sphere(.24) | top(head) | paint(#2E7D7B) | material(cloth)\",\"antenna=cylinder(.05,.58,.05) | top(head,-.45,0) | pair() | rotate(-22,0,0) | paint(#8A5A1E) | material(metal)\",\"eye=sphere(.16) | top(antenna) | pair() | paint(#FFF3C4) | material(glass)\",\"pupil=sphere(.075) | front(eye) | pair() | paint(#1A2430) | material(glass)\",\"compass=sphere(.16) | front(head,.55,.35) | paint(#FFD34D) | material(glass)\",\"towerBase=cylinder(.68,.38,.68) | top(body,-.25,-.1) | paint(#8A5A1E) | material(stone)\",\"tower=cylinder(.5,1.35,.5) | top(towerBase) | paint(#2E7D7B) | oval(#FFD34D,0,.45,.5,.42) | oval(#F2E3B8,0,-.35,.42,.3) | material(paint)\",\"trim1=ring(.56,.13,.56) | band(tower,.08,.28) | paint(#D9A441) | material(metal)\",\"trim2=ring(.56,.13,.56) | band(tower,.62,.82) | paint(#D9A441) | material(metal)\",\"gallery=cylinder(.64,.16,.64) | top(tower) | paint(#8A5A1E) | material(metal)\",\"lanternRoom=cylinder(.43,.58,.43) | top(gallery) | paint(#BFE8E4) | material(glass)\",\"lantern=cylinder(.28,.42,.28) | top(lanternRoom) | spin(6s,z) | paint(#FFD34D) | material(light)\",\"beam=cone(.22,.85,.22) | front(lantern) | rotate(90,0,0) | spin(6s,z) | paint(#FFD34D) | material(light)\",\"roof=cone(.62,.55,.62) | at(0,3.08,0) | paint(#B3453B) | material( metal)\",\"finial=sphere(.13) | at(0,3.42,0) | paint(#FFD34D) | material(metal)\",\"door=bevel(.34,.62,.12) | front(tower,0,-.58) | paint(#7A4A22) | material(wood)\",\"satchel=bevel(.42,.5,.28) | right(body,.3,.1) | paint(#7A4A22) | material(leather)\",\"satchelFlap=bevel(.44,.18,.3) | top(satchel) | paint(#B3453B) | material(leather)\",\"scroll=cylinder(.09,.55,.09) | top(satchel) | rotate(90,0,0) | paint(#F2E3B8) | material(paper)\",\"tentacle=cylinder(.06,.32,.06) | top(foot,.55,.55) | pair() | paint(#D9A441) | material(metal)\",\"shellRing=ring(.38,.12,.38) | left(tower,0,.35) | rotate(0,90,0) | paint(#F2E3B8) | material( stone)\"]}",
+          "contentHash": "8218d42e4b4c9c871f62056e068b19884952f977a771979a96f5116eaf0a8455"
+        }
+      ]
+    },
+    "b": {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "results": [
+        {
+          "id": "sol",
+          "hash": "42ce6eadb06bd1d3a1ef7ee09260a52f6cfc93056743f1df7609a7af239c2f80",
+          "stamp": "2026-12-18T23:50:36.558Z",
+          "ms": 11088,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1447,
+            "output": 958,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\n  \"name\": \"Vendevida\",\n  \"program\": [\n    \"style(aether)\",\n    \"hull=bevel(3.1,1.5,1.95) | at(0,1.55,0) | paint(#6B4E3D) | material(wood) | detail(panel)\",\n    \"skirt=bevel(3.3,.34,2.15) | bottom(hull,0,0) | paint(#2E2520) | material(metal)\",\n    \"trim=band(hull,.16,.24) | paint(#C99A3D) | material(metal)\",\n    \"glass=profile(.9,1.25,.9,.55,.78,1,.78,.55) | top(hull,0,0) | paint(#A9D7D6) | material(glass) | oval(#FFD27A,0,.05,.5,.44) | open(top)\",\n    \"cork=cylinder(.44,.24,.44) | top(glass,0,0) | paint(#8A5A36) | material(wood)\",\n    \"cap=band(cork,.6,1) | paint(#C99A3D) | material(metal)\",\n    \"ringBase=ring(1.08,.22,1.08) | at(0,2.98,-.16) | rotate(90,0,0) | paint(#3A2D24) | material(metal)\",\n    \"dial=disc(ringBase,front,0,0,.82,.1) | paint(#1C1714) | material(paint)\",\n    \"sun=sphere(.55) | front(ringBase,0,0) | spin(6s,z) | paint(#FFC43D) | material(light) | detail(inlay,8,#FFE9A6)\",\n    \"coinPlate=tile(hull,front,.62,.12,.62,.42) | paint(#2B2420) | material(metal)\",\n    \"slot=box(.4,.035,.02) | front(coinPlate,0,.18) | paint(#0D0B0A) | material(rubber)\",\n    \"warning=sphere(.1) | front(coinPlate,0,-.62) | paint(#F4573E) | material(light)\",\n    \"armor=bevel(1.16,.26,1.34) | top(hull,-.62,0) | paint(#3B5B63) | material(metal)\",\n    \"lens=tile(hull,front,-.62,.2,.5,.22) | paint(#FF9A32) | material(light)\",\n    \"arm=cylinder(.13,.7,.13) | right(hull,.3,.62) | rotate(0,0,28) | paint(#B58A45) | material(metal)\",\n    \"hand=sphere(.2) | top(arm,0,0) | paint(#C99A3D) | material(metal)\",\n    \"jarBody=profile(.5,.68,.5,.6,.84,1,.84,.6) | top(hull,.62,0) | paint(#BFE5E2) | material(glass) | open(top)\",\n    \"sunInside=sphere(.19) | top(jarBody,0,0) | paint(#FFD27A) | material(light)\",\n    \"jarLid=band(jarBody,.9,1) | paint(#C99A3D) | material(metal)\",\n    \"tag=tile(jarBody,front,0,-.62,.26,.18) | paint(#E8D8B0) | material(paper) | print(tag,SUN)\",\n    \"leverBase=sphere(.11) | front(hull,-.78,.3) | paint(#2E2520) | material(metal)\",\n    \"lever=rod(leverBase,hand,.055) | paint(#8999A9) | material(metal)\",\n    \"key=cylinder(.08,.2,.08) | right(skirt,0,0) | rotate(0,0,90) | paint(#C99A3D) | material(metal)\",\n    \"footL=disc(skirt,bottom,.72,0,.42,.16) | mount(skirt) | pair() | paint(#1C1714) | material(rubber)\"\n  ]\n}",
+          "contentHash": "7af9d079b9d99b027d3f6aaa5dd04f0341ea9d6878c854c7696d5872d78c93d9"
+        },
+        {
+          "id": "correo",
+          "hash": "c2a3799d0827b88b1f7c0104cb2ab651aee7842b547174796c55aca107b28897",
+          "stamp": "2026-12-18T23:52:26.515Z",
+          "ms": 13393,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1501,
+            "output": 1199,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\"name\":\"Nubeo, cartero celeste\",\"program\":[\"cuerpo=form(.74,.86,.66,.62,.5,.1) | paint(#3E7C8C) | material(fur)\",\"pecho=form(.56,.5,.5,.7,.85,.2) | top(cuerpo) | paint(#E8DFC6) | material(fur)\",\"cabeza=form(.92,.66,.78,.42,.52,.04) | top(pecho) | paint(#F2E3C4) | material(fur) | eyes(#2B5C74,.42,.08,.38,.34,.16) | mouth(#6A3B3F,-.34,.5,.1,.02)\",\"hocico=form(.5,.28,.44,.92,.78,.16) | front(cabeza,0,-.36) | paint(#FFF4E0) | material(fur)\",\"nariz=sphere(.14) | front(hocico,0,.5) | paint(#4A2F33) | material(rubber)\",\"orejaDer=cone(.26,.42,.22) | top(cabeza,.62,0) | inset() | rotate(0,0,-12) | paint(#3E7C8C) | material(fur)\",\"orejaIzq=cone(.26,.42,.22) | top(cabeza,-.62,0) | inset() | rotate(0,0,9) | paint(#3E7C8C) | material(fur)\",\"bufanda=ring(.62,.16,.54) | top(pecho) | paint(#D9573F) | material(cloth)\",\"cartera=form(.6,.52,.36,.7,.88,.14) | back(cuerpo,0,.1) | paint(#B9863F) | material(leather) | detail(panel)\",\"solapa=form(.58,.18,.3,.9,.6,.3) | top(cartera) | paint(#8E6329) | material(leather)\",\"hebilla=box(.14,.14,.06) | front(solapa,0,-.2) | paint(#E9B840) | material(metal)\",\"sello=cylinder(.18,.03,.18) | front(cartera,.5,.36) | rotate(90,0,0) | paint(#D9573F) | material(paper)\",\"carta=box(.26,.34,.04) | top(cartera,-.28,.1) | rotate(6,0,0) | paint(#F7F0DC) | material(paper)\",\"gorra=profile(.66,.26,.62,.8,.94,.7,.4) | top(cabeza,0,.52) | paint(#2E6172) | material(cloth)\",\"visera=form(.44,.08,.3,.9,.7,.5) | front(gorra,0,-.6) | paint(#1F4656) | material(cloth)\",\"placa=cylinder(.1,.03,.1) | front(gorra,0,.1) | rotate(90,0,0) | paint(#E9B840) | material(metal)\",\"bolso=form(.44,.4,.26,.72,.86,.2) | left(cuerpo,.42,.16) | paint(#A8793A) | material(leather)\",\"correa=ring(.3,.06,.5) | top(bolso) | paint(#7E5726) | material(leather)\",\"brazoDer=sphere(.2) | right(cuerpo) | move(0,-.3,.02) | paint(#3E7C8C) | material(fur)\",\"manoDer=sphere(.17) | right(brazoDer) | move(-.2,-.44,.22) | paint(#FFF4E0) | material(fur)\",\"brazoIzq=sphere(.2) | left(cuerpo) | move(0,-.3,.02) | paint(#3E7C8C) | material(fur)\",\"manoIzq=sphere(.17) | left(brazoIzq) | move(.14,-.44,.26) | paint(#FFF4E0) | material(fur)\",\"pataDer=form(.3,.66,.32,.82,.72,.18) | bottom(cuerpo,.5,0) | rotate(0,0,-5) | paint(#3E7C8C) | material(fur)\",\"pieDer=form(.36,.22,.52,.86,.56,.3) | bottom(pataDer) | paint(#FFF4E0) | material(fur)\",\"pataIzq=form(.3,.66,.32,.82,.72,.18) | bottom(cuerpo,-.5,0) | rotate(0,0,4) | paint(#3E7C8C) | material(fur)\",\"pieIzq=form(.36,.22,.52,.86,.56,.3) | bottom(pataIzq) | paint(#FFF4E0) | material(fur)\",\"cola=sphere(.34) | back(cuerpo,-.56,.3) | paint(#FFF4E0) | material(fur)\",\"luciernaga=sphere(.1) | top(manoDer) | paint(#F3D34A) | material(light)\"]}",
+          "contentHash": "2a8b30a12cbb9420db66d84db9af33cf92ac36d5a0642ce448f82d5e733ad3de"
+        },
+        {
+          "id": "puerto",
+          "hash": "49ce5a231100fff8c73c9560aed14a2f12fb49ce96a7a10543737faabdaf9a58",
+          "stamp": "2026-12-18T23:52:39.911Z",
+          "ms": 8820,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1901,
+            "output": 777,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\"era\":\"ps2\",\"light\":\"night\",\"ground\":\"paving\",\"seed\":84217,\"world\":{\"theme\":\"cinder\",\"palette\":\"lagoon\",\"horizon\":\"sea\",\"weather\":\"rain\",\"art\":\"ps2\",\"sun\":\"hidden\",\"orbit\":\"moons\"},\"camera\":[8,3.4,14,0,1.4,-4],\"hero\":\"Embarcadero del Faro\",\"items\":[{\"kind\":\"slab\",\"label\":\"Muelle de tablones\",\"x\":0,\"y\":0.12,\"z\":-2,\"size\":[11,0.24,15],\"color\":\"#6F5B4A\",\"material\":\"timber\",\"finish\":{\"pattern\":\"wood\",\"ink\":\"#3F342C\",\"tiles\":6}},{\"kind\":\"apartment\",\"label\":\"Terminal del Faro\",\"x\":-4.5,\"y\":0,\"z\":-8.5,\"size\":[5.5,4.2,4.5],\"roofShape\":\"gable\",\"color\":\"#344C57\",\"trim\":\"#C99B4D\",\"material\":\"concrete\",\"finish\":{\"pattern\":\"brick\",\"ink\":\"#293C45\",\"tiles\":4}},{\"kind\":\"roof\",\"x\":-4.5,\"y\":4.2,\"z\":-8.5,\"size\":[6.2,1.2,5.2],\"color\":\"#7C3E32\",\"material\":\"tiles\"},{\"kind\":\"window\",\"x\":-5.9,\"y\":2.1,\"z\":-6.2,\"size\":[1.1,1.4,0.12],\"color\":\"#F2C66D\",\"glow\":2.4,\"material\":\"glass\"},{\"kind\":\"window\",\"x\":-3.4,\"y\":2.1,\"z\":-6.2,\"size\":[1.1,1.4,0.12],\"color\":\"#F2C66D\",\"glow\":2.4,\"material\":\"glass\"},{\"kind\":\"door\",\"x\":-4.6,\"y\":1.05,\"z\":-6.18,\"size\":[1.2,2.1,0.1],\"color\":\"#814530\",\"material\":\"timber\"}],\"actors\":[{\"x\":3.4,\"z\":1.2,\"face\":\"gentle\",\"pose\":\"stand\",\"outfit\":\"overcoat\",\"color\":\"#3B5565\",\"accent\":\"#D0A34D\",\"hat\":\"beanie\",\"yaw\":-20,\"visage\":{\"eyes\":1.02,\"spacing\":0.96,\"lids\":0.9,\"lips\":0.96,\"age\":0.55,\"slant\":0.08,\"arch\":0.42,\"bridge\":0.38,\"cheeks\":0.24,\"smirk\":-0.18,\"irisScale\":0.98,\"gazeX\":-0.42,\"gazeY\":-0.08}}],\"paths\":[{\"kind\":\"walk\",\"points\":[[-4.2,5.7],[-1.2,3.2],[2.8,1.9],[7.6,3.8]],\"width\":1.3}],\"signs\":[{\"kind\":\"sign\",\"label\":\"Letrero luminoso\",\"x\":1.1,\"y\":2.35,\"z\":-5.1,\"yaw\":8,\"size\":[3.4,0.9,0.14],\"color\":\"#173943\",\"trim\":\"#F7D27A\",\"glow\":3,\"material\":\"glass\",\"finish\":{\"text\":\"ULTIMO FERRY\"}}]}",
+          "contentHash": "2a343e50b19fb731792121d21f9abeb26d81b1039ac1599f1394e13ffd6e1b1a"
+        },
+        {
+          "id": "mapa",
+          "hash": "de1e71d3684d286d3e70a47f49d84d34867e6e1b6e43b0e135d42139af732a3a",
+          "stamp": "2026-12-18T23:52:48.732Z",
+          "ms": 6156,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 848,
+            "output": 504,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\n  \"era\": \"ps2\",\n  \"world\": {\n    \"art\": \"ps3\",\n    \"theme\": \"wisp\"\n  },\n  \"shot\": \"portrait\",\n  \"name\": \"Maren Vey, Last Cartographer of drownedVael\",\n  \"yaw\": 24,\n  \"look\": -8,\n  \"expression\": \"surprised\",\n  \"pose\": \"stand\",\n  \"prop\": \"none\",\n  \"gesture\": \"reach\",\n  \"outfit\": \"overcoat\",\n  \"frame\": \"lanky\",\n  \"hat\": \"scarf\",\n  \"coat\": {\n    \"hem\": 0.82,\n    \"flare\": 0.34,\n    \"collar\": \"stand\"\n  },\n  \"skin\": \"olive\",\n  \"jaw\": \"long\",\n  \"cut\": \"swept\",\n  \"color\": \"#1E3A4A\",\n  \"accent\": \"#39E6D1\",\n  \"pants\": \"#10232B\",\n  \"hairColor\": \"#B9C6C2\",\n  \"skinColor\": \"#8A8A72\",\n  \"features\": {\n    \"iris\": \"#39E6D1\",\n    \"marks\": [\n      \"freckles\",\n      \"wrinkles\",\n      \"liner\",\n      \"mole\"\n    ]\n  },\n  \"facialHair\": \"stubble\",\n  \"visage\": {\n    \"eyes\": 1.18,\n    \"spacing\": 1.04,\n    \"lids\": 0.78,\n    \"lips\": 0.94,\n    \"age\": 0.78,\n    \"slant\": -0.18,\n    \"arch\": 0.24,\n    \"bridge\": 0.16,\n    \"cheeks\": -0.34,\n    \"smirk\": -0.08,\n    \"irisScale\": 0.88,\n    \"gazeX\": -0.18,\n    \"gazeY\": 0.22\n  },\n  \"gear\": [\n    \"circlet\",\n    \"earrings\",\n    \"scarf\",\n    \"belt\",\n    \"gloves\"\n  ],\n  \"fabric\": {\n    \"pattern\": \"wave\",\n    \"ink\": \"#7FE8DD\",\n    \"tiles\": 9\n  }\n}",
+          "contentHash": "15b7f30456baf8f690a0cae008274aa7e02b22de652283019eb38c1dfb5b5253"
+        },
+        {
+          "id": "setas",
+          "hash": "02ee8cb7caa97eba85a3254c51e4d646e9dc66ebb78e390c5138344977986458",
+          "stamp": "2026-12-18T23:52:54.889Z",
+          "ms": 11084,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1410,
+            "output": 839,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\n  \"name\": \"MotoSeta\",\n  \"program\": [\n    \"style(deco)\",\n    \"hull=form(1.28,.58,2.7,.62,.7,0.08) | material(paint) | paint(#d9a65c)\",\n    \"cowe=profile(.78,.36,.92,.35,.6,.5,.25) | front(hull,-.55,0) | paint(#d9a65c)\",\n    \"rearBody=taper(.52,.3,.98,.18) | back(hull) | paint(#d9a65c)\",\n    \"seat=bevel(.62,.18,1.05) | top(hull,0,.05) | paint(#5b3a2b) | material(leather)\",\n    \"tank=profile(.72,.42,.95,.2,.5,.85,.55) | top(hull,0,-.38) | paint(#6fae4a)\",\n    \"fenderFront=form(.5,.16,.72,.35,.7,0) | front(hull,0,.55) | paint(#6fae4a)\",\n    \"forkTube=cylinder(.09,1.05,.09) | rotate(90,0,0) | front(hull,0,.8) | paint(#8f939a)\",\n    \"headlamp=disc(forkTube,front,0,0,.34,.12) | paint(#f4e7c3)\",\n    \"headGlass=disc(headlamp,front,0,0,.26,.05) | paint(#fff2b8)\",\n    \"gripBar=cylinder(.07,.92,.07) | rotate(0,0,90) | top(hull,0,.75) | paint(#3b3b40)\",\n    \"tireFront=disc(hull,left,0,.92,.62,.26) | inset() | pair() | paint(#292733) | material(rubber)\",\n    \"hubFront=disc(tireFront,left,0,0,.26,.09) | pair() | paint(#c9a24b)\",\n    \"tireRear=disc(hull,left,0,-.92,.7,.3) | inset() | pair() | paint(#292733) | material(rubber)\",\n    \"hubRear=disc(tireRear,left,0,0,.32,.1) | pair() | paint(#c9a24b)\",\n    \"rack=bevel(.86,.1,.72) | back(hull,0,.35) | paint(#7f8278)\",\n    \"rackBand=band(rack,.1,.2) | paint(#c9a24b)\",\n    \"basket=box(.72,.32,.58) | top(rack) | paint(#b38342) | material(wood)\",\n    \"basketInlay=band(basket,.1,.2) | paint(#e3bc6b)\",\n    \"mushroomCap=profile(.62,.26,.62,.55,.95,.6,.15) | top(basket) | paint(#d65b4a)\",\n    \"capSpot=disc(mushroomCap,front,0,.1,.13,.03) | paint(#f7e7c2) | pair()\",\n    \"mushroomStem=cylinder(.18,.34,.18) | bottom(mushroomCap) | paint(#efe0b8)\",\n    \"rackLight=sphere(.13) | back(rack,0,.18) | paint(#ffd76e) | material(light)\",\n    \"plate=tile(hull,back,0,0,.48,.16) | print(plate,SETA)\",\n    \"vent=box(.03,.22,.026) | front(hull,-.55,-.1) | row(4,x,.1) | paint(#4b4538)\"\n  ]\n}",
+          "contentHash": "564dc5a0afe6545c51670e0eddafb49922fb2fe7356bbaa1018d375e4992d10f"
+        },
+        {
+          "id": "faro",
+          "hash": "b2022309f537de71a54b50819c25de9be53b24faff497f761ee4d59a3052753e",
+          "stamp": "2026-12-19T00:05:36.379Z",
+          "ms": 8212,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1570,
+            "output": 1127,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\"name\":\"Farola Caracol\",\"program\":[\"body=form(1.02,.62,1.5,.58,.68,.2) | at(0,.34,.1) | paint(#C69A4B) | material(metal)\",\"foot=form(.9,.22,1.36,.42,.86,.12) | at(0,.11,.1) | paint(#9E7434) | material(metal)\",\"belly=form(.72,.28,1.12,.2,.72,.05) | at(0,.28,.78) | paint(#E4C981) | material(metal)\",\"band=band(body,.18,.34) | paint(#7E5A2A)\",\"tail=profile(.42,.3,.66,.12,.34,.58,.42,.16) | at(0,.42,-.72) | rotate(-16,0,0) | paint(#B98A3D) | material(metal)\",\"tailCurl=sphere(.2) | at(0,.55,-1.04) | paint(#E4C981) | material(metal)\",\"neck=form(.46,.58,.42,.42,.52,.12) | top(body,0,-.3) | rotate(12,0,0) | paint(#C69A4B) | material(metal)\",\"snout=bevel(.56,.36,.48) | top(neck,0,.1) | paint(#D8AF60) | material(metal)\",\"smile=ink(#6B4318,.045,-.34,.08,.3,.08) | at(0,0,0)\",\"eyeA=sphere(.17) | top(snout,-.22,.24) | pair() | paint(#F4E3B2) | material(glass) | rotate(0,25,0)\",\"pupilA=sphere(.075) | front(eyeA,0,.12) | pair() | paint(#1E2A2C) | material(glass)\",\"antennaL=rod(top(snout,-.22,.35),top(eyeA,-.02,.3),.055,.04) | paint(#B98A3D) | material(metal)\",\"antennaR=rod(top(snout,.22,.35),top(eyeA,.02,.3),.055,.04) | paint(#B98A3D) | material(metal)\",\"hornL=cone(.07,.24,.07) | top(eyeA,0,-.1) | pair() | paint(#E4C981) | material(metal)\",\"shellBase=form(.72,.28,.72,.64,.48,.1) | top(body,0,-.2) | paint(#A77C36) | material(metal)\",\"lighthouse=profile(.56,1.16,.56,.94,.82,.66,.58,.5,.72) | top(shellBase) | paint(#F2E6C6) | material(stone)\",\"stripe=band(lighthouse,.38,.5) | paint(#B3453B)\",\"gallery=ring(.74,.1,.74) | top(lighthouse,0,.5) | paint(#8E6A2E) | material(metal)\",\"lanternCore=cylinder(.42,.4,.42) | top(gallery) | paint(#FFE9A8) | material(glass)\",\"mullionA=bevel(.035,.42,.035) | top(gallery,-1,.1) | pair() | paint(#7E5A2A) | material(metal)\",\"mullionB=bevel(.035,.42,.03) | top(gallery,0,1) | pair() | rotate(0,90,0) | paint(#7E5A2A) | material(metal)\",\"roof=cone(.62,.34,.62) | top(lanternCore) | paint(#B3453B) | material(metal)\",\"finial=sphere(.11) | top(roof) | paint(#F2C14E) | material(metal)\",\"beacon=sphere(.16) | top(finial) | paint(#FFE27A) | material(light) | spin(6s,y)\",\"armL=rod(body,body,.09,.06) | paint(#B98A3D) | material(metal) | rotate(0,0,-28)\",\"armR=rod(body,body,.09,.06) | paint(#B98A3D) | material(metal) | rotate(0,0,28)\",\"clawL=sphere(.15) | at(-.44,.38,.42) | pair() | paint(#E4C981) | material(metal)\",\"crate=bevel(.34,.3,.34) | at(.96,.4,.18) | paint(#8E6A2E) | material(wood) | detail(panel)\",\"lamp=ring(.32,.08,.32) | at(-.78,.62,.2) | rotate(0,0,30) | paint(#F2C14E) | material(metal)\"]}",
+          "contentHash": "0dda1973c51ac9cb980aca09e904d49f2e620f26ac57220566d847a99bdd5c35"
+        }
+      ]
+    }
+  },
+  "control": {
+    "a": {
+      "model": "muse-glimmer-1.5",
+      "effort": "off",
+      "results": [
+        {
+          "id": "sol",
+          "hash": "42ce6eadb06bd1d3a1ef7ee09260a52f6cfc93056743f1df7609a7af239c2f80",
+          "stamp": "2026-12-18T23:52:08.519Z",
+          "ms": 74050,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "length",
+          "tokens": {
+            "input": 1549,
+            "output": 8192,
+            "reasoning": null,
+            "cached": 0
+          },
+          "error": "LENGTH"
+        },
+        {
+          "id": "correo",
+          "hash": "c2a3799d0827b88b1f7c0104cb2ab651aee7842b547174796c55aca107b28897",
+          "stamp": "2026-12-18T23:53:22.573Z",
+          "ms": 71809,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "length",
+          "tokens": {
+            "input": 1603,
+            "output": 8192,
+            "reasoning": null,
+            "cached": 1086
+          },
+          "error": "LENGTH"
+        },
+        {
+          "id": "puerto",
+          "hash": "49ce5a231100fff8c73c9560aed14a2f12fb49ce96a7a10543737faabdaf9a58",
+          "stamp": "2026-12-18T23:54:34.385Z",
+          "ms": 78530,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "length",
+          "tokens": {
+            "input": 1973,
+            "output": 8192,
+            "reasoning": null,
+            "cached": 1456
+          },
+          "error": "LENGTH"
+        },
+        {
+          "id": "mapa",
+          "hash": "de1e71d3684d286d3e70a47f49d84d34867e6e1b6e43b0e135d42139af732a3a",
+          "stamp": "2026-12-18T23:55:52.917Z",
+          "ms": 24046,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 952,
+            "output": 3927,
+            "reasoning": null,
+            "cached": 435
+          },
+          "content": "{\"era\":\"ps2\",\"world\":{\"art\":\"ps3\",\"theme\":\"wisp\"},\"name\":\"Selene Maris\",\"shot\":\"portrait\",\"face\":\"custom\",\"outfit\":\"overcoat\",\"frame\":\"regular\",\"jaw\":\"narrow\",\"skin\":\"warm\",\"cut\":\"long\",\"expression\":\"surprised\",\"pose\":\"stand\",\"prop\":\"none\",\"hat\":\"hair\",\"yaw\":20,\"look\":-10,\"nod\":2,\"twist\":-6,\"color\":\"#122A2E\",\"accent\":\"#4DE8D0\",\"pants\":\"#0C1A1D\",\"hairColor\":\"#B7C2BB\",\"skinColor\":\"#D2A084\",\"hem\":0.88,\"flare\":0.3,\"collar\":\"lapels\",\"gear\":[\"cape\",\"earrings\",\"belt\",\"satchel\"],\"fabric\":{\"pattern\":\"wave\",\"ink\":\"#4DE8D0\",\"tiles\":6},\"visage\":{\"eyes\":1.18,\"spacing\":1.02,\"lids\":1.08,\"lips\":0.78,\"age\":0.82,\"slant\":0.3,\"arch\":0.6,\"bridge\":0.35,\"cheeks\":0.4,\"smirk\":-0.35,\"irisScale\":1.12,\"gazeX\":-0.2,\"gazeY\":0.05},\"features\":{\"iris\":\"#6FFFE9\",\"marks\":[\"wrinkles\",\"scar\",\"mole\"]}}",
+          "contentHash": "2d63caa807166aba363a490428d86f5e9569195bc61c61f92c7adfe74ad5a6f6"
+        },
+        {
+          "id": "abismo",
+          "hash": "9160dfaf1a21be05bd690e80fbc8a1e1a9d55f4398d3665812e5bc448f442373",
+          "stamp": "2026-12-18T23:56:16.964Z",
+          "ms": 72311,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "length",
+          "tokens": {
+            "input": 1402,
+            "output": 8192,
+            "reasoning": null,
+            "cached": 885
+          },
+          "error": "LENGTH"
+        }
+      ]
+    },
+    "b": {
+      "model": "deepseek-v4.1-flash",
+      "effort": "low",
+      "results": [
+        {
+          "id": "sol",
+          "hash": "348b45eaac648f5aac7ed2c0c2b50b60e485e02dcc2a729ac11ea7827b3bf9c7",
+          "stamp": "2026-12-18T23:40:51.443Z",
+          "ms": 38005,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "length",
+          "tokens": {
+            "input": 1472,
+            "output": 8192,
+            "reasoning": 8192,
+            "cached": 0
+          },
+          "error": "LENGTH"
+        },
+        {
+          "id": "correo",
+          "hash": "c503f13e9c9e4fb15557700108d5c04f62b94d9bc5b31362746e0829e057b1d2",
+          "stamp": "2026-12-18T23:41:29.450Z",
+          "ms": 60022,
+          "error": "TRANSPORT_OR_JSON"
+        },
+        {
+          "id": "puerto",
+          "hash": "2fea56bbe91676914e692b16433b277033a718727c73481d767ec8989097f23d",
+          "stamp": "2026-12-18T23:50:06.721Z",
+          "ms": 60615,
+          "error": "TRANSPORT_OR_JSON"
+        },
+        {
+          "id": "mapa",
+          "hash": "5722c6ed17d187fe920dacaf7eea3eea4e28b5c94535fc4c4a26c577dd38d4c4",
+          "stamp": "2026-12-18T23:56:34.291Z",
+          "ms": 56424,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 873,
+            "output": 6430,
+            "reasoning": 6043,
+            "cached": 0
+          },
+          "content": "{\n  \"era\": \"ps2\",\n  \"world\": { \"art\": \"ps3\", \"theme\": \"wisp\" },\n  \"shot\": \"portrait\",\n  \"name\": \"Maren Vey\",\n  \"face\": \"custom\",\n  \"outfit\": \"overcoat\",\n  \"hem\": 0.9,\n  \"flare\": 0.4,\n  \"collar\": \"stand\",\n  \"frame\": \"lanky\",\n  \"jaw\": \"long\",\n  \"skin\": \"olive\",\n  \"cut\": \"swept\",\n  \"expression\": \"surprised\",\n  \"pose\": \"read\",\n  \"prop\": \"tome\",\n  \"hat\": \"hair\",\n  \"yaw\": 22,\n  \"look\": -8,\n  \"color\": \"#15444C\",\n  \"accent\": \"#6BFFE2\",\n  \"pants\": \"#0B1F25\",\n  \"hairColor\": \"#D6F3ED\",\n  \"skinColor\": \"#B58B67\",\n  \"gear\": [\"cape\", \"satchel\", \"belt\", \"gloves\", \"earrings\"],\n  \"fabric\": { \"pattern\": \"wave\", \"ink\": \"#0B2A31\", \"tiles\": 7 },\n  \"visage\": {\n    \"eyes\": 1.24,\n    \"spacing\": 1.02,\n    \"lids\": 1.04,\n    \"lips\": 0.9,\n    \"age\": 0.82,\n    \"gazeX\": 0,\n    \"gazeY\": 0\n  },\n  \"features\": {\n    \"iris\": \"#6BFFE2\",\n    \"marks\": [\"wrinkles\", \"freckles\", \"scar\"]\n  }\n}",
+          "contentHash": "d7893ab66796eb64f0f5a32d75f540fcb14ae77e59440027934e42ae91db98c0"
+        },
+        {
+          "id": "setas",
+          "hash": "d4d9343bdb3bbbe103579738514108394c70d6c44a81e98a3d2d20e1a653dacc",
+          "stamp": "2026-12-18T23:57:30.719Z",
+          "ms": 54178,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "length",
+          "tokens": {
+            "input": 1435,
+            "output": 8192,
+            "reasoning": 8195,
+            "cached": 0
+          },
+          "error": "LENGTH"
+        }
+      ]
+    }
+  },
+  "correction": {
+    "a": {
+      "model": "muse-glimmer-1.5",
+      "effort": "low",
+      "results": [
+        {
+          "id": "faro",
+          "hash": "d7d9ae8428b0db387f369cfc2e6577b9f520dbbfca653e01fd3f42e2a50399d1",
+          "stamp": "2026-12-19T00:29:22.090Z",
+          "ms": 2212,
+          "returnedModel": "muse-glimmer-1.5",
+          "finish": "stop",
+          "tokens": {
+            "input": 1428,
+            "output": 317,
+            "reasoning": null,
+            "cached": 0
+          },
+          "content": "{\"edits\":[[12,\"trim1=band(tower,.08,.28) | paint(#D9A441) | material(metal)\"],[13,\"trim2=band(tower,.62,.82) | paint(#D9A441) | material(metal)\"]]}",
+          "contentHash": "c5e1a60f8dbd24c9f2879d4716963c393dec407bc36793a9c97266aa369bedec",
+          "parent": "8218d42e4b4c9c871f62056e068b19884952f977a771979a96f5116eaf0a8455"
+        }
+      ]
+    },
+    "b": {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "results": [
+        {
+          "id": "faro",
+          "hash": "36c39552999cc411d2bce79ab33fc0d2b89b73b1ba4bee6c2996c46821fb4d62",
+          "stamp": "2026-12-19T00:28:46.250Z",
+          "ms": 2909,
+          "returnedModel": "deepseek-v4.1-flash",
+          "finish": "stop",
+          "tokens": {
+            "input": 1662,
+            "output": 300,
+            "reasoning": 0,
+            "cached": 0
+          },
+          "content": "{\"edits\":[[9,\"\"],[11,\"pupilA=sphere(.075) | front(eyeA,0,.12) | pair() | paint(#1E2A2C) | material(glass)\"],[12,\"antennaL=rod(snout,eyeA,.055) | paint(#B98A3D) | material(metal)\"],[13,\"antennaR=rod(snout,eyeA,.055) | paint(#B98A3D) | material(metal)\"],[14,\"hornL=cone(.07,.24,.07) | top(eyeA,0,-.1) | pair() | paint(#E4C981) | material(metal)\"],[21,\"mullionB=bevel(.035,.42,.03) | top(gallery,.2,1) | pair() | rotate(0,90,0) | paint(#7E5A2A) | material(metal)\"],[25,\"armL=shaft(.09,.44,.09) | at(-.44,.38,.42) | rotate(0,0,-28) | paint(#B98A3D) | material(metal)\"],[26,\"armR=shaft(.09,.44,.09) | at(.44,.38,.42) | rotate(0,0,28) | paint(#B98A3D) | material(metal)\"]]}",
+          "contentHash": "c4eb2e4dd75fa933b67a4e1132ee90555448492cb47b1a1eea74f0ccb87daa3b",
+          "parent": "0dda1973c51ac9cb980aca09e904d49f2e620f26ac57220566d847a99bdd5c35"
+        }
+      ]
+    }
+  },
+  "interruptions": [
+    {
+      "model": "deepseek-v4.1-flash",
+      "effort": "low",
+      "id": "sol",
+      "hash": "348b45eaac648f5aac7ed2c0c2b50b60e485e02dcc2a729ac11ea7827b3bf9c7",
+      "stamp": "2026-12-18T23:39:30.429Z",
+      "ms": 437,
+      "error": "HTTP_400"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "effort": "low",
+      "id": "sol",
+      "hash": "348b45eaac648f5aac7ed2c0c2b50b60e485e02dcc2a729ac11ea7827b3bf9c7",
+      "stamp": "2026-12-18T23:40:22.958Z",
+      "ms": 439,
+      "error": "HTTP_400"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "id": "correo",
+      "hash": "c2a3799d0827b88b1f7c0104cb2ab651aee7842b547174796c55aca107b28897",
+      "stamp": "2026-12-18T23:51:27.414Z",
+      "ms": 10733,
+      "error": "TRANSPORT_OR_JSON"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "id": "faro",
+      "hash": "b2022309f537de71a54b50819c25de9be53b24faff497f761ee4d59a3052753e",
+      "stamp": "2026-12-19T00:04:05.926Z",
+      "ms": 10755,
+      "error": "TRANSPORT_OR_JSON"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "id": "faro",
+      "hash": "b2022309f537de71a54b50819c25de9be53b24faff497f761ee4d59a3052753e",
+      "stamp": "2026-12-19T00:04:49.156Z",
+      "ms": 10871,
+      "error": "TRANSPORT_OR_JSON"
+    }
+  ]
+}

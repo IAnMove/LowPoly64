@@ -1,16 +1,18 @@
 import { defineConfig } from 'vite';
+import { devicePlugin } from './server/agent/device-local.js';
 import { rhubarbLipSyncPlugin } from './server/speech/rhubarb-vite-plugin.js';
 
 export default defineConfig({
   root: '.',
   publicDir: 'public',
-  plugins: [rhubarbLipSyncPlugin()],
+  plugins: [rhubarbLipSyncPlugin(),devicePlugin()],
   worker: { format: 'es' },
   server: {
     port: 5176,
     strictPort: true,
     watch: {
       ignored: [
+        '**/.retrovisor/**',
         '**/artifacts/**',
         '**/dist/**',
         '**/playwright-report/**',

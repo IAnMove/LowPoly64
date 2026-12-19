@@ -1,0 +1,45 @@
+RETROVISOR    /    ASSETS DE JUEGO EN GODOT 4
+
+Descomprime el proyecto en una carpeta nueva. Importa project.godot en
+Godot 4 y deja que termine de cargar los GLB. Pulsa F5. No necesitas
+conexión, complementos, claves de API ni un proyecto .NET.
+
+Elige un modelo con los botones superiores o las teclas 1 a 4.
+Arrastra para girar. Con la rueda te acercas y alejas. R centra la vista.
+En Auto el detalle cambia según la distancia de la cámara. Cerca, Media
+y Lejos fijan un nivel para poder compararlos desde la misma posición.
+El dron y la brújula tienen movimiento. El zorro y el farol son estáticos.
+
+PARA TU JUEGO
+
+1. Copia la carpeta retrovisor en la raíz de tu proyecto, sin sobrescribir
+   trabajo anterior. Deja que Godot importe los archivos.
+2. Arrastra una escena de res://retrovisor/ a tu nivel. Por ejemplo,
+   kestrel.tscn contiene el dron y sus tres distancias.
+3. En el inspector del nodo raíz, ajusta Middle Distance y Far Distance
+   en unidades de tu mundo. El margen Hysteresis evita cambios continuos
+   en el límite. Elige los valores según el tamaño en pantalla.
+4. Si necesitas colisiones, añade una forma independiente al nodo padre.
+   No forma parte de estos modelos.
+
+Para usar un objeto nuevo, exporta la misma receta PS2+ o PS3 tres veces
+con GLB para juego en Retrovisor. Crea un Node3D y asígnale el script
+retrovisor/game_asset.gd. Añade el GLB de cerca como hijo directo llamado
+LOD0. Mantén su transformación por defecto. Asigna los GLB de media
+distancia y de lejos a Middle Model y Far Model en el inspector.
+
+El ejemplo mantiene los tres niveles en memoria y solo dibuja uno. Así
+puede cambiar de malla sin saltar al inicio del clip. Para cientos de
+copias, mide también el consumo de memoria, los nodos y las sombras.
+El entorno de studio.gd es independiente. Usa luces y reflejos en tu nivel.
+
+La brújula, el dron y el farol son diseños de taller escritos a mano.
+Félix procede de una respuesta guardada de DeepSeek Flash con ajuste local.
+
+COMPROBACIÓN OPCIONAL
+
+En la carpeta del proyecto, con Godot 4 en el PATH, ejecuta en orden
+godot --headless --import
+godot --headless --script check.gd
+
+https://github.com/IAnMove/LowPoly64

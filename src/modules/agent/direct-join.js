@@ -4,6 +4,8 @@ import { copyCount, LINK_POINTS } from '../objects/object-schema.js';
 import { editable, revisedInput } from './direct-review.js';
 import { prepareDirect } from './deepseek-plan.js';
 import { regression } from './direct-fit.js';
+import { contactOptions, seated } from './direct-contacts.js';
+import { workshopProgram, workshopVector } from './direct-appearance.js';
 
 // The picker and the workshop use the same one-based copy numbers.
 // A local connection is a normal, editable statement in the program.
@@ -34,7 +36,8 @@ export function linkTargets(base) {
         !ops.every(op=>/^(?:paint|move|material)\([^()]+\)$/.test(op))) continue;
     links.set(name,{part,paint:ops.filter(op=>!op.startsWith('move(')).join(' | ')});
   }
-  return {targets,links,folds:availableFolds(base.plan),...radialOptions(base.plan,base.source)};
+  return {targets,links,contacts:contactOptions(base.plan,lines),
+    folds:availableFolds(base.plan),...radialOptions(base.plan,base.source)};
 }
 
 const fail=message=>{throw Error(message);};
@@ -45,6 +48,12 @@ export function linkStatement(options,{a,b,from='center',to='center',reuse,shape
   if (![from,to].every(face=>LINK_POINTS.includes(face))) fail('Elige el centro o un extremo.');
   if ((from!=='center' && targets.get(a).part.use) || (to!=='center' && targets.get(b).part.use))
     fail('Para un componente con varias piezas utiliza el centro.');
+  if (shape==='contact') {
+    const pair=options.contacts.get(targets.get(a).part.name);
+    if(!pair || reuse || from!=='center' || to!=='center' || pair.b!==b)
+      fail('Elige una pieza con hueco en A y su soporte original en B.');
+    return {name:pair.name,line:pair.line,contact:pair};
+  }
   if (shape==='fold') {
     if (reuse || from!=='center' || to!=='center' || !['x','y','z'].includes(axis) ||
         !Number.isFinite(angle) || !Number.isFinite(seconds)) fail('Indica el eje, el ángulo y la duración del giro.');
@@ -85,9 +94,16 @@ export function linkStatement(options,{a,b,from='center',to='center',reuse,shape
 
 export function prepareJoin(base,spec) {
   if (!joinable(base)) fail('Vuelve a abrir un montaje por piezas.');
-  const {name,line}=linkStatement(linkTargets(base),spec);
+  const {name,line,contact}=linkStatement(linkTargets(base),spec);
   const input=revisedInput(base.source,{edits:[line]});
-  const edits=[spec.shape==='fold' ? 'Articulación local · '+name+' sobre '+spec.b+' · '+spec.angle+'°' :
+  if(contact) {
+    // Game finishes change the mesh tessellation. Rebuild with the same
+    // surface that supplied the contact distance, even for an unstyled reply.
+    input.program=workshopProgram(input.program,base.plan.design.finish);
+    if(!/^origin\(/m.test(input.program))input.program+='\norigin('+workshopVector(contact.origin)+')';
+  }
+  const edits=[contact ? 'Contacto local · '+name+' sobre '+contact.b :
+    spec.shape==='fold' ? 'Articulación local · '+name+' sobre '+spec.b+' · '+spec.angle+'°' :
     spec.shape==='around' ? 'Centro de la serie · '+name+' → '+spec.b :
     'Unión local · '+name+' · '+spec.a+' ↔ '+spec.b];
   let plan;
@@ -102,6 +118,8 @@ export function prepareJoin(base,spec) {
   if (spec.shape==='fold' && (!plan.design.motion ||
       JSON.stringify(plan.design.parts)!==JSON.stringify(base.plan.design.parts)))
     fail('El movimiento alteraba las piezas originales.');
+  if(contact && !seated(base.plan.design,plan.design,contact))
+    fail('Ese apoyo desplazaría otras piezas. El montaje original sigue intacto.');
   const risk=regression(base.plan,plan);
   if (risk || plan.warnings.some(w=>w.part===name))
     fail('Esta unión deja piezas sin apoyo o introduce un problema de montaje. Prueba otro extremo.');

@@ -1,7 +1,8 @@
 // Standalone so the isolated key frame can parse and screen a provider's
 // response before forwarding plain data. Never evaluate a model's text.
-export function readDirectJSON(text, { describe = false } = {}) {
+export function readDirectJSON(text, { describe = false, truncated = false } = {}) {
   if (typeof text!=='string' || text.length>65536) throw SyntaxError('JSON');
+  if (truncated) return {value:drawingPrefix(text)};
   // Some Flash gateways leave these three closing delimiters after
   // a complete reply. Accept just that suffix, never a tool invocation,
   // surrounding prose, another JSON document or an incomplete plan.
@@ -21,7 +22,8 @@ export function readDirectJSON(text, { describe = false } = {}) {
   source=source.replace(/^(\s*\{\s*"name"\s*:\s*"[^"\\\r\n]{1,72}\s)"([\p{L}\d_-]{1,16}"\s*,\s*"program"\s*:)/u,
     (_,head,end)=>head+'\\"'+end);
   if (source !== original) fixes.add('title');
-  const stack=[];
+  const stack=[], starts=[];
+  let misplaced=0;
   let quoted=false, previous='', next='',stray=false;
   for (let i=0;i<source.length;i++) {
     const ch=source[i];
@@ -33,14 +35,29 @@ export function readDirectJSON(text, { describe = false } = {}) {
         if (ch==='\r' && source[i+1]==='\n') i++;
         continue;
       }
-    } else if(ch==='[' || ch==='{') stack.push(ch);
+    } else if(ch==='[' || ch==='{') {
+      stack.push(ch);
+      starts.push(next.length);
+    }
     else if(ch===']' || ch==='}') {
+      // Only a trailing rotation, outside a complete array item ending
+      // in an options object. Never merge rows or replace an existing key.
+      if(misplaced<3 && ch==='}' && previous==='}' && stack.at(-1)==='{' && stack.at(-2)==='[') {
+        const angle=/^\s*,\s*"(yaw|pitch|roll)"\s*:\s*-?\d+(?:\.\d+)?\s*}\s*[,\]]/.exec(source.slice(i+1,i+96));
+        if(angle) {
+          const row=JSON.parse(next.slice(starts.at(-1))+'}');
+          if(typeof row.kind!=='string' || Object.hasOwn(row,angle[1])) throw SyntaxError('JSON');
+          fixes.add('closing');
+          misplaced++;
+          continue;
+        }
+      }
       // One reversed pair of closes at the end of a row's options.
       // Only after a complete value, with no characters skipped or added.
       if(!stray&&ch===']'&&source[i+1]==='}'&&stack.at(-1)==='{'&&stack.at(-2)==='['&&
           previous==='"'&&/^\s*(?:\]|,\s*\[)/.test(source.slice(i+2,i+34))){
         fixes.add('closing');
-        stack.pop();stack.pop();
+        stack.pop();stack.pop();starts.pop();starts.pop();
         next+='}]';previous=']';stray=true;i++;
         continue;
       }
@@ -52,6 +69,7 @@ export function readDirectJSON(text, { describe = false } = {}) {
         stray=true;
         continue;
       }
+      starts.pop();
       if(stack.pop()!==(ch===']'?'[':'{')) throw SyntaxError('JSON');
     } else if ((ch==='.' || (ch==='-' && source[i+1]==='.')) && previous &&
         '[:,'.includes(previous) && /\d/.test(source[i+(ch==='-'?2:1)] ?? '')) {
@@ -75,4 +93,62 @@ export function readDirectJSON(text, { describe = false } = {}) {
     next+=ch;
   }
   return {value:JSON.parse(next),adjusted:describe ? [...fixes] : true};
+}
+
+// Only on an explicit provider length stop. Keep *whole* array entries,
+// never repair a partial stroke or pass back the raw stream/other fields.
+// This file also runs verbatim inside the private credential frame.
+function drawingPrefix(text) {
+  const fail=()=>{throw SyntaxError('No complete drawing rows');};
+  const source=text.trim().replace(/^\x60{3}(?:json)?\s*/i,'');
+  if(source[0]!=='{'||/[<>]|https?:|\\u0000/i.test(source))fail();
+  const levels=[];
+  let quoted=false,escaped=false,start=-1,field,last=0;
+  for(let i=0;i<source.length;i++){
+    const c=source[i];
+    if(quoted){
+      if(escaped){escaped=false;continue;}
+      if(c==='\\'){escaped=true;continue;}
+      if(c!=='"')continue;
+      quoted=false;
+      if(field&&field!=='sketches'&&levels.length===2)last=i+1;
+      continue;
+    }
+    if(c==='"'){quoted=true;continue;}
+    if(c==='['||c==='{'){
+      if(levels.length>10)fail();
+      if(c==='['&&levels.length===1){
+        const m=/"(draw|edits|sketches)"\s*:\s*$/.exec(source.slice(Math.max(0,i-64),i));
+        if(!m||field)fail();
+        field=m[1];
+        start=i;
+      }
+      levels.push(c);
+    }else if(c===']'||c==='}'){
+      if(levels.pop()!==(c===']'?'[':'{'))fail();
+      if(c==='}'&&field==='sketches'&&levels.length===2)last=i+1;
+      if(!levels.length&&source.slice(i+1).trim())fail();
+    }
+  }
+  if(!field||last<=start)fail();
+  const rest=source.slice(last).trim();
+  if(rest&&rest[0]!==']'&&rest[0]!==',')fail();
+  if(rest[0]===','){
+    const next=rest.slice(1).trimStart();
+    if(next&&next[0]!==']'&&next[0]!== (field==='sketches'?'{':'"'))fail();
+  }
+  const value=JSON.parse(source.slice(0,last)+']}');
+  // If the root array already ended, accept only the remaining closers.
+  // Never take a legal drawing prefix out of a second document.
+  if(levels.length<=1&&!/^\s*,?\s*\]?\s*}?\s*$/.test(source.slice(last)))fail();
+  const rows=value?.[field];
+  const validLines=a=>Array.isArray(a)&&a.length>0&&a.length<=96&&a.every(s=>
+    typeof s==='string'&&s.length<=512&&/^[a-zA-Z][\w-]{0,47}\*?\s+[\w#*:,|@.+ \t-]+$/.test(s.trim()));
+  const drawing=(d,sketch=false)=>d&&typeof d.name==='string'&&d.name.length<=80&&validLines(d.draw)&&
+    Object.keys(d).every(k=>['name','palette','anchors','draw'].includes(k)||sketch&&['size','focus'].includes(k));
+  if(!Array.isArray(rows)||!rows.length||field!=='draw'&&Object.keys(value).length!==1)fail();
+  if(field==='sketches'){
+    if(rows.length>3||!rows.every(r=>drawing(r,true)))fail();
+  }else if(field==='draw'?!drawing(value):!validLines(rows))fail();
+  return value;
 }

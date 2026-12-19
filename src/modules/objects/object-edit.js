@@ -35,6 +35,11 @@ function apply(design, entry, i) {
       else fail('Supply motion fields, or null to stop.');
       return;
     }
+    if (op === 'finish') {
+      if (value === null) delete design.finish;
+      else design.finish = value;
+      return;
+    }
     if (op === 'style') {
       design.style = value;
       delete design.palette;

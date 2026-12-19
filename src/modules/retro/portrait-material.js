@@ -31,6 +31,37 @@ export function paintStrands(ctx,hair){
   ctx.restore();
 }
 
+// Follow the local fibre direction of a curved lock. The fine strands
+// share a broad light band, avoiding a row of equally bright stripes.
+export function paintGameStrands(ctx, hair) {
+  const {width:w, height:h}=ctx.canvas, seed=stream(9517);
+  const dark=color(hair,'#0e0716',.72),lit=color(hair,'#fff0cf',.45);
+  const cool=color(hair,'#7983b0',.29);
+  ctx.save();
+  ctx.scale(w/192,h/192);
+  const base=ctx.createLinearGradient(0,0,192,0);
+  for(const [x,c] of [[0,dark],[.23,cool],[.32,hair],[.5,lit],[.69,hair],[.91,cool],[1,dark]])
+    base.addColorStop(x,c);
+  ctx.fillStyle=base;ctx.fillRect(0,0,192,192);
+  for(let strand=0;strand<226;strand++) {
+    const x=seed()*214-11, wind=5*Math.sin(x*.082)+seed()*2;
+    const fine=strand>38;
+    ctx.strokeStyle=(strand%3?dark:lit)+(fine?'6d':'39');
+    ctx.lineWidth=fine?.38+1.24*seed():4+seed()*6;
+    ctx.beginPath();ctx.moveTo(x,0);
+    ctx.bezierCurveTo(x+wind,57,x+wind*1.7,111,x-wind*.76,193);
+    ctx.stroke();
+  }
+  for(let i=0;i<192;i++) {
+    const shift=9*Math.cos(i*Math.PI/96)+3*seed();
+    const sheen=ctx.createLinearGradient(0,shift,0,192+shift);
+    for(const [v,c] of [[0,dark+'b4'],[.17,cool+'25'],[.28,dark+'40'],[.419,lit+'82'],
+      [.465,lit+'39'],[.59,dark+'16'],[.73,cool+'56'],[.9,dark+'56'],[1,dark+'bb']])sheen.addColorStop(v,c);
+    ctx.fillStyle=sheen;ctx.fillRect(i,0,1,192);
+  }
+  ctx.restore();
+}
+
 export function paintFolds(ctx,leather=false){
   const {width:w,height:h}=ctx.canvas;
   ctx.save();ctx.scale(w/128,h/128);

@@ -1,10 +1,11 @@
+import { isGameArt, isPainted } from '../shared/game-art.js';
 import { spanRatio, undersideCurve, bandSample } from './bends.js';
 import { paintRealmSurface, inscription } from './realm-print.js';
 import { plate } from './illustration.js';
 import * as THREE from 'three';
 import { buildPieceGroups } from '../viewport/piece-groups.js';
 import { paintPortrait } from './portrait-paint.js';
-import { paintStrands, paintEar, paintFolds, paintBraid, paintMedal, paintSash } from './portrait-material.js';
+import { paintStrands, paintGameStrands, paintEar, paintFolds, paintBraid, paintMedal, paintSash } from './portrait-material.js';
 import { paintFaceArt } from './face-art.js';
 import { storePaint } from './store-paint.js';
 import { paintSurface } from './surface-detail.js';
@@ -64,6 +65,8 @@ export async function makePalette(era,world,planSeed) {
     atlas(new URL('../../assets/retro/materials.webp',import.meta.url)),
   ]).catch(e=>{ images=null; throw e; });
   const sheets=await images;
+  const game=isGameArt(world?.art);
+  const physical=world?.art==='ps3';
   const cache=new Map();
   function map(style,color='#ffffff',rx=1,ry=1,options={}) {
     const {features,seed,finish,part,work}=options;
@@ -77,23 +80,25 @@ export async function makePalette(era,world,planSeed) {
       const largePrint=world&&finish&&part&&(finish.tiles??0)>6;
       const small=era==='ps1'||era==='n64';
       const architectural=['stained','rose-glass','arch-glass','stock-books','stock-vials','stock-candles','heraldry','runes'].includes(style);
-      const painted=world?.art==='ps2',portrait=isFace&&options.faceArt==='portrait';
-      const size=portrait?(small?96:256):style==='tress'?128:style==='galloon'?128:painted&&grain?96:architectural?(small?96:160):largePrint?128:grain&&!finish&&!work?(small?32:48):small?64:128;
+      const painted=isPainted(world?.art),portrait=isFace&&options.faceArt==='portrait';
+      const size=game ? (portrait ? (physical?512:384) : architectural || style==='damask' ? 256 : grain||style==='tress' ? 192 : 160) :
+        portrait ? (small?96:256):style==='tress'?128:style==='galloon'?128:painted&&grain?96:architectural?(small?96:160):largePrint?128:grain&&!finish&&!work?(small?32:48):small?64:128;
       const lettering=part&&finish?.text&&!finish.art;
       const board=options.sign&&lettering;
       const canvas=document.createElement('canvas');
-      const w=canvas.width=pane||options.wet?384:board?384:sign||lettering||options.inscription?256:Math.min(384,size*rx);
-      const h=canvas.height=pane||options.wet?160:board||sign?64:Math.min(options.aspect&&!small?768:384,Math.round(size*ry*(options.aspect??1)));
+      const w=canvas.width=game&&portrait?size:pane||options.wet?384:board?384:sign||lettering||options.inscription?256:Math.min(384,size*rx);
+      const h=canvas.height=game&&portrait?size:pane||options.wet?160:board||sign?64:Math.min(options.aspect&&!small?768:384,Math.round(size*ry*(options.aspect??1)));
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
       // Three's box UVs put the top at v=1. Retrovisor exports flipY=false.
       ctx.translate(0,h); ctx.scale(1,-1);
-      if(portrait)paintPortrait(ctx,w,color,options);
+      if(portrait)paintPortrait(ctx,w,color,options,game);
       else if(style==='nape'){
         ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
         const shade=ctx.createLinearGradient(0,0,0,h);
         for(const [d,c] of [[0,'#2b0f24c9'],[.28,'#4e19355c'],[.61,'#35112589'],[1,'#340b2255']])shade.addColorStop(d,c);
         ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
       }
+      else if(style==='tress'&&game)paintGameStrands(ctx,color);
       else if(style==='tress')paintStrands(ctx,color);
       else if(style==='pinna'||style==='concha')paintEar(ctx,color,style==='concha');
       else if(style==='sash')paintSash(ctx,color,options.trim??'#bc8d4a');
@@ -181,12 +186,13 @@ export async function makePalette(era,world,planSeed) {
       if(finish)printMap(ctx,finish,!part,era==='ps1',board,options.aspect);
       if(options.inscription)inscription(ctx,options,world);
       if(options.wet)paintRaindrops(ctx,random((planSeed??37)^901));
-      if(portrait)plateMap(ctx,small?'psx':'ps2');
-      else if(world?.art&&!isFace&&!pane&&!sign&&!lettering)plateMap(ctx,world.art);
+      if(portrait&&!physical)plateMap(ctx,small?'psx':'ps2');
+      else if(!physical&&world?.art&&!isFace&&!pane&&!sign&&!lettering)plateMap(ctx,world.art);
       if(era==='n64'&&!isFace&&!pane&&!sign&&!lettering)cartridgeInk(ctx);
       if(options.cavity!=null)shadeInterior(ctx,options.cavity);
       const tex=new THREE.CanvasTexture(canvas);
       configureTexture(tex);
+      if(game)tex.userData.gameStyle=style;
       if((painted||portrait)&&!small||era==='n64'||board||sign||pane||options.wet)setRetroFilter(tex,'soft');
       else if(era==='ps1')setRetroFilter(tex,'crisp');
       else if(!isFace)setRetroFilter(tex,'mipmap');
@@ -198,6 +204,7 @@ export async function makePalette(era,world,planSeed) {
   map.createMaterial=createMaterial;
   map.remember=rememberTextureTransform;
   map.era=era;
+  map.detail=game?(physical?2:1):0;
   map.world=world;
   return map;
 }
@@ -222,13 +229,14 @@ const up=new THREE.Vector3(0,1,0);
 export const angles=(a,b)=>new THREE.Euler().setFromQuaternion(
   new THREE.Quaternion().setFromUnitVectors(up,vec(b).sub(vec(a)).normalize())).toArray().slice(0,3);
 export const mid=(a,b,t=.5)=>a.map((v,i)=>v+(b[i]-v)*t);
-export function loft(rows,segments=12,deform) {
+export function loft(rows,segments=12,deform,frontDensity=0) {
   const vertices=[],faces=[],uvs=[];
   const stride=segments+1;
   for(let j=0;j<rows.length;j++) {
     const [y,x,z,dz=0]=rows[j];
     for(let i=0;i<=segments;i++) {
-      const u=i/segments, theta=(u-.5)*Math.PI*2;
+      const u=i/segments, base=(u-.5)*Math.PI*2;
+      const theta=frontDensity ? base-frontDensity*Math.sin(base) : base;
       const p=[Math.sin(theta)*x,y,Math.cos(theta)*z+dz];
       const uv=[u,(y-rows[0][0])/(rows.at(-1)[0]-rows[0][0])];
       if(deform) deform(p,uv,theta,j);
@@ -264,9 +272,11 @@ export class Kit {
   }
   ball(name,p,r,color,surface,rotation) {
     const low=this.map.era==='ps1';
-    return this.add(name,'sphere',{radius:1,widthSegments:low?7:10,heightSegments:low?4:7},p,color,surface,rotation,r);
+    const q=this.map.detail??0;
+    return this.add(name,'sphere',{radius:1,widthSegments:low?7:10+q*4,heightSegments:low?4:7+q*3},p,color,surface,rotation,r);
   }
   cylinder(name,p,top,bottom,height,color,surface,rotation,n=10) {
+    if(n>=8&&this.map.detail)n+=this.map.detail*4;
     return this.add(name,'cylinder',{radiusTop:top,radiusBottom:bottom,height,radialSegments:n},p,color,surface,rotation);
   }
   rod(name,a,b,r,color,surface,top=r,n=8) {
@@ -276,6 +286,7 @@ export class Kit {
     return this.add(name,'custom',geometry,p,color,surface,rotation);
   }
   shape(name,p,rows,color,surface,rotation,n=12) {
+    if(n>=8&&this.map.detail)n+=this.map.detail*4;
     return this.custom(name,p,loft(rows,this.map.era==='ps1'?Math.max(6,Math.round(n*.67)):n),color,surface,rotation);
   }
   emitter(part,color,glow=1,reach=1) {

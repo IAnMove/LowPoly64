@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { edit, styles, exportGLB, createObjectSession, capabilities, compile, inspect, repair, revise, decorate, matchReference, renderViews, renderCatalog, sampleMotion } from './object-api.mjs';
+import { draw, drawingGuide, edit, styles, exportGLB, createObjectSession, capabilities, compile, inspect, repair, revise, decorate, matchReference, renderViews, renderCatalog, sampleMotion } from './object-api.mjs';
 
 const checks=JSON.parse(await readFile(new URL('./sha256.json',import.meta.url),'utf8'));
 for (const [file,expected] of Object.entries(checks)) {
@@ -18,6 +18,30 @@ const starter = compile({ program: guide.split('Ejemplo de sintaxis\n').at(-1) }
 assert.ok(starter.ok, JSON.stringify(starter.issues));
 assert.equal(starter.joints.length, 1);
 assert.ok(starter.triangles < 800);
+assert.match(drawingGuide('object','ps2plus','contour'),/pad z,depth/);
+const strokes = { name: 'Pliegue', draw: [
+  'fondo #1A556A pad 0,14 -18,2 -9,28 0,21 9,28 18,2 0,-12',
+  'borde #E6A555 line@fondo 2 -38,8 0,-36 38,8'
+]};
+const drawn=draw(strokes,{profile:'object',finish:'ps2plus'});
+assert.ok(drawn.ok,JSON.stringify(drawn.issues));
+assert.deepEqual(drawn.drawing.sourceRows,[[0],[1]]);
+assert.ok(drawn.design.parts.every(p=>!p.use));
+assert.ok(exportGLB(drawn.design).ok);
+assert.match(drawingGuide('actor','ps2plus','paint'),/\| border/);
+const ink=draw({name:'Prueba',draw:['p* #DF6542 pad 0,10 12,4 17,26 28,34 36,19 24,8 | border #FADE4E 6,4']},{adjust:false});
+assert.ok(ink.ok,JSON.stringify(ink.issues));
+assert.equal(ink.design.parts[0].marks[0].op,'border');
+assert.equal(ink.pieceCount,2);
+assert.ok(exportGLB(ink.design).ok);
+assert.match(drawingGuide('object','ps2plus','paint',1024),/8-12 strings/);
+const portPlate=draw({name:'Portilla',draw:[
+  'panel #27445A sheet 3 0,0,0 48,0,0 48,24,16 0,24,16 | hole 0,0 42 | border #EDBA5C 4',
+]},{adjust:false});
+assert.ok(portPlate.ok,JSON.stringify(portPlate.issues));
+assert.equal(portPlate.design.parts[0].holes[0].length,12);
+assert.ok(exportGLB(portPlate.design).ok);
+assert.equal(draw({name:'Componente',program:['a=box(1,1,1)']}).ok,false);
 const details=compile({program:[
   'base=profile(1,1,.8,.5,1,.7)',
   'ojo=spot(base,-.4,.1,.2,.3) | pair()',
@@ -66,6 +90,10 @@ const load = async (id) => JSON.parse(await readFile(new URL('./examples/'+id+'.
 for (const file of await readdir(new URL('./examples/',import.meta.url))) {
   if (file.endsWith('.json') && checks['examples/'+file]) assert.ok(compile(await load(file.slice(0,-5))).ok,file);
 }
+const lantern=exportGLB(await load('game-lucerna'),{game:true});
+assert.ok(lantern.ok && lantern.stats.materials===1 && lantern.stats.batches===1);
+assert.deepEqual(lantern.glb,await readFile(new URL('./examples/game-lucerna.glb',import.meta.url)));
+assert.equal(exportGLB(await load('game-kestrel'),{game:true}).stats.batches,3);
 const assemblies=JSON.parse(await readFile(new URL('./flash-assemblies.json',import.meta.url),'utf8'));
 for (const [id,pieces,triangles] of [['mouse',43,2520],['lamp',15,856]]) {
   const example=await load('flash-'+id);
@@ -76,6 +104,9 @@ for (const [id,pieces,triangles] of [['mouse',43,2520],['lamp',15,856]]) {
   assert.equal(check.triangles,triangles);
   assert.deepEqual(exportGLB(example).glb,await readFile(new URL('./examples/flash-'+id+'.glb',import.meta.url)));
 }
+const far=exportGLB(await load('game-lucerna'),{game:true,lod:2});
+assert.equal(far.stats.lod,2);
+assert.ok(far.stats.triangles<lantern.stats.triangles && far.stats.atlas<=512);
 const painted=JSON.parse(await readFile(new URL('./flash-finishes.json',import.meta.url),'utf8'));
 for (const [id,pieces,triangles] of [['fox',42,2664],['explorer',34,2476]]) {
   const recipe=painted[id];

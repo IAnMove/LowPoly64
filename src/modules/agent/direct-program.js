@@ -1,12 +1,14 @@
 import { compileWorkshop } from '../objects/workshop.js';
+import { resolveDrawing } from '../objects/object-drawing.js';
 import { repair } from '../objects/object-fix.js';
 import { serializedTransform } from '../objects/object-review.js';
-import { fitDirect, geometryNotes, separateCopies } from './direct-fit.js';
+import { fitDirect, geometryNotes, separateCopies, seatDetails } from './direct-fit.js';
 import { revealFace } from './direct-gaze.js';
 import { exposeDetails } from './direct-visibility.js';
 import { contourDetails } from './direct-trim.js';
 import { fitPortrait } from './direct-portrait.js';
 import { clearWindows } from './direct-windows.js';
+import { expandLinks } from './direct-links.js';
 import { supportRefs } from './direct-support.js';
 import { PAINTS } from '../objects/object-styles.js';
 import { DEFAULT_PALETTE, FACES, LINK_POINTS } from '../objects/object-schema.js';
@@ -83,7 +85,7 @@ function normalizeCall(call, isForm, modules, part, parent, horizontal, socket) 
   if (!isForm && op==='around' && args.length===3 && args[2]==='0' && name.test(args[0]) &&
       /^\d+$/.test(args[1]) && +args[1]>=2 && +args[1]<=32)
     return 'around('+args[0]+','+args[1]+',z)';
-  if (!isForm && op==='print' && ['badge','caption','text','plate'].includes(args[0]) && args.length===2)
+  if (!isForm && op==='print' && ['badge','caption','text','plate','label','tag'].includes(args[0]) && args.length===2)
     return 'print(sign,'+args[1]+')';
   // Some models echo the signed horizontal coordinate as the mirror
   // axis. It is safe to infer X only on an explicit XY/XZ parent plane
@@ -207,10 +209,33 @@ function normalize(program, changes, figure) {
     program=program.replace(/\\(?:r\\)?n/g,'\n');
     changes.push('Saltos de línea del programa');
   }
-  const lines=program.split(/\r?\n/);
+  let lines=program.split(/\r?\n/);
   if (lines.length>192 || lines.some(s=>s.trim().split('//')[0].length>512)) return program;
   const modules=new Set(lines.map(s=>s.trim().match(/^module\s+([\w-]+)$/)?.[1]).filter(Boolean));
-  if (!modules.size) namedMarks(lines,changes);
+  if (!modules.size) {
+    lines=lines.map((raw,i)=>{
+      const [code,...comment]=raw.split('//');
+      const [first,...ops]=code.split('|');
+      if(!/^\s*[a-zA-Z][\w-]{0,47}\s*=/.test(first))return raw;
+      let changed=false;
+      const fixed=ops.filter((op,k)=>{
+        if(op.trim() || k===ops.length-1 || (k>0 && !ops[k-1].trim()) || !ops[k+1].trim())return true;
+        changes.push('Línea '+(i+1)+' · separador vacío');
+        changed=true;
+        return false;
+      });
+      const open=fixed.findIndex(op=>/^open(?:\(\s*\))?$/.test(op.trim()));
+      if(open>=0 && /=\s*(?:profile|lathe)\([^()]+\)\s*$/.test(first) &&
+          fixed.filter(op=>/^(?:cap|open)\b/.test(op.trim())).length===1) {
+        fixed[open]=' open(top) ';
+        changes.push('Línea '+(i+1)+' · open → open(top)');
+        changed=true;
+      }
+      return changed ? [first,...fixed].join('|')+(comment.length?'//'+comment.join('//'):'') : raw;
+    });
+    lines=expandLinks(lines,changes);
+    namedMarks(lines,changes);
+  }
   if (!modules.size && figure) faceLines(lines,changes);
   if (!modules.size) cohereDiscs(lines,changes);
   const references=new Map();
@@ -230,6 +255,18 @@ function normalize(program, changes, figure) {
         changes.push('Línea '+(i+1)+' · '+first[1]+' · nombre duplicado sin referencias ('+nested[1]+')');
         first[2]=nested[2];
         parts[0]=first[1]+'='+nested[2]+' ';
+      }
+      // A face feature is already attached at (u,v). A redundant
+      // center mount on the same parent erases that point and collapses
+      // its mirrored pair. Keep the more specific, authored placement.
+      const face=/^\s*(?:disc|tile)\(\s*([a-zA-Z][\w-]*)\s*,\s*(front|back|top|bottom)\s*,\s*([^,]+),/.exec(first[2]);
+      if(face && number.test(face[3].trim()) && +face[3]!==0 && parts.some(p=>p.trim()==='pair()') &&
+          parts.filter(p=>/^\s*mount\(/.test(p)).length===1) {
+        const index=parts.findIndex(p=>p.trim()==='mount('+face[1]+')');
+        if(index>0) {
+          changes.push('Línea '+(i+1)+' · '+first[1]+' · conservar el montaje en '+face[2]+' de '+face[1]);
+          parts.splice(index,1);
+        }
       }
       // Three numeric dimensions plus a mount describe a primitive.
       // A genuine connector requires two named ends or six coordinates.
@@ -365,12 +402,23 @@ function fitSmallFeature(program,issue,fixes) {
   const lines=program.split(/\r?\n/), line=lines[index-1], code=line?.split('//')[0];
   if (!code || code.length>512 || code.match(/^\s*([a-zA-Z][\w-]{0,47})\s*=/)?.[1]!==part) return;
   const [form,...ops]=code.split('|').map(s=>s.trim());
-  if (pairFit && ops.includes('pair()') && ops.every(s=>/^(?:top|bottom|front|back|on|under|pair|paint|material|surface)\(/.test(s))) {
+  if (pairFit && ops.includes('pair()') && ops.every(s=>/^(?:top|bottom|front|back|on|under|pair|paint|material|surface|print|detail)\(/.test(s))) {
     const mounts=ops.filter(s=>/^(?:top|bottom|front|back|on|under)\(/.test(s));
-    if (mounts.length!==1) return;
     const {face,to,align}=pairFit;
-    const contact=face+'('+[to,...align].join(',')+')'+(ops.includes('surface()')?'':' | surface()');
-    lines[index-1]=line.replace(mounts[0],contact);
+    if(!mounts.length) {
+      // Disc and tile already encode their own mount. Only move a
+      // coincident pair with an explicit zero horizontal coordinate.
+      const pad=form.match(/=\s*(disc|tile)\(([^()]*)\)$/);
+      if(!pad) return;
+      const args=pad[2].split(',').map(s=>s.trim());
+      if(args[0]!==to || args[1]!==face || !number.test(args[2]) || +args[2]!==0) return;
+      args[2]=align[0];
+      lines[index-1]=line.replace(pad[0],'='+pad[1]+'('+args.join(',')+')');
+    } else {
+      if(mounts.length!==1) return;
+      const contact=face+'('+[to,...align].join(',')+')'+(ops.includes('surface()')?'':' | surface()');
+      lines[index-1]=line.replace(mounts[0],contact);
+    }
     fixes.push('Línea '+index+' · '+part+' · pareja separada sobre '+to);
   } else {
     const sizeIndex=message?.match(/^\/parts\/\d+\/size\/([012]) must be >= 0\.01$/)?.[1];
@@ -397,6 +445,7 @@ function explain(error) {
   const prefix=location?'Línea '+location+(issue.part?' · '+issue.part:'')+' · ':'';
   const hints=[
     [/Band needs/, 'La banda necesita un cuerpo compatible de una malla por copia, como box, bevel, sphere o lathe.'],
+    [/Invalid argument in (?:rod|beam)|Use rod\(a,/, 'La unión necesita dos piezas. Coloca los extremos por separado y usa rod(base,pomo,.06) o beam(base,pomo,.06) con sus nombres.'],
     [/Expected numeric dimensions/, 'Faltan medidas numéricas. Sustituye las letras por números o usa los anclajes de dos piezas.'],
     [/Unknown operation trim/, 'Una forma admite un color. Para añadir un borde crea otra pieza con band o ring.'],
     [/Unknown component/, 'Forma desconocida. Prueba box, bevel, sphere, loft, lathe o sweep con sus medidas.'],
@@ -431,6 +480,33 @@ function reviewCenters(layout, warnings) {
   return points.length ? Object.fromEntries(points) : undefined;
 }
 
+// A drawing has a closed numeric grammar. Avoid the semantic adjustments
+// and the component vocabulary of the ordinary workshop.
+export function assembleDrawing({name,program,free},profile,edits,finish) {
+  let result;
+  try { result=resolveDrawing({name,program,free},profile,finish); }
+  catch(issue) { throw explain(issue); }
+  const {design,original,fit,light,depths=[],check}=result;
+  if(!check?.ok)throw Error(check?.issues?.[0]?.suggestion??'Revisa el tamaño del dibujo.');
+  const warnings=geometryNotes(check.issues);
+  const centersXYZ=reviewCenters(check.layout,warnings);
+  const beforeFit=edits.length;
+  edits.push(...depths.map(c=>'Grosor parecido a la coordenada Y · '+c.piece+' · '+c.fromCm+' → '+c.toCm+' cm'));
+  const contacts=fit?.changes??[];
+  edits.push(...contacts.map(c=>'Contacto · '+c.piece+' → '+c.related+' · '+c.centimeters+' cm'));
+  const reveals=light?.changes??[];
+  edits.push(...reveals.map(c=>'Relieve · '+c.piece+' sobre '+c.related+' · '+c.centimeters+' cm'+
+    (c.carry?.length?' · con '+c.carry.join(', '):'')));
+  const changes=[...new Set([...depths,...contacts,...reveals].map(c=>c.piece))];
+  const visibility=light?.report;
+  // Numeric layout is already measured by the compiler in the drawing's
+  // coordinate frame. It includes all copies of a row and any fitted shifts.
+  const extents=check.layout.map(({name,center,size})=>({name,center,size}));
+  return {design,program,free:{...free,beforeFit,depths,contacts,reveals,visibility,priorVisibility:light?.prior,profile,extents},changes,
+    warnings,bounds:check.bounds,...(centersXYZ?{centersXYZ}:{}),...(check.unattached?{unattached:check.unattached}:{}),
+    ...(changes.length?{original,appliedOnInsert:true}:{}),...(profile==='actor'?{figure:true}:{})};
+}
+
 export function assembleDirect(input, figure, edits) {
   let program=input.program;
   const fixes=[];
@@ -462,7 +538,7 @@ export function assembleDirect(input, figure, edits) {
   if (!result.ok) throw Error('Revisa las medidas y nombres del montaje.');
   let current=program;
   const adjusted=[];
-  const steps=[separateCopies,contourDetails,fitDirect,exposeDetails];
+  const steps=[separateCopies,contourDetails,fitDirect,seatDetails,exposeDetails];
   if(figure)steps.unshift(revealFace);
   steps.push(figure?fitPortrait:clearWindows);
   for(const improve of steps) {

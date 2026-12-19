@@ -107,7 +107,14 @@ function fitContact(part,parent,issue,calls,parts) {
   // can be the nearest triangle on a sloped or rotated panel.
   const skin=parts.get(related);
   const wrapped=skin?.shape==='band' && skin.on===parent.name && single(skin);
-  if (parent.name!==related && !wrapped) return;
+  // A flush plaque can be the actual skin between the switch and its
+  // parent. Only close a measured, small gap normal to the same face.
+  const pad=skin?.attach;
+  const axis={left:0,right:0,top:1,bottom:1,front:2,back:2}[part.attach.face];
+  const plated=pad?.pad && pad.surface && !pad.gap && single(skin) && pad.to===parent.name &&
+    pad.face===part.attach.face && measure.value<=.01 &&
+    Math.abs(measure.delta[axis])>=.99*measure.value;
+  if (parent.name!==related && !wrapped && !plated) return;
   const curved=part.attach?.align?.some(Boolean) && part.size &&
     ['lathe','sphere','cone','loft','cylinder','taper','pyramid'].includes(parent.shape);
   const limit=curved ? Math.max(.025,Math.min(.06,.5*Math.min(...part.size))) :
@@ -119,6 +126,12 @@ function fitContact(part,parent,issue,calls,parts) {
     const island=new Set(measure.together);
     const valid=measure.together.every(id=>{
       const member=parts.get(id);
+      if (plated && member?.from && single(member)) {
+        // A connector whose two endpoints follow this island follows it
+        // exactly once. Never move a link tied to an outside support.
+        return [member.from,member.to].every(end=>island.has(end?.to) ||
+          island.has(parts.get(end?.to)?.attach?.to));
+      }
       const target=member?.attach?.to ?? member?.on;
       return island.has(target) || (target===parent.name && !member.at && single(member) &&
         !member.attach?.gap && !member.attach?.surface && !member.attach?.tip);
@@ -268,6 +281,61 @@ export function fitDirect(program,recipe,result,pass=1) {
       {program:next,fixes,names,result:fitted};
   } catch (issue) {
     if (issue.code!=='INVALID_OBJECT_RECIPE') throw issue;
+  }
+}
+
+// An off-axis decoration on a curved body may be far from its surface
+// even when its declared box mount is correct. Keep its two coordinates
+// exactly and use the workshop's ray cast for depth. Only touch small,
+// isolated leaves after the normal close-contact repairs have finished.
+export function seatDetails(program,recipe,result) {
+  if(recipe.modules?.length || !result.pending.some(p=>p.code==='MESH_GAP'))return;
+  const lines=program.split(/\r?\n/);
+  const uses=new Map(),parts=new Map(recipe.parts.map(p=>[p.name,p]));
+  for(const token of program.match(/[\w-]+/g)??[])uses.set(token,(uses.get(token)??0)+1);
+  const candidates=[],fixes=[];
+  for(const [index,line] of lines.entries()) {
+    const [head,...ops]=line.split('|').map(s=>s.trim());
+    const key=/^([a-zA-Z][\w-]{0,47})\s*=/.exec(head)?.[1];
+    if(!key || uses.get(key)!==1 || line.includes('//') || line.length>499 ||
+        !ops.every(op=>/^(?:paint|material|detail|front|back|left|right|top|bottom|on|under)\(/.test(op)))continue;
+    const piece=parts.get(key),ref=piece?.attach;
+    if(!ref || !ref.align?.some(Boolean) || !single(piece) || !piece.size ||
+        !['sphere','box','cylinder','hex'].includes(piece.shape) ||
+        Object.keys(ref).some(k=>!['to','face','align'].includes(k)))continue;
+    const parent=parts.get(ref.to);
+    if(!single(parent) || !parent.size || parent.rotation?.some(Boolean) ||
+        !['lathe','sphere','cone','loft','cylinder','taper'].includes(parent.shape) ||
+        piece.size.some((v,i)=>v>parent.size[i]*.25))continue;
+    const miss=result.pending.find(q=>q.code==='MESH_GAP' && q.piece===key && q.related===ref.to);
+    const axis={left:0,right:0,bottom:1,top:1,back:2,front:2}[ref.face];
+    const max=Math.min(.25,parent.size[axis]*.2);
+    if(!miss || miss.measure?.together || !(miss.measure?.value>0 && miss.measure.value<=max) ||
+        Math.abs(miss.measure.delta?.[axis]??0)<.85*miss.measure.value)continue;
+    lines[index]=line.trimEnd()+' | surface()';
+    candidates.push({name:key,axis,max});
+    fixes.push('Línea '+(index+1)+' · '+key+' · detalle sobre el contorno de '+ref.to);
+    if(candidates.length>=8)break;
+  }
+  if(!candidates.length)return;
+  const next=lines.join('\n');
+  if(next.length>16000)return;
+  try {
+    const updated=compileWorkshop(next);
+    const fitted=repair({...recipe,parts:updated.parts});
+    if(!fitted.ok || fitted.pieceCount!==result.pieceCount || separatesGroups(result,fitted) ||
+       (fitted.unattached?.meshes??0)>(result.unattached?.meshes??0))return;
+    const prior=geometryNotes(result.pending),notes=geometryNotes(fitted.pending);
+    if(detached(notes)>=detached(prior) || notes.some(q=>!prior.some(p=>
+        p.part===q.part && p.code===q.code && q.count<=p.count)))return;
+    for(const {name,axis,max} of candidates) {
+      if(notes.some(q=>q.part===name))return;
+      const a=result.layout.find(r=>r.name===name),b=fitted.layout.find(r=>r.name===name);
+      if(!a || !b || a.center.some((v,i)=>Math.abs(v-b.center[i])>(i===axis?max:1e-6)))return;
+    }
+    return {program:next,result:fitted,fixes,names:candidates.map(c=>c.name)};
+  } catch(error) {
+    if(error.code!=='INVALID_OBJECT_RECIPE')throw error;
   }
 }
 

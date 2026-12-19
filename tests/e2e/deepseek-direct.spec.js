@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { clickKeyControl } from './helpers/retro-direct.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 const endpoint='https://api.deepseek.com/chat/completions';
@@ -18,19 +19,6 @@ const success = (value,reason='stop')=>({
       completion_tokens_details:{reasoning_tokens:32},extra:fake},
   },
 });
-
-// Scroll the outer frame into view first. Scrolling only the inner button
-// can leave the cross-origin frame outside a phone's nested scroll panel.
-async function clickKeyControl(page,button) {
-  const slot=page.locator('.ai-key-slot');
-  await slot.evaluate(node=>node.scrollIntoView({block:'center'}));
-  await expect(slot).toBeInViewport({ratio:.99});
-  await expect(button).toBeEnabled();
-  // Let Chromium update hit testing in the sandbox after the outer
-  // document scrolls. Never retry a click that could make a second POST.
-  await button.hover();
-  await button.click({delay:80});
-}
 
 async function open(page) {
   test.setTimeout(200000);
@@ -189,8 +177,13 @@ test('phone layout supports an editable object, local copy/paste and GLB without
   const {key,send,state,brief,requests,clean}=await open(page);
   await expect(page.locator('.ai-key-slot iframe')).toBeInViewport({ratio:.99});
   await expect(page.locator('.ai-direct-cost')).toBeInViewport({ratio:.99});
+  const localPicker=page.locator('[data-realm-trial]');
+  const choices=()=>localPicker.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  expect(await choices()).toEqual(expect.arrayContaining(['stall','harbor','shrine']));
+  await expect(page.locator('[data-try-art]')).toBeHidden();
   expect(await page.locator('#ai-endpoint').evaluate(field=>field.scrollWidth<=field.clientWidth)).toBe(true);
   await page.locator('[data-profile=object]').click();
+  expect(await choices()).toEqual(expect.arrayContaining(['radio','lamp','camera','camper','lucerna']));
   await brief.fill('Un portillo de metal');
   await expect(send).toHaveText('Crear objeto');
   await expect(send).toBeDisabled();
@@ -198,6 +191,7 @@ test('phone layout supports an editable object, local copy/paste and GLB without
   await expect(page.locator('.ai-key-slot')).toBeInViewport();
   await key.fill(fake);
   await page.locator('[data-profile=actor]').click();
+  expect(await choices()).toEqual(expect.arrayContaining(['frog','mouse','fox','explorer','queen']));
   await expect(key).toHaveValue('');
   await page.locator('[data-profile=object]').click();
   await key.fill(fake);
@@ -357,7 +351,9 @@ test('NaN Flash keeps one tab key across modes and distinguishes exhausted reaso
   ranOut.json.choices[0].message.content='';
   ranOut.json.usage={prompt_tokens:1841,completion_tokens:8192,completion_tokens_details:{reasoning_tokens:8192}};
   replies.push(ranOut);
-  await page.locator('#ai-reasoning').selectOption('low');
+  await page.locator('#ai-reasoning').selectOption('high');
+  await expect(page.locator('#ai-output')).toHaveValue('8192');
+  await expect(page.locator('.ai-reasoning-note')).toBeVisible();
   await clickKeyControl(page,send);
   await expect(state).toHaveAttribute('data-state','error');
   await expect(page.locator('.ai-usage summary')).toContainText('10.033');
@@ -367,7 +363,7 @@ test('NaN Flash keeps one tab key across modes and distinguishes exhausted reaso
   await expect(brief).toHaveValue('Invernadero de cristal al atardecer.');
   expect(await count(page)).toBe(0);
   expect(requests).toHaveLength(1);
-  expect(requests[0].postDataJSON().reasoning_effort).toBe('low');
+  expect(requests[0].postDataJSON().reasoning_effort).toBe('high');
   await page.locator('#ai-reasoning').selectOption('none');
   await expect(send).toBeEnabled();
   await clean();
@@ -1018,5 +1014,51 @@ test('motion-only review shares measured choices, blocks changes to geometry and
   await expect(panel.locator('[data-play]')).toBeVisible({timeout:30000});
   expect(requests).toHaveLength(2);
   await expect(source).toHaveValue(/fold\(4,z,joint2,-30\)/);
+  await clean();
+});
+
+test('a failed live object offers a trusted line-only follow-up and protects successful rows against edits',async({page})=>{
+  const {state,brief,requests,submit,replies,clean}=await open(page);
+  const frame=page.frameLocator('.ai-key-slot iframe');
+  const repair=frame.locator('#repair');
+  await page.locator('[data-profile=object]').click();
+  await brief.fill('Una lámpara de exploración secreta.');
+  await expect(repair).toBeHidden();
+  const bad={name:'Privado',program:['shell=box(1,.5,1) | paint(#FA3422)','glow=spark(.24) | top(shell)']};
+  await submit(success(bad));
+  await expect(state).toHaveAttribute('data-state','error');
+  await expect(repair).toBeVisible();
+  await expect(page.locator('.ai-repair-note')).toContainText('glow');
+  await repair.evaluate(button=>button.click());
+  expect(requests.length).toBe(1);
+  expect(await count(page)).toBe(0);
+  replies.push(success({edits:[[2,'glow=sphere(.24) | top(shell)']]}));
+  await clickKeyControl(page,repair);
+  await expect(state).toHaveAttribute('data-state','done',{timeout:45000});
+  expect(requests.length).toBe(2);
+  const payload=requests[1].postDataJSON();
+  expect(payload.messages[1].content).toContain('glow=spark');
+  expect(JSON.stringify(payload)).not.toMatch(/FA3422|shell=box|Privado|exploración|image_url/);
+  expect(JSON.parse(payload.messages[1].content).broken).toHaveLength(1);
+  await expect(repair).toBeHidden();
+  await expect(page.locator('.ai-corrections')).toContainText('corrección del modelo');
+  expect(JSON.parse(await page.locator('#ai-paste-json').inputValue())).toEqual(bad);
+  const before=await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map(o=>o.uuid));
+  await submit(success(bad));
+  await expect(repair).toBeVisible();
+  replies.push(success({edits:[[1,'shell=sphere(.9)']]}));
+  await clickKeyControl(page,repair);
+  await expect(page.locator('.ai-outcome')).toContainText('cambia otra pieza');
+  await expect(repair).toBeHidden();
+  expect(await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map(o=>o.uuid))).toEqual(before);
+  await submit(success(bad));
+  await expect(repair).toBeVisible();
+  await page.locator('#ai-model').fill('other-model');
+  await page.locator('#ai-model').blur();
+  await expect(repair).toBeHidden();
+  await brief.fill('Otro encargo');
+  await page.locator('[data-reset-api]').click();
+  await expect(repair).toBeHidden();
+  expect(requests.length).toBe(5);
   await clean();
 });

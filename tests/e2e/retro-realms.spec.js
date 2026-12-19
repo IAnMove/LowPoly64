@@ -104,12 +104,33 @@ test('the optional floor proposal keeps the stack intact, undo restores its gap 
 
 test('the local picker builds a genuine recording without a key',async({page})=>{
   const check=await open(page);
+  const local=page.locator('[data-try-realm]');
   await page.locator('[data-realm-trial]').selectOption('shrine');
-  await page.locator('[data-try-realm]').click();
+  // Keep the free action ahead of the paid iframe even when a short
+  // viewport scrolls the form. A click is a real pointer interaction.
+  expect(await local.evaluate(el=>el.getBoundingClientRect().bottom <
+    document.querySelector('.ai-key-slot').getBoundingClientRect().top)).toBe(true);
+  await local.click();
   await built(page);
   await stage(page,'wisp','pines');
   expect((await live(page)).items.length).toBeGreaterThan(10);
   await expect(page.locator('.ai-outcome')).toContainText('755 tokens de salida originales');
+  check();
+});
+
+test('a free scene remains local while the key form is ready on a short screen',async({page})=>{
+  await page.setViewportSize({width:390,height:720});
+  const check=await open(page);
+  const box=page.frameLocator('.ai-key-slot iframe');
+  await box.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await expect(box.locator('#send')).toBeEnabled();
+  await page.locator('[data-realm-trial]').selectOption('shrine');
+  const local=page.locator('[data-try-realm]');
+  await local.click();
+  await expect(page.locator('.ai-progress')).toHaveAttribute('data-state',/^(running|done|error)$/,{timeout:15000});
+  await built(page);
+  await stage(page,'wisp','pines');
+  await expect(box.locator('#send')).toBeEnabled();
   check();
 });
 

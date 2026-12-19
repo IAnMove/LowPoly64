@@ -1,3 +1,5 @@
+import { challengeControls, mountChallenges } from './challenge-picker.js';
+import { editorChallenges as challenges } from './benchmark.js';
 import { state } from '../shared/state.js';
 import { getHistoryStatus } from '../shared/undo.js';
 import { on } from '../../event-bus.js';
@@ -7,6 +9,7 @@ import { previewWorld } from '../retro/world-demo.js';
 import { readPlan } from '../retro/plan-file.js';
 import { objectVariants, offerObject, replayObject } from './flash-object-panel.js';
 const briefs = { ...retroBriefs, object: 'Un gramófono de madera oscura, un disco negro que gira, manivela y una gran bocina de latón. Estilo juego de PS2.' };
+import { assetExamples } from '../objects/game-examples.js';
 import { paintTrials, portraitTrials, sceneTrials, surfaceLabels } from './direct-appearance.js';
 import { reviewButtons, showCorrections } from './direct-improve.js';
 import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
@@ -25,7 +28,7 @@ const examples = [
 ];
 
 const characterBrief='Un espíritu del bosque con orejas de hoja, ojos grandes, botas de cuero y una linterna de cobre. Estilo juego de PS1.';
-const sampleBrief = text => text===characterBrief || Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
+const sampleBrief = text => text===characterBrief || challenges.some(c=>c.brief===text) || Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
 
 const labels = {
   design_actor:'Personaje', compose_set:'Composición', review_view:'Visibilidad del plano', draft_object:'Revisión geométrica',
@@ -84,7 +87,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
           <button type="button" data-profile="object">Objeto</button>
           <button type="button" data-profile="set">Escena libre</button>
         </div>
-        <label for="ai-brief">¿Qué quieres construir?</label>
+        ${challengeControls}
         <textarea id="ai-brief" maxlength="4000" rows="5" spellcheck="true" placeholder="Un pueblo pesquero al amanecer, con tejados de colores, un embarcadero y una barca…"></textarea>
         <div class="ai-examples" aria-label="Ejemplos"></div>
         ${directControls}
@@ -196,6 +199,21 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const studio = el('.ai-studio'), form = el('form');
   const prompt = el('#ai-brief'), mode = el('#ai-mode');
   const params = new URLSearchParams(location.search);
+  const picker=mountChallenges(el,(item,focus,recording)=>{
+    mode.value=item.profile;
+    prompt.value=item.brief;
+    // Restore the profile before overriding the settings for the challenge.
+    update();
+    keyFlow.prepareChallenge(item);
+    el('#ai-scene-theme').value='';
+    el('#ai-actor-mode').value=item.body??'';
+    const art=el('#ai-console');
+    art.value=item.art;
+    art.dispatchEvent(new Event('change'));
+    prompt.dispatchEvent(new Event('input'));
+    if(recording)void keyFlow.playRecording(recording);
+    else if(focus)prompt.focus();
+  });
   el('.ai-modes').hidden = webOnly;
   if (webOnly) mode.value = 'set';
   if (params.get('provider') === 'deepseek') {
@@ -203,7 +221,10 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       link.href += '&provider=deepseek';
   }
   const style=params.get('style');
-  if (Object.hasOwn(briefs,style)) { mode.value=style; prompt.value=briefs[style]; }
+  if (Object.hasOwn(briefs,style)) {
+    mode.value=style;
+    if(params.get('libre')!=='1')prompt.value=briefs[style];
+  }
   if (params.get('style') === 'psx') { mode.value = 'psx'; prompt.value = streetPrompt; }
   if (params.get('studio') === 'ai' && params.has('demo')) mode.value = 'edit';
   const send = el('.ai-generate'), stop = el('.ai-stop'), retry = el('.ai-retry'), keep = el('.ai-keep');
@@ -387,7 +408,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   // replay path as a saved plan applies a successful result as one undo step.
   let previous, elapsed, applying=false;
   const keyFlow = directWorkspace(el,{
-    begin(local,target,visual) {
+    begin(local,target,visual,textReview) {
       if (!direct || opening || blocked() || document.body.dataset.workspace!=='ai') return;
       previous = [remix,planPanel,objectPanel,back].map(node=>node.hidden);
       for (const node of [remix,planPanel,objectPanel,back,usage]) node.hidden=true;
@@ -397,8 +418,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       steps.replaceChildren();
       outcome.textContent='';
       progress.dataset.state='running';
-      current.textContent=local ? 'Comprobando el plano…' : target.label+(visual?' está revisando la imagen…':' está diseñando…');
-      connection.textContent=local ? 'Construcción local' : 'Una petición directa a '+target.provider;
+      current.textContent=local ? 'Comprobando el plano…' : target.label+(textReview?' está revisando los trazos…':visual?' está revisando la imagen…':' está diseñando…');
+      connection.textContent=local ? 'Construcción local' : (target.device?'Petición desde tu equipo a ':'Una petición directa a ')+target.provider;
       const started=Date.now();
       if (!local) elapsed=setInterval(()=>{
         connection.textContent='Esperando a '+target.provider+' · '+Math.floor((Date.now()-started)/1000)+' s';
@@ -429,34 +450,44 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       objectPanel.hidden=planPanel.hidden=remix.hidden=usage.hidden=true;
       if (plan.design) offerObject(objectPanel,plan,()=>controller||chatBusy(),null,null,keyFlow.switchLocal);
       else showPlan(plan,plan,false);
-      showCorrections(el('.ai-corrections'),plan.localVariant==='raw'?[]:edits);
+      showCorrections(el('.ai-corrections'),['raw','rawBare'].includes(plan.localVariant)?[]:edits);
       progress.dataset.state='done';
       current.textContent='Resultado anterior · '+objectCount();
       outcome.textContent='Has recuperado el resultado anterior sin otra petición.';
       update();
     },
-    end({local, target, used, message, edits, profile, visual, trial, link, appearance}) {
+    end({local, target, used, message, edits, profile, visual, textReview, trial, sample, link, appearance, choices, previousUsage}) {
       applying=false;
       clearInterval(elapsed);
-      if (message) {
+      if (choices) {
+        [remix.hidden,planPanel.hidden,objectPanel.hidden,back.hidden]=previous;
+        progress.dataset.state='done';
+        current.textContent=choices+(choices===1?' boceto disponible':' bocetos disponibles');
+        outcome.textContent='Se conserva tu escena. Elige un boceto para abrirlo o desarrollar sus detalles.';
+      } else if (message) {
         [remix.hidden,planPanel.hidden,objectPanel.hidden,back.hidden]=previous;
         progress.dataset.state='error';
         current.textContent=controller.signal.aborted?'Generación detenida':'Se conserva tu escena';
-        outcome.textContent=message;
+        outcome.textContent=(trial?.benchmark ? 'Grabación de '+trial.model+' · '+trial.round+'. ' : '')+message;
       } else {
         progress.dataset.state='done';
         const figure=profile==='actor' && !objectPanel.hidden;
-        current.textContent=(visual?'Revisión visual · ':'')+(appearance?surfaceLabels[appearance]+' · 0 tokens':link?'Unión local · 0 tokens':local?'Plano local':target.label)+' · '+
+        current.textContent=(textReview?'Revisión de trazos · ':visual?'Revisión visual · ':'')+(appearance?surfaceLabels[appearance]+' · 0 tokens':link?'Unión local · 0 tokens':local?'Plano local':
+            used?.modelMismatch?'Respuesta del servidor local':target.label)+' · '+
           (figure?'Personaje por piezas':objectCount());
         showCorrections(el('.ai-corrections'),edits);
-        outcome.textContent=(trial ? 'Respuesta guardada de '+trial.model+' · '+trial.outputTokens+
+        outcome.textContent=(sample ? 'Ejemplo del taller · 0 tokens. Abre el programa para ver las piezas. ' :
+          trial ? 'Respuesta guardada de '+trial.model+' · '+(trial.round?trial.round+' · ':'')+trial.outputTokens+
           ' tokens de salida originales. Reproducción local sin coste. '+(trial.focus?'Petición original «'+trial.focus+'» ':'') : '')+
-          'Puedes editar el resultado o volver al estado anterior con Ctrl+Z.';
+          (!objectPanel.hidden && objectPanel.querySelector('[data-drawing]:not([hidden])')?
+            'Geometría desde cero. Abre «Ver trazos y piezas» para revisar el dibujo y editarlo en el taller.':
+            'Puedes editar el resultado o volver al estado anterior con Ctrl+Z.');
       }
-      showDirectUsage(usage,used,target);
+      if (used?.modelMismatch) outcome.prepend('Pediste '+target.model+' y el servidor devolvió otro ID. Comprueba si es un alias antes de comparar. ');
+      showDirectUsage(usage,used,target,previousUsage);
       controller=null;
       update();
-      if (direct) progress.scrollIntoView({block:'nearest'});
+      if (direct&&!choices) progress.scrollIntoView({block:'nearest'});
     },
   });
 
@@ -483,10 +514,9 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     el('.ai-another').hidden = !direct || running || back.hidden;
     studio.classList.toggle('is-direct',direct);
     el('.ai-cover .ai-eyebrow').textContent = direct ? 'RETROVISOR / API' : 'RETROVISOR / AI';
-    el('.ai-cover p').textContent = direct ? 'Conexión directa desde tu navegador' : 'Del texto al editor 3D';
+    el('.ai-cover p').textContent = direct ? 'Elige el modelo y construye en el editor' : 'Del texto al editor 3D';
     el('label[for=ai-mode]').hidden = mode.hidden = el('footer').hidden = direct;
     prompt.spellcheck = !direct;
-    if (direct && profile==='actor') el('.ai-cover p').textContent='Forma libre · cuerpo, rasgos y accesorios por piezas';
     if (direct) prompt.placeholder = profile === 'actor' ? 'Un búho mecánico con ojos de reloj y una bufanda roja…' :
       profile === 'object' ? 'Un reloj de sobremesa con un sol de latón que gira…' : 'Un tren nocturno sobre un mar de nubes, estilo PS1…';
     const objectMode = mode.value==='object' || (mode.value==='edit' && !objectPanel.hidden);
@@ -508,6 +538,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     stop.textContent = direct ? 'Cancelar petición' : 'Parar y volver al estado anterior';
     connection.hidden=direct && !running;
     mode.disabled = prompt.disabled = running;
+    picker.update(direct && !running && !opening);
     for (const button of el('.ai-examples').children) button.disabled = running;
     send.disabled = direct || !available || !connected || needsUpdate || !prompt.value.trim() || (!fresh && !count);
     send.textContent = mode.value==='object'?'Crear objeto':mode.value==='actor'?'Crear personaje':fresh ? 'Crear escena' : 'Aplicar cambios';
@@ -538,7 +569,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   for (const b of el('.ai-retro-picks').children) b.onclick=()=>{
     const key=b.dataset.profile;
     if (!prompt.value.trim() || sampleBrief(prompt.value))
-      prompt.value=direct && key==='actor'?characterBrief:briefs[key];
+      prompt.value=direct&&keyFlow.isDrawing()?'':direct&&key==='actor'?characterBrief:briefs[key];
     mode.value=key;
     update();
     prompt.focus();
@@ -673,9 +704,16 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const realm=Object.hasOwn(sceneTrials,trialId);
   const recorded=realm || Object.hasOwn(portraitTrials,trialId) || Object.hasOwn(paintTrials,trialId) || ['radio','lamp','owl','frog','mouse'].includes(trialId);
   if (recorded) mode.value=realm?'set':paintTrials[trialId] ?? (['radio','lamp'].includes(trialId)?'object':'actor');
+  const assetId=direct && !demo && !recorded && params.get('asset');
+  if (Object.hasOwn(assetExamples,assetId)) mode.value='object';
   if (webOnly) show('direct');
   else update();
-  if (recorded) void keyFlow.tryFlash(()=>!state.userObjects.children.length && !prompt.value.trim(),trialId);
+  const empty=()=>!state.userObjects.children.length && !prompt.value.trim();
+  if (recorded) void keyFlow.tryFlash(empty,trialId);
+  else if (Object.hasOwn(assetExamples,assetId)) keyFlow.tryAsset(assetId,empty);
+  else if (direct && !demo && !style && params.get('studio')==='ai' && empty() &&
+    (params.has('reto')||!keyFlow.isDrawing()))
+    picker.choose(params.get('reto'));
 
   return {
     showChat() { chosen = true; show('chat'); },

@@ -36,6 +36,37 @@ const frontPng = Buffer.from(views.views[0].data, 'base64');
 
 Guarda `output.design` como JSON para continuar en **Retrovisor → Taller de objetos**. También se puede pegar en el importador JSON. El editor permite seguir cambiando piezas, revisar el mecanismo y exportar a GLB. El JSON de escena guarda las mallas y el movimiento. Guarda además la receta si quieres conservar módulos, relaciones y parámetros de montaje.
 
+## Dibujos originales de un modelo de texto
+
+En Node, `drawingGuide(profile, finish, technique, maxTokens)` devuelve las instrucciones del modo **AI → Desde cero → Simple**. El cuarto argumento es opcional. Con 1.024 o 2.048 se piden menos trazos. El cliente elige el proveedor y debe aplicar ese límite también en su petición. Pasa el objeto JSON de la respuesta a `draw`. Ambas funciones operan sin conexión y sin navegador.
+
+El formato admite [láminas inclinadas y huecos](dibujo-libre.md#láminas-y-huecos-reales). Por ejemplo, `panel #27445A sheet 3 0,0,0 48,0,0 48,24,16 0,24,16 | hole 0,0 42 | border #EDBA5C 4` genera una malla perforada, con paredes interiores y un borde pintado. La receta del taller y el GLB conservan el hueco.
+
+```js
+import { drawingGuide, draw, exportGLB } from './object-api.mjs';
+
+const system = drawingGuide('object', 'ps2plus', 'contour');
+const input = { name: 'Pliegue', draw: [
+  'fondo #1A556A pad 0,14 -18,2 -9,28 0,21 9,28 18,2 0,-12',
+  'borde #E6A555 line@fondo 2 -38,8 0,-36 38,8'
+]};
+const result = draw(input, { profile: 'object', finish: 'ps2plus' });
+if (result.ok) {
+  const glb = exportGLB(result.design);
+  console.log(result.triangles, result.drawing.sourceRows, glb.ok);
+} else console.log(result.issues);
+```
+
+Elige `object`, `actor` o `set` y una técnica entre `sections`, `curves`, `relief`, `contour`, `anchors` y `paint`. Los trazos usan centímetros. El resultado pasa a metros y se puede inspeccionar, editar o exportar con las demás funciones de la API. El lector rechaza los programas y las plantillas en la entrada de `draw`.
+
+- `drawing.sourceRows[i]` contiene los índices de los trazos que dieron lugar a `design.parts[i]`, empezando en cero. Si el proveedor separó cada línea en tokens, los índices corresponden a las líneas reagrupadas.
+- `drawing.edits` recoge cambios de lectura. `drawing.contacts` y `drawing.reliefs` describen los ajustes de posición. `drawing.depths` enumera las correcciones de espesor, si las hay, en centímetros antes y después. `drawing.visibility` estima qué detalles quedan ocultos en ocho proyecciones.
+- Cuando se distingue un obstáculo principal, `drawing.visibility.frontCover` muestra la pieza tapada (`piece`), la que la cubre (`by`), el porcentaje de la silueta que ocupa (`percent`) y la mediana de la separación en profundidad (`behindCm`). Se mide de frente. Si hay copias, se informa de la más tapada. La distancia sirve para juzgar el encaje y puede corresponder a una pieza interna.
+- Para conservar las posiciones y los espesores usa `adjust: false`. Los dioramas siempre los conservan. Si hubo ajustes, `original` contiene la versión anterior a los ajustes geométricos. Las correcciones de lectura del texto se aplican en ambas versiones.
+- `design` es la copia que conviene guardar. Se incluye `program` cuando el texto del taller reconstruye exactamente las mismas piezas y el mismo origen dentro del límite de longitud.
+
+Consulta `dibujo-libre.md` para ver la sintaxis completa. Estas funciones se exportan en el módulo ESM. El puente JSON por líneas puede consumir el `design` resultante con sus comandos habituales.
+
 ## De la respuesta de texto a Blender
 
 En el ZIP encontrarás `agent.txt`, una guía de menos de 1250 bytes para dar al modelo junto con el encargo. Incluye los 16 motivos y un ejemplo con una palanca. Para evitar cálculos de longitud e inclinación, pide al modelo que sitúe las uniones y las conecte con `rod` o `beam`. Pide solo líneas del taller. El controlador puede pasar el texto por la entrada estándar de `node quickstart.mjs --stdin ./output`. Recibe una línea JSON con estadísticas, el GLB, la receta y tres imágenes mediante rutas locales. El código de salida es 1 si el diseño falla. El proceso no llama a ningún proveedor.
@@ -107,11 +138,17 @@ writeFileSync('molino.glb', result.glb);
 
 `result.glb` es un `Buffer` no enumerable. `JSON.stringify(result)` omite los bytes. Cada pieza conserva su identificador en el nodo, con `retrovisor_id`, `retrovisor_part` y `retrovisor_copy` en `extras`. Cada articulación rígida tiene un nodo padre que puedes girar o trasladar. Las copias independientes tienen controles separados. `retrovisor_role` vale `joint`, y los campos `retrovisor_target`, `retrovisor_axis`, `retrovisor_pivot`, `retrovisor_range`, `retrovisor_unit`, `retrovisor_travel`, `retrovisor_seconds` y `retrovisor_cycles` describen su recorrido en coordenadas de Retrovisor. Esos límites son informativos. En una órbita, un nodo hijo compensa la rotación para mantener la orientación del pasajero.
 
-El GLB incluye el clip de movimiento y los atlas PNG con muestreo de vecino más próximo. `exportGLB(design,{animation:false})` conserva los pivotes sin el clip. En Blender se importan como controles de objetos rígidos. Para deformaciones de piel se necesita un esqueleto aparte. Los fotogramas clave usan los mismos 32 intervalos por ciclo que el editor. Entre claves puede haber diferencias de interpolación entre el giro del padre en GLB y las pistas de cada pieza del editor. Conserva el JSON de receta para continuar editando módulos y relaciones.
+El GLB incluye el clip de movimiento y los atlas PNG. Cada mapa indica su filtro, lineal en la pintura de PS2, PS2+ y PS3, y vecino más próximo en los gráficos retro. `exportGLB(design,{animation:false})` conserva los pivotes sin el clip. En Blender se importan como controles de objetos rígidos. Para deformaciones de piel se necesita un esqueleto aparte. Los fotogramas clave usan los mismos 32 intervalos por ciclo que el editor. Entre claves puede haber diferencias de interpolación entre el giro del padre en GLB y las pistas de cada pieza del editor. Conserva el JSON de receta para continuar editando módulos y relaciones.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python verify_glb.py
 ```
+
+Para un objeto de taller con `finish(ps2plus)` o `finish(ps3)`, usa `exportGLB(design,{game:true})` si quieres reducir las mallas. Esta opción combina el cuerpo fijo y mantiene separado cada conjunto articulado. Comparte un material y un atlas de hasta 2048 × 2048. El color y la emisión usan sRGB. Las normales y los canales de oclusión, rugosidad y metalicidad se leen como datos lineales. El tamaño final en bytes depende del atlas. `stats.batches` indica el número de mallas y `stats.atlas` el lado del mapa de color. En los nodos de malla, `extras.retrovisor_parts` conserva `id`, `part`, `copy`, `firstTriangle` (desde cero) y `triangles` por pieza. Las opciones `game` y `animation` son independientes. Sin `game`, se conserva el nodo individual de cada pieza.
+
+La opción `lod` se admite únicamente con `game:true`. El valor `0` conserva la geometría y un atlas de hasta 2048 px. `1` genera una variante para media distancia con un máximo de 1024 px y `2` una lejana con un máximo de 512 px. Por ejemplo, `exportGLB(design,{game:true,lod:2})`. La reducción de curvas usa los perfiles originales. Cuando un perfil reducido rompe un anclaje se conserva la geometría de máxima calidad y se reduce la resolución del atlas. Los pivotes y el clip de movimiento provienen del montaje completo. Son archivos independientes, con los mismos ejes y origen. Las variantes reducidas informan de `stats.lod` y de los triángulos realmente incluidos en `stats.triangles`.
+
+En el ZIP, `game.txt` es un encargo corto para un modelo. Los programas de taller `examples/game-kestrel.json`, `examples/game-mareas.json` y `examples/game-lucerna.json` están escritos a mano. `examples/game-lucerna.glb` es una salida de ejemplo. Para cambiar el acabado de un programa existente usa `edit(input,{finish:'ps3'})` y después `exportGLB(result.design,{game:true})` si la edición ha devuelto `ok`.
 
 El verificador importa cada GLB, comprueba los pivotes, el recuento de triángulos, las texturas y los límites, y contrasta 33 poses de cada ejemplo animado con `sampleMotion`.
 
@@ -332,7 +369,7 @@ El soporte y las dieciocho portadas usan dos instrucciones. Las portadas varían
 
 El programa editable conserva la posición de las piezas ajustadas. Si una corrección cambia el contorno, `origin(x,y,z)` mantiene el centro de la base original en las coordenadas del autor. Borrar esa línea vuelve a centrar el montaje. El origen fijo solo se añade a la copia local. La respuesta del modelo se guarda aparte.
 
-En un diseño por piezas, `finish` elige la pasada de pintura para el conjunto. En el programa de texto se escribe una sola vez, en su propia línea. `finish(ps2)` utiliza pigmentos de mayor densidad y muestreo lineal en los mapas generados. `finish(psx)` añade sombras de contacto y luces pintadas, `finish(story)` acentúa los tonos cálidos y las sombras violetas, `finish(worn)` desgasta bordes y apaga el color. `finish(plain)` conserva colores, dibujos y rótulos explícitos, sin pintura automática.
+En un diseño por piezas, `finish` elige el acabado del conjunto. En el programa de texto se escribe una sola vez, en su propia línea. `finish(ps2)` utiliza pigmentos de mayor densidad y muestreo lineal en los mapas generados. `finish(psx)` añade sombras de contacto y luces pintadas, `finish(story)` acentúa los tonos cálidos y las sombras violetas, `finish(worn)` desgasta bordes y apaga el color. `finish(plain)` conserva colores, dibujos y rótulos explícitos, sin pintura automática.
 
 `parts[].material` ayuda a elegir el pincel. Los valores son `paint`, `cloth`, `leather`, `fur`, `skin`, `metal`, `glass`, `wood`, `stone`, `rubber`, `leaf`, `light`, `eye`, `paper` y `plain`. Con acabado automático, el editor también usa los nombres y los colores para inferir materiales. `print` mantiene prioridad. Sin acabado global, los materiales explícitos activan PSX en las piezas indicadas. Los datos antiguos sin estas indicaciones mantienen el aspecto original.
 
@@ -356,7 +393,7 @@ const stage = renderViews(result.design, { studio: true, views: ['front','three-
 const file = exportGLB(result.design);
 ```
 
-El busto tiene 5 piezas, 464 triángulos y 5 texturas. Cambia la línea del acabado para comparar. En la receta expandida cambia `result.design.finish` y vuelve a compilar. El navegador y Node generan las texturas a partir del mismo plano. Cada mapa tiene una paleta local de 16 colores. Se pueden duplicar vértices en una costura UV sin modificar los triángulos espaciales. Usa siempre las UV exportadas. El GLB incluye las imágenes y sus modos de muestreo. Las texturas automáticas de PS2 se suavizan y las de PSX conservan el vecino más próximo. `studio: true` añade un fondo y una sombra en las vistas de Node. El fondo no forma parte del modelo ni de las máscaras de identificación.
+Con el acabado del ejemplo, el busto tiene 5 piezas, 464 triángulos y 5 texturas. Cambia la línea del acabado para comparar. En la receta expandida cambia `result.design.finish` y vuelve a compilar. El navegador y Node generan las texturas a partir del mismo plano. En los acabados originales cada mapa usa una paleta local de 16 colores. Se pueden duplicar vértices en una costura UV sin modificar los triángulos espaciales. Usa siempre las UV exportadas. El GLB incluye las imágenes y sus modos de muestreo. Las texturas automáticas de PS2 se suavizan y las de PSX conservan el vecino más próximo. `studio: true` añade un fondo y una sombra en las vistas de Node. El fondo no forma parte del modelo ni de las máscaras de identificación.
 
 | Instrucción | Qué controla |
 | --- | --- |
@@ -371,13 +408,19 @@ El busto tiene 5 piezas, 464 triángulos y 5 texturas. Cambia la línea del acab
 
 Los perfiles, la base y los dibujos declarados se pueden usar en el taller y en Node. Las sugerencias de montaje del panel **AI** son un paso adicional. Para reproducir la versión elegida en otro programa descarga su JSON desde ese panel.
 
+### Acabados para juego
+
+`finish(ps2plus)` refina los bordes, los contornos y el sombreado pintado. `finish(ps3)` aumenta los segmentos de curvas y perfiles y añade relieve, metal y rugosidad según `material`. El compilador intenta conservar el presupuesto sin borrar piezas. Si las curvas más densas no caben, prueba una resolución inferior con el mismo acabado. El tope sigue siendo de 32 768 triángulos por objeto. Los objetivos de 12 000 y 24 000 son orientativos.
+
+En ambos acabados, `grip=bevel(1,.6,.35) | material(rubber) | detail(grip,7,#314659)` reserva el relieve visual para el material. La propiedad JSON equivalente del motivo es `"detail":{"pattern":"grip","count":7,"ink":"#314659"}`. Son válidos `panel`, `vents`, `grip`, `wrap`, `flute`, `inlay`, `scales` y `circuit`. La repetición de 1 a 24 y la tinta son opcionales. Usa formas o perforaciones geométricas cuando el detalle deba cambiar la silueta. En `compile`, consulta los valores de superficie del material. El GLB incluye los mapas para el motor. Las vistas CPU sirven para inspeccionar el montaje y la pintura, sin simular el entorno de reflexión del visor 3D.
+
 ### Texturas PSX locales
 
 Las cajas aceptan `print:{pattern:"sign",face:"front",text:"PRENSA",ink:"#fff0d9",accent:"#db5a31",seed:3}`. Elige una de las seis caras, `sides` para las cuatro laterales o `all`. Patrones disponibles en `capabilities().parameters.print` con rótulos, portadas, cristales, paneles, rejillas, tablones, ladrillo, azulejos, bandas, fachadas y píxeles. El texto admite hasta 20 caracteres. La tipografía local es limitada.
 
 Para dibujar un símbolo propio usa `print:{pattern:"pixels",rows:["0110","1001","0110"],colors:["#1a2636","#f9bd56"]}`. La entrada se lee de arriba abajo. Admite de 2 a 32 filas de igual ancho, de 2 a 32 caracteres hexadecimales por fila y una paleta opcional de 2 a 16 colores.
 
-En la salida, `materials[].texture` contiene una imagen `indexed4` con dimensiones, paleta sRGB de 16 colores y filas **de abajo arriba**. Las impresiones de caja reservan dos filas de color base para las caras sin imprimir. Muestra cada píxel con el filtro de vecino más próximo usando `mesh.uv`. La imagen sustituye al color difuso y se multiplica por los colores de vértice, si existen. El importador de Blender empaqueta la textura en la escena.
+En la salida, `materials[].texture` contiene dimensiones, paleta sRGB y filas hexadecimales **de abajo arriba**. `indexed4` usa un dígito por píxel y `indexed8` usa dos para la pintura de mayor detalle. Para leer un píxel, calcula `n = texture.format === "indexed8" ? 2 : 1` y consulta `texture.palette[parseInt(texture.rows[y].slice(x*n, x*n+n),16)]`. Las impresiones de caja reservan dos filas de color base para las caras sin imprimir. Usa `mesh.uv` y respeta `texture.filter` (`linear` o `nearest`). La imagen sustituye al color difuso y se multiplica por los colores de vértice, si existen. El importador de Blender empaqueta la textura en la escena.
 
 `decorate(design,{seed:12})` añade una propuesta de acabado en las cajas raíz sin imprimir. Reconoce algunos nombres en español e inglés y grupos de tarjetas con varios colores. Si indicas `parts`, solo actúa en esa selección. Conserva las impresiones explícitas, la geometría y los movimientos. Para controlar el resultado de una pieza concreta, elige directamente su `print`.
 

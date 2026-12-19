@@ -12,7 +12,7 @@ const dist = join(root, 'dist');
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 const dest = join(root, 'artifacts', 'release', 'v' + version);
 const allowedPages = new Set([
-  'index.html', 'es/index.html', 'en/index.html', 'help.html', 'speech-lab.html',
+  'index.html', 'es/index.html', 'en/index.html', 'help.html', 'speech-lab.html', 'version.json',
   'THIRD-PARTY-NOTICES.md', 'press-start-2p-OFL.txt',
 ]);
 const assets = /^(assets|character-examples|console-previews|demos|speech-demo|template-thumbnails)\/.+\.(?:css|glb|js|json|jpg|md|mp4|png|svg|wav|webm|webp|woff2|zip)$/i;
@@ -27,10 +27,13 @@ for (const entry of await readdir(dist, { recursive: true, withFileTypes: true }
   if (/\.(js|css|html|json|md|txt)$/i.test(name)) {
     assert.ok(!/(?:^|[^a-zA-Z])sk-[a-zA-Z0-9_-]{18,}|Bearer [a-zA-Z0-9._-]{18,}|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/.test(data.toString()),
       'Review possible credential in ' + name);
+    assert.ok(!/(?:__retrovisor_device\/|RETROVISOR_LOCAL_(?:URL|API_KEY|MODEL)|\.retrovisor\/\.env|name="retrovisor-device")/.test(data.toString()),
+      'Development-only connection present in ' + name);
   }
   files.set(name, data);
 }
 for (const name of allowedPages) assert.ok(files.has(name), 'Missing ' + name);
+assert.deepEqual(JSON.parse(files.get('version.json').toString()),{version},'Run a fresh build before packaging this version.');
 for (const name of ['index.html', 'es/index.html', 'en/index.html']) {
   const page = files.get(name).toString();
   const entry = page.match(/<script [^>]*src="\/(assets\/main-[^"]+\.js)"/)?.[1];
@@ -39,6 +42,15 @@ for (const name of ['index.html', 'es/index.html', 'en/index.html']) {
 
 const local = new Map([...files].map(([name, data]) => ['dist/' + name, data]));
 local.set('scripts/preview-deepseek.mjs', await readFile(join(root, 'scripts', 'preview-deepseek.mjs')));
+for(const name of ['key-document.mjs','deepseek-box.html','direct-json.js']) {
+  const path='src/modules/agent/'+name;
+  local.set(path,await readFile(join(root,path)));
+}
+const scorecard = await readFile(join(root,'docs','benchmark','rv-02.csv'));
+local.set('docs/benchmark/rv-02.csv',scorecard);
+const prompts = await readFile(join(root,'docs','benchmark','rv-02.md'),'utf8');
+local.set('docs/benchmark/rv-02.md',Buffer.from(prompts.replaceAll('](../',
+  '](https://github.com/IAnMove/LowPoly64/blob/v'+version+'/docs/')));
 local.set('README.txt', Buffer.from([
   'Retrovisor 3D v' + version,
   '',
@@ -51,6 +63,26 @@ local.set('README.txt', Buffer.from([
   '',
   'ES  http://127.0.0.1:5194/es/?studio=ai&provider=deepseek',
   'EN  http://127.0.0.1:5194/en/?studio=ai&provider=deepseek',
+  '',
+  'AI > Retos prepara encargos para comparar modelos. Nada se envía al elegir un reto.',
+  'RV-02 · Desde cero. Consulta docs/benchmark/rv-02.md y puntúa cada modelo en docs/benchmark/rv-02.csv.',
+  'RV-02 has 12 original briefs. Compare the same challenges across models with the included CSV.',
+  'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=ballena',
+  'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=patin',
+  'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=tranvia',
+  'En RV-01 pulsa Abrir Muse 1.5 o Abrir Flash 4.1 para editar una respuesta sin usar cuota.',
+  'AI > Retos prepares matching briefs. The archived results work without a key or a request.',
+  'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=sol',
+  'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=faro',
+  'AI > Mi clave > Local. Pega la URL base, confirma la IP y pulsa Ver modelos para consultar tu servidor.',
+  'Elige el ID de la lista o escríbelo. Muse y Mistral permiten ajustar el razonamiento y la salida.',
+  'Corregir pide al modelo otra respuesta limitada a las líneas rechazadas. Puede tener coste.',
+  'Choose Local to enter a Chat Completions base URL. Confirm the address, then use Ver modelos to list IDs.',
+  'HTTP no cifra tu clave. Usa una clave dedicada solo en una red privada de confianza.',
+  'For LAN models, use a dedicated key on a trusted network. Plain HTTP does not encrypt credentials.',
+  '',
+  'Pruebas de objetos sin clave / Free object previews',
+  ...['kestrel','mareas','lucerna'].map(id => 'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&asset='+id),
   '',
   'Demos del tráiler sin clave / Replay the trailer demos without a key',
   ...[
@@ -92,6 +124,7 @@ const downloads = new Map([
   ['retrovisor-web.zip', await pack(files)],
   ['retrovisor-local.zip', await pack(local)],
   [kit, portable],
+  ['rv-02.csv', scorecard],
 ]);
 await mkdir(dest, { recursive: true });
 let sums = '';

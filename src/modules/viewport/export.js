@@ -1,3 +1,5 @@
+import { tangentArray } from '../objects/glb-tangents.js';
+import { gameSurface } from '../shared/game-surface.js';
 import * as THREE from 'three';
 import JSZip from 'jszip';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -349,6 +351,19 @@ function sanitizeMeshGeometryForExport(mesh) {
   return false;
 }
 
+function addGameTangents(mesh) {
+  const { material, geometry } = mesh;
+  if (!material?.userData?.gameSurface || !material.normalMap || geometry.attributes.tangent) return;
+  const { position, normal, uv } = geometry.attributes;
+  if (!position || !normal || !uv) return;
+  // Native scene GLBs keep the original UVs. The editor clone shares
+  // geometry with the live model until this point.
+  const values = tangentArray({positions:position.array, normals:normal.array, uvs:uv.array,
+    indices:geometry.index?.array});
+  mesh.geometry = geometry.clone();
+  mesh.geometry.setAttribute('tangent', new THREE.BufferAttribute(values, 4));
+}
+
 function prepareMaterialForExport(old) {
   if (!old) return old;
   const alphaTest = Number(old.alphaTest) > 0 ? Number(old.alphaTest) : 0;
@@ -380,8 +395,14 @@ function prepareMaterialForExport(old) {
   }
   if (old.map) material.map = cloneTexture(old.map);
   if (material.emissive) {
-    material.emissive.set(0x000000);
-    material.emissiveIntensity = 0;
+    const spec = old.userData?.gameSurface;
+    const emission = spec && gameSurface(spec.look, spec.kind)?.emission;
+    // Selection highlights are temporary. Keep authored luminous surfaces.
+    material.emissive.copy(material.color).multiplyScalar(emission || 0);
+    // A black emissive color already means zero light. Avoid serializing a
+    // redundant KHR_materials_emissive_strength extension on any surface.
+    material.emissiveIntensity = 1;
+    material.emissiveMap = emission ? material.map : null;
   }
   material.needsUpdate = true;
   return material;
@@ -529,6 +550,7 @@ function prepareForExport(exportGroup) {
 
     if (child.isMesh && child.material) {
       sanitizeMeshGeometryForExport(child);
+      addGameTangents(child);
       child.material = Array.isArray(child.material)
         ? child.material.map(prepareMaterialForExport)
         : prepareMaterialForExport(child.material);

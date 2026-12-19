@@ -92,7 +92,7 @@ export function mountJoin(el,apply,close) {
   function refresh() {
     if (!base) return;
     const {a,b,reuse,shape}=spec();
-    const ring=shape==='around',fold=shape==='fold';
+    const ring=shape==='around',fold=shape==='fold',seat=shape==='contact';
     const group=fold && options.folds.find(g=>g.arm===a && g.pivot===b);
     foldBox.hidden=!fold;
     const single=options.targets.get(a)?.part;
@@ -100,13 +100,13 @@ export function mountJoin(el,apply,close) {
       if (/^#[0-9a-f]{6}$/i.test(single.color)) color.value=single.color;
       if (single.size) width.value=Math.min(1,Math.max(.01,Math.round(25*Math.min(...single.size))/100));
     }
-    width.parentElement.hidden=color.parentElement.hidden=ring || fold || Boolean(reuse);
-    submit.textContent=fold?'Aplicar giro en local':ring?'Cambiar centro de la serie':reuse?'Recolocar '+reuse:'Unir en local';
+    width.parentElement.hidden=color.parentElement.hidden=ring || fold || seat || Boolean(reuse);
+    submit.textContent=seat?'Aplicar contacto':fold?'Aplicar giro en local':ring?'Cambiar centro de la serie':reuse?'Recolocar '+reuse:'Unir en local';
     error.textContent=code.textContent='';
     submit.disabled=true;
     for (const [i,{pick,part,end}] of rows.entries()) {
       pick.setAttribute('aria-pressed',String(i===active));
-      end.disabled=ring || fold || Boolean(options.targets.get(part.value)?.part.use);
+      end.disabled=ring || fold || seat || Boolean(options.targets.get(part.value)?.part.use);
       if (end.disabled) end.value='center';
     }
     const selected=rows[active].pick.textContent;
@@ -117,6 +117,14 @@ export function mountJoin(el,apply,close) {
     if (fold) guide.textContent=group ?
       'Pivote fijo · '+b+'. Giran juntos '+group.moving.join(', ')+'. Pulsa «Probar movimiento» tras aplicar el giro.' :
       'A es la varilla o viga y B, el pivote fijo. Puedes elegir una de las articulaciones sugeridas.';
+    if(seat) {
+      const pair=options.contacts.get(single?.name);
+      const cm=n=>(100*n).toLocaleString('es-ES',{maximumSignificantDigits:3})+' cm';
+      guide.textContent=pair && pair.b===b ?
+        'Hueco indicado de '+cm(pair.declared)+'. Las superficies están a '+cm(pair.measured)+'. '+
+        (pair.shifts.length>1?'Se moverán ambas copias.':'Solo se moverá '+pair.name+'.') :
+        'Elige una pieza con hueco y el soporte que indica su plano.';
+    }
     if (a && b) {
       try {
         code.textContent=linkStatement(options,spec()).line;
@@ -175,13 +183,14 @@ export function mountJoin(el,apply,close) {
       }
       kind.replaceChildren(new Option('Nueva varilla','rod'),new Option('Nueva viga','beam'),
         ...[...options.links.keys()].map(id=>new Option('Reutilizar '+id,'reuse:'+id)),
+        ...(options.contacts.size?[new Option('Apoyar A en B','contact')]:[]),
         ...(options.groups.size?[new Option('Centrar serie en B','around')]:[]),
         ...(options.folds.length?[new Option('Girar A sobre B','fold')]:[]));
       axis.value='z';
       angle.value='-30';
       seconds.value='3';
       const grip=gripSuggestion(base,options);
-      suggestions.hidden=!grip && !options.tips.length && !options.folds.length;
+      suggestions.hidden=!grip && !options.tips.length && !options.folds.length && !options.contacts.size;
       suggestions.replaceChildren();
       if(grip) {
         const choice=document.createElement('button');
@@ -197,6 +206,20 @@ export function mountJoin(el,apply,close) {
           active=grip.a===grip.hand?0:1;
           refresh();
           guide.textContent='Revisa la línea entre la mano y el accesorio. Puedes elegir otra mano antes de recolocar '+grip.reuse+'.';
+        };
+        suggestions.append(choice);
+      }
+      for(const {a,b,name} of options.contacts.values()) {
+        const choice=document.createElement('button');
+        choice.type='button';
+        choice.dataset.seat=name;
+        choice.textContent='Apoyar '+name+' en '+b;
+        choice.onclick=()=>{
+          rows[0].part.value=a;
+          rows[1].part.value=b;
+          active=0;
+          kind.value='contact';
+          refresh();
         };
         suggestions.append(choice);
       }

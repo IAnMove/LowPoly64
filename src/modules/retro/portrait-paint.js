@@ -70,9 +70,19 @@ function paintEye(ctx,p,s){
     const a=n*Math.PI/6;
     dab(m+Math.cos(a)*15,Math.sin(a)*15,3.8,1,ink+'68',a);
   }
+  if(p.game) {
+    for(let i=0;i<30;i++){
+      const angle=i*2*Math.PI/30;
+      const r=15+1.5*Math.sin(21*angle);
+      dab(m+r*Math.cos(angle),r*Math.sin(angle),3.7,.67,i%3?light+'6d':ink+'90',angle);
+    }
+    glaze(m,-12,28,12,ink+'a0');
+    glaze(m,11,14,6,light+'95');
+  }
   dab(m,-2,10.5,12,ink);
   dab(m-7*s,-6,5.3,4.2,'#fffbe6');
   dab(m+9*s,6,2.4,2,'#e1e7e5df');
+  if (p.game) line('M-25 2 Q-19 17 -8 17',light+'b2',1.8);
   ctx.restore();
   wash('M-56 7 Q-16 -46 55 -14 L63 -19 L49 -2 Q-15 -32 -56 7',ink);
   if(liner)wash('M-47 -2 Q-9 -42 48 -17 L76 -28 Q59 -6 33 4 Q61 -23 -9 -19Z',ink);
@@ -151,14 +161,14 @@ function nose(ctx,p){
   ctx.restore();
 }
 
-export function paintPortrait(ctx,size,skin,a){
+export function paintPortrait(ctx,size,skin,a,game=false){
   const t=portraitTraits(a),marks=new Set(a.features?.marks);
   const seed=stream(a.seed??253),{dab,line,wash,glaze}=brush(ctx);
   const shade=dye(skin,'#54172a',.51),deep=dye(skin,'#230f29',.7);
   const light=dye(skin,'#fff1c8',.59),ink=dye(skin,'#0a0817',.948);
   const hair=a.hairColor??({grey:'#888186',auburn:'#883c22',blond:'#b1834a'})[a.hair]??'#382438';
   const brow=dye(hair,ink,.55);
-  const p={t,skin,shade,deep,ink,light,brow,marks,seed,expression:a.expression};
+  const p={t,skin,shade,deep,ink,light,brow,marks,seed,game,expression:a.expression};
   ctx.save();ctx.scale(size/512,size/512);ctx.translate(256,0);
   ctx.fillStyle=skin;ctx.fillRect(-256,0,512,512);
   const under=ctx.createRadialGradient(-13,201,14,0,213,316);
@@ -183,6 +193,11 @@ export function paintPortrait(ctx,size,skin,a){
     glaze(87,324,52,101,light+'85',-.24);
     if(t.age>.25||marks.has('wrinkles')){
       ctx.save();ctx.globalAlpha=marks.has('wrinkles')?.82:t.age*.89;
+      if(game) {
+        glaze(83,343,15,67,deep+'c5',-.41);
+        glaze(91,337,16,61,light+'af',-.42);
+        ctx.globalAlpha*=marks.has('wrinkles')?.72:.25;
+      }
       line('M54 294 Q110 349 97 387',deep,3.8);
       line('M63 295 Q118 349 102 380',light,4);ctx.restore();
     }

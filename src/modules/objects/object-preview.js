@@ -1,3 +1,5 @@
+import { useGameMaterial } from '../shared/game-material.js';
+import { createMaterial } from '../shared/materials.js';
 import { componentStyle } from './object-styles.js';
 import * as THREE from 'three';
 import { buildGroupFromDefinition } from '../viewport/templates.js';
@@ -6,14 +8,14 @@ import { configureTexture, rememberTextureTransform, setRetroFilter } from '../s
 import { printPixels } from './print-art.js';
 export { disposeObject, inspectObject } from './object-review.js';
 
-function drawPrint(mesh,{image,pattern,finish}) {
+function drawPrint(mesh,{image,pattern,finish,surface}) {
   const canvas=document.createElement('canvas');
   canvas.width=image.width;
   canvas.height=image.height;
   canvas.getContext('2d').putImageData(new ImageData(printPixels(image),image.width,image.height),0,0);
   const texture=new THREE.CanvasTexture(canvas);
   configureTexture(texture);
-  if(finish) setRetroFilter(texture,image.filter==='linear'?'soft':'crisp');
+  if(finish || surface) setRetroFilter(texture,image.filter==='linear'?'soft':'crisp');
   texture.userData.psx='print:'+pattern;
   texture.name='Retrovisor '+pattern;
   mesh.userData.texture=texture;
@@ -22,6 +24,7 @@ function drawPrint(mesh,{image,pattern,finish}) {
   mesh.material.color.setHex(0xffffff);
   mesh.material.map=texture;
   mesh.material.needsUpdate=true;
+  if(surface) useGameMaterial(mesh,surface,createMaterial);
   rememberTextureTransform(mesh,texture);
 }
 

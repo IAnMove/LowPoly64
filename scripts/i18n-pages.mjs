@@ -4,6 +4,10 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const SITE = (process.env.SITE_URL || 'https://retrovisor.iaen.es').replace(/\/$/, '');
 const base = readFileSync('dist/index.html', 'utf8');
+// This public marker contains only the release number. Never serialize the
+// package manifest, environment or local build paths into the static site.
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+writeFileSync('dist/version.json', JSON.stringify({ version }) + '\n');
 const meta = {
   en: { title: 'Retrovisor 3D · N64 and PSX editor · LowPoly64', desc: 'Free in-browser low-poly 3D editor with an N64/PSX retro look: model, rig, animate and export GLB.' },
   es: { title: 'Retrovisor 3D · Editor N64 y PSX · LowPoly64', desc: 'Editor 3D low-poly gratuito en el navegador con estética retro N64/PSX: modela, riggea, anima y exporta GLB.' },

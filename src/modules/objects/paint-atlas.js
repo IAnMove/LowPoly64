@@ -1,10 +1,15 @@
+import { detailPalette, surfaceDetail, detailSampler } from './surface-detail.js';
 import { Box3, Vector3 } from 'three';
+import { paintSky } from './paint-sky.js';
 import { inkLayer } from './front-art.js';
+import { inkOutline } from './ink-outline.js';
 import { paintTiles, paintUVs } from '../viewport/paint-uv.js';
-import { brush, pigment, paintClass, characterTraits } from './paint-pigments.js';
+import { isGameArt } from '../shared/game-art.js';
+import { brush, pigment, finePigment, paintClass, characterTraits } from './paint-pigments.js';
 
 const clamp=x=>Math.min(1,Math.max(0,x));
 const digits='0123456789abcdef';
+const bytes=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
 const nameSeed=s=>Array.from(s).reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,41)&65535;
 const roundedTypes=['sphere','lathe','limbLoft','cylinder','cone'];
 const worldPoint=(mesh,i)=>new Vector3().fromBufferAttribute(mesh.geometry.attributes.position,i).applyMatrix4(mesh.matrixWorld);
@@ -69,9 +74,28 @@ function textureFor(row,near,finish,budget) {
   const width=tile*3,height=tile*2;
   const box=geometry.boundingBox ?? new Box3().setFromBufferAttribute(position);
   const mid=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
-  const tones=pigment(color,finish,kind);
-  const art=row.piece.marks && inkLayer(row.piece.marks,tones,kind==='skin'&&finish!=='plain');
-  const shade=finish==='plain' || kind==='plain' ? ()=>7 : brush({color,finish,kind,seed,name:part.name,rounded,segments:part.shape,glint:row.glint,size});
+  const tones=pigment(color,finish,kind,row.explicit);
+  const marks=row.piece.marks;
+  const border=marks?.some(m=>m.op==='border')?
+    inkOutline(geometry,mid,size,mesh.getWorldScale(new Vector3()),tile,budget.outline):undefined;
+  // 91 base shades, up to 6 pigments with 16 shades each and at most
+  // 56 trim entries fit one indexed8 texture with a spare transparent slot.
+  const ramps=marks&&row.explicit&&isGameArt(finish)?{
+    palette:finePigment(tones,6),step:6,ink:hex=>pigment(hex,finish,kind,true),
+  }:undefined;
+  const art=marks && inkLayer(marks,tones,kind==='skin'&&finish!=='plain',border,ramps);
+  const fine=isGameArt(finish) && !art;
+  const detail=row.piece.detail;
+  const ornament=detail && surfaceDetail(detail,rounded || part.shape==='band' && type!=='cube');
+  const antialias=!!ornament && isGameArt(finish);
+  const steps=fine ? (ornament?8:16) : 1;
+  const palette=art?.palette ?? (fine?finePigment(tones,steps):tones);
+  const first=palette.length;
+  if (detail) palette.push(...detailPalette(detail,color,antialias));
+  const shade=finish==='plain' || kind==='plain' ? ()=>7 : brush({
+    color,finish,kind,seed,name:row.explicit?'':part.name,rounded,segments:row.piece.assetShape ?? part.shape,
+    glint:row.glint,size,explicit:row.explicit,
+  });
   const pixels=new Uint8Array(width*height).fill(255);
   const vertices=Array.from({length:position.count},(_,i)=>{
     const p=new Vector3().fromBufferAttribute(position,i).sub(mid);
@@ -101,17 +125,25 @@ function textureFor(row,near,finish,budget) {
     normal.subVectors(b.pos,a.pos).cross(edge.subVectors(c.pos,a.pos)).normalize();
     const local=normal.clone().applyQuaternion(inv);
     const face=native ? 4 : Math.floor(a.u/tile)+3*Math.floor(a.v/tile);
+    const sample=antialias?detailSampler(ornament,a,b,c,area,ux,uy,vx,vy):ornament;
     for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
       const du=x+.5-a.u,dv=y+.5-a.v;
       const t=(du*vy-dv*vx)/area,s=(dv*ux-du*uy)/area,r=1-t-s;
       if (Math.min(r,t,s)<-1e-6) continue;
       const A=a.a*r+b.a*t+c.a*s,B=a.b*r+b.b*t+c.b*s,C=a.c*r+b.c*t+c.c*s;
-      const ao=near.length ? contactAt(a.pos.x*r+b.pos.x*t+c.pos.x*s,a.pos.y*r+b.pos.y*t+c.pos.y*s,
-        a.pos.z*r+b.pos.z*t+c.pos.z*s,normal,near) : 0;
+      const X=a.pos.x*r+b.pos.x*t+c.pos.x*s,Y=a.pos.y*r+b.pos.y*t+c.pos.y*s,Z=a.pos.z*r+b.pos.z*t+c.pos.z*s;
+      const contact=near.length ? contactAt(X,Y,Z,normal,near) : 0;
+      const ao=budget.sky && kind!=='light'?Math.min(1,.66*contact+.81*budget.sky(X,Y,Z,normal)):contact;
       const smooth=rounded ? .84 : 0;
       const nx=local.x*(1-smooth)+A*smooth,ny=local.y*(1-smooth)+B*smooth,nz=local.z*(1-smooth)+C*smooth;
       const base=shade(A,B,C,nx,ny,nz,face,ao,x,y);
-      pixels[y*width+x]=art ? art.pixel(A,B,C,local.z,base) : base;
+      const level=art?.wide?base:Math.round(base);
+      let index=art ? art.pixel(A,B,C,local.z,level) : Math.round(base*steps);
+      if (ornament && (!art || index===art.pixel(A,B,C,-1,level))) {
+        const trim=sample(A,B,C,face,base);
+        if (trim>=0) index=first+trim;
+      }
+      pixels[y*width+x]=index;
     }
   }
   // Bleed the edge pigment over empty texels so minification and the
@@ -127,21 +159,28 @@ function textureFor(row,near,finish,budget) {
       else if(y+1<height && prev[i+width]!==255)pixels[i]=prev[i+width];
     }
   }
-  const rows=[];
+  const wide=fine||!!detail||art?.wide;
+  const rows=[],codes=wide?bytes:digits;
+  const empty=art?.base ?? 7*steps;
   for(let y=0;y<height;y++) {
     let line='';
-    for(let x=0;x<width;x++)line+=digits[pixels[y*width+x]] ?? digits[art?.base ?? 7];
+    for(let x=0;x<width;x++) {
+      const i=pixels[y*width+x];
+      line+=codes[i===255 ? empty : i];
+    }
     rows.push(line);
   }
-  return {format:'indexed4',origin:'bottom-left',filter:finish==='ps2'?'linear':'nearest',colorSpace:'sRGB',
-    width,height,palette:art?.palette ?? tones,rows};
+  return {format:wide?'indexed8':'indexed4',origin:'bottom-left',
+    filter:finish==='ps2'||isGameArt(finish)?'linear':'nearest',colorSpace:'sRGB',
+    width,height,palette,rows};
 }
 
 export function paintAssembly(group,recipe,definition,register) {
   const {pieces,layout}=definition;
-  if ((recipe.finish==='plain' || (!recipe.finish && !pieces.some(p=>p.surfaceHint))) && !pieces.some(p=>p.marks)) return;
+  if ((recipe.finish==='plain' || (!recipe.finish && !pieces.some(p=>p.surfaceHint))) && !pieces.some(p=>p.marks||p.detail)) return;
   const finish=recipe.finish ?? 'psx';
-  const traits=characterTraits(pieces);
+  const explicit=recipe.paintMode==='palette';
+  const traits=explicit?undefined:characterTraits(pieces);
   const drives=new Map();
   if (recipe.motion) {
     for(const drive of [recipe.motion,...(recipe.motion.followers??[])]) {
@@ -159,29 +198,44 @@ export function paintAssembly(group,recipe,definition,register) {
       const box=new Box3().setFromObject(mesh,true);
       const size=box.getSize(new Vector3()),center=box.getCenter(new Vector3());
       const type=mesh.userData.geometryType;
-      const kind=paintClass(piece,traits);
+      const kind=explicit?(piece.surfaceHint??'paint'):paintClass(piece,traits);
       const color='#'+mesh.material.color.getHexString();
       const span=Math.max(size.x,size.y,size.z);
-      rows.push({mesh,piece,part,kind,color,span,size,box,center,drive:drives.get(part.name),
+      rows.push({mesh,piece,part,kind,color,span,size,box,center,explicit,drive:drives.get(part.name),
         rounded:roundedTypes.includes(type),hollow:['stroke','band','tube','sweep','solid'].includes(part.shape)||type==='torus',
-        seed:nameSeed(part.name.replace(/[LR]$/,'')+color)});
+        seed:nameSeed((explicit?kind:part.name.replace(/[LR]$/,''))+color)});
     }
   });
   const highlights=new Set(rows.filter(r=>r.kind==='light').map(r=>r.part.attach?.to));
   const largest=Math.max(...rows.map(r=>r.span));
   const factor=finish==='ps2'?21:15;
   const cap=Math.min(84,Math.floor(Math.sqrt(1000000/(6*rows.length))));
-  const budget={remaining:12500000};
+  const modern=isGameArt(finish);
+  if (modern) {
+    // Reserve room for every screw, then give the largest and marked
+    // parts more pixels. Even 240 pieces share a single fixed allowance.
+    const maxTile=finish==='ps3'?320:224;
+    const total=finish==='ps3'?3200000:1840000;
+    for(const row of rows) {
+      const area=(row.span/largest)**1.85;
+      const decorated=row.piece.marks?.length || row.piece.detail;
+      row.weight=decorated ? Math.max(area*1.72,.24) : Math.max(area,.009);
+    }
+    const unit=(total/6-rows.length*144)/rows.reduce((n,r)=>n+r.weight,0);
+    for(const row of rows) row.tile=Math.min(maxTile,Math.floor(Math.sqrt(144+unit*row.weight)));
+  }
+  const budget={remaining:modern ? 32000000 : 12500000,outline:{pixels:12000000},
+    sky:explicit&&!recipe.motion&&finish!=='plain'?paintSky(rows):undefined};
   const maps=new Map();
   for (const row of rows) {
     const {kind,color,piece,mesh}=row;
-    if (piece.print || (!piece.marks && (finish==='plain' || kind==='plain' || (!recipe.finish && !piece.surfaceHint)))) continue;
+    if (piece.print || (!piece.marks && !piece.detail && (finish==='plain' || (!modern && kind==='plain') || (!recipe.finish && !piece.surfaceHint)))) continue;
     row.glint=kind==='eye' && highlights.has(row.part.name);
-    row.tile=piece.marks ? cap : Math.max(12,Math.min(cap,4*Math.ceil(factor*Math.sqrt(row.span/largest))));
+    row.tile??=(piece.marks || piece.detail) ? cap : Math.max(12,Math.min(cap,4*Math.ceil(factor*Math.sqrt(row.span/largest))));
     const image=textureFor(row,occluders(row,rows),finish,budget);
     const key=kind+'|'+image.palette.join('')+'|'+image.rows.join('/');
     if (!maps.has(key)) maps.set(key,{id:'paint-'+kind+'-'+(maps.size+1),color,face:'all',
-      pattern:finish+':'+kind,image,finish,kind});
-    register(mesh,maps.get(key));
+      pattern:finish+':'+kind,image,finish,kind,...(piece.detail?{decorated:true}:{})});
+    register(mesh,maps.get(key),['bevel','sweep','tube','stroke','band','lathe','sphere','ring','hoop','loft'].includes(piece.assetShape ?? row.part.shape));
   }
 }

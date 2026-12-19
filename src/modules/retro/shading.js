@@ -7,7 +7,8 @@ export function finishIndex(light){
   if(art==='wash')return 5;
   if(art==='noir')return 6;
   if(art==='psx')return 7;
-  if(art==='ps2')return 8;
+  if(art==='ps2'||art==='ps2plus')return 8;
+  if(art==='ps3')return 0;
   return light?.finish==='cartridge'?1:light?.finish==='arcade'?2:0;
 }
 

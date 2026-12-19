@@ -5,7 +5,7 @@ import { normalizeGeometryDefinition } from '../viewport/custom-geometries.js';
 import { COMPONENTS } from './object-components.js';
 import { sweep } from './object-sweep.js';
 import { DEFAULT_PALETTE, LINK_POINTS, MAX_DEPTH, MAX_PARTS, MAX_PIECES, MAX_TRIANGLES } from './object-schema.js';
-import { checkMarks } from './front-art.js';
+import { checkMarks, reflectedMarks } from './front-art.js';
 import { surfaceBand } from './surface-band.js';
 import { strokePath } from './surface-stroke.js';
 
@@ -105,9 +105,40 @@ function seatPad(leaves,point,normal,axis,plane,box,shape,path) {
   point[axis]=best[axis];
 }
 
-function surfacePoint(leaves,point,normal,reach,path,align,extent) {
+// An off-silhouette relief is explicitly allowed to follow the nearest
+// edge. A miss cannot have its closest projected point inside a triangle.
+// Test the three edges in screen-plane coordinates, then lift that point
+// with the same interpolation parameter. Prefer the visible edge in ties.
+function nearestEdge(leaves, point, normal) {
+  const best = new Vector3(), edge = new Vector3(), diff = new Vector3(), q = new Vector3();
+  let distance = Infinity;
+  function test(a,b) {
+    edge.subVectors(b,a).addScaledVector(normal,-edge.dot(normal));
+    const lengthSq = edge.lengthSq();
+    const t = lengthSq ? Math.max(0,Math.min(1,diff.subVectors(point,a).dot(edge) / lengthSq))
+      : Number(b.dot(normal) > a.dot(normal));
+    q.lerpVectors(a,b,t);
+    diff.subVectors(q,point);
+    const d = diff.addScaledVector(normal,-diff.dot(normal)).lengthSq();
+    if (d < distance - 1e-12 || Math.abs(d - distance) <= 1e-12 && q.dot(normal) > best.dot(normal)) {
+      distance = d;
+      best.copy(q);
+    }
+  }
+  for (const { surface:{points,indices}, matrix } of leaves) {
+    const world = points.map(p=>p.clone().applyMatrix4(matrix));
+    const get = i => world[indices ? indices[i] : i];
+    for (let i=0; i<(indices?.length ?? world.length); i+=3) {
+      const a=get(i), b=get(i+1), c=get(i+2);
+      test(a,b); test(b,c); test(c,a);
+    }
+  }
+  if (Number.isFinite(distance)) return point.copy(best);
+}
+function surfacePoint(leaves,point,normal,reach,path,align,extent,nearest) {
   const hit=intersectSurface(leaves,point,normal,reach);
   if (hit) return hit;
+  if (nearest && nearestEdge(leaves,point,normal)) return point;
   const message='No surface here. Change align or at, select a copy or turn off surface.';
   const location=path+'/surface';
   // A coordinate near the silhouette can just miss a coarse polygon.
@@ -170,7 +201,7 @@ function anchor(ref, siblings, path, box = new Box3(new Vector3(), new Vector3()
     const detail=ref.face==='front' && (ref.center || path.includes('/points/')) &&
       !ref.gap && !ref.pin && !offset.lengthSq();
     if(ref.pad) seatPad(leaves,point,normal,axis,plane,box,ref.pad,path);
-    else surfacePoint(leaves,point,normal,1,path,detail && ref.align,extent);
+    else surfacePoint(leaves,point,normal,1,path,detail && ref.align,extent,ref.nearest);
     if (rim) Object.assign(rim,{leaves, point:point.clone(), normal, reach:size(bounds).length()+1});
   }
   point[axis] += sign * (ref.gap ?? 0);
@@ -196,6 +227,8 @@ function flatten(leaf, palette) {
     ...(leaf.print ? {print:leaf.print} : {}),
     ...(leaf.marks ? {marks:leaf.marks} : {}),
     ...(leaf.material ? {surfaceHint:leaf.material} : {}),
+    ...(leaf.detail ? {detail:leaf.detail} : {}),
+    ...(leaf.assetShape ? {assetShape:leaf.assetShape} : {}),
     vertexColors: { top: '#ffffff', bottom: '#d9dce6' },
   };
   const scale = new Vector3().setFromMatrixScale(matrix);
@@ -203,6 +236,17 @@ function flatten(leaf, palette) {
   const [x, y, z] = [0, 1, 2].map((i) => new Vector3().setFromMatrixColumn(basis, i));
   const shear = Math.max(Math.abs(x.dot(y)), Math.abs(x.dot(z)), Math.abs(y.dot(z)));
   const reversed = matrix.determinant() < 0;
+  if (reversed && leaf.marks && shear<1e-7) {
+    // Reflected custom meshes need their own right-handed local frame.
+    // Baking the whole transform here would turn a local front motif
+    // into a world-space projection and lose it on a rotated copy.
+    const vertices=leaf.surface.points.map(v=>[-v.x,v.y,v.z]);
+    const indices=leaf.surface.indices??vertices.map((_,i)=>i),faces=[];
+    for(let i=0;i<indices.length;i+=3)faces.push([indices[i],indices[i+2],indices[i+1]]);
+    const forward=matrix.clone().multiply(new Matrix4().makeScale(-1,1,1));
+    return flatten({...leaf,matrix:forward,geometry:{type:'custom',vertices,faces},
+      marks:reflectedMarks(leaf.marks)},palette);
+  }
   if (!reversed && shear < 1e-7 && scale.toArray().every((n) => n > 0 && n <= 100)) {
     const rotation = new Euler().setFromRotationMatrix(basis, 'XYZ');
     result.rotation = xyz(new Vector3(rotation.x, rotation.y, rotation.z));
@@ -268,7 +312,7 @@ function span(part, path, siblings) {
   };
 }
 
-function primitiveLeaf(part, geometryFor, path, siblings) {
+function primitiveLeaf(part, geometryFor, path, siblings, tubeSides) {
   checkMarks(part,path,invalid);
   if (part.print) {
     const {pattern,rows,text}=part.print;
@@ -295,8 +339,8 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
   }
   if (part.shape === 'sweep' || part.shape === 'tube' || part.shape === 'stroke') {
     const projected=part.shape==='stroke';
-    const points=projected ? strokePath(part,path,(ref,at)=>anchor(ref,siblings,at),invalid) : part.path;
-    const { at, geometry } = sweep(points, path + (projected?'/points':'/path'), invalid, part.wall);
+    const points=projected ? strokePath(part,path,(ref,at)=>anchor(part.trace ? {...ref,copy:1,nearest:true} : ref,siblings,at),invalid) : part.path;
+    const { at, geometry } = sweep(points, path + (projected?'/points':'/path'), invalid, part.wall, tubeSides, part.trace ? {} : part.brush);
     return {
       leaves: [
         {
@@ -305,6 +349,7 @@ function primitiveLeaf(part, geometryFor, path, siblings) {
           surface: surface(geometry),
           matrix: new Matrix4(),
           asymmetric: true,
+          ...(part.marks ? {marks:part.marks} : {}),
           color: part.color || 'body',
         },
       ],
@@ -362,6 +407,7 @@ function place(part, source, siblings, path) {
     ...leaf,
     path,
     ...(part.material ? {material:part.material} : {}),
+    ...(part.detail ? {detail:part.detail} : {}),
     color: part.palette?.[leaf.color] ?? STYLES[part.style]?.palette[leaf.color] ?? leaf.color,
     matrix: transform.clone().multiply(leaf.matrix),
   }));
@@ -443,6 +489,7 @@ function copies(part, placed, path, remaining) {
           const color=part.colors ? part.colors[i%part.colors.length] : leaf.color;
           const vary=leaf.print && i && ['cover','boards','brick','tile'].includes(leaf.print.pattern);
           result.push({ ...leaf, name, matrix, color,
+            ...(!leaf.asymmetric&&x<0&&leaf.marks ? {marks:reflectedMarks(leaf.marks)} : {}),
             ...(vary ? {print:{...leaf.print,seed:((leaf.print.seed ?? 0)+i)%65536}} : {}) });
         }
       }
@@ -476,7 +523,7 @@ function checkReferences(parts, base) {
   parts.forEach((_, i) => visit(i));
 }
 
-export function assemble(recipe, geometryFor) {
+export function assemble(recipe, geometryFor, tubeSides) {
   const definitions = new Map(),
     complete = new Map(),
     visiting = new Set();
@@ -521,8 +568,9 @@ export function assemble(recipe, geometryFor) {
       if (siblings.has(part.name)) invalid(path + '/name', 'Duplicate part ' + part.name);
       const source = part.use
         ? resolve(part.use, path + '/use')
-        : primitiveLeaf(part, geometryFor, path, siblings);
+        : primitiveLeaf(part, geometryFor, path, siblings, tubeSides);
       if (part.use) depth = Math.max(depth, source.depth + 1);
+      else if (tubeSides) for (const leaf of source.leaves) leaf.assetShape = part.shape;
       if (depth > MAX_DEPTH) invalid(path + '/use', 'Maximum module depth is ' + MAX_DEPTH + '.');
       const placed = place(part, source, siblings, path);
       const expanded = copies(part, placed, path, MAX_PIECES - leaves.length);

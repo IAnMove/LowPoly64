@@ -13,11 +13,11 @@ npm run build
 npm run preview:deepseek
 ```
 
-Abre [AI con DeepSeek](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). El segundo comando solo sirve los ficheros compilados de `dist/` en la interfaz de bucle local. No necesita OpenCode, Ollama, un servidor MCP ni variables de entorno. Para cerrarlo, pulsa Ctrl+C en esa terminal. Con el servidor de desarrollo también puedes añadir `?studio=ai&provider=deepseek` o ir a **AI → Mi clave**.
+Abre [AI con DeepSeek](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek). El segundo comando sirve el editor compilado en la interfaz de bucle local. Cuando autorizas un modelo en red privada también sirve el documento aislado para ese destino. El navegador realiza la llamada al modelo. No necesita OpenCode, Ollama, un servidor MCP ni variables de entorno. Para cerrarlo, pulsa Ctrl+C en esa terminal. Con el servidor de desarrollo también puedes añadir `?studio=ai&provider=deepseek` o ir a **AI → Mi clave**.
 
 1. Elige **Escena libre**, **Personaje** u **Objeto**. Prueba «Una vieja estación de montaña entre abetos, con un reloj de cobre y una viajera de abrigo rojo. PS1 al amanecer».
 2. Deja **Endpoint** y **Modelo** con los valores iniciales para usar Flash. Pega una [clave de la API de DeepSeek](https://platform.deepseek.com/api_keys) en el campo enmascarado. La API consume el saldo de esa cuenta. Una sesión de OpenCode Go o de un chat no sirve como clave.
-3. Pulsa **Crear escena**. Un envío solicita una respuesta a [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/) con `deepseek-flash` y un máximo de 8192 tokens de salida. Se cobran también los tokens de entrada según las [tarifas vigentes](https://api-docs.deepseek.com/quick_start/pricing). El contador muestra los tokens comunicados por el proveedor. No hay reintentos automáticos. Una petición ya enviada puede facturarse aunque la canceles.
+3. Pulsa **Crear escena**. Un envío solicita una respuesta a [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/) con `deepseek-flash` y un límite inicial de 8.192 tokens de salida. Se cobran también los tokens de entrada según las [tarifas vigentes](https://api-docs.deepseek.com/quick_start/pricing). El contador muestra los tokens comunicados por el proveedor. No hay reintentos automáticos. Una petición ya enviada puede facturarse aunque la canceles.
 4. Si el plano es válido, Retrovisor lo monta en una escena nueva. Puedes retocar el resultado en local o volver con **Ctrl+Z**. Si un plano JSON tiene errores, puedes corregirlo y pulsar **Construir en local** sin hacer otra petición.
 
 Para probar sin pagar, abre **Ejemplos · 0 tokens**. Son planos ya guardados. También puedes abrir **Usar otro chat sin clave**, copiar el encargo y pegar la respuesta JSON de tu chat. Así solo compartes la descripción y las instrucciones con el chat que elijas.
@@ -66,6 +66,10 @@ En **Escena** usa **Natural**, **PSX**, **PS2**, **Anime**, **Cómic**, **Aguada
 3. Elige **Nueva varilla** o **Nueva viga** y ajusta color y grosor. También puedes recolocar una unión simple que ya exista. Conserva su identificador, grosor y pintura. **Ver instrucción** muestra la línea exacta del taller.
 4. Si A forma parte de una serie sencilla con `around`, **Centrar serie en B** coloca todas las copias alrededor de B. Con la ratoncita, pulsa **Centrar petal en core** para preparar el cambio. Hasta que lo apliques, la escena sigue intacta.
 5. Comprueba el montaje con **Comparar en grande**. **Volver al anterior** deshace la revisión. Si la nueva silueta se sale de una vista que antes la contenía completa, el editor amplía el encuadre para ambas imágenes. Respeta los primeros planos intencionados.
+
+Si el plano pide una separación con `gap`, Retrovisor la respeta. Para cerrar una que no querías, abre **Retos → Pruebas adicionales → Brújula mantarraya → Abrir Muse**. Pulsa **Unir piezas → Apoyar fin en body**. La vista previa muestra el hueco indicado y la distancia entre las superficies. El acabado cambia la malla. En esta grabación las aletas se desplazan 4,15 cm con PS3 y 4,57 cm con PSX. **Aplicar contacto** mueve las dos aletas y conserva las demás piezas. El otro hueco, entre `hub` y `glassTop`, sigue abierto hasta que tú lo elijas.
+
+El editor ofrece el ajuste para piezas sin dependientes que tienen un soporte inequívoco y una distancia medible. Si la operación desplazaría otra pieza o su pivote, conserva la versión anterior.
 
 Los enlaces se recalculan al compilar. Para animar una articulación hay que definir el movimiento y sus seguidores. Una varilla por sí sola no simula un mecanismo.
 
@@ -121,13 +125,23 @@ La primera versión colocó una serie de diez pétalos a media altura. El editor
 | [OpenRouter](https://openrouter.ai/docs/api_reference/overview) | `https://openrouter.ai/api/v1/chat/completions` | Copia el ID completo del catálogo, incluido el prefijo del proveedor. |
 | [Ollama en el mismo equipo](https://docs.ollama.com/api/openai-compatibility) | `http://localhost:11434/v1/chat/completions` | Usa el nombre instalado, por ejemplo `qwen3:4b`. |
 
-Con **NaN Flash**, el panel parte de **Sin razonamiento** y solicita `reasoning_effort: "none"`. Con **Razonamiento bajo** se pide `low`. El razonamiento también ocupa el presupuesto de salida. Si el proveedor comunica 8.192 tokens de salida y 8.192 de razonamiento y no entrega texto, quedan cero tokens para el plano. Un servicio compatible puede interpretar las opciones de forma distinta.
+El selector de razonamiento y el límite de salida son independientes. [NaN Flash](https://nan.builders/docs/api) empieza con **Sin razonamiento** y solicita `reasoning_effort: "none"`. También puedes elegir **Alto**. La [API nativa de DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/) usa `thinking.type=disabled` para desactivarlo. Un modelo puede gastar todo su presupuesto antes de escribir el plano. El límite inicial habitual es de 8.192 tokens de salida por petición. Puedes reducirlo a 1.024, 2.048 o 4.096 y ampliarlo a 16.384 o 32.768 en los modelos compatibles. El perfil privado puede elegir otro valor inicial. Subirlo puede aumentar el coste y el tiempo. Si el proveedor omite el desglose de razonamiento, el editor lo indica.
+
+En [Desde cero](dibujo-libre.md#una-petición-o-dos-pasos), **Simple** utiliza un envío y **Máxima calidad** separa bocetos y acabado. Cada paso se confirma explícitamente. El límite del primero cubre las tres propuestas en conjunto. El acabado incluye solo el encargo actual, el dibujo seleccionado y sus medidas y avisos. Puedes abrir el boceto localmente, detenerte o cambiar el límite antes del siguiente envío. Si confirmas dos peticiones con 2.048 de salida en cada una, el máximo solicitado suma 4.096 de salida, más las dos entradas.
+
+Cuando un programa falla, el editor comprueba primero los montajes en local. Puede separar un terminal anidado en una varilla, completar `open(top)` en un perfil, quitar un separador duplicado y ajustar un detalle pequeño al contorno de su soporte. El editor enumera los cambios y mantiene los huecos explícitos.
+
+Si el montaje tiene avisos, abre **Revisar el montaje**. Elige una pieza para verla resaltada en el taller y localizar la línea que la crea. Las distancias son aproximadas. Un hueco puede formar parte del diseño y puedes conservarlo sin cambiar el programa.
+
+Si quedan líneas inválidas en una respuesta directa de piezas, **Corregir · 1 petición** permite enviar al mismo destino y modelo hasta ocho líneas rechazadas, el diagnóstico y la lista de identificadores. No se incluyen las demás líneas, el título, la descripción inicial ni una imagen. Es una nueva petición que puede tener coste. El editor rechaza los cambios fuera de esas líneas, el borrado y el cambio de nombre de las piezas. Solo aplica la propuesta si compila completa. La respuesta original sigue disponible en **Revisar respuesta en local**. También puedes editar ahí el JSON sin otra llamada.
 
 - Puedes pegar una URL base como `https://proveedor.example/v1`. Al salir del campo aparece la ruta final de Chat Completions. Comprueba el dominio de destino junto a la clave y usa las credenciales de ese servicio. Los proveedores compatibles deben admitir `POST`, autenticación Bearer y una respuesta en `choices[0].message.content`. El modelo debe seguir instrucciones JSON. Otros protocolos como Responses y Messages necesitan un adaptador.
-- Se exige HTTPS para servicios remotos. Usa la versión local del editor para un modelo que escuche en el mismo equipo. En localhost la clave es opcional. Para Ollama en otra IP puedes seguir usando **Chat local** con el asistente de Node.
+- La web pública exige HTTPS para otro equipo. En la versión local la clave es opcional si el servicio escucha en localhost. Para usar una IP privada con clave sigue los pasos de la sección siguiente. Para Ollama en otra IP también puedes usar **Chat local** con el asistente de Node.
 - El proveedor debe aceptar llamadas CORS desde el origen opaco del campo aislado. Un servicio que funciona en la terminal puede bloquear al navegador. Si sucede con OpenCode Go, usa la [conexión local de OpenCode](flash-mcp.md#con-la-sesión-local-de-opencode-go). Las claves y los precios dependen del servicio.
 
 ### Privacidad y publicación
+
+Estas condiciones corresponden al formulario manual de la web y de los ZIP. El [perfil opcional de desarrollo](#recordar-el-servidor-de-casa-al-recargar) usa Node en tu ordenador.
 
 - Cada visitante usa su propia clave. El campo y el envío viven en un iframe aislado con origen opaco. La clave viaja en `Authorization` al endpoint visible, sin cookies ni redirecciones. En una creación normal se envían la descripción y la guía de construcción. Al confirmar una mejora se añaden el plano, las indicaciones, los avisos geométricos y un JPEG del visor 3D de hasta 768 × 672. Revisa si aparecen textos o texturas sensibles. El resto de la página, el proyecto completo y el historial quedan fuera de la captura.
 - **Recordar en pestaña** mantiene la clave solo en memoria dentro del marco. El campo se vacía al enviar, cambiar de modo o salir del panel. Si está activada la casilla, puedes reutilizar la clave en esa página, incluso al cambiar de modelo dentro del mismo endpoint. Editar el endpoint, recargar, salir de la página o pulsar **Borrar** elimina la clave. Para usarla una sola vez, desmarca la casilla antes de introducirla. Retrovisor no escribe la clave en `localStorage`, `sessionStorage`, el proyecto, la URL o el servidor. Evita ponerla en variables `VITE_*`, archivos publicados, capturas o el texto del encargo.
@@ -135,6 +149,35 @@ Con **NaN Flash**, el panel parte de **Sin razonamiento** y solicita `reasoning_
 - Para publicar, sirve **solo el contenido de `dist/`** en la raíz de un sitio HTTPS. En un dominio público basta con `/es/?studio=ai`. No inicies un proceso de IA en el servidor. La interfaz web omite la búsqueda de servicios locales. La entrada de clave se desactiva en páginas no seguras o incrustadas dentro de otra web.
 - Evita scripts de terceros, analítica y grabación de sesiones. Si el host usa [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), incluye los endpoints HTTPS que quieras admitir en `connect-src` y comprueba la política que hereda el marco. Cada marco restringe su propia conexión al endpoint seleccionado. Evita que otros sitios incrusten la página con `frame-ancestors 'none'` como cabecera HTTP. Si la red o [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) bloquean el envío, usa la opción de copiar y pegar. La aplicación nunca reenvía la clave mediante un proxy.
 - Comprueba cada despliegue con una clave inventada y el inspector de red. Con los valores iniciales, tras el preflight debe verse un único POST a DeepSeek, un rechazo de autenticación y el campo vacío. Pulsa **Borrar** para descartar también la clave en memoria. Verifica los tres perfiles sin credenciales reales con `npm run test:e2e -- tests/e2e/deepseek-direct.spec.js`.
+
+## Recordar el servidor de casa al recargar
+
+Desde una copia de desarrollo puedes usar un [archivo de ejemplo](examples/retrovisor-local.env.example). Guárdalo como `.retrovisor/.env` dentro del repositorio, fuera de `public`, e indica la URL de tu servidor, el ID y una clave exclusiva de ese equipo. El archivo queda en texto claro y Git ignora la carpeta completa. Limita la lectura a tu usuario. Si usas otro equipo de la red, marca `RETROVISOR_LOCAL_TRUST_HTTP=true` únicamente si aceptas el envío por HTTP sin cifrar. Para un servidor sin clave en el mismo ordenador puedes usar `http://127.0.0.1:8080/v1`.
+
+Ejecuta `npm run local` y abre [AI con el reto del autómata](http://127.0.0.1:41782/es/?studio=ai&provider=deepseek&reto=sol). La etiqueta **Clave local · .env** indica que Node en tu equipo lee la clave y la añade al enviar a la dirección fija del archivo. La página recibe los ajustes y un identificador de sesión. Solo al pulsar **Ver modelos** o confirmar una generación se contacta con tu servidor. Recargar restaura los ajustes del archivo y no genera contenido. **Usar otra clave** cambia al modo manual, con envío directo desde el navegador. **Local** recupera el perfil. Si cambias la URL, se desactiva el perfil hasta que lo elijas otra vez.
+
+Después de editar el archivo, guarda tu proyecto y recarga la página. Si intentas enviar con los ajustes antiguos, la petición se bloquea. Para quitar la configuración, borra el archivo y recarga. El acceso privado requiere Vite en desarrollo, escuchando solo en este equipo. Queda desactivado en la web compilada, las pruebas automáticas normales, los ZIP y los servidores abiertos a la red. Evita publicar o reenviar el puerto de desarrollo. Las opciones del [benchmark](benchmark.md) se configuran por separado.
+
+## Muse y otros modelos en una red privada
+
+1. Abre la copia de confianza en [127.0.0.1](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=sol) y elige **AI → Mi clave → Local**. No hace falta configurar OpenCode.
+2. En **Endpoint** pega la URL base de Chat Completions. Por ejemplo, `http://192.168.1.40:8080/v1`. Revisa la IP y el puerto, confirma la casilla de confianza y usa una clave dedicada. El permiso desaparece al modificar el destino. Un enlace no puede activar esta opción.
+3. Pulsa **Ver modelos**. El navegador consulta `GET /v1/models` en ese servidor. Usa la clave del marco si la hay. Esta consulta no pide una generación. Elige un ID de la lista o escríbelo manualmente si el servidor carece de catálogo. Los accesos rápidos rellenan el identificador, sin instalar ni arrancar el modelo. Si el ID falta en la lista, verás un aviso. Puedes usarlo de todos modos si sabes que es un alias.
+4. Escoge el razonamiento y el límite de salida. Prueba primero **Bajo**. Para comparar, repite el mismo reto con **Alto** y el mismo presupuesto. Si un nivel produce una respuesta vacía, revisa el desglose de consumo antes de repetir.
+
+| Perfil local | Identificador | Niveles disponibles en el editor |
+| --- | --- | --- |
+| Muse Glimmer 1.5 | `muse-glimmer-1.5` | Servidor, bajo, medio, alto, muy alto |
+| Mistral 5 Nano | `mistral-5-nano` | Servidor, bajo, alto, máximo |
+| Cualquier otro | ID devuelto o introducido a mano | El servidor decide |
+
+Si una respuesta local indica otro modelo, el resultado avisa de la discrepancia. Algunos servidores devuelven un alias o usan el único modelo que tienen cargado. Comprueba en tu servidor cuál respondió antes de comparar resultados. El campo aislado o el proceso local comprueban el identificador de la respuesta. Solo el aviso llega al editor.
+
+**Según servidor** omite `reasoning_effort`. Los niveles habilitados para Muse y Mistral proceden de los perfiles de compatibilidad. Verifica qué admite el servidor que está en ejecución. Puedes cambiar de modelo sin perder la clave mientras mantengas el mismo endpoint.
+
+HTTP transmite las credenciales [sin cifrar](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security). Prefiere HTTPS. La excepción local se limita a IPv4 literales de [red privada](https://www.rfc-editor.org/rfc/rfc1918#section-3) con puerto explícito y las rutas `/v1/chat/completions` para generar y `/v1/models` para consultar la lista. El marco restringe la conexión al destino elegido. El proveedor debe admitir las solicitudes del navegador desde el marco aislado. Si la política del servidor o del navegador lo impide, puedes probarlo con el [cliente de benchmark en Node](benchmark.md).
+
+En **Retos** puedes abrir resultados guardados sin clave o preparar un envío nuevo. La serie guardada de Flash se ejecutó a través de OpenCode Go. No uses las credenciales de Go en el formulario de otro servicio.
 
 ## El asistente local
 

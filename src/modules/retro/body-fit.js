@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 // All measurements are actor-local metres. Width and depth are radii. Torso
 // sections and carried accessories draw from the same measurements so changing
 // the silhouette doesn't pull the cuffs or straps away from their wearer.
@@ -25,7 +26,7 @@ export function bodyFit(a) {
   const [chest,waist,hips,length,thickness]=frames[a.frame]??[1,1,1,0,1];
   const size=a.build==='stocky'?1.18:a.build==='slim'?.87:1;
   const seated=a.pose==='sit'||a.pose==='eat';
-  const tailored=a.world?.art==='ps2';
+  const tailored=isPainted(a.world?.art);
   const span=tailored?(['slim','lanky','curvy'].includes(a.frame)?.844:.908):1;
   return {
     seated,low:seated?-.36:a.pose==='skate'?-.135:0,

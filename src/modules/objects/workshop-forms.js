@@ -40,6 +40,13 @@ export function formStatement(name, op, args, numbers, fail) {
       row(1,.443,.512,-.052),
     ]};
   }
+  // Explicit top scale. Leave the established three-argument taper
+  // on its original mesh path, including its original appearance.
+  if (op==='taper' && args.length===4) {
+    const [w,h,d,top]=numbers(args);
+    if(top<.01 || top>1) fail('Use taper(w,h,d,top). Top scale .01..1.');
+    return {name,shape:'loft',size:[w,h,d],boxiness:1,sections:[[0,1,1,0,0],[1,top,top,0,0]]};
+  }
   if (op === 'form') {
     // Smooth silhouette with an asymmetric shoulder, a soft lower edge
     // and an optional forward sweep. Store ordinary, editable loft rows.
@@ -69,15 +76,15 @@ export function formStatement(name, op, args, numbers, fail) {
     const [diameter]=numbers(args.slice(0,1));
     return {name,shape:'sweep',path:tuples(args.slice(1),3,2,16,'[x,y,z] after diameter').map(p=>[...p,diameter])};
   }
-  if (op === 'spot') {
+  if (op === 'spot' || op === 'stud') {
     if (args.length!==5 && args.length!==6) fail('Use spot(parent,u,v,width,height[,depth]).');
     const [u,v,w,h,d]=numbers(args.slice(1));
     return {name,shape:'sphere',size:[w,h,d ?? Math.max(.01,Math.min(w,h)*.6)],
-      attach:{to:args[0],face:'front',align:[u,v],surface:true,center:true}};
+      attach:{to:args[0],face:'front',align:[u,v],surface:true,center:true,...(op==='stud'?{nearest:true,copy:1}:{})}};
   }
-  if (op === 'stroke') {
+  if (op === 'stroke' || op === 'trace') {
     if (args.length<6) fail('Use stroke(parent,width,u,v,u,v,...).');
-    return {name,shape:op,on:args[0],width:numbers([args[1]])[0],
+    return {name,shape:'stroke',...(op==='trace'?{trace:true}:{}),on:args[0],width:numbers([args[1]])[0],
       points:tuples(args.slice(2),2,2,12,'[u,v] after parent and width')};
   }
   if (op === 'band') {
@@ -87,6 +94,13 @@ export function formStatement(name, op, args, numbers, fail) {
   }
   if (op === 'tube') {
     return { name, shape: op, wall: numbers(args.slice(0,1))[0], path: tuples(args.slice(1),4,2,16,'[x,y,z,diameter] after wall thickness') };
+  }
+  if (op === 'brush' || op === 'ribbon' || op === 'ribbonxz' || op === 'ribbonyz') {
+    const flat = op !== 'brush';
+    const rows = tuples(args, flat ? 5 : 4, 2, 16, flat ? '[x,y,z,width,depth]' : '[x,y,z,diameter]');
+    const brush = flat ? { depths:rows.map(p=>p[4]) } : {};
+    if (op.length > 6) brush.plane = op.slice(6);
+    return { name, shape:'sweep', path:rows.map(p=>p.slice(0,4)), brush };
   }
   if (op === 'sweep') {
     return { name, shape: op, path: tuples(args, 4, 2, 16, '[x,y,z,diameter]') };
@@ -107,11 +121,12 @@ export function formStatement(name, op, args, numbers, fail) {
     const [a,faceA,b,faceB]=args.length===3 ? [args[0],undefined,args[1]] : args;
     return {name,shape:op,from:endpoint(a,faceA),to:endpoint(b,faceB),width:numbers([args.at(-1)])[0],...extra};
   }
-  if (!['lathe','loft','loft5','extrude'].includes(op)) return;
+  if (!['lathe','loft','loft5','extrude','inflate'].includes(op)) return;
   const part = { name, shape: op === 'loft5' ? 'loft' : op, size: numbers(args.slice(0,3)) };
+  if (op === 'inflate') { part.shape='extrude'; part.inflate=true; }
   const rows = args.slice(3);
   if (op === 'lathe') part.profile = tuples(rows, 2, 3, 12, '[radius,height] after width,height,depth');
-  else if (op === 'extrude') part.outline = tuples(rows, 2, 3, 48, '[x,y] after width,height,depth');
+  else if (part.shape === 'extrude') part.outline = tuples(rows, 2, 3, 48, '[x,y] after width,height,depth');
   else part.sections = tuples(rows, op === 'loft' ? 3 : 5, 2, 8, '[y,width,depth] or loft5 with dx,dz');
   return part;
 }

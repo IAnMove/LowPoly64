@@ -1,0 +1,70 @@
+{
+  "version": "rv-01",
+  "samples": {
+    "mantarraya": {
+      "model": "muse-glimmer-1.5",
+      "effort": "high",
+      "id": "mantarraya",
+      "stamp": "2026-12-19T01:27:10.855Z",
+      "ms": 78024,
+      "tokens": {
+        "input": 1502,
+        "output": 9197,
+        "reasoning": null,
+        "cached": 0
+      },
+      "hash": "fa0b10cec6689cdbc89610a443a63cf5e5f9232201564066503edd8976bd5d95",
+      "payload": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return one JSON object. No Markdown, code, asset references or links. Use only fields specified here. Omit unused keys, never use null. All colors are #RRGGBB strings. Use metres, Y up, X right, +Z front, angles in degrees.\nHandcraft one distinctive game prop, readable from three angles. Plan 3 big masses first, contrasting functional layers second, lettering, fasteners and glints last. 15-26 parts. A bevel has a rectangular footprint. Form is OVAL like a pear. Use bevel for cases, roofs and machines.\nOutput name and program (JSON array of strings). One ASCII id=shape(w,h,d) | modifier() per string. Flat calls only, never nest shapes. Every | must be followed by a call with parentheses. Full sizes >=.01. Only the calls below.\nShapes: box bevel taper pyramid wedge cylinder cone sphere hex ring. Use bevel(w,h,d) for softened edges. Cylinders point up Y, rotate(90,0,0) faces front. profile(w,h,d,r1,r2,r3,...) sculpts a closed solid with 3-8 radii bottom to top (0..1). For a vessel add | open(top).\nform(w,h,d,base,top,bend) joins 5 rings. End widths base/top 0..1 (.25 round, .85 flat). Optional bend -1..1 pushes base forward (+Z). Optional seventh value 0..1 squares the section. Choose 3 main colors and a small bright accent. Use descriptive IDs like leatherBag or brassRim. The editor paints surfaces. Optional | material(cloth|leather|fur|skin|metal|wood|glass|rubber|paint|leaf|stone|paper).\nUse | at(x,y,z) OR mount on an earlier part. front(p,u,v) is +Z (u right,v up). back is -Z. top(p) is +Y, bottom(p) is -Y (u right,v forward). left/right use u forward,v up. u,v=-1..1 align edges, default 0. Mounts touch bounding boxes. Add | surface() for curved supports or | inset() to embed half of the part. | rotate(x,y,z) degrees. | tip(p,top) or tip(p,bottom) touches a tilted local end. | pair() mirrors X about parent or origin. Never pair separate L and R.\nColor with | paint(#RRGGBB). No comments or alternatives. One paint and one = per part. For fitted trim use band(parent,.2,.3) with heights 0..1. Band fits all copies of a box, bevel, sphere, cylinder, cone, ring, form or profile.\nUse existing IDs only for links. First \"knob=sphere(.12) | right(case) | gap(.28)\" then \"link=rod(case,knob,.04)\". A rod has no mount. rod(a,b,.2,.13) tapers. beam(a,b,.04) is square. rod(a,center,b,base,.04) targets local base or tip. For curves use ONLY numbers: curve(diameter,x,y,z,x,y,z,...).\nPaint directly on a shape with | oval(#hex,x,y,w,h) or | ink(#hex,thickness,x,y,x,y,...) for 2..12 points. Local FRONT xy -1..1. No geometry cost.\nOnly for requested motion: use | spin(6s,z) on an asymmetric rotor so movement shows. For a group use | hinge(3s,z,pin,-30) | carry(lid,tag) with a fixed part pin. List moving details once. Max 8 moving names.\nUse actual mounts instead of at() for details. tile(p,face,u,v,width,height) is a thin plaque. disc(p,face,u,v,diameter,depth) sits flat facing outward. face=front|back|left|right|top|bottom. Sizes in metres. Use stacked discs to recess a dark dial or glass lens inside a bright rim. For trim use band, NOT an oversized box. Every part must touch its support.\nRow of slots: slot=box(.03,.24,.02) | front(case) | row(6,x,.07). Add a short printed label to a box or tile with | print(sign,PORT). Ring faces forward. One asymmetric functional feature. Avoid floating cables.\nOptional first line style(id) sets palette. id: deco|works|aether|arcade.\nRepeat around the CENTER of a compact hub: blade=bevel(.13,.4,.06) | around(hub,6,z). Use z to face front or y to face up. For a fan on a stand put its hub at the top first, never repeat around the long support.\nCheck each line: one =, no nested calls, names already defined. band is its own shape. ink, oval, material and print go AFTER | on a solid. Use open(top) on a profile. Output JSON only.\nLocal ps3 rendering. Layer bevels, fitted bands and recessed features. Use | material(metal|paint|glass|cloth|leather|rubber|wood|stone|light) on key parts. For fine detail add | detail(panel) to a case, or detail(vents|grip|wrap|flute|inlay|scales|circuit,count,#hex) with optional count 1..24 and ink, e.g. detail(inlay,5,#deb569). Keep broad quiet areas. Use a single luminous accent.\nMinimal syntax example only. Invent the requested design: {\"name\":\"Portillo\",\"program\":[\"style(works)\",\"hull=bevel(2,1.3,.85)\",\"port=porthole(.83,.83,.2) | front(hull,-.68,0) | spin(5s,z)\",\"plate=tile(hull,front,.7,.5,.7,.23) | print(sign,PORT)\",\"bolt=sphere(.12) | front(hull,.55,-.4)\",\"ball=sphere(.19) | at(.82,.08,.72) | paint(#F4573E)\",\"lever=rod(bolt,ball,.07) | paint(#8999A9)\"]}"
+          },
+          {
+            "role": "user",
+            "content": "Una brújula de sobremesa con forma de mantarraya mecánica. Aletas laterales, aguja roja que gira, aro de latón y un cable curvo. Objeto de videojuego PS3."
+          }
+        ],
+        "max_tokens": 16384,
+        "stream": false,
+        "reasoning_effort": "high"
+      },
+      "content": "{\"name\":\"Manta Ray Compass\",\"program\":[\"style(aether)\",\"base=bevel(1.9,.14,1.3) | at(0,.07,0) | paint(#17242A) | material(metal)\",\"plinth=bevel(1.5,.12,1.0) | top(base) | paint(#23424A) | material(metal) | detail(inlay,8,#8A6D2B)\",\"body=form(1.8,.22,1.2,.85,.5,0) | top(plinth) | paint(#2E8C8C) | material(paint)\",\"fin=bevel(.75,.09,.55) | right(body) | gap(.03) | rotate(0,0,-10) | paint(#1F6B6E) | material(paint) | pair()\",\"dialCase=cylinder(.7,.16,.7) | top(body) | paint(#B98A2E) | material(metal)\",\"brassRing=ring(.78,.78,.06) | top(dialCase) | rotate(90,0,0) | paint(#E8C35C) | material(metal)\",\"dialFace=cylinder(.58,.04,.58) | top(dialCase) | paint(#F0E8D2) | material(paper)\",\"glassTop=cylinder(.48,.02,.48) | top(dialFace) | paint(#CDEBE6) | material(glass)\",\"needle=wedge(.13,.03,.5) | top(glassTop) | spin(6s,y) | paint(#D93A2B) | material(paint)\",\"hub=sphere(.07) | top(glassTop) | gap(.03) | paint(#E8C35C) | material(metal)\",\"tail=curve(.05,0,.37,-.55,0,.28,-.85,0,.12,-1.08) | paint(#5A6B6F) | material(metal)\",\"barb=cone(.06,.2,.06) | at(0,.1,-1.16) | rotate(-90,0,0) | paint(#E8C35C) | material(metal)\",\"cable=curve(.032,.95,.09,.35,1.25,.06,.55,1.4,.07,1.0,1.3,.06,1.4) | paint(#222222) | material(rubber)\",\"plug=box(.12,.09,.2) | at(1.3,.06,1.42) | paint(#C9A44A) | material(metal)\",\"prong=box(.03,.03,.12) | front(plug) | paint(#E8C35C) | material(metal)\",\"label=tile(body,front,0,.2,.55,.14) | print(sign,MANTA)\",\"northDot=disc(glassTop,top,0,-.85,.08,.02) | paint(#D93A2B)\",\"tick=disc(glassTop,top,.55,.55,.05,.02) | paint(#17242A) | pair()\",\"gill=box(.04,.07,.02) | front(plinth,-.4,0) | row(4,x,.09) | paint(#0F2A30)\",\"bolt=sphere(.05) | top(base,-.8,.45) | paint(#E8C35C) | material(metal) | pair()\",\"led=sphere(.04) | front(body,.65,0) | paint(#FFD84D) | material(light)\"]}",
+      "contentHash": "cde0f72c2bf5451fac50231873e2308b0ab4f4ff0f140b38ff9b6bbaad19ec56"
+    },
+    "faro": {
+      "model": "deepseek-v4.1-flash",
+      "effort": "off",
+      "id": "faro",
+      "stamp": "2026-12-19T01:39:35.034Z",
+      "ms": 2629,
+      "tokens": {
+        "input": 716,
+        "output": 195,
+        "reasoning": 0,
+        "cached": 0
+      },
+      "hash": "6ddb6080f8c435d54250ab1f7720295e5abba8a3a7015adbd3b97046fbf2990d",
+      "parent": "0dda1973c51ac9cb980aca09e904d49f2e620f26ac57220566d847a99bdd5c35",
+      "payload": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Fix this 3D assembly. Return only JSON {\"edits\":[[number,\"id=shape(...) | modifier(...)\"]]}.\nReplace only the numbered broken lines. Same number and part ID. No deletions, additions, prose or nested calls. Keep colors and animation. Use only declared IDs.\nValid solids: box, bevel, wedge, sphere, cylinder, cone, hex, ring with full sizes w,h,d >=.01. Use | front(parent,u,v), left, right, back, top or bottom with u,v in -1..1. On a curved parent add | surface(). Use | paint(#RRGGBB).\nFor a line on a face use id=stroke(parent,.04,x,y,x,y) | paint(#RRGGBB). For a stripe use id=band(parent,.35,.45). For a rod use id=rod(startID,endID,.05) between distinct existing parts. No position or rotation on rods. Paired IDs have copies id@1 and id@2 in rod().\nKeep left/right links separate. Never invent anchors. If a link is impossible, use a small mounted cylinder instead. Choose nonzero horizontal alignment for a pair on a single parent."
+          },
+          {
+            "role": "user",
+            "content": "{\"names\":\"body foot belly band tail tailCurl neck snout smile eyeA pupilA antennaL antennaR hornL shellBase lighthouse stripe gallery lanternCore mullionA mullionB roof finial beacon armL armR clawL crate lamp\",\"paired\":[\"eyeA\",\"pupilA\",\"hornL\",\"mullionA\",\"mullionB\",\"clawL\"],\"broken\":[[9,\"smile=ink(#6B4318,.045,-.34,.08,.3,.08) | at(0,0,0)\",\"Unknown component ink\"],[12,\"antennaL=rod(top(snout,-.22,.35),top(eyeA,-.02,.3),.055,.04) | paint(#B98A3D) | material(metal)\",\"Nested calls are invalid. Connect named parts with rod(first,tip,last,base,width) or rod(first,last,width).\"],[13,\"antennaR=rod(top(snout,.22,.35),top(eyeA,.02,.3),.055,.04) | paint(#B98A3D) | material(metal)\",\"Nested calls are invalid. Connect named parts with rod(first,tip,last,base,width) or rod(first,last,width).\"],[25,\"armL=rod(body,body,.09,.06) | paint(#B98A3D) | material(metal) | rotate(0,0,-28)\",\"Coincident endpoints. Connect two different real parts or use a sized cylinder.\"],[26,\"armR=rod(body,body,.09,.06) | paint(#B98A3D) | material(metal) | rotate(0,0,28)\",\"Coincident endpoints. Connect two different real parts or use a sized cylinder.\"],[21,\"mullionB=bevel(.035,.42,.03) | top(gallery,0,1) | pair() | rotate(0,90,0) | paint(#7E5A2A) | material(metal)\",\"On a single parent, mirrored pairs need nonzero X for separation. Leave a pair on a paired parent intact.\"]]}"
+          }
+        ],
+        "max_tokens": 2048,
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "content": "{\"edits\":[[9,\"smile=stroke(snout,.04,-.34,.08,.3,.08) | paint(#6B4318)\"],[12,\"antennaL=rod(eyeA@1,eyeA@2,.055) | paint(#B98A3D)\"],[13,\"antennaR=rod(eyeA@1,eyeA@2,.055) | paint(#B98A3D)\"],[25,\"armL=cylinder(.09,.5,.09) | left(body,-.75,.1) | paint(#B98A3D)\"],[26,\"armR=cylinder(.09,.5,.09) | right(body,.75,.1) | paint(#B98A3D)\"],[21,\"mullionB=bevel(.035,.42,.03) | top(gallery,.55,1) | paint(#7E5A2A)\"]]}",
+      "contentHash": "89a3f78dd6e1a73d9161002c1a6a8ba7470c4c46d047751fab5462883cf9c564"
+    }
+  }
+}

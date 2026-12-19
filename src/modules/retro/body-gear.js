@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { mid, tint } from './kit.js';
 import { livery, scarf, pendant } from './portrait-garb.js';
 import { travelingCloth, tunic } from './cloth.js';
@@ -9,7 +10,7 @@ const ink='#29232b';
 export function outerwear(k,a,fit,shade,trim) {
   const {depth:d,shoulders:w,hips,waist,seated,length}=fit;
   const gear=a.gear??[];
-  const painted=k.map.world?.art==='ps2';
+  const painted=isPainted(k.map.world?.art);
   if(a.outfit==='tunic'){
     if(painted||a.hem!=null||a.flare!=null)livery(k,a,fit,shade,trim);
     else tunic(k,fit,shade,trim);

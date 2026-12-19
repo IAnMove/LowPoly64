@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildPieceGroups } from '../viewport/piece-groups.js';
-import { evaluateStyleBudget } from '../viewport/style-budget.js';
+import { evaluateStyleBudget, styleBudget } from '../viewport/style-budget.js';
 import { compileObject } from './object-design.js';
 import { copyCount } from './object-schema.js';
 import { normalizeDesign } from './template-source.js';
@@ -142,28 +142,28 @@ function separated(a, b, tolerance) {
 // Count detached groups as well as meshes. Losing one small connector can
 // split a prop into two islands while reducing the number of loose meshes.
 // Reuse the same contact test and intentional clearances as the inspector.
-function looseGroups(children,connected,bridges,touching) {
+function connectedGroups(children,connected,bridges,touching) {
   const free=new Set(children.map((_,i)=>i).filter(i=>!connected.has(i)));
   if (free.size>128) return; // bound extra pair tests on large imports
-  let count=0;
+  const groups=[];
   while (free.size) {
     const queue=[free.values().next().value];
     free.delete(queue[0]);
-    count++;
+    groups.push(queue);
     for (const i of queue) for (const j of free) {
       if (!bridges.get(children[i])?.includes(j) && !bridges.get(children[j])?.includes(i) && !touching(i,j)) continue;
       queue.push(j);
       free.delete(j);
     }
   }
-  return count;
+  return groups;
 }
 
-export function inspectObject(group, { complete=false } = {}) {
-  const { metrics, warnings, withinBudget } = evaluateStyleBudget(group);
+export function inspectObject(group, { complete=false, islands=false } = {}) {
+  const source = objectSource(group);
+  const { metrics, warnings, withinBudget } = evaluateStyleBudget(group,styleBudget(source?.design?.finish));
   const bounds = new THREE.Box3().setFromObject(group, true);
   const size = bounds.getSize(new THREE.Vector3());
-  const source = objectSource(group);
   const rows = source && partRows(group, source);
   const issues = [...warnings];
   if (rows) issues.push(...fitIssues(rows).map((issue) => ({ id: issue.code, ...issue })));
@@ -224,13 +224,14 @@ export function inspectObject(group, { complete=false } = {}) {
       hint: 'Each pair is [hidden part, outer box]. Use attach to bring a detail to the face.',
     });
   if (floating.length) {
-    if (rows) issues.push(...meshGaps(rows, connected, issues, touching).map((issue) => ({ id:issue.code, ...issue })));
+    if (rows && !islands) issues.push(...meshGaps(rows, connected, issues, touching).map((issue) => ({ id:issue.code, ...issue })));
     issues.push({ id: 'disconnected', count: floating.length, parts: complete?floating:floating.slice(0,12) });
   }
   if (metrics.meshes > 2 && metrics.materialColors.length === 1) issues.push({ id: 'single-color' });
   const design = designs.get(group);
-  const groups=complete && floating.length ? looseGroups(group.children,connected,bridges,touching) : undefined;
+  const groups=complete && floating.length ? connectedGroups(group.children,connected,bridges,touching)?.length : undefined;
   return {
+    ...(islands ? { islands:connectedGroups(group.children,new Set(),bridges,touching) } : {}),
     ...(complete && floating.length?{unattached:{meshes:floating.length,...(groups!==undefined?{groups}:{})}}:{}),
     ...(design || {}),
     pieces: metrics.meshes,

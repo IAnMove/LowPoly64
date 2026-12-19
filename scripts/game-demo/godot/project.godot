@@ -1,0 +1,21 @@
+; Retrovisor · example project for the exported game GLBs
+config_version=5
+
+[application]
+config/name="Retrovisor · Assets de juego"
+run/main_scene="res://studio.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/size/window_width_override=1152
+window/size/window_height_override=720
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.054,0.076,0.104,1)

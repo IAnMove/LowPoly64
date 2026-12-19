@@ -1,3 +1,4 @@
+import { keyDocument } from './key-document.mjs';
 import template from './deepseek-box.html?raw';
 import reader from './direct-json.js?raw';
 
@@ -5,7 +6,8 @@ export function directError(code,target,visual=false) {
   if (visual && ['400','415','422'].includes(String(code)))
     return 'El proveedor rechazó la revisión con imagen. Comprueba que el modelo admita imágenes JPEG en Chat Completions. No se ha reenviado la petición.';
   const who=target.provider;
-  const advice=target.reasoning==='low'?'Selecciona «Sin razonamiento» y vuelve a enviar el encargo.':
+  const advice=target.lan || target.local ? 'Baja el razonamiento o aumenta el límite de salida si tu servidor lo permite.' :
+    target.efforts?.includes('none') && target.reasoning!=='none'?'Selecciona «Sin razonamiento» y vuelve a enviar el encargo.':
     target.reasoning==='none'?'El proveedor recibió la opción de desactivarlo. Prueba con otro modelo.':
     'Elige un modelo sin razonamiento o desactívalo en tu proveedor.';
   const messages = {
@@ -19,19 +21,22 @@ export function directError(code,target,visual=false) {
     429:'Se ha alcanzado el límite de peticiones. Espera antes de volver a intentarlo.',
     500:'Hay un problema temporal en '+who+'.',
     503:'El proveedor está ocupado. Vuelve a intentarlo más tarde.',
-    timeout:'La solicitud ha tardado más de tres minutos. La petición podría haberse facturado.',
+    timeout:'La solicitud ha tardado más de '+(target.maxTokens>8192?'ocho':'tres')+' minutos. La petición podría haberse facturado.',
+    empty_length:'Se agotó el límite de salida sin recibir un plano. '+advice,
     input:'Revisa tu descripción. Evita incluir claves o datos privados en el encargo.',
     reasoning_length:'El modelo agotó toda la salida en razonamiento y no llegó a escribir el plano. '+advice,
     length:'El modelo agotó el límite de salida antes de terminar el plano. Prueba con menos elementos.',
     invalid:'El modelo no devolvió un plano JSON completo y válido.',
-    network:'No se pudo conectar directamente con '+target.host+'. Revisa el endpoint y los permisos CORS del proveedor. También puedes copiar y pegar el JSON sin clave.',
+    profile:'El perfil local ha cambiado. Recarga la página para usar la nueva configuración.',
+    network:target.device?'Tu equipo no pudo conectar con '+target.host+'. Comprueba la red y el servidor local.':
+      'No se pudo conectar directamente con '+target.host+'. Revisa el endpoint y los permisos CORS del proveedor. También puedes copiar y pegar el JSON sin clave.',
   };
   return Object.hasOwn(messages, code) ? messages[code] : 'El proveedor no pudo completar la petición.';
 }
 
 // The button, password and authenticated fetch all live in an opaque sandbox.
 // Transfer a single private channel. No document-wide result/credential events.
-export function mountKeyBox(slot, target, submit) {
+export function mountKeyBox(slot, target, submit, showModels) {
   if (!window.isSecureContext || window !== window.top) {
     slot.textContent = 'Para usar una clave, abre Retrovisor directamente por HTTPS o en localhost.';
     return null;
@@ -60,8 +65,11 @@ export function mountKeyBox(slot, target, submit) {
       clearTimeout(timer);
       prepared = true;
       port1.postMessage(state);
+    } else if (data?.type==='models' && (target.local || target.lan) && Array.isArray(data.ids)) {
+      showModels?.(target.endpoint,data.ids,data.status);
     } else if (data?.type === 'submit') {
-      if (!active && state.enabled && data.review===state.review && data.profile===state.profile) submit();
+      if (!active && state.enabled && data.review===state.review && data.profile===state.profile &&
+          (data.patch===undefined || data.patch===state.patch)) submit(data.patch);
       if (!active) port1.postMessage({type:'cancel'});
     } else if (data?.type === 'result') {
       active?.finish(data);
@@ -71,10 +79,11 @@ export function mountKeyBox(slot, target, submit) {
   // Never send a credential over the port, even when changing workspaces.
   // Embed the same static JSON reader used for local paste. Only bundled
   // source is inserted here, never a reply, prompt or model-supplied code.
-  frame.srcdoc = template.replace('__JSON_READER__',()=>reader.replace('export function readDirectJSON','function readDirectJSON'))
-    .replaceAll('__NONCE__',nonce)
-    .replace('__ENDPOINT__',()=>target.endpoint)
-    .replace('__CONFIG__',()=>btoa(JSON.stringify(target)));
+  if(target.lan && document.querySelector('meta[name=retrovisor-local-frame]')) {
+    // The local package keeps its strict parent connect-src. A separate
+    // opaque document receives a CSP for only the approved private URL.
+    frame.src='/__retrovisor_lan/'+target.endpoint.split('/')[2];
+  } else frame.srcdoc=keyDocument(template,reader,target,nonce);
   slot.replaceChildren(frame);
 
   function cancel() {
@@ -94,11 +103,11 @@ export function mountKeyBox(slot, target, submit) {
     park() {
       if (prepared && !disposed && !active) port1.postMessage({type:'park'});
     },
-    update(profile,enabled,review) {
-      state = {type:'state',profile,enabled,review};
+    update(profile,enabled,review,patch) {
+      state = {type:'state',profile,enabled,review,patch};
       if (prepared && !disposed) port1.postMessage(state);
     },
-    request(instructions,brief,signal,selection,view) {
+    request(instructions,brief,signal,selection,view,patch) {
       if (disposed || active || signal.aborted || selection.endpoint!==target.endpoint) return Promise.resolve({error:'cancel'});
       return new Promise(resolve=>{
         const finish = (data)=>{
@@ -110,11 +119,11 @@ export function mountKeyBox(slot, target, submit) {
         const watchdog = setTimeout(()=>{
           port1.postMessage({type:'cancel'});
           finish({error:'timeout'});
-        },185000);
+        },selection.maxTokens>8192?485000:185000);
         active = {finish};
         signal.addEventListener('abort',cancel,{once:true});
-        const {model,reasoning,nanFlash}=selection;
-        port1.postMessage({type:'run',instructions,brief,model,reasoning,nanFlash,review:view?.id,image:view?.image});
+        const {model,reasoning,nanFlash,maxTokens}=selection;
+        port1.postMessage({type:'run',instructions,brief,model,reasoning,nanFlash,maxTokens,patch,review:view?.id,image:view?.image});
       });
     },
   };

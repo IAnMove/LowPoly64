@@ -191,14 +191,14 @@ test('surface anchors follow a slope, choose individual instances and move strut
 test('strict provider schema accepts new variants, anchors and individual copies', () => {
   const schema = PROVIDER_TOOLS.find((t) => t.name === 'preview_object').parameters;
   const validate = new Ajv().compile(schema);
-  const common = { mirror: null, mirrorAbout: null, repeat: null, radial: null, material: null, color: null };
+  const common = { mirror: null, mirrorAbout: null, repeat: null, radial: null, material: null, detail: null, color: null };
   const placement = { ...common, marks:null, at: null, rotation: null, attach: null };
   const parts = [
     { ...placement, ...plate },
     {
       ...placement,
       name: 'hat',
-      shape: 'loft', boxiness:null,
+      shape: 'loft', boxiness:null, detail:{pattern:'wrap',count:3,ink:null},
       size: [1, 1, 1],
       sections: [
         [0, 1, 1],

@@ -4,7 +4,7 @@ import { Box3, Ray, Triangle, Vector3 } from 'three';
 // optional search independently of the compiler budget. If it cannot finish,
 // keep the ordinary disconnected warning rather than suggesting a bad move.
 const axes = ['x','y','z'];
-function lowerBound(a,b) {
+export function lowerBound(a,b) {
   let total = 0;
   for (const k of axes) total += Math.max(0, b.min[k]-a.max[k], a.min[k]-b.max[k]) ** 2;
   return total;
@@ -62,6 +62,48 @@ function closest(features, target, best, budget) {
     }
   }
   return true;
+}
+
+// Subdivide long triangle lists on their widest axis. The near branch
+// tightens the distance bound for the other branch. This keeps fine
+// spheres from consuming the entire allowance before reaching a path.
+function tree(faces) {
+  const box=new Box3();
+  for(const f of faces)box.union(f.box);
+  if(faces.length<=8)return {box,faces};
+  const width=box.getSize(new Vector3());
+  const axis=axes.reduce((a,b)=>width[a]>=width[b]?a:b);
+  const position=f=>f.box.min[axis]+f.box.max[axis];
+  faces.sort((a,b)=>position(a)-position(b));
+  const split=faces.length>>1;
+  return {box,size:width[axis],left:tree(faces.slice(0,split)),right:tree(faces.slice(split))};
+}
+
+function nearest(a,b,best,budget) {
+  if(--budget.pairs<0)return false;
+  if(lowerBound(a.box,b.box)>=best.squared)return true;
+  if(a.faces&&b.faces)return closest(a.faces,b.faces,best,budget);
+  const first=b.faces||(!a.faces&&a.size>=b.size);
+  const branch=first?a:b, target=first?b:a;
+  const left=lowerBound(branch.left.box,target.box),right=lowerBound(branch.right.box,target.box);
+  const check=half=>first?nearest(half,b,best,budget):nearest(a,half,best,budget);
+  return left<=right?check(branch.left)&&check(branch.right):check(branch.right)&&check(branch.left);
+}
+
+// These islands have already passed the inspector's separating-axis
+// test. Return an exact nearest segment or nothing if the search exceeds
+// its budget. Surface data only lives for the lifetime of this measurement.
+export function islandDistance(budget) {
+  const cache = new Map();
+  function faces(node) {
+    if (!cache.has(node)) cache.set(node, tree(worldSurface(node).faces));
+    return cache.get(node);
+  }
+  return (a, b, max) => {
+    const best = { squared:max * max, from:new Vector3(), to:new Vector3() };
+    if (!nearest(faces(a),faces(b),best,budget) || best.squared >= max * max) return;
+    return best.to.sub(best.from);
+  };
 }
 
 // Confirm separation on the proposed direction before using the witness

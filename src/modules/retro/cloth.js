@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { realmOf } from './realms.js';
 
 // A ruled cloth panel, with separate front and lining and a narrow seam.
@@ -55,7 +56,7 @@ export function travelingCloth(k,fit,accessories,accent,fastened=false){
     },[0,0,-.013]);
     const coat=realmOf(k.map.world)?'heraldry':['canvas',1,1,{part:true,finish:{pattern:'stripe',tiles:1,ink:'#e3ae5e',wear:.06}}];
     k.custom('Capa',[0,0,0],cut,accent,coat);
-    if(k.map.world?.art!=='ps2'||!fastened)for(const s of [-1,1]){
+    if(!isPainted(k.map.world?.art)||!fastened)for(const s of [-1,1]){
       k.rod('Broche',[s*.172*shoulders,1.42,-.082],[s*.145*shoulders,1.427,.093],.044,accent,'wool');
       k.ball('Disco',[s*.145*shoulders,1.413,.109],[.041,.039,.023],'#e9b554','metal');
     }
@@ -63,7 +64,7 @@ export function travelingCloth(k,fit,accessories,accent,fastened=false){
   if(!accessories.includes('scarf')||(!k.map.world&&!cape))return;
   // The tail clears a pack instead of vanishing inside it, and stays
   // attached to the same torso even when the actor twists or leans.
-  const rich=k.map.world?.art==='ps2';
+  const rich=isPainted(k.map.world?.art);
   const length=rich?(seated?.42:.72):seated?.54:.89;
   const scarf=fabric(12,rich?5:2,(u,v)=>{
     if(rich){

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 test('guided Ollama design needs no tools, supports variants, insertion, timeline and animated GLB', async ({ page }, info) => {
   test.setTimeout(120000);
@@ -70,6 +71,7 @@ test('guided Ollama design needs no tools, supports variants, insertion, timelin
 });
 
 test('offline starter keeps four wheels on their axles through GLB export', async ({ page }) => {
+  await limitSoftwareRendering(page);
   await page.goto('/');
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
   await page.locator('#btn-object-studio').click();

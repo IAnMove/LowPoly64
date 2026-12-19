@@ -1,7 +1,7 @@
 {
   "name": "lowpoly64-editor",
-  "version": "0.9.0",
-  "description": "Editor 3D low-poly estilo N64/PS1 para crear assets retro",
+  "version": "0.10.0",
+  "description": "Editor 3D para crear personajes, escenas y objetos de videojuegos con gráficos de PS1 a PS3",
   "type": "module",
   "exports": {
     "./object-api": "./object-api.js",
@@ -10,7 +10,14 @@
   },
   "scripts": {
     "dev": "vite",
+    "local": "node ./scripts/run-local.mjs",
+    "benchmark": "node scripts/benchmark/run.mjs",
+    "benchmark:report": "node scripts/benchmark/report.mjs",
+    "benchmark:demo": "node scripts/benchmark/report.mjs --demo",
+    "benchmark:check": "node scripts/benchmark/check-local.mjs",
+    "benchmark:verify": "node scripts/benchmark/check-report.mjs",
     "demo": "vite --host 127.0.0.1 --open \"/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2\"",
+    "demo:assets": "node scripts/game-demo/package.mjs && node scripts/game-demo/engine.mjs && node scripts/game-demo/check.mjs",
     "demo:pack": "npm run build && node scripts/portrait-demo/package.mjs && node scripts/portrait-demo/check.mjs",
     "agent:dev": "node ./scripts/run-agent-dev.mjs",
     "object:bridge": "node ./scripts/object-bridge.mjs",

@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { loft, tint } from './kit.js';
 import { realmOf } from './realms.js';
 import { garmentCut } from './body-fields.js';
@@ -7,7 +8,7 @@ import { jewel, scarf } from './portrait-garb.js';
 const origin=[0,0,0];
 const braid=(gold,n=2)=>['galloon',n,1,{trim:gold}];
 export const tailored=a=>(a.outfit==='overcoat'||a.outfit==='tunic')&&
-  (a.world?.art==='ps2'||a.hem!=null||a.flare!=null||a.outfit==='overcoat'&&a.collar!=null);
+  (isPainted(a.world?.art)||a.hem!=null||a.flare!=null||a.outfit==='overcoat'&&a.collar!=null);
 
 // A single flared pattern, with a different extent for a stride or bent
 // knees. Attach the hem braid and centre tape to the very same function

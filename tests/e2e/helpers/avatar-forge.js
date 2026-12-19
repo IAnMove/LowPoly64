@@ -135,7 +135,12 @@ export async function updateAvatarForgeRecipe(page, recipe) {
     }
   }
 
-  await waitForUi(page, 450);
+  // The chosen focus can precede its geometry and camera by several frames.
+  await expect.poll(async () => page.evaluate(async () => {
+    const { getAvatarForgePreviewDiagnostics } = await import('/src/modules/avatar/avatar-ui.js');
+    const state = getAvatarForgePreviewDiagnostics();
+    return state.hasPreviewGroup && !state.previewPending;
+  }), { timeout: 120000 }).toBe(true);
   await expect(page.locator('#avatar-forge-status')).not.toContainText(/failed/i);
 }
 

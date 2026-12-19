@@ -102,7 +102,7 @@ test('Astra defaults to stateless Responses, replays encrypted items and handles
   const reasoning = { type: 'reasoning', id: 'rs_test', encrypted_content: 'opaque', summary: [] };
   const recipe = { format: null, version: null, origin: null, style: null, finish: null, name: 'Bell', palette: null, modules: null, motion: null, parts: [{
     name: 'rim', shape: 'ring', size: [2, 2, 0.2], at: [0, 1, 0],
-    mirror: null, mirrorAbout: null, material: null, color: null, colors: null, print: null, marks: null, chamfer: null,
+    mirror: null, mirrorAbout: null, material: null, color: null, colors: null, print: null, marks: null, detail: null, chamfer: null,
     profile: null, capTop: null, capBottom: null, repeat: null, rotation: null, attach: null, radial: null,
   }] };
   const args = { recipe, base: null, remove: null, render: null };

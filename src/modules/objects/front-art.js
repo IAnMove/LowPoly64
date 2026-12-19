@@ -1,12 +1,14 @@
 // Front-facing, palette-indexed marks on any closed primitive. All
 // coordinates live on the object, independent of resolution and camera.
 // The same data are baked into the editor preview, saved scene and GLB.
-export const MARKS=['oval','ink','eyes','mouth'];
+export const MARKS=['oval','ink','eyes','mouth','fill','border'];
 
 function valid({op,points:p}) {
   const within=(a,b)=>a>=-b && a<=b;
   const positive=v=>v>=.01 && v<=2;
   const [a,b,c,d,e=0]=p;
+  if (op==='fill') return p.length>=6&&p.length<=24&&p.length%2===0&&p.every(n=>within(n,1));
+  if (op==='border') return p.length===2&&a>=.005&&b>=0&&a+b<=.500001;
   if (op==='oval') return p.length===4 && within(a,1) && within(b,1) && positive(c) && positive(d);
   if (op==='ink') return p.length>=5 && p.length%2===1 && positive(a) && p.slice(1).every(v=>within(v,1));
   if (op==='eyes') return [4,5].includes(p.length) && a>=.05 && a<1 && within(b,1) &&
@@ -21,7 +23,7 @@ export function checkMarks(part,path,invalid) {
   if(part.print) invalid(path+'/marks','Use a print or painted marks on this surface.');
   for(const [i,mark] of part.marks.entries()) if (!valid(mark))
     invalid(path+'/marks/'+i,'Use normalized coordinates -1..1 and positive dimensions. '+
-      'oval(color,x,y,w,h), ink(color,width,x,y,x,y,...), eyes(color,spread,y,w,h[,tilt]) or mouth(color,y,w,bend[,opening]).');
+      'oval(color,x,y,w,h), ink(color,width,x,y,x,y,...), eyes(color,spread,y,w,h[,tilt]) mouth(color,y,w,bend[,opening]), fill(color,x,y,x,y,x,y,...) or border(color,width,inset) with width + inset up to 0.5.');
   if(new Set(part.marks.map(m=>full(m.color))).size>6)
     invalid(path+'/marks','Use up to six ink colors per surface.');
 }
@@ -38,8 +40,36 @@ function segment(x,y,u,v,a,b) {
   return (x-u-dx*t)**2+(y-v-dy*t)**2;
 }
 
-function pen({op,color,points:p},index) {
+// Symmetric primitives can reuse the same mesh after reflection, but
+// the paint needs the original handedness of the author's drawing.
+export function reflectedMarks(marks) {
+  return marks.map(mark=>{
+    const {op,points}=mark;
+    if(!['oval','ink','fill'].includes(op))return mark;
+    return {...mark,points:points.map((v,i)=>
+      (op==='oval'?i===0:i%2===(op==='ink'?1:0))?-v:v)};
+  });
+}
+
+function pen({op,color,points:p},index,outline) {
   const shade=index(full(color));
+  if(op==='border'){
+    const [width,inset]=p;
+    return (x,y)=>{
+      const d=outline?.(x,y);
+      return d>=inset&&d<=inset+width?shade:-1;
+    };
+  }
+  if(op==='fill'){
+    return (x,y)=>{
+      let inside=false;
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+        const u=p[i],v=p[i+1],b=p[j+1];
+        if((v>y)!==(b>y)&&x<u+(y-v)*(p[j]-u)/(b-v))inside=!inside;
+      }
+      return inside?shade:-1;
+    };
+  }
   if (op==='oval') {
     const [u,v,w,h]=p;
     return (x,y)=>((x-u)/w)**2+((y-v)/h)**2<=.25 ? shade : -1;
@@ -124,7 +154,7 @@ function modeling(marks,base,index) {
   };
 }
 
-export function inkLayer(marks,base,skin=false) {
+export function inkLayer(marks,base,skin=false,outline,ramps) {
   const colors=[];
   function index(hex) {
     if (!colors.includes(hex)) colors.push(hex);
@@ -132,7 +162,19 @@ export function inkLayer(marks,base,skin=false) {
   }
   // Reserve exact author colors before secondary eye/lip shades.
   for(const mark of marks) index(full(mark.color));
-  const pens=marks.map(mark=>pen(mark,index));
+  const pens=marks.map(mark=>pen(mark,index,outline));
+  if(ramps && marks.every(m=>m.op!=='eyes'&&m.op!=='mouth')){
+    const {palette,step,ink}=ramps;
+    const first=palette.length;
+    for(const color of colors)palette.push(...ink(color));
+    return {palette,wide:true,base:7*step,pixel(x,y,z,normalZ,under){
+      if(normalZ>.025)for(let j=pens.length-1;j>=0;j--){
+        const id=pens[j](x,y);
+        if(id>=0)return first+id*16+Math.round(under);
+      }
+      return Math.round(under*step);
+    }};
+  }
   const detail=skin && modeling(marks,base,index);
   const slots=[7,0,4,10,2,9,5,12,6,8,1,3,11,13,14,15].slice(0,Math.max(5,16-colors.length));
   const palette=slots.map(k=>base[k]);

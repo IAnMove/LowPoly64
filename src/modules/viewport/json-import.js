@@ -129,8 +129,8 @@ function validateGeometryParams(type, params, pieceIndex) {
 
   if (type === 'limbLoft') {
     const sides = params.sides ?? 6;
-    if (!Number.isInteger(sides) || sides < 4 || sides > 10) {
-      return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'sides', min: 4, max: 10 });
+    if (!Number.isInteger(sides) || sides < 4 || sides > 32) {
+      return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'sides', min: 4, max: 32 });
     }
     if (!Array.isArray(params.sections) || params.sections.length < 2 || params.sections.length > 8) {
       return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'sections', min: 2, max: 8 });
@@ -176,8 +176,8 @@ function validateGeometryParams(type, params, pieceIndex) {
     if (['capTop','capBottom'].some(key=>params[key]!==undefined && typeof params[key]!=='boolean'))
       return t('pieceGeometryParamsInvalid', { n: pieceIndex + 1, type });
     const segments = params.segments ?? 8;
-    if (!Number.isInteger(segments) || segments < 4 || segments > 12) {
-      return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'segments', min: 4, max: 12 });
+    if (!Number.isInteger(segments) || segments < 4 || segments > 32) {
+      return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'segments', min: 4, max: 32 });
     }
     if (!Array.isArray(params.points) || params.points.length < 3 || params.points.length > 12) {
       return t('pieceGeometryParamOutOfRange', { n: pieceIndex + 1, param: 'points', min: 3, max: 12 });

@@ -1,3 +1,5 @@
+import { isGameArt } from '../shared/game-art.js';
+
 // Color ramps and marks for compact, indexed object textures. All patterns
 // live on the model. There is no camera dependency or random session state.
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
@@ -42,11 +44,11 @@ export function paintClass(piece,traits) {
 
 // Each swatch is built from the authored sRGB hue. The intentionally uneven
 // steps reserve more values for diffuse midtones than for glints.
-export function pigment(color,finish,kind) {
+export function pigment(color,finish,kind,explicit=false) {
   const original=rgb(color),y=luma(original);
   const old=finish==='worn',story=finish==='story';
   const base=finish==='plain' || kind==='plain' ? original : mix(original,old?[y*.8+13,y*.87+11,y*.75+10]:[y,y,y],old ? .42 : story ? -.13 : .055);
-  const painted=finish==='ps2';
+  const painted=finish==='ps2' || isGameArt(finish);
   const ink=mix(base,painted?(kind==='skin'?[76,30,39]:[32,23,50]):kind==='skin'?[96,45,58]:story?[57,27,84]:old?[23,36,39]:[21,23,49],story ? .87 : .8);
   const shadow=mix(base,ink,story ? .74 : old ? .65 : .55);
   const light=story?[255,224,145]:painted?[255,231,186]:old?[229,202,166]:[255,239,210];
@@ -59,7 +61,36 @@ export function pigment(color,finish,kind) {
     mix(base,hi,.63),hi,mix(hi,white,.6),[255,252,238],
     mix(base,old?[171,92,42]:[255,203,103],story ? .88 : .7),
     mix(ink,old?[62,121,110]:[87,143,201],story ? .61 : .37)];
+  if (finish==='ps2plus') {
+    // Deeper violet folds and warm rim light keep saturated shapes legible.
+    for(let i=0;i<7;i++) ramp[i]=mix(ramp[i],[20,12,44],.31*(1-i/7));
+    for(let i=8;i<13;i++) ramp[i]=mix(ramp[i],[255,227,161],(i-7)*.043);
+  } else if (finish==='ps3') {
+    // Preserve the albedo of the base paint. Most highlights are dynamic.
+    for(let i=0;i<7;i++) ramp[i]=mix(ramp[i],base.map(v=>.18*v),.55*(1-i/7));
+    for(let i=8;i<13;i++) ramp[i]=mix(ramp[i],base,kind==='metal'?.44:.26);
+  }
+  if(explicit&&finish!=='plain'&&kind!=='plain'){
+    // Keep detail in near-white ceramic, paper and luminous colours under
+    // the studio lights. Scale all channels together to preserve the hue.
+    for(const swatch of ramp){
+      const peak=Math.max(...swatch);
+      if(peak<=166)continue;
+      const ratio=(166+(peak-166)*(kind==='light'?.76:.53))/peak;
+      for(let j=0;j<3;j++)swatch[j]*=ratio;
+    }
+  }
   return ramp.map(hex);
+}
+
+// Interpolate the existing ink stops on a finer scale for smooth shadows.
+// 255 stays reserved for an empty texel during rasterization.
+export function finePigment(tones,steps=16) {
+  const values=tones.map(rgb);
+  return Array.from({length:15*steps+1},(_,i)=>{
+    const a=Math.floor(i/steps);
+    return hex(mix(values[a],values[Math.min(15,a+1)],(i%steps)/steps));
+  });
 }
 
 function noise(x,y,z) {
@@ -75,7 +106,7 @@ function wash(x,y,seed) {
     ((1-a)*noise(i,j+1,seed)+a*noise(i+1,j+1,seed))*b-.5;
 }
 
-export function brush({color,finish,kind,seed,name,rounded,segments,glint,size}) {
+export function brush({color,finish,kind,seed,name,rounded,segments,glint,size,explicit=false}) {
   const old=finish==='worn',story=finish==='story';
   const gleam=kind==='metal' || kind==='glass';
   const natural=kind==='skin'||kind==='fur'||kind==='leaf';
@@ -93,7 +124,8 @@ export function brush({color,finish,kind,seed,name,rounded,segments,glint,size})
   const pane=segments==='box' && /\b(windows?|windshield|windscreen|sideglass|pane|glass|ventanas?|parabrisas|cristal)\b/.test(tokens);
   const band=segments==='band';
   const cloth=kind==='cloth',leather=kind==='leather';
-  const painted=finish==='ps2';
+  const painted=finish==='ps2' || isGameArt(finish);
+  const game=isGameArt(finish),physical=finish==='ps3';
   const chips=old ? 1 : story||painted ? .1 : .35;
   const patina=old ? 1.48 : story ? .38 : painted ? .57 : .78;
   return function dab(a,b,c,nx,ny,nz,face,contact,px,py) {
@@ -165,6 +197,15 @@ export function brush({color,finish,kind,seed,name,rounded,segments,glint,size})
         if(d<.72 && (a+.28)**2+(vertical-.29)**2<.036)value=12;
         else if(d>.54 && d<.67 && vertical<-.23)value+=3.94;
       }
+    } else if (kind==='metal'&&explicit) {
+      // A broad sky reflection plus a narrow highlight, continuous across
+      // the UV seams of a curved sweep. Never tile a stripe around each axis.
+      const k=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+      const n=(nx*-.48+ny*.74+nz*.47)*k, horizon=ny*k+b*.12+line*.023;
+      const flash=Math.max(0,n)**14;
+      value=5.45+1.55*horizon+.73*dot+.68*rim+3.26*flash
+        -.9*Math.exp(-52*(horizon+.18)**2)+.55*broad+.25*grain;
+      if(horizon>.34&&horizon<.46)value+=.55;
     } else if (kind==='metal') {
       const spec=Math.cos((t+.03*b)*Math.PI*6);
       value=5.8+dot+b*.65+1.25*spec+line*.38+noise(v*90,0,seed)*.72;
@@ -294,13 +335,43 @@ export function brush({color,finish,kind,seed,name,rounded,segments,glint,size})
         value+=ridge*.9*Math.max(.2,Math.abs(b))+.34*rim;
         if(!cap&&Math.abs(Math.abs(b)-.81)<.027&&contact<.25)value+=1.75;
       }else if(gleam){
-        value+=1.2*rim+1.62*Math.max(0,Math.sin((u-v*.13)*17))**6;
+        if(!physical && !explicit) value+=1.2*rim+1.62*Math.max(0,Math.sin((u-v*.13)*17))**6;
       }else if(kind==='skin'){
         value+=.48*Math.max(0,-nx*ny)+.38*broad;
       }else value+=.59*rim+.17*dot;
       value+=.14*dither+.15*grain;
     }else if(kind!=='skin')value+=dither*(story ? .28 : .54)+grain*(old ? .91 : .25);
-    value-=contact*(kind==='eye'?1.5:old?5.7:4.85);
+    if(game && kind!=='eye') {
+      // Work in the model's own coordinates so rotating the asset moves
+      // the brushwork and edge wear with it. Keep markings on top.
+      const streak=wash(u*6+v*3,v*31-u*6+1.32*broad,seed+21);
+      const lip=clamp(1-edge*32);
+      if(physical) {
+        const bare=kind==='metal'||kind==='paint';
+        if(bare || kind==='glass') {
+          // A restrained horizon on optics, more exposed metal near edges.
+          const discDetail=disc&&cap;
+          value=7+(value-7)*(discDetail?.72:kind==='metal'?.35:.49)+.52*broad+.21*streak;
+          if(!discDetail && kind!=='glass') {
+            value+=lip*(1.9+line+.4*grain)+.27*dot;
+            const score=streak+line*.33+grain*.25;
+            if(score>.39-.25*lip) value+=lip*2+.45;
+            if(score<-.48 && broad<-.05) value-=1.4;
+          }
+        } else if(kind!=='skin') value=7+(value-7)*.83+.41*streak;
+      } else {
+        const sweep=wash(u*10+broad,v*7+u*5,seed+6);
+        value=6.9+(value-6.9)*1.12+.38*rim;
+        value+=(natural?.29:.74)*streak+.57*sweep;
+        if(!rounded && kind==='paint') value+=lip*(.97+.54*b);
+      }
+    }
+    if(explicit && kind!=='eye'&&kind!=='light'){
+      // Warm, deliberately narrow highlights leave broad, legible masses.
+      value=6.15+(value-6.7)*(gleam?.93:.88)+.26*rim;
+      if(!physical)value+=.24*b-.26*Math.max(0,-ny);
+    }
+    value-=contact*(kind==='eye'?1.5:explicit?6.4:old?5.7:physical?5.35:4.85);
     if (story && !gleam && kind!=='eye') {
       value+=.8*rim+.52*dot;
       // Chunkier painted shadow planes and warm edge highlights.
@@ -308,6 +379,6 @@ export function brush({color,finish,kind,seed,name,rounded,segments,glint,size})
       if (value>8.6) value+=.52;
       if (kind==='paint' && edge<.036 && b>.15 && dot>0 && contact<.1) return 14;
     }
-    return clamp(Math.round(value),0,12);
+    return clamp(game ? value : Math.round(value),0,12);
   };
 }

@@ -1,3 +1,7 @@
+import { gameLODPicker, gameFormat } from './game-download-control.js';
+import { workshopProgram } from './finish-program.js';
+import { isGameArt } from '../shared/game-art.js';
+import { assetExamples } from './game-examples.js';
 import { STYLES } from './object-styles.js';
 import './object-studio.css';
 import { getLang, t } from '../shared/i18n.js';
@@ -94,7 +98,18 @@ export function openObjectStudio(options = {}) {
       </section>
       <section class="os-library" hidden></section>
       <section class="os-stage">
-        <div class="os-title"><h3 data-name></h3><span data-dimensions></span></div>
+        <div class="os-title">
+          <h3 data-name></h3><span data-dimensions></span>
+          <select data-asset-finish aria-label="${lang('Acabado del modelo','Model finish')}" disabled>
+            <option value="">${lang('Acabado automático','Auto finish')}</option>
+            <option value="psx">PSX</option><option value="ps2">PS2</option>
+            <option value="ps2plus">PS2+ · ${lang('Ilustrado','Illustrated')}</option>
+            <option value="ps3">PS3 · PBR</option>
+            <option value="plain">${lang('Liso','Plain')}</option>
+            <option value="story">${lang('Fábula','Story')}</option>
+            <option value="worn">${lang('Pátina','Worn')}</option>
+          </select>
+        </div>
         <div class="os-image">
           <canvas data-hero hidden tabindex="0"></canvas>
           <div data-zooms hidden>
@@ -134,7 +149,9 @@ export function openObjectStudio(options = {}) {
         <button data-repair hidden></button>
         <div class="os-actions" data-export><button data-add disabled>＋ ${lang('Añadir a la escena', 'Add to scene')}</button>
         <button data-svg disabled>↓ ${lang('Plano SVG', 'SVG plan')}</button>
-        <button data-glb disabled>↓ GLB</button></div>
+        <button data-glb disabled>↓ GLB</button>
+        ${gameLODPicker(getLang()==='es')}
+        <button data-game-glb hidden disabled title="${lang('Un material y una malla por conjunto móvil', 'One material and one mesh per moving assembly')}">↓ ${lang('GLB para juego','Game GLB')}</button></div>
       </section>
     </div>`;
   const find = (selector) => dialog.querySelector(selector);
@@ -143,6 +160,10 @@ export function openObjectStudio(options = {}) {
   const error = find('[data-error]');
   const stage = setupStage(dialog, lang);
   const glb = find('[data-glb]');
+  const packed = find('[data-game-glb]');
+  const gameLOD = find('[data-game-lod]');
+  const format = gameFormat(gameLOD, packed, getLang() === 'es');
+  const finish = find('[data-asset-finish]');
   const add = find('[data-add]');
   const save = find('[data-save]');
   const correction = find('[data-correction]');
@@ -162,6 +183,9 @@ export function openObjectStudio(options = {}) {
   const library = find('.os-library');
   const edits = [];
   const future = [];
+  let linked;
+  const structure = r => JSON.stringify([r.parts,r.modules]);
+  const linkProgram = r => { linked = { source: script.value, parts: structure(r) }; };
   let activePlan;
   let verified = '';
   function remember(text, plan = activePlan) {
@@ -216,7 +240,8 @@ export function openObjectStudio(options = {}) {
     recipe = null;
     feedback = '';
     include.disabled = true;
-    add.disabled = glb.disabled = save.disabled = svg.disabled = true;
+    add.disabled = glb.disabled = packed.disabled = save.disabled = svg.disabled = true;
+    gameLOD.hidden = packed.hidden = finish.disabled = true;
     repair.hidden = timing.hidden = true;
     repair.onclick = null;
     correction.hidden = true;
@@ -229,9 +254,9 @@ export function openObjectStudio(options = {}) {
     for (const key of ['name', 'stats', 'swatches', 'issues', 'dimensions'])
       find('[data-' + key + ']').replaceChildren();
   }
-  function preview(candidate, plan = null) {
+  function preview(candidate, plan = null, prepared) {
     invalidate();
-    let group;
+    let group = prepared;
     try {
       let parsed = candidate || parseModelJSON(input.value);
       const patch = !candidate && parsed && Object.hasOwn(parsed, 'base');
@@ -252,7 +277,7 @@ export function openObjectStudio(options = {}) {
       }
       const expanded = !!parsed?.template;
       if (expanded) parsed = normalizeDesign(parsed);
-      group = buildObject(parsed);
+      group ??= buildObject(parsed);
       const review = inspectObject(group);
       find('[data-name]').textContent = group.name;
       stage.show(group, review);
@@ -345,7 +370,7 @@ export function openObjectStudio(options = {}) {
       if (parsed.motion) stage.focus(parsed.motion.target);
       updateMotion();
       if (
-        review.triangles > 800 ||
+        review.issues.some((i) => i.id === 'triangles-over-budget') ||
         review.issues.some((i) => i.patch || ['disconnected', 'coincident'].includes(i.id))
       ) {
         const suggestion = repairObject(parsed, review);
@@ -363,7 +388,15 @@ export function openObjectStudio(options = {}) {
       }
       include.disabled = false;
       add.disabled = save.disabled = svg.disabled = false;
-      glb.disabled = exporting;
+      finish.disabled = false;
+      finish.value = recipe.finish ?? '';
+      if (linked && script.value === linked.source && linked.parts === structure(recipe)) {
+        // Keep the command copy in step with undo/redo. Never replace a draft.
+        script.value = linked.source = workshopProgram(linked.source,finish.value);
+      }
+      gameLOD.hidden = packed.hidden = !isGameArt(recipe.finish);
+      glb.textContent = packed.hidden ? '↓ GLB' : lang('↓ GLB editable', '↓ Editable GLB');
+      gameLOD.disabled = packed.disabled = glb.disabled = exporting;
     } catch (problem) {
       const detail = problem.details?.[0];
       error.textContent =
@@ -509,18 +542,30 @@ export function openObjectStudio(options = {}) {
   // Validate the complete replacement first. A failed program or motion edit
   // must leave the previous preview and the undo stack intact.
   function applyChecked(next, plan, focus) {
-    let candidate;
-    try {
-      candidate = buildObject(next);
-    } finally {
-      if (candidate) disposeObject(candidate);
-    }
+    const candidate = buildObject(next);
     remember(input.value);
     lastEdit = input.value = compactText(next);
-    preview(null, plan);
+    // Hand the validated model to the viewer. Baking it twice is expensive.
+    preview(null, plan, candidate);
     if (focus) stage.focus(focus);
   }
   script.value = options.program || workshopText;
+  if (options.program && options.recipe) {
+    linkProgram(options.recipe);
+    if (isGameArt(options.recipe.finish)) find('[data-workshop]').open = true;
+  }
+  finish.onchange = () => {
+    if (!recipe || exporting) return;
+    const next = { ...recipe };
+    if (finish.value) next.finish = finish.value;
+    else delete next.finish;
+    try {
+      applyChecked(next, activePlan);
+    } catch (problem) {
+      finish.value = recipe.finish ?? '';
+      error.textContent = problem.message;
+    }
+  };
   const extend = find('[data-extend]');
   const titles = {
     mill: lang('Molino', 'Windmill'),
@@ -529,7 +574,11 @@ export function openObjectStudio(options = {}) {
     plate: lang('Placa', 'Plate'),
     bridge: lang('Puente', 'Bridge'),
   };
-  for (const [id, lines] of Object.entries(workshopSamples)) {
+  const games = Object.fromEntries(Object.entries(assetExamples).map(([id, example]) => {
+    titles[id] = lang(example.label, example.en);
+    return [id, example.program.split('\n')];
+  }));
+  for (const [id, lines] of Object.entries({ ...workshopSamples, ...games })) {
     const button = document.createElement('button');
     button.dataset.sample = id;
     button.textContent = titles[id];
@@ -545,12 +594,17 @@ export function openObjectStudio(options = {}) {
       if (extend.checked && !recipe)
         throw new Error(lang('Primero carga un objeto válido.', 'Load a valid object first.'));
       const next = compileWorkshop(script.value, extend.checked ? recipe : null);
+      if (!extend.checked && next.name === 'Taller') {
+        const sample = Object.values(assetExamples).find(e => e.program === script.value.trim());
+        if (sample) next.name = sample.name;
+      }
       // Replaying the AI panel's commands must preserve the exported model
       // name. A new sample or a different assembly keeps its own name.
       if (!extend.checked && options.program && recipe?.name && next.name==='Taller' &&
           recipe.parts?.length===next.parts.length && next.parts.every((p,i)=>p.name===recipe.parts[i].name))
         next.name=recipe.name;
       applyChecked(next, null);
+      if (!extend.checked) linkProgram(next);
       status.textContent = lang(
         'Construido. Puedes deshacer o editar la receta.',
         'Built. Undo or edit the recipe.',
@@ -706,19 +760,27 @@ export function openObjectStudio(options = {}) {
       if (group) disposeObject(group);
     }
   };
-  glb.onclick = async () => {
+  async function exportObject(game) {
     const snapshot = structuredClone(recipe);
-    glb.disabled = exporting = true;
+    const options = game ? format() : {};
+    finish.disabled = gameLOD.disabled = packed.disabled = glb.disabled = exporting = true;
+    status.textContent = options.archive ? lang('Preparando los tres niveles…', 'Preparing three detail levels…')
+      : lang('Preparando GLB…', 'Preparing GLB…');
     try {
-      const { downloadObjectGLB } = await import('./download-object.js');
-      downloadObjectGLB(snapshot);
+      const { downloadObjectGLB, gameExportMessage } = await import('./download-object.js');
+      const stats = await downloadObjectGLB(snapshot, options);
+      status.textContent = game ? gameExportMessage(stats, getLang() === 'es')
+        : lang('GLB editable descargado.', 'Editable GLB downloaded.');
     } catch (problem) {
+      status.textContent = '';
       error.textContent = problem.message;
     } finally {
       exporting = false;
-      glb.disabled = !recipe;
+      finish.disabled = gameLOD.disabled = packed.disabled = glb.disabled = !recipe;
     }
-  };
+  }
+  glb.onclick = () => exportObject(false);
+  packed.onclick = () => exportObject(true);
   add.onclick = () => {
     insertObjectRecipe(recipe);
     dialog.close();
@@ -737,12 +799,48 @@ export function openObjectStudio(options = {}) {
   };
   document.body.append(dialog);
   dialog.showModal();
-  preview(null, options.recipe ? null : draftPlan);
-  if (options.autoplay && !play.disabled) {
-    // On a phone the two columns stack. A play request should open directly
-    // on the animation, with the editor still available below it.
-    dialog.setAttribute('data-autoplay', '');
-    play.click();
-    play.focus({ preventScroll: true });
+  // Detailed assets may take a few seconds to paint on a CPU. Show the
+  // editable source and a close button before starting the first preview.
+  // Never apply that delayed build over a user edit or a reopened dialog.
+  if (isGameArt(options.recipe?.finish)) {
+    const body = find('.os-body');
+    const pending = document.createElement('span');
+    pending.setAttribute('role', 'status');
+    pending.textContent = lang(' · Preparando vista previa…', ' · Preparing preview…');
+    find('#object-studio-title').append(pending);
+    body.inert = true;
+    body.setAttribute('aria-busy', 'true');
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!dialog.open) return;
+      pending.remove();
+      body.inert = false;
+      body.removeAttribute('aria-busy');
+      showInitialPreview();
+    }, 0));
+  } else showInitialPreview();
+
+  function showInitialPreview() {
+    preview(null, options.recipe ? null : draftPlan);
+    if (options.focusPart && recipe?.parts?.some(p=>p.name===options.focusPart)) {
+      stage.focus(options.focusPart);
+      if (options.program) {
+        // Select a complete assignment when it exists. Generated subparts
+        // may have no independent source line.
+        const line=script.value.split('\n').find(row=>row.includes('=') && row.split('=')[0].trim()===options.focusPart);
+        if (line) {
+          const start=('\n'+script.value).indexOf('\n'+line);
+          find('[data-workshop]').open=true;
+          if (!matchMedia('(pointer:coarse)').matches) script.focus({preventScroll:true});
+          script.setSelectionRange(start,start+line.length);
+        }
+      }
+    }
+    if (options.autoplay && !play.disabled) {
+      // On a phone the two columns stack. A play request should open directly
+      // on the animation, with the editor still available below it.
+      dialog.setAttribute('data-autoplay', '');
+      play.click();
+      play.focus({ preventScroll: true });
+    }
   }
 }

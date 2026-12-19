@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { flowers } from './flowers.js';
 import { tint } from './kit.js';
 import { realmOf, realms } from './realms.js';
@@ -118,7 +119,7 @@ export function carried(k,prop,[x,y,z]){
 // Open cloth shell. Narrow the gap towards the forehead and fold the
 // trimmed seam inwards, keeping the jaw, eyes and animated neck exposed.
 export function hood(k,width,c,trim){
-  const vertices=[],uvs=[],faces=[],n=k.map.era==='ps1'?12:18;
+  const vertices=[],uvs=[],faces=[],n=k.map.era==='ps1'?12:18+(k.map.detail??0)*8;
   const rings=[
     [-.071,.175,.126,-.038,.38],[.025,.156,.163,-.029,.56],
     [.113,.149,.181,-.012,.642],[.192,.134,.178,-.006,.647],
@@ -141,7 +142,7 @@ export function hood(k,width,c,trim){
   const last=vertices.length-n-1;
   for(let i=1;i<n-1;i++)faces.push([last,last+i,last+i+1]);
   k.custom('Capucha',[0,0,0],{vertices,uvs,faces},c,'damask');
-  if(k.map.world?.art==='ps2'){
+  if(isPainted(k.map.world?.art)){
     const lining=vertices.map(([x,y,z])=>[x*.989,y-.001,z*.988]);
     k.custom('Forro de capucha',[0,0,0],{vertices:lining,uvs,faces:faces.map(([a,b,d])=>[a,d,b])},tint(c,.23),'wool');
   }

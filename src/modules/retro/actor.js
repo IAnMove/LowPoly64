@@ -1,3 +1,4 @@
+import { isPainted } from '../shared/game-art.js';
 import { dressArt } from './illustration.js';
 import { Kit, loft, angles, mid, tint } from './kit.js';
 import { makeCap } from './caps.js';
@@ -12,7 +13,7 @@ import { restHand, wrapFingers } from './grip.js';
 import { portraitHand } from './portrait-hand.js';
 import { footwear } from './footwear.js';
 import { poseFrame } from './limb-ik.js';
-import { contourFace, portraitTraits } from './portrait-shape.js';
+import { contourFace, portraitTraits, refinePortrait } from './portrait-shape.js';
 import { panelCoat, tailoredNeck, tailored } from './tailoring.js';
 import { stitchedCuff } from './portrait-garb.js';
 import { paintCut } from './portrait-hair.js';
@@ -37,7 +38,9 @@ function head(map,a,idx,hair,skin,shade,trim) {
     [.211,.08,.092,-.005,.012,0],[.232,.057,.068,-.006,.011,0],[.244,.03,.034,0,.01,0],
   ];
   const portrait=a.faceArt==='portrait'?portraitTraits(a):null;
-  const skull=loft(rows,portrait&&a.detail!==false?44:a.era==='ps1'?20:32,(p,uv,t,j)=>{
+  const quality=portrait&&a.detail!==false?(map.detail??0):0;
+  const columns=portrait&&a.detail!==false?44+quality*8:a.era==='ps1'?20:32;
+  let skull=loft(rows,columns,(p,uv,t,j)=>{
     const u=Math.sin(t);
     const front=Math.abs(t)<Math.PI/2;
     if (front) {
@@ -67,16 +70,24 @@ function head(map,a,idx,hair,skin,shade,trim) {
       uv[0]=.5+Math.sign(t)*(angle<=start?Math.abs(u)*.644:side);
     }else uv[0]=Math.max(.012,Math.min(.988,.5+(front?u:Math.sign(t))*.644));
     uv[1]=1-rows[j][4];
-  });
+  },quality*.25);
+  // Spend extra samples on the painted features rather than on the back of
+  // the head. All resolutions fit the editor's 4096-vertex custom mesh cap.
+  if (quality) skull=refinePortrait(skull,columns,quality*2,portrait);
   b.custom('Rostro',[0,0,0],skull,a.faceArt||a.skin||a.skinColor?skin:'#ffffff',['face'+idx,1,1,a]);
   addEars(b,a.ears,skin,xScale,!!portrait&&map.era==='ps2');
   if(a.gear?.includes('earrings'))earrings(b,a,xScale,trim);
   addTeeth(b,a.teeth,xScale);
   const cap=loft([[0,.096,.109,-.006],[.033,.099,.108,-.009],[.061,.088,.098,-.01],
-    [.082,.062,.073,-.006],[.096,.021,.029,0]],16,(p,uv,t,j)=>{
+    [.082,.062,.073,-.006],[.096,.021,.029,0]],16+quality*8,(p,uv,t,j)=>{
     const front=Math.cos(t);
     if (!j) p[1]-=front<0?.069-front*.067:.062*(1-front)+.008*Math.sin(5*t);
     p[0]*=xScale;
+    if (quality && a.cut!=='buzz') {
+      // Swirl the parting over the head. Keep the centre under a circlet.
+      uv[0] += .084*Math.sin(t+.72)*j/4;
+      if(j===0)p[1]+=.004*Math.cos(9*t)+.002*Math.sin(16*t);
+    }
     if(a.cut==='buzz'&&j>0)p[1]*=.779;
   });
   if(a.hat==='hood'){
@@ -132,7 +143,7 @@ const poses={
 };
 function reading(a){
   return (a.prop==='tome'||a.pose==='read'&&!a.prop)&&['stand','read','sit'].includes(a.pose??'stand')&&
-    (!a.gesture||a.world?.art==='ps2'&&a.gesture==='reach')&&!a.attach&&!a.goals?.leftHand&&!a.goals?.rightHand;
+    (!a.gesture||isPainted(a.world?.art)&&a.gesture==='reach')&&!a.attach&&!a.goals?.leftHand&&!a.goals?.rightHand;
 }
 function body(k,a,shade,trim,skin,anchors,legs,contacts) {
   const {outfit,pose='stand',pants='#393443'}=a;
@@ -158,7 +169,7 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
   const sleeve=cut==='overalls'&&!a.fabric?'#a1afbc':dye;
   const skinMap=cut?[cloth,2,1,{work:uniform,finish:a.fabric}]:a.fabric?[cloth,1,1,{finish:a.fabric}]:cloth;
   k.shape('Cuerpo',[0,0,0],torso,sleeve,skinMap,null,16);
-  if(a.world?.art==='ps2'){
+  if(isPainted(a.world?.art)){
     const neck=a.frame==='broad'||a.build==='stocky'?1.16:1;
     k.shape('Cuello',[0,0,0],[[1.39,.113,.11],[1.466,.067*neck,.073,-.006],
       [1.525,.052*neck,.056,-.011],[1.58,.058*neck,.058,-.014]],skin,'nape',null,16);
@@ -226,7 +237,7 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
       limb(k,'Muslo',hip,knee,.119*r,.092*r,pants);
       limb(k,'Pantalón',knee,foot,.097*r,.081*r,pants);
     }
-    const boot=a.world?.art==='ps2'&&outfit==='tunic'&&!a.shoes;
+    const boot=isPainted(a.world?.art)&&outfit==='tunic'&&!a.shoes;
     footwear(k,boot?{...a,shoes:'boots'}:a,foot,s,ink,trim);
     for(let i=first;i<k.parts.length;i++)legs.add(i);
     const shoulder=[s*.228*broad,1.357,0];
@@ -263,7 +274,7 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
       limb(k,'Antebrazo',elbow,wrist,.091*r,.068*r,sleeve,cloth);
       k.rod('Puño',mid(elbow,wrist,.83),wrist,.071*r,tint(shade,.78),'wool',.07*r);
     }
-    if(a.world?.art==='ps2'&&outfit==='tunic'&&!short&&!rolled&&a.detail!==false)stitchedCuff(k,elbow,wrist,r,trim);
+    if(isPainted(a.world?.art)&&outfit==='tunic'&&!short&&!rolled&&a.detail!==false)stitchedCuff(k,elbow,wrist,r,trim);
     if(track){
       k.rod('Banda',mid(shoulder,cuff,.35),mid(shoulder,cuff,.58),.114*r,trim,'wool',.107*r);
       k.rod('Vivo',mid(shoulder,cuff,.25),mid(shoulder,cuff,.343),.116*r,cream,'wool',.114*r);
@@ -288,7 +299,7 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
     const handColor=gloves?tint(shade,.61):skin;
     if(grip)wrapFingers(k,hand,wrist,grip,s,handColor,arm.handle);
     else if(rest)restHand(k,hand,wrist,rest,s,handColor);
-    else if(a.world?.art==='ps2'&&a.detail!==false){
+    else if(isPainted(a.world?.art)&&a.detail!==false){
       const shape=openBook?'offer':gesture?a.gesture:pose==='offer'&&!extended?'offer':null;
       portraitHand(k,hand,wrist,s,shape,!openBook&&(extended||pose==='sweep'||pose==='skate'),handColor,gloves);
     }

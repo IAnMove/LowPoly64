@@ -41,3 +41,44 @@ export function contourFace(p,j,u,front,t){
   if(j===6||j===7)p[2]-=.0032*t.size*bell(t.spacing*.35,36);
   if(j===8)p[2]+=.0035*bell(.38,15);
 }
+
+// Insert intermediate rings through the sculpted control points. Interpolate
+// UVs separately so eyes, lips and scars stay on their original landmarks.
+// Only the free spans are softened. Contacts at the crown and neck remain.
+export function refinePortrait(mesh, columns, steps, traits) {
+  const {vertices,uvs}=mesh, stride=columns+1, last=vertices.length/stride-1;
+  const points=[],tex=[],faces=[];
+  for(let j=0;j<=last*steps;j++) {
+    const row=Math.min(last-1,Math.floor(j/steps)), t=j/steps-row;
+    for(let i=0;i<stride;i++) {
+      const index=row*stride+i;
+      const a=vertices[index], b=vertices[index+stride];
+      const p=vertices[Math.max(0,row-1)*stride+i];
+      const q=vertices[Math.min(last,row+2)*stride+i];
+      const v=a.map((x,k)=>{
+        const d=b[k]-x;
+        const m=.38*(b[k]-p[k]),n=.38*(q[k]-x);
+        return x+t*(m+t*(3*d-2*m-n+t*(m+n-2*d)));
+      });
+      const uv=uvs[index].map((x,k)=>x+(uvs[index+stride][k]-x)*t);
+      if (i>columns*.18 && i<columns*.82) {
+        // Sculpt in the same UV frame as the paint. A continuous height
+        // field crosses both the old rings and the inserted ones.
+        const x=uv[0]-.5, y=uv[1];
+        const u=(Math.abs(x)-.223*traits.spacing)/(.105*traits.size);
+        const lid=(y-.65-.22*u*traits.tilt)/(.043*traits.size*traits.lids);
+        const lip=(y-.276-.119*traits.smirk*x)/(.032*traits.lips);
+        const bridge=x/(.049*traits.nose), tip=(y-.472)/.05;
+        const lidRadius=u*u+lid*lid;
+        v[2]+=.0048*Math.exp(-1.73*lidRadius)-.00155*Math.exp(-((lidRadius-1.09)**2)*2.8)
+          +.0018*Math.exp(-lip*lip-(x*x)*60)+.00182*Math.exp(-bridge*bridge-tip*tip);
+      }
+      const at=points.push(v)-1;
+      tex.push(uv);
+      if(j && i)faces.push([at-stride-1,at-stride,at],[at-stride-1,at,at-1]);
+    }
+  }
+  const top=points.length-stride;
+  for(let i=1;i<columns-1;i++)faces.push([0,i+1,i],[top,top+i,top+i+1]);
+  return {vertices:points,faces,uvs:tex};
+}

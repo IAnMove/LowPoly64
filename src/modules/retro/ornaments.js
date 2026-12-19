@@ -1,10 +1,11 @@
+import { isPainted } from '../shared/game-art.js';
 import { jewel } from './portrait-garb.js';
 import { realmOf } from './realms.js';
 import { tint } from './kit.js';
 
 export function circlet(k,a,w,accent){
   const gem=a.accent??accent;
-  const rich=k.map.world?.art==='ps2';
+  const rich=isPainted(k.map.world?.art);
   const gold=rich?realmOf(k.map.world)?.metal??'#dbaf68':'#e6b35a';
   for(const s of [-1,1]){
     const band=[[.008,.158,.115],[.039,.176,.107],[.089,.17,.071],[.108,.158,-.013],[.057,.162,-.111]];

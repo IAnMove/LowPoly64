@@ -1,3 +1,4 @@
+import { consoleEra } from '../shared/game-art.js';
 // Each theme supplies pigments and environmental defaults, never subjects,
 // geometry placements or a camera. Explicit values in a plan take priority.
 export const realms={
@@ -37,7 +38,7 @@ export const realmOf=world=>Object.hasOwn(realms,world?.theme)?realms[world.them
 export function effectiveLook(args,solo){
   const art=args.world?.art;
   return {
-    era:art==='psx'?'ps1':art==='ps2'?'ps2':args.era??'ps2',
+    era:consoleEra(art)??args.era??'ps2',
     light:args.light??realmOf(args.world)?.light??(solo?'studio':args.ground==='snow'?'snow':'day'),
   };
 }

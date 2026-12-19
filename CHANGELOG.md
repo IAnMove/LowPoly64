@@ -4,8 +4,22 @@ All notable changes to Retrovisor 3D are documented here.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-20
+
 ### Added
 
+- Free drawing for props, characters in a fixed pose and dioramas. The model supplies the geometry, curves, contacts, holes and surface paint. An inspector shows visibility and allows isolating pieces.
+- A single-request drawing mode and a two-step process with three sketches, four views and a separate approval to refine the selected design. The editor tracks reported usage and offers local recovery of complete strokes from a truncated response.
+- [RV-02](docs/benchmark/rv-02.md) with twelve shared drawing prompts, three paired instruction changes, per-profile reviews and a CSV score sheet. The CLI and editor share output budgets from 1,024 to 32,768 tokens.
+- A public `version.json` in the static build to identify deployed releases.
+
+- A replayable 3D benchmark with four paired briefs, two different creative briefs and a separate repair challenge. Compare saved Muse Glimmer 1.5 and DeepSeek V4.1 Flash replies, inspect changes and export votes, GLBs and source plans offline.
+- The direct AI panel can connect to a private IPv4 Chat Completions server from the local editor after confirming one destination. An explicit click lists models at that destination. Muse Glimmer 1.5, Mistral 5 Nano and DeepSeek have separate effort and output controls. The panel warns about missing IDs and potential model aliases.
+- An optional development-only profile in `.retrovisor/.env` restores the connection on reload. With `npm run local` the local process attaches the key to calls to one configured device. The release archives exclude this service and its settings.
+- The local join tool can measure and close a selected gap between surfaces, including mirrored pairs, while preserving the original assembly and its animation.
+- PS2+ and stylized PS3 game finishes, an atlas export for moving objects, selectable detail levels and offline game asset demonstrations.
+- High-effort Muse and targeted Flash repair recordings outside the score. The CLI accepts matching output budgets on both sides. Mount warnings lead directly to the affected workshop part.
+- More precise local recovery for mounted pairs, inline connector ends, open vessels, detached surface details, grouped scenery and portrait parameters. An optional second request can replace only rejected workshop lines. Scene camera suggestions still need explicit selection.
 - Editable PS2-style portraits, ten facial controls, tailored coats, tunics, hair and jewellery, and a PS2 material finish for workshop objects. The AI panel can switch art, lighting and framing without a model request. Five portrait responses and a flower market by DeepSeek Flash can be replayed locally.
 - Short set rows support flowers and bouquets, positions relative to a counter, and explicit choices for ambiguous measurements. Scene cameras can frame the cast or the full set.
 

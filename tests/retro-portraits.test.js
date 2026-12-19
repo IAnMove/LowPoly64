@@ -104,12 +104,13 @@ test('only unambiguous fields can be lifted, explicit measurements and original 
   assert.ok(args.visage.bridge>0&&args.visage.smirk>0);
   assert.ok(edits.some(e=>e.startsWith('/face')));
   assert.equal(ready({...actor,features:{eyes:'gentle'}}).features.eyes,'gentle');
+  assert.equal(ready({...actor,world:{art:'PS3'}}).world.art,'ps3');
   const invalid=[
     {visage:{eyes:1.36}},{visage:{age:-.01}},{visage:{random:4}},
     {visage:{slant:1.01}},{visage:{lids:.51}},{visage:{arch:Infinity}},
     {features:{eyes:'no heavy lids'}},{features:{mouth:'small https://invalid.test'}},
     {features:{nose:'fetch(path)'}},{face:{cut:'bob'}},{face:{profile:{}}},
-    {facialHair:'https://invalid.test'},{world:{art:'PS3'}},
+    {facialHair:'https://invalid.test'},{world:{art:'unknown'}},
   ];
   for(const item of invalid)assert.throws(()=>ready({...actor,...item}),JSON.stringify(item));
 });

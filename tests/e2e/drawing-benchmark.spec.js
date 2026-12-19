@@ -1,0 +1,50 @@
+import { test,expect } from '@playwright/test';
+import { openDirect } from './helpers/retro-direct.js';
+import { drawingChallenges } from '../../src/modules/agent/drawing-benchmark.js';
+import { assignment } from '../../scripts/benchmark/request.mjs';
+
+test('RV-02 prepares the same drawings as the CLI at a small budget and never submits or changes provider',async({page})=>{
+  const check=await openDirect(page,'&reto=ballena',undefined,'[data-challenges]');
+  const draw=page.locator('[data-geometry=draw]');
+  const prompt=page.locator('#ai-brief'),select=page.locator('#ai-challenge');
+  const budget=page.locator('#ai-output');
+  await expect(prompt).toHaveValue(drawingChallenges[0].brief);
+  await expect(draw).toHaveAttribute('aria-pressed','true');
+  await page.locator('#ai-endpoint').fill('https://models.example/v1');
+  await page.locator('#ai-model').fill('custom-model');
+  await budget.selectOption('2048');
+  await page.locator('#ai-process').selectOption('quality');
+  await page.locator('#ai-draw-technique').selectOption('curves');
+  await page.locator('[data-geometry=workshop]').click();
+  for(const item of drawingChallenges) {
+    await page.locator('[data-challenges]').click();
+    await select.selectOption(item.id);
+    await expect(page.locator('.ai-baseline')).toBeHidden();
+    await expect(page.locator('[data-challenge-criteria]')).toHaveText(item.criteria.join(' · '));
+    await expect(page.locator('[data-challenge-mode]')).toContainText(item.skill);
+    await page.locator('[data-use-challenge]').click();
+    await expect(prompt).toHaveValue(item.brief);
+    await expect(draw).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-profile='+item.profile+']')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#ai-console')).toHaveValue(item.art);
+    await expect(page.locator('#ai-process')).toHaveValue('simple');
+    await expect(page.locator('#ai-draw-technique')).toHaveValue('paint');
+    await expect(page.locator('#ai-model')).toHaveValue('custom-model');
+    await expect(page.locator('#ai-endpoint')).toHaveValue('https://models.example/v1/chat/completions');
+    await expect(budget).toHaveValue('2048');
+    const paste=page.locator('.ai-paste');
+    if(!await paste.evaluate(el=>el.open))await paste.locator('summary').click();
+    await page.locator('[data-copy-brief]').click();
+    const expected=assignment(item,'low','draw-paint',2048).payload.messages.map(m=>m.content).join('\n\n');
+    expect(await page.evaluate(()=>window.__brief)).toBe(expected);
+    await paste.locator('summary').click();
+  }
+  await page.locator('[data-challenges]').click();
+  await select.selectOption('sol');
+  await expect(page.locator('.ai-baseline')).toBeVisible();
+  await page.locator('[data-use-challenge]').click();
+  await expect(page.locator('[data-geometry=workshop]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#ai-model')).toHaveValue('custom-model');
+  expect(await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.length)).toBe(0);
+  check();
+});

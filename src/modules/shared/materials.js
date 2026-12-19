@@ -50,7 +50,8 @@ export function createMaterial(type, options = {}) {
 
 export function surfaceValues(material) {
   return material?.isMeshStandardMaterial
-    ? { roughness: material.roughness, metalness: material.metalness } : {};
+    ? { roughness: material.roughness, metalness: material.metalness,
+      ...(material.userData?.gameSurface ? {gameSurface:{...material.userData.gameSurface}} : {}) } : {};
 }
 
 export function applySurface(mesh, options) {

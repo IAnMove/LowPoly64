@@ -54,7 +54,7 @@ export function withObject(input, operation, fn) {
     group = buildObject(input,undefined,undefined,['compile','renderViews','renderCatalog','exportGLB'].includes(operation));
     const source = objectSource(group);
     const rows = partRows(group, source);
-    return fn({ group, ...source, rows, report: inspectObject(group,{complete:operation==='repair' || operation==='inspect'}) });
+    return fn({ group, ...source, rows, report: inspectObject(group,{complete:operation==='repair' || operation==='inspect',islands:operation==='drawing'}) });
   } catch (e) {
     return failure(e, input, operation);
   } finally {

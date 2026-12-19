@@ -15,7 +15,13 @@ Build retro 3D scenes, characters and articulated objects in the browser. Edit t
 
 **Offline viewer.** Unzip the [3D viewer](https://github.com/IAnMove/LowPoly64/raw/refs/heads/main/docs/retrovisor-demo/retrovisor-reina.zip), open `Retrovisor.html` in a desktop browser, then choose **Comparar** to compare both models. The viewer is in Spanish. The full editor runs separately.
 
-## Beta pública · Try it from `main`
+## Retrovisor 3D v0.10.0
+
+**[Descargar el editor local](https://github.com/IAnMove/LowPoly64/releases/download/v0.10.0/retrovisor-local.zip)** · [Todas las descargas](https://github.com/IAnMove/LowPoly64/releases/tag/v0.10.0) · [Doce prompts para comparar modelos](docs/benchmark/rv-02.md) · [Hoja de resultados](docs/benchmark/rv-02.csv)
+
+Descomprime el ZIP local y ejecuta `node scripts/preview-deepseek.mjs` con Node 22 o superior. Abre [el puesto de ramen sin clave](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=stall&finish=psx) o prepara [la primera prueba de dibujo libre](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=ballena). El ZIP web sirve para alojar el editor en la raíz de un dominio HTTPS. El archivo `/version.json` identifica la versión compilada.
+
+## Ejecutar desde el código fuente
 
 **Para crear y editar en Retrovisor**, [descarga la rama `main`](https://github.com/IAnMove/LowPoly64/archive/refs/heads/main.zip), descomprime el ZIP y abre una terminal en la carpeta que contiene `package.json`. Usa Node.js 24 o 22.12+ y ejecuta estos dos comandos.
 
@@ -26,15 +32,43 @@ npm run demo
 
 The demo opens [the exiled queen](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps2) in Spanish. Compare **PSX** and **PS2**, try [the night stall](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=stall&finish=psx) or [the fox courier](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=fox), then export a GLB. The included demos replay saved DeepSeek Flash responses locally without a key. New requests use your chosen provider and may cost money. Stop the local server with Ctrl+C.
 
-## Earlier release · v0.9.0
+### Dibujar desde cero con un LLM
 
-The trailer uses the newer portraits and environments on `main`. The packaged v0.9.0 download below has an earlier set of examples.
+En **AI → Mi clave → Desde cero**, el modelo escribe secciones, curvas, contornos, colores y repeticiones en centímetros. En **Tinta y volumen** también dibuja directamente sobre sus formas. Puedes quitar y recuperar esas marcas sin hacer otra petición. El editor convierte los trazos en mallas editables, informa de los ajustes y permite comparar el montaje con las posiciones originales. Esta vía rechaza plantillas y personajes de catálogo. Los personajes se dibujan en una pose estática y las escenas se construyen como dioramas.
 
-Download [retrovisor-local.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.9.0/retrovisor-local.zip), extract it and run `node scripts/preview-deepseek.mjs` with Node 22 or newer. Open [Atocha](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-atocha), [the vendor](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-actor) or [the mechanical model](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&demo=flash-luna). These are editable replays of saved DeepSeek Flash plans. They work without a key or a billable request. Press Ctrl+C in the terminal to stop the local server.
+En **Creación**, **Simple** pide el dibujo en una llamada. **Máxima calidad** pide tres bocetos en una llamada, muestra las variantes válidas en cuatro vistas y permite abrir cualquiera sin coste adicional. El acabado del boceto elegido requiere una segunda confirmación. El límite de salida se elige por envío desde 1.024 tokens.
+
+[Probar con `npm run local`](http://127.0.0.1:41782/es/?studio=ai&provider=deepseek&libre=1&trazo=paint&style=object) · [Ejemplo sin clave, sintaxis y pruebas comparables](docs/dibujo-libre.md)
+
+### Comparar modelos desde cero · RV-02
+
+En **AI → Mi clave → Retos** empieza con la tetera, la patinadora y la parada del tranvía. Los doce encargos de [RV-02](docs/benchmark/rv-02.md) preparan el modo Simple y la misma técnica de dibujo para todos los modelos. Elige el presupuesto y pulsa enviar cuando quieras hacer la petición. Tres parejas sirven para verificar si cambia un lado, una pose o la profundidad al cambiar una sola instrucción.
+
+### Grabaciones del taller · Muse y DeepSeek · RV-01
+
+En **AI → Mi clave → Retos** puedes abrir [un autómata que vende amaneceres](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&reto=sol), una mascota, una escena o un retrato. **Abrir Muse 1.5** y **Abrir Flash 4.1** reproducen sus respuestas originales sin clave. **Usar este reto** prepara una petición nueva para el modelo que elijas.
+
+Con un servidor compatible en tu red abre la copia local y elige **AI → Mi clave → Local**. Pega la dirección base, confirma la IP y pulsa **Ver modelos** tras introducir la clave. Los perfiles de Muse y Mistral permiten escoger el razonamiento y el presupuesto por separado. [Conectar un servidor local](docs/agent-providers.md#muse-y-otros-modelos-en-una-red-privada).
+
+En desarrollo, [guarda tu perfil en `.retrovisor/.env`](docs/agent-providers.md#recordar-el-servidor-de-casa-al-recargar) y ejecuta `npm run local`. [Abrir el editor en este equipo](http://127.0.0.1:41782/es/?studio=ai&provider=deepseek). El perfil se restaura al recargar. Node en tu ordenador añade la clave al enviar. La web y los ZIP siguen usando la entrada manual.
+
+[Resultados, costes y guía de la comparación a ciegas](docs/benchmark.md) · [Cuatro encargos comunes](docs/benchmark/rv-01.jpg) · [Encargos libres y segunda vuelta](docs/benchmark/rv-01-extras.jpg)
+
+From a source checkout with dependencies and Chromium installed, run `npm run benchmark:demo` to rebuild the offline 3D gallery. To compare a new model with a saved baseline, run the new trials with `--guide rv-01`. See the [benchmark protocol](docs/benchmark.md). The CLI simulates requests unless you explicitly add `--send`.
+
+### Game assets · PS2+ and PS3
+
+En **AI → Mi clave → Objeto** puedes probar el [dron K7](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&asset=kestrel), la [brújula alada](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&asset=mareas) y el [farol de cristal](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&asset=lucerna). Son programas de taller escritos a mano. Puedes cambiar el acabado de los tres en local y descargar un GLB agrupado para juego. [Guía de acabados, ejemplos y exportación](docs/assets-de-juego.md).
+
+Try **PS2+** for painted shading and rounded silhouettes, or **PS3** for stylized physically based materials. These are art directions for a modern glTF workflow. Switch looks locally on the same recipe, including [a saved Flash portrait](http://127.0.0.1:5176/es/?studio=ai&provider=deepseek&trial=queen&shot=portrait&finish=ps3). For workshop objects, **GLB para juego** shares one atlas across the static body and independently moving parts. Keep the recipe for editing. Run `npm run demo:assets` to build an offline viewer, the GLBs and their workshop programs, three distance levels, and a [Godot 4 sample](docs/assets-de-juego.md#probar-en-godot-4) with automatic mesh switching.
+
+## Local editor and web download
+
+Extract [retrovisor-local.zip](https://github.com/IAnMove/LowPoly64/releases/download/v0.10.0/retrovisor-local.zip) and run `node scripts/preview-deepseek.mjs` with Node 22 or newer. Open [the English editor](http://127.0.0.1:5194/en/?studio=ai&provider=deepseek) or try [Atocha](http://127.0.0.1:5194/en/?studio=ai&provider=deepseek&demo=flash-atocha) without a key. Press Ctrl+C to stop the server.
 
 ![Atocha in the Retrovisor editor](docs/releases/v0.9.0/atocha.jpg)
 
-The [GitHub release](https://github.com/IAnMove/LowPoly64/releases/tag/v0.9.0) also includes the static website, a standalone [Node object API](docs/object-api.md) and SHA-256 checksums. For a fresh request, open **AI**, confirm the provider and model, and enter a dedicated API key. See the [provider and privacy guide](docs/agent-providers.md).
+The [GitHub release](https://github.com/IAnMove/LowPoly64/releases/tag/v0.10.0) includes the static website, a standalone [Node object API](docs/object-api.md), the benchmark CSV and SHA-256 checksums. For a fresh request, open **AI**, confirm the provider and model, and enter a dedicated API key. See the [provider and privacy guide](docs/agent-providers.md).
 
 ## Try a scene from source
 
@@ -54,7 +88,7 @@ To run a second isolated local editor, set `RETROVISOR_APP_PORT` and `RETROVISOR
 
 **Compare local finishes.** Open [the explorer](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=explorer&finish=psx), [the fox courier](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=fox&finish=story) or [a ramen stand](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=stall&finish=wash). These saved Flash replies work without a key. In **Acabado**, switch materials or scene art and compare the results from the same camera. The [trial notes](docs/agent-providers.md#comparar-acabados-sin-gastar-tokens) identify the original output tokens, automatic changes and decisions that require confirmation. [Node examples](docs/object-api.md#acabados-del-taller) show how to generate the same indexed textures for GLB.
 
-**Review a result.** Try the [radio](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=radio) or the [owl](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=owl) locally with no key. The character profile now asks for an original assembly with projected features, curves and paired parts. On the owl, [frog](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=frog) and [mouse](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=mouse), **Ver revisión guardada de Flash** replays a recorded revision at no cost. **Mejorar** previews the viewport image and plan. Optionally select a part on the image to identify it by name in your request. Only **Enviar imagen y mejorar** sends these to a vision-capable model in an additional request. You can compare the new result and undo it. These changes are in the source checkout, after v0.9.0.
+**Review a result.** Try the [radio](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=radio) or the [owl](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=owl) locally with no key. The character profile now asks for an original assembly with projected features, curves and paired parts. On the owl, [frog](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=frog) and [mouse](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=mouse), **Ver revisión guardada de Flash** replays a recorded revision at no cost. **Mejorar** previews the viewport image and plan. Optionally select a part on the image to identify it by name in your request. Only **Enviar imagen y mejorar** sends these to a vision-capable model in an additional request. You can compare the new result and undo it.
 
 **Join parts locally.** On an editable assembly such as the [lamp](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=lamp), open **Unir piezas** and click two parts on the preview or choose them by name. Add a bar, retarget a connector or change the center of a radial array. Preview the statement, apply it and compare both versions. This works offline with no key. See the [Spanish walkthrough](docs/agent-providers.md#unir-piezas-sin-llamar-al-modelo).
 
@@ -92,7 +126,7 @@ Describe your object, optionally check **Start from the current recipe**, copy t
 
 The **Chat local** panel uses GPT-6.2 Astra by default for OpenAI. It requires the Node companion and an API key in its environment. MCP clients use their own model. See the [object recipe and tool guide](docs/objects.md).
 
-See the [0.9.0 release notes](RELEASE.md) and the [earlier candidate review](docs/release-0.9.0-review.md).
+See the [0.10.0 release notes](RELEASE.md) and the [earlier candidate review](docs/release-0.9.0-review.md).
 
 ## Features
 

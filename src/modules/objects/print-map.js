@@ -1,3 +1,6 @@
+import { isGameArt } from '../shared/game-art.js';
+import { gameSurface } from '../shared/game-surface.js';
+import { gameNormals, surfaceShade } from '../viewport/game-normals.js';
 import { printImage, PRINT_FACES } from './print-art.js';
 import { paintAssembly } from './paint-atlas.js';
 
@@ -23,6 +26,15 @@ function bindUVs(mesh, face, {width:w, height:h}) {
 // the optional editor canvas. No font, external image or browser is needed.
 export function applyPrints(group, pieces, decorate, recipe, definition) {
   const cache=new Map();
+  function register(mesh,data,curved=false) {
+    const surface=gameSurface(recipe?.finish,data.kind,surfaceShade(mesh,curved),data.decorated);
+    if (surface) {
+      gameNormals(mesh.geometry,surface.shade);
+      data={...data,surface};
+    }
+    prints.set(mesh,data);
+    decorate?.(mesh,data);
+  }
   pieces.forEach((piece,i)=>{
     if (!piece.print) return;
     const mesh=group.children[i].children[0];
@@ -33,17 +45,14 @@ export function applyPrints(group, pieces, decorate, recipe, definition) {
     const aspect=face==='left'||face==='right' ? depth*sz/(height*sy)
       : face==='top'||face==='bottom' ? width*sx/(depth*sz) : width*sx/(height*sy);
     const color='#'+mesh.material.color.getHexString();
-    const key=JSON.stringify([color,spec,aspect.toFixed(5)]);
+    const kind=piece.surfaceHint ?? 'paper';
+    const key=JSON.stringify([color,spec,aspect.toFixed(5),gameSurface(recipe?.finish,kind)?.kind]);
     if (!cache.has(key)) cache.set(key,{
-      id:'print-'+(cache.size+1), color, face, pattern:spec.pattern, image:printImage(spec,color,aspect),
+      id:'print-'+(cache.size+1), color, face, kind, pattern:spec.pattern, image:printImage(spec,color,aspect,isGameArt(recipe?.finish)),
     });
     const data=cache.get(key);
-    prints.set(mesh,data);
     bindUVs(mesh,face,data.image);
-    decorate?.(mesh,data);
+    register(mesh,data);
   });
-  if (recipe) paintAssembly(group,recipe,definition,(mesh,data)=>{
-    prints.set(mesh,data);
-    decorate?.(mesh,data);
-  });
+  if (recipe) paintAssembly(group,recipe,definition,register);
 }

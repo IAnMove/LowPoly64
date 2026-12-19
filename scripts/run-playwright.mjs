@@ -24,6 +24,7 @@ function waitForExit(child) {
 
 const vite = await createServer({
   root: projectRoot,
+  mode: 'test',
   logLevel: 'warn',
   server: {
     host: HOST,

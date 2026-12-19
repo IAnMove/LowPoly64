@@ -27,10 +27,12 @@ function sections(leaf) {
   }
   const rows = [...levels].sort(([a], [b]) => a - b).map(([y, points]) => ({ y, ring: ringAtLevel(points) }));
   if (leaf.beveled) {
-    // Chamfered cuboids have rectangular end caps and octagonal shoulders.
-    // Two shoulder vertices converge on each corner of a cap. Keep that
-    // correspondence for interpolation, welding the pair on the cap itself.
-    for (const row of [rows[0],rows.at(-1)]) row.ring = row.ring.flatMap(p => [p,p]);
+    // Each arc converges on a single cap corner, including the original
+    // two-point chamfer. Keep the correspondence as the strip crosses it.
+    const count = rows[1].ring.length / 4;
+    if (Number.isInteger(count)) {
+      for (const row of [rows[0],rows.at(-1)]) row.ring = row.ring.flatMap(p => Array(count).fill(p));
+    }
   }
   return rows;
 }
@@ -122,7 +124,7 @@ export function surfaceBand(part, leaf, path, invalid) {
     const mid = new Box3().setFromPoints(ring).getCenter(new Vector3());
     const indices = [];
     for (const [j,point] of ring.entries()) {
-      if (leaf.beveled && j % 2 && point.distanceToSquared(ring[j-1]) < 1e-22) {
+      if (leaf.beveled && j > 0 && point.distanceToSquared(ring[j-1]) < 1e-22) {
         indices.push(indices[j-1]);
         continue;
       }

@@ -34,7 +34,9 @@ function geometry(ctx) {
     const print=printFor(mesh);
     const color = print?.color ?? '#' + mesh.material.color.getHexString();
     const material = print?.id ?? 'lambert-' + color.slice(1);
-    materials.set(material, { id: material, color, type: 'Lambert', flatShading: true,
+    const surface=print?.surface;
+    materials.set(material, { id: material, color,
+      ...(surface ? { type: 'Standard', flatShading: false, ...surface } : { type: 'Lambert', flatShading: true }),
       ...(print ? {texture:print.image} : {}) });
     const data = meshData(mesh.geometry);
     const local = new Box3().setFromBufferAttribute(mesh.geometry.attributes.position);

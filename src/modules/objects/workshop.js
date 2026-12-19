@@ -1,3 +1,4 @@
+import { DETAILS } from './surface-detail.js';
 import { movableBranches } from './object-branches.js';
 import { swapPart } from './object-swap.js';
 import { scalePart } from './object-scale.js';
@@ -49,21 +50,23 @@ export const workshopGuide = [
   'on(parent) under(parent) front(parent,u,v) back(parent) left(parent) right(parent) attach(parent,face,u,v) mount(axle). Optional u,v -1..1. Earlier parents only.',
   'shoe(w,h,d[,rise,ankle]) builds a sole, toe and cuff in one loft. The toe points along +Z. Rise 0..1, ankle depth .2..1.',
   'portrait(w,h,d[,jaw,cheek,boxiness]) sculpts a face as an eight-section loft with each trait in 0..1. Add eyes, mouth or ink on that line and use drape for hair.',
+  'taper(w,h,d,top) scales a rectangular upper face from .01 to 1. Omit top for the classic taper.',
   'form(w,h,d,base,top[,bend,boxiness]) builds an editable loft. End widths 0..2 relative to the waist, bend -1..1 moves the base forward. Boxiness 0..1 goes from round to squared. Try form(1,1.3,.65,.6,.87,.15).',
-  'finish(psx|ps2|story|worn|plain) bakes textures. psx = crisp dither, ps2 = soft hand-painted detail. Choose descriptive names or use | material(' + SURFACES.join('|') + '). Existing prints stay intact.',
+  'paintMode(palette) uses material hints and geometry only, independent of names. finish(psx|ps2|ps2plus|ps3|story|worn|plain) bakes textures. psx = crisp dither, ps2 = painted detail, ps2plus = fine curves and painted highlights, ps3 = smooth curves and PBR with normal and roughness maps. Choose descriptive names or use | material(' + SURFACES.join('|') + '). Existing prints stay intact.',
+  'Add | detail(' + DETAILS.join('|') + '[,count][,#hex]) for local trim. E.g. detail(inlay,6,#d69b33), detail(vents). 1..24 repeats. Marks and printed boxes take priority.',
   'style(' + styleIDs.join('|') + ') on its own line sets the palette. Or part | style(id) on a component. move(dx,dy,dz) adds an offset. scale(k) or scale(x,y,z) multiplies the local size.',
   'Copy an earlier part with twin=part | at(x,y,z). Use part | swap(component) or swap(component,w,h,d) to replace its geometry. Shortcuts: box(s), bevel(s), sphere(d), cylinder(d,h) or ring(d,depth).',
   'paint(slotOrHex) at(x,y,z) rotate(x,y,z) mirror(x|z|xz) repeat(n,x,y,z) around(parent,n,axis) at the rim or radial(n,axis,pivot) from the current center. Group reusable parts between module name and end.',
-  'Join parts using rod(a,b,width), rod(a,b,startWidth,endWidth) for a rounded taper, or beam(a,center,b,base,.1). center, base and tip use the nearest copy or specify a@2. Also rod(x,y,z,x,y,z,width) and sweep(x,y,z,diameter,...). A face of a named end adjusts its connector. A mounted curve is placed by its bounds.',
-  'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz, extrude with XY pairs and optional | hole(x,y,...).',
+  'Join parts using rod(a,b,width), rod(a,b,startWidth,endWidth) for a rounded taper, or beam(a,center,b,base,.1). center, base and tip use the nearest copy or specify a@2. Also rod(x,y,z,x,y,z,width) and sweep(x,y,z,diameter,...). A face of a named end adjusts its connector. For a rounded stroke use brush(x,y,z,diameter,...) or ribbon(x,y,z,width,depth,...), ribbonxz and ribbonyz. A mounted curve is placed by its bounds.',
+  'After width,height,depth use lathe with radius,height pairs, loft with y,width,depth triples, loft5 adds dx,dz. Add | boxiness(0..1) for a squarer profile. Use extrude with XY pairs and optional | hole(x,y,...). Use inflate with the same arguments for domed surfaces.',
   'profile(w,h,d,.5,1,.65) closes both ends of a lathe with evenly spaced radii (3..12). Use open(top) for a vessel, or cap(top|bottom|both) on a plain lathe. curve(diameter,x,y,z,x,y,z,...) bends a constant-width rod. tip(parent) mounts the center at the local top end, even after rotation. tip(parent,bottom) uses the base.',
   'disc(parent,face,u,v,diameter,depth) points out of the selected face. tile(parent,face,u,v,width,height[,depth]) is a thin mounted plaque. Metres, not fractions. Add pair() to mirror.',
   'drape(parent,drop,sweep[,volume,lean]) fits a crown over an upright shape. Long back, short front. Drop .5..2 relative to height, volume 0..1. Sweep and lean -1..1 shift the crown.',
-  'Draw on real front surfaces. spot(parent,u,v,w,h[,d]) is an inset oval. stroke(parent,width,u,v,u,v,...) follows 2..12 XY points. Use -1..1, [0,0] center. Use mark(parent,u,v) for a proportional accent, or as a modifier to embed a custom shape. pair() mirrors across the parent X center. On an unaligned front, back, top or bottom mount the pair centers on the two halves when it fits.',
+  'Draw on real front surfaces. spot(parent,u,v,w,h[,d]) is an inset oval. stroke(parent,width,u,v,u,v,...) follows 2..12 XY points. Use stud(parent,u,v,w,h,d) or trace(parent,width,u,v,u,v,...) on the first copy to hug its nearest visible edge if the projection misses. Use -1..1, [0,0] center. Use mark(parent,u,v) for a proportional accent, or as a modifier to embed a custom shape. pair() mirrors across the parent X center. On an unaligned front, back, top or bottom mount the pair centers on the two halves when it fits.',
   'band(body,.3,.5) wraps a stripe around the Y profile. After on/left/etc, use self(face), pin(child), copy(number), gap(clearance), surface() or inset() to place the center on the surface.',
   'Box only: cut(box(w,h,d),x,y,z) add(box(w,h,d),x,y,z) intersect(box(w,h,d),x,y,z) shell(face,wall). Or bevel(top|bottom|vertical,r) drill(front|top|right,diameter,u,v).',
   'row(6,x,.4) or grid(6,3,xy,.34,.45) centers an array. colors(#ad3049,#2786af,trim) alternates primitive paint.',
-  'Paint +Z in local XY [-1,1] with | oval(#hex,x,y,w,h), ink(#hex,width,x,y,x,y,...), eyes(#iris,spread,y,w,h[,tilt]) and mouth(#hex,y,width,bend[,opening]). Dimensions are full, positive and at most 2. Up to 12 marks and 6 colors per surface, separate from print.',
+  'Paint +Z in local XY [-1,1] with | oval(#hex,x,y,w,h), ink(#hex,width,x,y,x,y,...), eyes(#iris,spread,y,w,h[,tilt]) and mouth(#hex,y,width,bend[,opening]). Dimensions are full, positive and at most 2. fill(#hex,x,y,x,y,x,y,...) floods a polygon of 3-12 corners. border(#hex,width,inset) traces the actual outline and any holes. Use fractions of the shorter side for border, width + inset <=0.5. Up to 12 marks and 6 colors per surface, separate from print.',
   'Print on a box with print(sign,HELLO), print(cover,TITLE), print(pane), panel, boards, tile, brick, vent, stripe or mosaic(0110,1001,0110). Default front, optional face and #ink.',
   'arm | fold(3s,z,pin,-30) turns the whole free branch of a rod or beam about a fixed end center pin. Use on a still design with named ends. Excludes loops and the lowest support. One fold, up to 8 moving roots.',
   'arm | hinge(3s,z,pin,-30) | carry(lid,bulb) rotates all three about fixed pin. Add carry immediately after spin, swing or hinge with a named stationary pivot. Up to 8 moving roots total.',
@@ -286,6 +289,16 @@ function modify(part, { op, args }, context) {
   } else if (op === 'style') {
     if (!part.use) fail('Apply style to a component, or paint a single shape.');
     chooseStyle(part,args);
+  } else if (op === 'detail') {
+    arity(op,args,1,2,3);
+    if (!DETAILS.includes(a)) fail('Choose detail ' + DETAILS.join(', '));
+    const ink=b?.startsWith('#') ? b : c;
+    const count=b && !b.startsWith('#') ? Number(b) : undefined;
+    if ((c && count===undefined) || (ink && !/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(ink)))
+      fail('Use detail(pattern[,count][,#hex]).');
+    if (count!==undefined && (!Number.isInteger(count) || count<1 || count>24))
+      fail('Use a detail count from 1 to 24.');
+    part.detail={pattern:a,...(count?{count}:{}),...(ink?{ink}:{})};
   } else if (op === 'material') {
     arity(op,args,1);
     if (!SURFACES.includes(a)) fail('Choose material ' + SURFACES.join(', '));
@@ -339,6 +352,9 @@ function modify(part, { op, args }, context) {
       fail('Use a positive radius to open this end.');
     if (a!=='bottom') part.capTop=op==='cap';
     if (a!=='top') part.capBottom=op==='cap';
+  } else if (op === 'boxiness' && part.shape === 'loft') {
+    arity(op,args,1);
+    part.boxiness=values(args)[0];
   } else if (op === 'hole' && part.shape === 'extrude') {
     if (args.length < 6 || args.length > 96 || args.length % 2) fail('Use 3..48 XY pairs for a hole.');
     const xy = values(args);
@@ -593,6 +609,11 @@ export function compileWorkshop(source, base, remove = []) {
         Object.assign(recipe, startMachine(text));
         continue;
       }
+      if (text==='paintMode(palette)') {
+        if (context.module) fail('Set the paint mode at the root.');
+        recipe.paintMode='palette';
+        continue;
+      }
       if (text.startsWith('origin(') && text.endsWith(')')) {
         const {args}=readCall(text);
         if (context.module || args.length!==3) fail('Use origin(x,y,z) on the root.');
@@ -600,7 +621,7 @@ export function compileWorkshop(source, base, remove = []) {
         continue;
       }
       if (text.startsWith('finish(') && text.endsWith(')')) {
-        const {args}=readCall(text);
+        const {args}=readCall(text.replace(/^finish\(\s*ps2\+\s*\)$/i,'finish(ps2plus)'));
         if (context.module || args.length!==1 || !FINISHES.includes(args[0]))
           fail('Use one root finish from ' + FINISHES.join(', '));
         recipe.finish=args[0];
@@ -665,7 +686,7 @@ export function compileWorkshop(source, base, remove = []) {
       // Keep compilation strict. Only direct AI may retry after this error.
       if (root?.mirror==='x' && root.attach && root.mirrorAbout===root.attach.to &&
           item.message.startsWith('Copies coincide') && !root.attach.align?.[0] &&
-          !root.at && !root.rotation && !root.attach.center && !root.attach.tip &&
+          !root.at && (!root.rotation || root.attach.pad==='disc') && !root.attach.center && !root.attach.tip &&
           !root.attach.copy && !root.attach.pin && root.attach.gap===undefined &&
           ['top','bottom','front','back'].includes(root.attach.face)) {
         const {to,face,align}=root.attach;

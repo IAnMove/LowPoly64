@@ -10,6 +10,7 @@ import { capabilities,compile,exportGLB,sampleMotion } from '../object-api.js';
 import { compileWorkshop } from '../src/modules/objects/workshop.js';
 import { buildObject,disposeObject } from '../src/modules/objects/object-review.js';
 import { prepareDirect } from '../src/modules/agent/deepseek-plan.js';
+import { withFinish } from '../src/modules/agent/direct-appearance.js';
 import { focusPicker } from '../src/modules/agent/direct-focus.js';
 import { joinable,linkTargets,prepareJoin } from '../src/modules/agent/direct-join.js';
 import { reviewSource,revisedInput,reviewText } from '../src/modules/agent/direct-review.js';
@@ -434,4 +435,96 @@ test('a grip is only suggested for one loose prop and a clear nearest hand, with
     setup(base.plan.program.replaceAll('hand','joint'),'actor'),
     setup(base.plan.program.replace('handR=sphere(.19,.16,.17) | tip(armR)','handR=sphere(.19,.16,.17) | tip(arm)'),'actor')])
     assert.equal(gripSuggestion(candidate,linkTargets(candidate)),undefined);
+});
+
+test('a contact is an explicit reversible edit, with an independent measurement for each tilted mirror',()=>{
+  const data=JSON.parse(readFileSync(new URL('../src/data/benchmark/rv-01-followups.json',import.meta.url),'utf8'));
+  const original=JSON.parse(data.samples.mantarraya.content);
+  const base=setup(original.program);
+  const frozen=structuredClone(base);
+  const {contacts}=linkTargets(base);
+  const contact=contacts.get('fin');
+  assert.equal(contact.declared,.03);
+  assert.ok(contact.measured>.045 && contact.measured<.046);
+  assert.equal(contact.shifts.length,2);
+  assert.equal(contact.b,'body');
+  assert.equal(contact.a,'fin@1');
+  near(contact.shifts[0][0],-contact.shifts[1][0]);
+  near(contact.shifts[0][1],contact.shifts[1][1]);
+  const dropped=setup(base.source.program.replace(' | gap(.03)',''));
+  assert.ok(dropped.plan.warnings.some(w=>w.part==='fin' && w.code==='DISCONNECTED'));
+  const spec={a:'fin@2',b:'body',shape:'contact'};
+  const {plan,edits}=prepareJoin(base,spec);
+  assert.equal(plan.warnings.length,0);
+  assert.match(edits[0],/Contacto local/);
+  assert.match(plan.program,/fin=.*pair\(\) \| move\(/);
+  assert.equal(plan.design.parts.find(p=>p.name==='hub').attach.gap,.03);
+  assert.equal(plan.design.parts.find(p=>p.name==='fin').attach.gap,undefined);
+  assert.deepEqual(plan.design.motion,base.plan.design.motion);
+  const prior=compile(base.plan.design),now=compile(plan.design);
+  assert.equal(now.pieceCount,prior.pieceCount);
+  assert.deepEqual(now.origin,prior.origin);
+  for(const [i,p] of now.layout.entries()) {
+    if(p.name!=='fin')assert.deepEqual(p.worldCenter,prior.layout[i].worldCenter);
+    else for(const [j,point] of p.centers.entries())
+      near(Math.hypot(...point.map((v,k)=>v-prior.layout[i].centers[j][k])),contact.measured);
+  }
+  assert.ok(exportGLB(JSON.parse(JSON.stringify(plan.design))).ok);
+  assert.deepEqual(prepareDirect('object',reviewSource(plan)).design,plan.design);
+  const updated={profile:'object',plan,source:reviewSource(plan)};
+  assert.deepEqual([...linkTargets(updated).contacts.keys()],['hub']);
+  assert.throws(()=>prepareJoin(updated,spec));
+  const next=prepareJoin(updated,{shape:'contact',a:'hub',b:'glassTop'}).plan;
+  assert.equal(next.program.match(/origin\(/g)?.length,1);
+  assert.deepEqual(next.design.parts.find(p=>p.name==='fin'),plan.design.parts.find(p=>p.name==='fin'));
+  assert.ok(!next.program.includes('gap('));
+  assert.deepEqual(base,frozen);
+});
+
+test('a contact measures and reapplies the displayed mesh when a console finish was chosen locally',()=>{
+  const data=JSON.parse(readFileSync(new URL('../src/data/benchmark/rv-01-followups.json',import.meta.url),'utf8'));
+  const original=JSON.parse(data.samples.mantarraya.content);
+  const raw=setup(original.program);
+  for(const [finish,expected] of [['psx',.0456567],['ps2plus',.0409374],['ps3',.0414638]]) {
+    const base={...raw,plan:withFinish(raw.plan,finish)};
+    assert.doesNotMatch(base.source.program,/finish\(/);
+    const contact=linkTargets(base).contacts.get('fin');
+    near(contact.measured,expected);
+    const {plan}=prepareJoin(base,{shape:'contact',a:'fin@1',b:'body'});
+    assert.equal(plan.design.finish,finish);
+    assert.deepEqual(plan.warnings,[]);
+    const prior=compile(base.plan.design),output=compile(plan.design);
+    assert.equal(output.pieceCount,prior.pieceCount);
+    for(const [i,p] of output.layout.entries()){
+      if(p.name!=='fin')assert.deepEqual(p.centers,prior.layout[i].centers);
+      else for(const [j,point] of p.centers.entries())
+        near(Math.hypot(...point.map((v,k)=>v-prior.layout[i].centers[j][k])),expected);
+    }
+    assert.deepEqual(prepareDirect('object',reviewSource(plan)).design,plan.design);
+  }
+  assert.equal(raw.plan.design.finish,undefined);
+});
+
+test('user-selected contact honors every face, rejects unrelated supports and leaves the parent fixed',()=>{
+  for(const face of ['front','back','left','right','bottom','top']) {
+    const base=setup(['housing=box(1,.94,.76) | at(-1,1,.6)',
+      'dial=box(.2,.2,.1) | '+face+'(housing) | gap(.03) | paint(#FDEF93)']);
+    const spec={shape:'contact',a:'dial',b:'housing'};
+    const current=linkTargets(base).contacts.get('dial');
+    near(current.measured,.03);
+    const {plan}=prepareJoin(base,spec);
+    assert.equal(plan.design.parts[1].attach.face,face);
+    assert.equal(plan.design.parts[1].attach.gap,undefined);
+    assert.deepEqual(compile(plan.design).layout[0].worldCenter,compile(base.plan.design).layout[0].worldCenter);
+    assert.deepEqual(prepareDirect('object',reviewSource(plan)).design,plan.design);
+    assert.throws(()=>prepareJoin(base,{...spec,from:'tip'}));
+  }
+  const lines=['frame=box(1)','tag=box(.3) | top(frame) | gap(.015)'];
+  const branch=setup([...lines,'screw=sphere(.12) | front(tag)']);
+  assert.equal(linkTargets(branch).contacts.size,0);
+  const moving=setup([lines[0],lines[1]+' | spin(4s,y)']);
+  assert.equal(linkTargets(moving).contacts.size,0);
+  const two=setup([...lines,'clip=sphere(.2) | front(frame)']);
+  assert.throws(()=>prepareJoin(two,{shape:'contact',a:'tag',b:'clip'}));
+  assert.equal(linkTargets(setup([lines[0],'pin=box(.1) | at(3,0,0)'])).contacts.size,0);
 });

@@ -5,6 +5,19 @@ import { bootstrapApp, assertNoPageErrors } from './helpers/app.js';
 import { openAvatarForge, confirmAvatarForge, suppressKnownAvatarForgeWarnings } from './helpers/avatar-forge.js';
 
 test.describe.configure({ timeout: 300000 });
+
+// Transfer the binary in a single string. Millions of individually serialized
+// byte values can exhaust the Playwright worker during the texture round trip.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.encodeFaceGLB = buffer => new Promise((resolve, reject) => {
+      const file = new FileReader();
+      file.onload = () => resolve(file.result.split(',')[1]);
+      file.onerror = () => reject(file.error);
+      file.readAsDataURL(new Blob([buffer]));
+    });
+  });
+});
 const out = path.join(process.cwd(), 'artifacts', 'avatar-forge-refresh');
 
 test('glasses, a clip and an earring keep independent anchors when combined', async ({ page }) => {
@@ -101,7 +114,7 @@ test('original faces retain texture pixels through JSON, scene and GLB export; t
       if (!imported.success) throw new Error(`${preset.id} JSON: ${JSON.stringify(imported)}`);
       const afterJSON = pixels(s.userObjects.children.at(-1));
       const changed = await buildAvatarGroup({ ...preset.recipe, colorOverrides: { ...preset.recipe.colorOverrides, iris: '#ff8822' } });
-      output.push({ id: preset.id, recipe: group.userData.avatarRecipe, before, afterScene, afterJSON, afterGlb: pixels(glb), changed: pixels(changed), imported, json, glb: Array.from(new Uint8Array(buffer)) });
+      output.push({ id: preset.id, recipe: group.userData.avatarRecipe, before, afterScene, afterJSON, afterGlb: pixels(glb), changed: pixels(changed), imported, json, glb: await window.encodeFaceGLB(buffer) });
     }
     return { faces: output, vectors: FORGE_FACE_ART.map(art => {
       const role = { eye: 'eyes', brow: 'brows', mouth: 'mouth' }[art.kind];
@@ -121,7 +134,7 @@ test('original faces retain texture pixels through JSON, scene and GLB export; t
     const name = face.id.replace('forge_', '');
     await fs.writeFile(path.join(out, `${name}.json`), face.json);
     await fs.writeFile(path.join(out, `${name}.recipe.json`), JSON.stringify(face.recipe, null, 2));
-    await fs.writeFile(path.join(out, `${name}.glb`), Buffer.from(face.glb));
+    await fs.writeFile(path.join(out, `${name}.glb`), Buffer.from(face.glb, 'base64'));
   }
   for (const vector of results.vectors) { expect(vector.unresolved, vector.id).toBe(false); expect(vector.metadata.sourceId).toBe(vector.id); }
   await assertNoPageErrors(page);
@@ -183,7 +196,7 @@ test('Avatar Forge uses the supported GLB rig with attached face textures and re
       const redonated=inspect(createCompatibleHumanoidCopy(original,glb));
       await deserializeScene(serializeScene());const afterScene=inspect(s.userObjects.children.at(-1));
       s.transformControls?.detach(); s.userObjects.clear();s.selectedMesh=null;const imported=await importObjectFromJSON(json), afterJSON=inspect(s.userObjects.children.at(-1));
-      output.push({id:preset.id,before,afterGlb,afterJSON,afterScene,redonated,unchanged,imported,json,glb:Array.from(new Uint8Array(buffer))});
+      output.push({id:preset.id,before,afterGlb,afterJSON,afterScene,redonated,unchanged,imported,json,glb:await window.encodeFaceGLB(buffer)});
     }
     s.transformControls?.detach(); s.userObjects.clear();const original=await buildAvatarGroup(FORGE_ORIGINAL_FACES[0].recipe);s.userObjects.add(original);selectMesh(original);
     return output;
@@ -199,7 +212,7 @@ test('Avatar Forge uses the supported GLB rig with attached face textures and re
     }
     const name=face.id.replace('forge_','');await fs.mkdir(out,{recursive:true});
     await fs.writeFile(path.join(out,`${name}-animated.json`),face.json);
-    await fs.writeFile(path.join(out,`${name}-animated.glb`),Buffer.from(face.glb));
+    await fs.writeFile(path.join(out,`${name}-animated.glb`),Buffer.from(face.glb,'base64'));
   }
   await expect(page.locator('#btn-compatible-animation')).toBeVisible();
   await page.locator('#btn-compatible-animation').click();

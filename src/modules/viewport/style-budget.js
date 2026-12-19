@@ -22,6 +22,17 @@ export const DEFAULT_STYLE_BUDGET = Object.freeze({
   maxMaterialColors: 32,
 });
 
+// Workflow targets for an individual asset, not historical hardware caps.
+// The compiler's hard triangle limit still applies to every assembly.
+export const ASSET_BUDGETS = Object.freeze({
+  ps2plus: Object.freeze({id:'ps2plus', maxTriangles:12000, maxTextureSize:768, maxMaterialColors:96}),
+  ps3: Object.freeze({id:'ps3', maxTriangles:24000, maxTextureSize:1024, maxMaterialColors:128}),
+});
+
+export function styleBudget(finish) {
+  return Object.hasOwn(ASSET_BUDGETS,finish) ? ASSET_BUDGETS[finish] : DEFAULT_STYLE_BUDGET;
+}
+
 function toHexColor(color) {
   if (!color) return null;
   if (typeof color === 'string') {
@@ -141,6 +152,9 @@ export function evaluateStyleBudget(root, budget = DEFAULT_STYLE_BUDGET) {
     });
   }
 
+  if (Object.hasOwn(ASSET_BUDGETS,budget.id)) {
+    for(const warning of warnings)warning.profile=budget.id;
+  }
   return {
     budgetId: budget.id || 'custom',
     metrics,
@@ -167,6 +181,12 @@ const WARNING_MESSAGES = {
 export function formatStyleBudgetWarning(warning, lang = 'en') {
   const entry = WARNING_MESSAGES[warning?.id];
   if (!entry) return '';
+  if (Object.hasOwn(ASSET_BUDGETS,warning.profile)) {
+    const look=warning.profile==='ps3'?'PS3':'PS2+';
+    const units=lang==='es'?['triángulos','px','colores']:['triangles','px','colors'];
+    const unit=units[['triangles','maxTextureSize','materialColors'].indexOf(warning.metric)];
+    return [look,warning.value+' '+unit,lang==='es'?'objetivo '+warning.limit:'target '+warning.limit].join(' · ');
+  }
   const formatter = entry[lang] || entry.en;
   return formatter(warning);
 }

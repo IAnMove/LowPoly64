@@ -12,6 +12,7 @@ debug.log
 .tmp*
 
 # Machine-local agent connections; portable examples live in docs/examples.
+/.retrovisor/
 /.grok/
 /.mcp.json
 /.mcp.local.json

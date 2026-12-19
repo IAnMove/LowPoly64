@@ -16,8 +16,11 @@
     input[aria-invalid=true] { border-color:#ffaab1; }
     button { cursor:pointer; padding:6px 9px; color:#d5e0ea; background:#252937; }
     button:disabled { opacity:.5; cursor:default; }
-    #clear { height:39px; font-size:12px; }
-    #send { width:100%; min-height:40px; margin-top:9px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
+    #clear,#list { height:39px; font-size:12px; }
+    .commands { display:flex; gap:6px; }
+    #repair { background:#ffdf92; color:#2b210b; border-color:#ffdf92; }
+    .commands button { flex:1; min-height:40px; margin-top:9px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
+    #repair:not(:disabled):hover { background:#ffecbe; }
     #send:not(:disabled):hover { background:#aff7e9; }
     #note,.memory { flex-shrink:0; margin-left:auto; color:#b3bace; font-size:11px; }
     .memory { display:flex; align-items:center; gap:4px; cursor:pointer; font-weight:500; }
@@ -26,6 +29,10 @@
     #key.ready::placeholder { color:#91e7cd; }
     #note[role=alert] { color:#ffaab1; }
     .title { margin-bottom:6px; }
+    @media (max-width:350px) {
+      .commands button { font-size:12px; padding:5px 4px; }
+      #list,#clear { font-size:11px; padding-inline:5px; }
+    }
     @media (pointer:coarse) { input { font-size:16px; } }
   </style>
 </head>
@@ -40,9 +47,13 @@
   <div class="row">
     <input id="key" type="password" maxlength="2048" placeholder="sk-…" autocomplete="off" spellcheck="false"
            autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true">
+    <button id="list" type="button" title="Consultar /v1/models en este servidor sin generar nada" hidden disabled>Ver modelos</button>
     <button id="clear" type="button" disabled>Borrar</button>
   </div>
-  <button type="button" id="send" disabled>Crear escena</button>
+  <div class="commands">
+    <button type="button" id="send" disabled>Crear escena</button>
+    <button type="button" id="repair" hidden disabled title="Enviar las líneas con errores al mismo modelo en una petición adicional">Corregir · 1 petición</button>
+  </div>
   <script nonce="__NONCE__">
   'use strict';
   // This document has an opaque origin. No imports, storage, form targets,
@@ -50,8 +61,11 @@
   __JSON_READER__
   const target = Object.freeze(JSON.parse(atob('__CONFIG__')));
   const input = document.getElementById('key');
+  const list = document.getElementById('list');
+  list.hidden=!target.modelsURL;
   const clear = document.getElementById('clear');
   const send = document.getElementById('send');
+  const repair = document.getElementById('repair');
   const note = document.getElementById('note');
   const label = document.querySelector('label[for=key]');
   const remember = document.getElementById('remember');
@@ -62,7 +76,7 @@
   const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
   // This closure lives only in the opaque frame. Its private port never
   // returns the key, whether entered, remembered, replaced or cleared.
-  let port, profile, review, approved, enabled = false, waiting = false, timer, request, saved = '';
+  let port, profile, review, approved, offer, accepted, enabled = false, waiting = false, timer, request, saved = '';
   const credential = () => input.value.trim() || saved;
   const validKey = key => target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(key) : /^[\x21-\x7E]{1,2048}$/.test(key);
   function refresh() {
@@ -70,7 +84,13 @@
     clear.disabled = input.disabled || !(input.value || saved);
     input.placeholder = saved ? 'Clave lista en esta pestaña' : hint;
     input.classList.toggle('ready',Boolean(saved));
+    list.disabled = !target.modelsURL || input.disabled || (!target.local && !credential());
     send.disabled = !enabled || input.disabled || (!target.local && !credential());
+    repair.hidden=!offer || Boolean(review);
+    repair.disabled=repair.hidden || send.disabled;
+    send.textContent=review?.startsWith('text:sketches:')?'Crear 3 bocetos':
+      review?.startsWith('text:finish:')?'Desarrollar boceto '+review.split(':')[2]:
+      review?.startsWith('text:')?'Mejorar sin imagen':review?'Enviar imagen y mejorar':offer?'Crear de nuevo':actions[profile]??'Crear escena';
   }
   function warn(invalid) {
     if (invalid) input.setAttribute('aria-invalid','true');
@@ -106,7 +126,7 @@
     forget();
   }
   function ask(event) {
-    if (!event.isTrusted || send.disabled || !port) return;
+    if (!event.isTrusted || send.disabled || !port || (event.currentTarget===repair && repair.disabled)) return;
     const candidate = credential();
     if (!validKey(candidate) && (!target.local || candidate)) {
       warn(true);
@@ -119,12 +139,14 @@
     if (remember.checked) park();
     waiting = true;
     approved = review;
+    accepted = event.currentTarget===repair?offer:undefined;
     refresh();
     timer = setTimeout(cancel, 10000);
-    port.postMessage({type:'submit',profile,review:approved});
+    port.postMessage({type:'submit',profile,review:approved,patch:accepted});
   }
   send.addEventListener('click',ask);
-  input.addEventListener('keydown',event=>{ if (!review && event.key === 'Enter' && !event.isComposing) ask(event); });
+  repair.addEventListener('click',ask);
+  input.addEventListener('keydown',event=>{ if (!review && !offer && event.key === 'Enter' && !event.isComposing) ask(event); });
   input.addEventListener('input',()=>{
     saved = '';
     warn(false);
@@ -155,10 +177,54 @@
       text += decoder.decode(value,{stream:true});
     }
   }
+  // Catalogue discovery has its own trusted gesture. The editor cannot
+  // request it over postMessage. Never forward a raw response or headers.
+  list.addEventListener('click',async event=>{
+    if(!event.isTrusted || list.disabled || !port || !target.modelsURL) return;
+    let password=credential();
+    if((!target.local || password) && !validKey(password)) {
+      warn(true);
+      input.focus();
+      return;
+    }
+    const job=new AbortController();
+    request=job;
+    park();
+    list.textContent='Buscando…';
+    const timeout=setTimeout(()=>job.abort(),12000);
+    const report=(ids,status)=>{if(request===job) port.postMessage({type:'models',ids,status});};
+    try {
+      const response=await fetch(target.modelsURL,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+        referrerPolicy:'no-referrer',signal:job.signal,
+        headers:password?{Authorization:'Bearer '+password}:{},
+      });
+      if(!response.ok) return report([],response.status);
+      const data=(await body(response))?.data;
+      if(!Array.isArray(data))return report([],0);
+      const ids=new Set();
+      for(const row of data) {
+        const id=row?.id;
+        if(typeof id!=='string' || !/^[a-zA-Z0-9@_][a-zA-Z0-9_.:@+/-]{0,199}$/.test(id) || id.includes('//') ||
+          /\b(?:sk[-_]|gsk_|hf_|AIza)[a-zA-Z0-9._+-]{8,}/i.test(id) || (password && id.includes(password))) continue;
+        ids.add(id);
+        if(ids.size>=128)break;
+      }
+      report([...ids],200);
+    } catch { report([],0); }
+    finally {
+      clearTimeout(timeout);
+      password='';
+      list.textContent='Ver modelos';
+      if(request===job){request=null;refresh();}
+    }
+  });
+
   const count = n=>Number.isSafeInteger(n) && n>=0 && n<=10000000 ? n : 0;
   function usage(row) {
+    const reasoning=row?.completion_tokens_details?.reasoning_tokens ?? row?.reasoning_tokens;
     return { input:count(row?.prompt_tokens), output:count(row?.completion_tokens),
-      reasoning:count(row?.completion_tokens_details?.reasoning_tokens), cached:count(row?.prompt_cache_hit_tokens ?? row?.prompt_tokens_details?.cached_tokens) };
+      reasoning:reasoning===count(reasoning)?reasoning:null, cached:count(row?.prompt_cache_hit_tokens ?? row?.prompt_tokens_details?.cached_tokens) };
   }
   async function run(message) {
     if (!waiting || request) return;
@@ -168,17 +234,18 @@
     request = job;
     let password = credential();
     park();
-    const timeout = setTimeout(()=>job.abort(), 180000);
+    const limit=[1024,2048,4096,8192,16384,32768].includes(message.maxTokens) ? message.maxTokens : 8192;
+    const timeout = setTimeout(()=>job.abort(), limit>8192 ? 480000 : 180000);
     const finish = result=>{
       if (request === job) port.postMessage({type:'result',...result});
     };
     try {
       const {instructions,brief,model,reasoning,nanFlash,image} = message;
-      const visual=Boolean(approved);
+      const revision=Boolean(approved),visual=revision&&!approved.startsWith('text:');
       if (typeof model !== 'string' || !/^[a-zA-Z0-9@_][a-zA-Z0-9_.:@+/-]{0,199}$/.test(model) ||
           (!password && !target.local) || typeof instructions !== 'string' || typeof brief !== 'string' ||
-          instructions.length > 12000 || brief.length > (visual ? 49152 : 4000) || !brief.trim() ||
-          approved!==message.review || (visual ? typeof image!=='string' || image.length>524288 ||
+          instructions.length > 12000 || brief.length > (revision ? 49152 : 4000) || !brief.trim() ||
+          approved!==message.review || accepted!==message.patch || (revision && accepted) || (visual ? typeof image!=='string' || image.length>524288 ||
             !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image) : image!==undefined) ||
           (password && (brief.includes(password) || instructions.includes(password) || target.endpoint.includes(password) || model.includes(password))) ||
           /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(brief)) {
@@ -191,13 +258,13 @@
       const payload = {
         model, stream:false,
         messages:[{role:'system',content:instructions},{role:'user',content}],
-        ...(target.openai ? {max_completion_tokens:8192} : {max_tokens:8192}),
+        ...(target.openai ? {max_completion_tokens:limit} : {max_tokens:limit}),
       };
-      if (target.official || nanFlash) {
-        payload.response_format = {type:'json_object'};
-        if (reasoning==='none' && target.official) payload.thinking={type:'disabled'};
-        else if (reasoning==='low' || reasoning==='none') payload.reasoning_effort=reasoning;
-      }
+      if (target.official || nanFlash) payload.response_format={type:'json_object'};
+      if (target.official && reasoning==='none') payload.thinking={type:'disabled'};
+      else if ((target.lan || target.local || target.official || nanFlash) &&
+          ['none','minimal','low','medium','high','xhigh','max'].includes(reasoning))
+        payload.reasoning_effort=reasoning;
       const response = await fetch(target.endpoint,{
         method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
         redirect:'error', referrerPolicy:'no-referrer', signal:job.signal,
@@ -212,12 +279,24 @@
       const doc = await body(response);
       const answer = doc?.choices?.[0];
       const used = usage(doc?.usage);
+      // A server can fall back to its loaded model or use a different alias.
+      // Compare inside the isolated frame. Never forward a returned ID.
+      if ((target.lan || target.local) && typeof doc?.model==='string' && doc.model.trim() && doc.model.trim()!==model)
+        used.modelMismatch=true;
       const text = answer?.message?.content;
       if (answer?.finish_reason === 'length') {
         const empty = text==null || typeof text==='string' && !text.trim();
         const allReasoning = empty && used.output>0 && used.reasoning===used.output;
         if (allReasoning) used.reasoningOnly=true;
-        return finish({error:allReasoning?'reasoning_length':'length',usage:used});
+        if(!empty&&typeof text==='string'&&(!password||!text.includes(password))){
+          try{
+            const {value}=readDirectJSON(text,{truncated:true});
+            const clean=JSON.stringify(value);
+            if((!password||!clean.includes(password))&&!/\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(clean))
+              return finish({error:'length',usage:used,partial:value});
+          }catch{ /* A length stop normally contains no complete drawing. */ }
+        }
+        return finish({error:allReasoning?'reasoning_length':empty?'empty_length':'length',usage:used});
       }
       if (!['stop',undefined].includes(answer?.finish_reason) || typeof text !== 'string' || !text.trim() ||
           text.length > 65536 || (password && text.includes(password))) return finish({error:'invalid',usage:used});
@@ -247,7 +326,7 @@
         enabled = data.enabled === true;
         profile = data.profile;
         review = data.review;
-        send.textContent = review ? 'Enviar imagen y mejorar' : actions[profile];
+        offer = data.patch;
         refresh();
       }
     };

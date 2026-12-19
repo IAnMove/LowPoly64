@@ -185,6 +185,17 @@ export function sceneRows(source,edits=[]){
     edits.push('/camera · ángulo de visión separado');
   }
   if(!Array.isArray(out.items))return out;
+  // Some models split types into named arrays. Append only complete,
+  // typed rows so all existing item indexes and references stay stable.
+  for(const kind of ['sign','door','window','lamp','tree','bench','car']) {
+    const key=kind==='bench'?'benches':kind+'s';
+    const rows=out[key];
+    if(!Array.isArray(rows) || !rows.length || rows.length>80 ||
+       !rows.every(row=>object(row) && row.kind===kind)) continue;
+    out.items=[...out.items,...rows];
+    delete out[key];
+    edits.push('/'+key+' → /items · '+rows.length);
+  }
   if(out.items.length>80)throw Error('Usa como máximo 80 filas en /items.');
   const rows=[];
   for(const [i,input] of out.items.entries()){

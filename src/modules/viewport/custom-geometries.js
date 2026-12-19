@@ -297,7 +297,7 @@ export function createLimbLoftGeometry({
   capTop = true,
   capBottom = true,
 } = {}) {
-  const safeSides = Math.max(4, Math.min(10, Math.round(sides || 6)));
+  const safeSides = Math.max(4, Math.min(32, Math.round(sides || 6)));
   const safeSections = (Array.isArray(sections) && sections.length >= 2 ? sections : [
     { y: -1, radiusX: 0.35, radiusZ: 0.3, offsetX: 0, offsetZ: 0 },
     { y: 1, radiusX: 0.25, radiusZ: 0.22, offsetX: 0, offsetZ: 0 },
@@ -388,7 +388,7 @@ export function createLatheGeometry({
   capTop = false,
   capBottom = false,
 } = {}) {
-  const safeSegments = Math.max(4, Math.min(12, Math.round(segments || 8)));
+  const safeSegments = Math.max(4, Math.min(32, Math.round(segments || 8)));
   const safePoints = (Array.isArray(points) && points.length >= 3 ? points : [
     [0, -1],
     [0.45, -0.75],

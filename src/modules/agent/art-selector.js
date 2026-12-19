@@ -1,36 +1,105 @@
 import { direction, requestedShot } from './art-direction.js';
 import { realms } from '../retro/realms.js';
 
-export function artSelector(el,clearSource){
+export function artSelector(el,clearSource,changed,personal=false){
   const root=el('.ai-realm-brief'),theme=el('#ai-scene-theme');
   const body=el('#ai-actor-mode'),art=el('#ai-console'),hint=el('#ai-theme-hint');
   const settings=new Map();
+  const draw=el('[data-geometry=draw]'),workshop=el('[data-geometry=workshop]');
+  const technique=el('#ai-draw-technique');
+  const store='retrovisor.ai.geometry';
+  const params=new URLSearchParams(location.search);
+  let free=params.get('libre')==='1';
+  const methods=['sections','curves','relief','contour','anchors','paint'];
+  let requested=params.get('trazo');
+  if(!requested)try{requested=sessionStorage.getItem(store+'.technique');}catch{/* optional */}
+  if(methods.includes(requested))technique.value=requested;
+  else if(personal)technique.value='paint';
+  // A local device opens on a blank brief. Respect explicit links to
+  // recordings and the user's choice for the rest of the tab.
+  if(!params.has('libre')&&!['demo','reto','asset','trial'].some(key=>params.has(key))){
+    free=personal;
+    try{
+      const previous=sessionStorage.getItem(store);
+      if(previous==='draw'||previous==='workshop')free=previous==='draw';
+    }catch{/* The page still works in private mode. */}
+  }
+  function select(next,remember=false){
+    if(free===next)return;
+    free=next;
+    if(remember){
+      // A single UI preference. No provider, prompt, result or key.
+      try{sessionStorage.setItem(store,free?'draw':'workshop');}catch{/* tab only */}
+      if(params.has('libre')){
+        const url=new URL(location.href);
+        url.searchParams.set('libre',free?'1':'0');
+        history.replaceState(history.state,'',url);
+      }
+    }
+    clearSource();changed();
+  }
+  draw.onclick=()=>select(true,true);
+  workshop.onclick=()=>select(false,true);
   let mode;
-  const options=()=>({body:body.value,art:art.value});
+  const options=()=>({body:body.value,art:art.value,free,technique:technique.value});
   const visible=(field,shown)=>{
     field.hidden=!shown;
     field.labels[0].hidden=!shown;
   };
-  const themeId=()=>mode==='set'||mode==='actor'&&body.value!=='parts'?theme.value:'';
+  const themeId=()=>!free&&(mode==='set'||mode==='actor'&&body.value!=='parts')?theme.value:'';
   function refresh(){
     const {human,fantasy,art:look,theme:key}=direction(mode,el('#ai-brief').value,themeId(),options());
     const set=mode==='set';
-    visible(body,mode==='actor');
-    visible(theme,set||human);
+    if(!root.hidden){
+      const cover=el('.ai-cover p');
+      cover.textContent=free?'El modelo dibuja la geometría · Sin plantillas':
+        human?'Cuerpo parametrizado · Rasgos y vestuario':
+        set?'Taller y catálogo · Escena por componentes':
+        'Taller y catálogo · Piezas y componentes';
+      const prompt=el('#ai-brief');
+      if(free)prompt.placeholder=mode==='actor'?'Una exploradora alada a punto de saltar, una rodilla alta y la capa al viento…':
+        set?'Un astillero al borde de un glaciar, con un barco varado y una pasarela rota…':
+        'Una lámpara plegable de cobre con un reflector en forma de hoja…';
+    }
+    draw.setAttribute('aria-pressed',String(free));
+    workshop.setAttribute('aria-pressed',String(!free));
+    el('.ai-studio').classList.toggle('is-drawing',free);
+    visible(technique,free);
+    visible(body,!free&&mode==='actor');
+    visible(theme,!free&&(set||human));
     const kind=mode==='actor'?(human?'Humano editable':'Por piezas'):'';
-    const name=look==='ps2'?'PS2':look==='psx'?'PS1':'';
+    const name=({psx:'PS1',ps2:'PS2',ps2plus:'PS2+',ps3:'PS3'})[look]??'';
     const detail=realms[key]?.hint??(fantasy?'El modelo elegirá la paleta.':set?
       'Elige una paleta o deja que la IA decida.':
       human?'Puedes variar la cara, el pelo y la ropa.':'Piezas libres para cualquier silueta.');
     root.dataset.selected=key??'';
-    hint.textContent=[kind,name,detail].filter(Boolean).join(' · ');
+    const effect=look==='ps3'?'Relieve, metal y reflejos en el GLB.':look==='ps2plus'?
+      'Curvas más suaves y sombras pintadas.':'';
+    const method={
+      anchors:'El modelo decide los puntos de apoyo y los comparte entre piezas.',
+      sections:'El modelo define el volumen por cortes y dibuja cada detalle.',
+      contour:'El modelo dibuja el borde y elige cuánto se abomba la superficie.',
+      curves:'El modelo traza contornos y curvas de grosor variable.',
+      relief:'El modelo dibuja sobre las superficies y elige sus materiales.',
+      paint:'El modelo pinta orlas, siluetas y líneas sobre las piezas que dibuja.',
+    }[technique.value];
+    hint.textContent=free ? name+' · '+method :
+      [kind,name,effect||detail].filter(Boolean).join(' · ');
   }
-  for(const field of [theme,art,body])field.onchange=()=>{
+  for(const field of [theme,art,body,technique])field.onchange=()=>{
+    if(field===technique){
+      try{sessionStorage.setItem(store+'.technique',field.value);}catch{/* optional */}
+      if(params.has('trazo')){
+        const url=new URL(location.href);
+        url.searchParams.set('trazo',field.value);
+        history.replaceState(history.state,'',url);
+      }
+    }
     clearSource();refresh();
     settings.set(mode,{theme:theme.value,art:art.value,body:body.value});
   };
   return {
-    options,themeId,
+    options,themeId,select,
     update(profile,show,ready){
       root.hidden=!show;
       if(profile!==mode){
@@ -40,7 +109,7 @@ export function artSelector(el,clearSource){
         body.value=state?.body??'';
         art.value=state?.art??'';
       }
-      theme.disabled=body.disabled=art.disabled=!ready;
+      draw.disabled=workshop.disabled=technique.disabled=theme.disabled=body.disabled=art.disabled=!ready;
       refresh();
     },
     // Preserve the request's intent if the first response needs a manual
@@ -50,7 +119,7 @@ export function artSelector(el,clearSource){
       return {
         requested:request.theme,
         shot:!paste&&request.human?requestedShot(brief):undefined,
-        finish:paste&&!art.value&&!request.theme?undefined:request.art,
+        finish:paste&&!free&&!art.value&&!request.theme?undefined:request.art,
       };
     },
     example(profile){

@@ -23,6 +23,7 @@ export const previewControls = `
     <p data-recipient></p>
     <label for="ai-focus">¿Qué cambiarías? <span>Opcional</span></label>
     <textarea id="ai-focus" placeholder="Dale más expresión y corrige el contacto de los pies…" rows="2" maxlength="800" autocomplete="off" spellcheck="false"></textarea>
+    <label class="ai-retain" hidden><input type="checkbox" data-attach-preview> Adjuntar la captura al plano</label>
     <label class="ai-retain" hidden><input type="checkbox" data-motion-only> Solo animar una articulación</label>
     <p data-motion-note hidden>Se envían los posibles giros y la imagen. Se conserva toda la geometría.</p>
     <label class="ai-retain" hidden><input type="checkbox" checked data-keep-parts> Mantener las piezas actuales</label>
@@ -30,7 +31,7 @@ export const previewControls = `
       <summary>Ver texto y plano que se enviarán</summary>
       <pre data-review-data></pre>
     </details>
-    <p>Una petición adicional con esta imagen, los datos de arriba y la guía. Requiere un modelo con visión.</p>
+    <p data-review-note></p>
   </section>
   ${joinControls}`;
 
@@ -87,6 +88,18 @@ export function showCorrections(el, edits) {
 export function mountReview(el, refresh, restore, replay, connect) {
   const panel=el('.ai-review'), result=el('.ai-revision'), status=el('[data-review-status]');
   const sample=el('[data-replay-review]'), protect=el('[data-keep-parts]');
+  const attach=el('[data-attach-preview]'), note=el('[data-review-note]');
+  function reviewFormat() {
+    // Bind approval in the key frame to THIS choice. A queued click cannot
+    // authorize an image if the user was looking at the text-only button.
+    const textOnly=Boolean(preview.base.source.draw && !attach.checked);
+    preview.textOnly=textOnly;
+    preview.id=(textOnly?'text:':'')+crypto.randomUUID();
+    el('#ai-review-title').textContent=textOnly?'Mejorar con el plano':'Mejorar con esta vista';
+    note.textContent=textOnly?
+      'Una petición con los trazos, las medidas y tu indicación. La imagen se queda en este equipo.':
+      'Una petición adicional con esta imagen, los datos de arriba y la guía. Requiere un modelo con visión.';
+  }
   const motion=el('[data-motion-only]'), motionNote=el('[data-motion-note]');
   const horizon=el('[data-scenery]'),shots=el('.ai-shots');
   const angles=shots.querySelectorAll('[data-actor-shot],[data-scene-shot]');
@@ -172,6 +185,10 @@ export function mountReview(el, refresh, restore, replay, connect) {
 
   focus.oninput=()=>{ updateText(); refresh(); };
   protect.onchange=()=>{ updateText(); refresh(); };
+  attach.onchange=()=>{
+    if(!preview?.base.source.draw||preview.joining)return;
+    reviewFormat();updateText();refresh();
+  };
   motion.onchange=()=>{
     if (preview) preview.choseMode=true;
     updateText();
@@ -253,6 +270,9 @@ export function mountReview(el, refresh, restore, replay, connect) {
     try {
       reviewText(last,'');
       preview=capture();
+      attach.parentElement.hidden=!last.source.draw;
+      attach.checked=false;
+      reviewFormat();
       preview.branches=joinable(last)?availableFolds(last.plan).slice(0,12):[];
       motion.parentElement.hidden=!preview.branches.length;
       motion.checked=false;

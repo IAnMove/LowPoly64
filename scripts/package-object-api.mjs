@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import JSZip from 'jszip';
 import { styles, exportGLB, capabilities, decorate, renderViews, renderCatalog, repair, matchReference, revise } from '../object-api.js';
+import { assetExamples } from '../src/modules/objects/game-examples.js';
 import { editableWorkshop } from '../src/modules/agent/direct-appearance.js';
 import { prepareDirect } from '../src/modules/agent/deepseek-plan.js';
 import { revisedInput, reviewSource } from '../src/modules/agent/direct-review.js';
@@ -45,6 +46,7 @@ await add('object-api.mjs',chunk.code);
 await add('object-bridge.mjs',(await read('scripts/object-bridge.mjs')).replace('../object-api.js','./object-api.mjs'));
 await add('verify.mjs',await read('scripts/object-kit/verify.mjs'));
 await add('README.md',await read('docs/object-api.md'));
+await add('dibujo-libre.md',await read('docs/dibujo-libre.md'));
 await add('example.py',await read('scripts/object-kit/example.py'));
 await add('blender_example.py',await read('scripts/object-kit/blender_example.py'));
 await add('verify_blender.py',await read('scripts/object-kit/verify_blender.py'));
@@ -222,6 +224,24 @@ for (const id of ['fox','explorer']) {
   painted[id]={...trial,source,corrections,example:path+'.json'};
 }
 await json('flash-finishes.json',painted);
+// Compact programs for the game profiles. Keep them separate from the
+// recorded model replies and ship one packed GLB for an offline comparison.
+for (const [id, {name, program}] of Object.entries(assetExamples))
+  await json('examples/game-'+id+'.json',{name, program});
+const {name,program}=assetExamples.lucerna;
+const lantern=exportGLB({name,program},{game:true});
+if (!lantern.ok || lantern.stats.batches!==1) throw Error('Game sample failed.');
+await add('examples/game-lucerna.glb',lantern.glb);
+await add('game.txt',[
+  'Devuelve JSON {"name":"…","program":"…"} con un objeto original y una instrucción por línea en program.',
+  'Primera línea finish(ps2plus) para pintura suave o finish(ps3) para relieve y reflejos.',
+  'Y arriba, +Z frente. Primero la silueta, después capas unidas. Usa un acento luminoso.',
+  'nombre=bevel(1,.8,.4) | paint(#285661) | material(metal) | detail(vents,5)',
+  'También box(w,h,d) sphere(d) cylinder(d,h) ring(d,depth) profile(w,h,d,.5,1,.6).',
+  'top(padre) front(padre,u,v) left(padre) con u,v entre -1 y 1, o at(x,y,z). mirror(x) y radial(6,y,padre).',
+  'material(metal|paint|glass|light|rubber|wood|stone|cloth|leather).',
+  'detail(panel|vents|grip|wrap|flute|inlay|scales|circuit[,1..24][,#hex]) sobre algunas piezas. No devuelvas píxeles.',
+].join('\n')+'\n');
 await json('sha256.json',checksums);
 const smoke=execFileSync(process.execPath,['verify.mjs'],{cwd:portable,encoding:'utf8'});
 const pipe=execFileSync(process.execPath,['object-bridge.mjs'],{cwd:portable,encoding:'utf8',

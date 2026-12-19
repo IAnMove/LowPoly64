@@ -42,3 +42,30 @@ export function paintText(chars, color, x, y, width, height, fill) {
     for (let k=0;k<5;k++) if ((bits >> (4-k)) & 1) fill(ox+(6*i+k)*sx,oy+j*sy,sx,sy,color);
   }));
 }
+
+// Trace the built-in Latin and Cyrillic glyphs as strokes. Orthogonal
+// neighbours take precedence so the inside corners of an E stay open.
+export function strokeText(chars, x, y, width, height, line) {
+  const count = chars.length;
+  if (!count) return;
+  const sy = Math.min(height / 7.4, width / (count * 4.7));
+  const sx = Math.min(width / (count * 6.35 - 1), sy * 1.18);
+  const x0 = x + (width - (count * 6.35 - 2.35) * sx) / 2;
+  const y0 = y + (height - sy * 6) / 2;
+  const radius = Math.max(.55, Math.min(sx,sy) * .49);
+  for (const [i, glyph] of chars.entries()) {
+    const set = (u, v) => u>=0 && u<5 && v>=0 && v<7 && (glyph[v] & (16 >> u));
+    for (let v=0;v<7;v++) for (let u=0;u<5;u++) {
+      if (!set(u,v)) continue;
+      const a = x0 + (i*6.35+u)*sx, b=y0+v*sy;
+      let joined=false;
+      for (const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]) {
+        if (!set(u+dx,v+dy)) continue;
+        if (dx && dy && (set(u+dx,v) || set(u,v+dy))) continue;
+        line(a,b,a+dx*sx,b+dy*sy,radius);
+        joined=true;
+      }
+      if (!joined) line(a,b,a,b,radius);
+    }
+  }
+}
