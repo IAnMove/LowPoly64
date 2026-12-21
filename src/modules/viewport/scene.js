@@ -162,7 +162,7 @@ export function initScene() {
         });
         multiBeforeSnapshots = null;
         // Reposition proxy to new center
-        updateProxyPosition();
+        emit('proxy:update-position');
       } else if (beforeTransform && beforeTransform.obj === obj) {
         const before = beforeTransform;
         const after = { pos: obj.position.clone(), rot: obj.rotation.clone(), scale: obj.scale.clone() };

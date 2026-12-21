@@ -52,7 +52,9 @@ import {
 } from '../agent/agent-object-ids.js';
 
 import { savedScene, storeScene } from './scene-slot.js';
-const MAX_SCENE_OBJECTS = 400;
+import { clearHistory } from '../shared/undo.js';
+const MAX_SCENE_OBJECTS = 5000;
+const MAX_PNG_CHILDREN = 400;
 const PNG_MODEL_GENERATED_ROLES = new Set(['surface', 'sides']);
 const PNG_MODEL_GENERATED_OWNED_USER_DATA_KEYS = new Set([
   'name',
@@ -637,7 +639,7 @@ export function serializePngModelExternalChildren(group) {
 export function validatePngModelExternalChildren(children) {
   return children === undefined || (
     Array.isArray(children)
-    && children.length <= MAX_SCENE_OBJECTS
+    && children.length <= MAX_PNG_CHILDREN
     && children.every((child) => validateSerializedObject(child, 1))
   );
 }
@@ -1264,6 +1266,8 @@ export async function deserializeScene(json) {
 export async function saveToLocalStorage() {
   try {
     const data = serializeScene();
+    // Never replace a good save with one that could not be opened again.
+    if (!validateSerializedScene(data)) throw new Error(t('sceneInvalidData'));
     await storeScene(JSON.stringify(data));
     showToast(t('sceneSaved'));
   } catch (error) {
@@ -1281,6 +1285,7 @@ export async function loadFromLocalStorage() {
     if (!confirm(t('confirmLoadScene'))) return;
     const data = JSON.parse(raw);
     const result = await deserializeScene(data);
+    clearHistory(); // Older actions point at objects of the replaced scene.
     showSceneLoadedToast(result);
   } catch (error) {
     showToast(t('sceneLoadError') + (error?.message || t('sceneInvalidData')));
@@ -1311,6 +1316,7 @@ export function importSceneJSON(file) {
         const data = JSON.parse(e.target.result);
         Promise.resolve(deserializeScene(data))
           .then((result) => {
+            clearHistory();
             showSceneLoadedToast(result);
             resolve({ success: true });
           })

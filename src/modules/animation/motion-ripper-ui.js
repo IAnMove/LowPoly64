@@ -51,6 +51,7 @@ import {
 import {
   computePoseFromLandmarks,
   computeRootPositionFromLandmarks,
+  distance2D,
   getPoseConfidence,
   hasReliableTracking,
   isReliableLandmark,

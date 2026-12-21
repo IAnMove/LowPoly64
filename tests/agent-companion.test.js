@@ -132,6 +132,34 @@ test('disconnect cleanup permits a new editor session to reconnect', async (t) =
   assert.equal((await reconnected.json()).ok, true);
 });
 
+test('a replaced connection closing late keeps the session that took over', async (t) => {
+  const { companion, port } = await startCompanion();
+  t.after(() => companion.close());
+  const first = await openEditor(port, 'same-editor');
+  const closed = new Promise((resolve) => first.once('close', resolve));
+  const pending = companion.registry.routeCommand('get_scene_summary', {}, 'same-editor');
+  const rejected = assert.rejects(pending, { code: 'EDITOR_DISCONNECTED' });
+  const second = await openEditor(port, 'same-editor');
+  t.after(() => second.close());
+  await Promise.all([closed, rejected]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(second.readyState, WebSocket.OPEN);
+  assert.equal(companion.registry.sessions.size, 1);
+});
+
+test('the panel can read errors for malformed or oversized assistant requests', async (t) => {
+  const { companion, baseUrl } = await startCompanion();
+  t.after(() => companion.close());
+  for (const [path, body, status] of [
+    ['/assistant/chat', '{bad', 400],
+    ['/assistant/probe', JSON.stringify({ model: 'x'.repeat(60_000) }), 413],
+  ]) {
+    const response = await fetch(baseUrl + path, { method: 'POST', headers: { origin: ORIGIN }, body });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+  }
+});
+
 test('assistant status is origin-scoped and missing credentials fail without exposing secrets', async (t) => {
   const { companion, baseUrl } = await startCompanion();
   t.after(() => companion.close());

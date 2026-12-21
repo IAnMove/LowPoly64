@@ -1,4 +1,5 @@
 import { showToast } from './ui-helpers.js';
+import { t } from './i18n.js';
 
 const MAX_HISTORY = 50;
 let undoStack = [];
@@ -70,7 +71,7 @@ export function undo() {
   const action = undoStack.pop();
   action.undo();
   redoStack.push(action);
-  showToast(`Deshacer: ${action.type}`);
+  showToast(`${t('actionUndo')}: ${action.type}`);
   return action.type;
 }
 
@@ -79,7 +80,7 @@ export function redo() {
   const action = redoStack.pop();
   action.redo();
   undoStack.push(action);
-  showToast(`Rehacer: ${action.type}`);
+  showToast(`${t('actionRedo')}: ${action.type}`);
   return action.type;
 }
 

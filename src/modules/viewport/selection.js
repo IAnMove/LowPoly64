@@ -102,6 +102,7 @@ export function onDoubleClick(event) {
   }
 }
 
+<<<<<<< HEAD
 // A figure with a painted skin keeps its colours while it is selected.
 const strength = new WeakMap();
 
@@ -132,6 +133,54 @@ function unhighlightMesh(mesh) {
   };
   if (mesh.isGroup) mesh.traverse(restore);
   else restore(mesh);
+=======
+// Lamps and game finishes have their own glow. Keep its strength with its color.
+function rememberGlow(mesh) {
+  const original = mesh.material.emissive.clone();
+  original.intensity = mesh.material.emissiveIntensity;
+  state.originalEmissive.set(mesh.uuid, original);
+}
+
+function highlightMesh(mesh) {
+  if (mesh.isMesh && mesh.material && mesh.material.emissive) {
+    rememberGlow(mesh);
+    mesh.material.emissive = new THREE.Color(0x4488ff);
+    mesh.material.emissiveIntensity = 0.4;
+  }
+  // If it's a Group, highlight all children
+  if (mesh.isGroup) {
+    mesh.traverse((child) => {
+      if (child.isMesh && child.material && child.material.emissive) {
+        rememberGlow(child);
+        child.material.emissive = new THREE.Color(0x4488ff);
+        child.material.emissiveIntensity = 0.4;
+      }
+    });
+  }
+}
+
+function unhighlightMesh(mesh) {
+  if (mesh.isMesh) {
+    const orig = state.originalEmissive.get(mesh.uuid);
+    if (orig && mesh.material && mesh.material.emissive) {
+      mesh.material.emissive.copy(orig);
+      mesh.material.emissiveIntensity = orig.intensity;
+    }
+    state.originalEmissive.delete(mesh.uuid);
+  }
+  if (mesh.isGroup) {
+    mesh.traverse((child) => {
+      if (child.isMesh) {
+        const orig = state.originalEmissive.get(child.uuid);
+        if (orig && child.material && child.material.emissive) {
+          child.material.emissive.copy(orig);
+          child.material.emissiveIntensity = orig.intensity;
+        }
+        state.originalEmissive.delete(child.uuid);
+      }
+    });
+  }
+>>>>>>> 6ce96bd (Fix editor undo, scene reset, multi-object drags and late session closes)
 }
 
 export function selectMesh(mesh) {

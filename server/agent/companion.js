@@ -170,7 +170,11 @@ export function createCompanionServer(overrides = {}) {
         : error instanceof SyntaxError ? 400
           : error?.code === 'VALIDATION_ERROR' || error?.code === 'UNKNOWN_COMMAND' ? 400
             : 503;
-      sendJson(response, status, companionErrorBody(error));
+      if (response.headersSent) { response.end(); return; }
+      // Without these headers the panel only sees an opaque network error.
+      const origin = request.headers.origin;
+      const cors = url.pathname.startsWith('/assistant/') && isAllowedOrigin(config, origin) ? corsHeaders(origin) : {};
+      sendJson(response, status, companionErrorBody(error), cors);
     }
   });
 
@@ -220,7 +224,7 @@ export function createCompanionServer(overrides = {}) {
       }
     });
     socket.on('close', () => {
-      if (socket.sessionId) registry.unregister(socket.sessionId);
+      if (socket.sessionId) registry.unregister(socket.sessionId, 'Editor disconnected', socket);
     });
   });
 

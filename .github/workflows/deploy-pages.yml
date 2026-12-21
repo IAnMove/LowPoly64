@@ -22,6 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:unit
       - run: npm run build
       - name: Deploy dist to Cloudflare Pages (retrovisor.iaen.es)
         run: npx --yes wrangler@latest pages deploy dist --project-name retrovisor-iaen --branch main --commit-dirty=true
