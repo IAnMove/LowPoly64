@@ -1,0 +1,95 @@
+// One closed surface from a field: surface nets, then quadric decimation.
+export function surfaceNets(grid,field){
+  const {nx,ny,nz,origin,size,index}=grid,ids=new Int32Array(grid.length).fill(-1),vertices=[],faces=[];
+  const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const edges=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    const v=corners.map(([x,y,z])=>field[index(i+x,j+y,k+z)]);
+    const inside=v.filter(x=>x<0).length;
+    if(!inside||inside===8)continue;
+    const p=[0,0,0];let n=0;
+    for(const [a,b] of edges)if((v[a]<0)!==(v[b]<0)){
+      const t=v[a]/(v[a]-v[b]);n++;
+      for(let c=0;c<3;c++)p[c]+=corners[a][c]+(corners[b][c]-corners[a][c])*t;
+    }
+    ids[index(i,j,k)]=vertices.push([i,j,k].map((c,a)=>origin[a]+(c+p[a]/n)*size))-1;
+  }
+  const quad=(a,b,c,d,flip)=>{
+    if(Math.min(a,b,c,d)<0)return;
+    if(flip)faces.push([a,c,b],[a,d,c]);else faces.push([a,b,c],[a,c,d]);
+  };
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
+    const v=field[index(i,j,k)]<0;
+    const x=field[index(i+1,j,k)]<0,y=field[index(i,j+1,k)]<0,z=field[index(i,j,k+1)]<0;
+    if(v!==x)quad(ids[index(i,j-1,k-1)],ids[index(i,j,k-1)],ids[index(i,j,k)],ids[index(i,j-1,k)],!v);
+    if(v!==y)quad(ids[index(i-1,j,k-1)],ids[index(i-1,j,k)],ids[index(i,j,k)],ids[index(i,j,k-1)],!v);
+    if(v!==z)quad(ids[index(i-1,j-1,k)],ids[index(i,j-1,k)],ids[index(i,j,k)],ids[index(i-1,j,k)],!v);
+  }
+  return {vertices,faces};
+}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+export const faceVector=(a,b,c)=>cross(sub(b,a),sub(c,a));
+export const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);};
+
+// Garland-Heckbert edge collapse. weight(p) > 1 keeps more triangles there.
+export function decimate({vertices,faces},target,weight=()=>1){
+  const V=vertices.map(p=>p.slice()),F=faces.map(f=>f.slice()),alive=F.map(()=>true);
+  const Q=V.map(()=>new Float64Array(10)),around=V.map(()=>new Set()),stamp=new Uint32Array(V.length);
+  F.forEach((f,i)=>{
+    const n=faceVector(...f.map(v=>V[v])),area=Math.hypot(...n);
+    if(!area){alive[i]=false;return;}
+    const [a,b,c]=n.map(x=>x/area),d=-dot([a,b,c],V[f[0]]),w=area*weight(V[f[0]]);
+    const q=[a*a,a*b,a*c,a*d,b*b,b*c,b*d,c*c,c*d,d*d];
+    for(const v of f){around[v].add(i);for(let k=0;k<10;k++)Q[v][k]+=q[k]*w;}
+  });
+  const cost=(q,[x,y,z])=>q[0]*x*x+2*q[1]*x*y+2*q[2]*x*z+2*q[3]*x+q[4]*y*y+2*q[5]*y*z+2*q[6]*y+q[7]*z*z+2*q[8]*z+q[9];
+  const heap=[];
+  const push=e=>{let i=heap.push(e)-1;while(i){const p=i-1>>1;if(heap[p].cost<=e.cost)break;heap[i]=heap[p];i=p;}heap[i]=e;};
+  const pop=()=>{const top=heap[0],e=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1].cost<heap[c].cost)c++;if(heap[c].cost>=e.cost)break;heap[i]=heap[c];i=c;}heap[i]=e;}return top;};
+  const edge=(a,b)=>{
+    const q=Q[a].map((v,k)=>v+Q[b][k]);
+    const det=q[0]*(q[4]*q[7]-q[5]*q[5])-q[1]*(q[1]*q[7]-q[5]*q[2])+q[2]*(q[1]*q[5]-q[4]*q[2]);
+    const mid=V[a].map((x,k)=>(x+V[b][k])/2),options=[V[a],V[b],mid];
+    const scale=q[0]+q[4]+q[7];
+    if(Math.abs(det)>1e-3*scale**3){
+      const r=[-q[3],-q[6],-q[8]],m=[[q[0],q[1],q[2]],[q[1],q[4],q[5]],[q[2],q[5],q[7]]];
+      const solve=c=>{const n=m.map((row,i)=>row.map((x,j)=>j===c?r[i]:x));return dot(n[0],cross(n[1],n[2]))/det;};
+      const p=[solve(0),solve(1),solve(2)];
+      if(Math.hypot(...sub(p,mid))<2*Math.hypot(...sub(V[a],V[b])))options.push(p);
+    }
+    let best;
+    for(const p of options){const c=cost(q,p);if(!best||c<best.cost)best={cost:c,p};}
+    const length=Math.hypot(...sub(V[a],V[b]));
+    push({...best,cost:best.cost+1e-7*length*length,a,b,sa:stamp[a],sb:stamp[b]});
+  };
+  const neighbours=v=>{const s=new Set();for(const f of around[v])for(const u of F[f])if(u!==v)s.add(u);return s;};
+  V.forEach((_,v)=>{for(const u of neighbours(v))if(u>v)edge(v,u);});
+  let count=alive.filter(Boolean).length;
+  while(count>target&&heap.length){
+    const {a,b,p,sa,sb}=pop();
+    if(stamp[a]!==sa||stamp[b]!==sb)continue;
+    const nb=neighbours(b);
+    if([...neighbours(a)].filter(v=>nb.has(v)).length!==2)continue;
+    const folds=v=>[...around[v]].some(f=>{
+      if(F[f].includes(a)&&F[f].includes(b))return false;
+      const old=faceVector(...F[f].map(u=>V[u])),next=faceVector(...F[f].map(u=>u===v?p:V[u]));
+      return dot(unit(old),unit(next))<.25;
+    });
+    if(folds(a)||folds(b))continue;
+    V[a]=p;for(let k=0;k<10;k++)Q[a][k]+=Q[b][k];
+    for(const f of around[b]){
+      if(F[f].includes(a)){alive[f]=false;count--;for(const u of F[f])if(u!==b)around[u].delete(f);}
+      else{F[f]=F[f].map(u=>u===b?a:u);around[a].add(f);}
+    }
+    around[b].clear();stamp[b]++;stamp[a]++;
+    for(const u of neighbours(a))edge(a,u);
+  }
+  const ids=new Map(),out=[];
+  const result=F.filter((_,i)=>alive[i]).map(f=>f.map(v=>{
+    if(!ids.has(v))ids.set(v,out.push(V[v])-1);
+    return ids.get(v);
+  }));
+  return {vertices:out,faces:result};
+}

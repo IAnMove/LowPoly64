@@ -4,6 +4,10 @@ All notable changes to Retrovisor 3D are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and idle and walk clips, in PSX or PS2 budgets. Not available in the editor yet. Mechanical objects should keep the current assembly.
+
 ## [0.10.0] — 2026-12-20
 
 ### Added
