@@ -4,7 +4,7 @@ Todo lo de esta página funciona en local. Ninguna acción llama a un modelo.
 
 ## Fundir y animar
 
-Abre **Objetos con IA** y pulsa **Fundir y animar**. El editor une las piezas en una sola malla con piel, pinta un atlas y crea un esqueleto con nueve movimientos: reposo, caminar, correr, saltar, saludar, atacar, caer, hablar y celebrar. A la izquierda queda el montaje de piezas y a la derecha el resultado, con la misma cámara.
+Abre **Objetos con IA** y pulsa **Fundir y animar**. El editor une las piezas en una sola malla con piel, pinta un atlas y crea un esqueleto con once movimientos: reposo, caminar, correr, saltar, saludar, atacar, recibir un golpe, caer, hablar, celebrar y bailar. A la izquierda queda el montaje de piezas y a la derecha el resultado, con la misma cámara.
 
 | Formato | Triángulos | Textura |
 |---|---|---|
@@ -13,6 +13,8 @@ Abre **Objetos con IA** y pulsa **Fundir y animar**. El editor une las piezas en
 | PS3 | hasta 9000 | 1024 px, con relieve, brillo y metal |
 
 Los extremos redondos de brazos y piernas se convierten en manos, puños, zapatos o patas. Una mano que sujeta una vara se cierra sobre ella. Los ojos y la boca se dibujan sobre la piel con párpado, iris y brillo, y el personaje parpadea y mueve los labios. Cada color se pinta según su material: tela con pliegues y costuras, pelo, cuero, metal, madera, piedra o piel. Todo se decide por la forma, el color y el material de las piezas, nunca por su nombre.
+
+Los movimientos se calculan para cada esqueleto. El pie apoyado se queda quieto en el suelo y las rodillas doblan hacia delante. Antes de un golpe o de un salto el cuerpo coge impulso, y después se asienta. La capa, el pelo largo, la cola y los tentáculos llegan un poco más tarde que el cuerpo. Un arma sigue a la mano que la lleva. Cada clip que avanza guarda en `extras.speed` cuántos metros por segundo anda, para que el juego mueva al personaje a esa velocidad y los pies no patinen.
 
 El resultado se descarga como GLB o entra en la escena con sus animaciones. La receta de piezas sigue siendo el original editable. Las máquinas y los objetos duros quedan mejor con el montaje normal.
 
@@ -46,7 +48,7 @@ eyes #FFFFFF 9 pupil #3F7FD0 angry
 
 `hair` admite `short`, `long`, `spiky`, `bun`, `ponytail` o `pigtails`. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
 
-Medidas en centímetros. `stance` admite `two`, `four` o `none`. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
+Medidas en centímetros. `stance` admite `two`, `four`, `none` o `float`. Con `float` el cuerpo flota y los trazos que cuelgan de la cadera se mueven como tentáculos. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
 
 ### Pintar con un modelo de imagen
 
@@ -55,6 +57,14 @@ Descarga las vistas de frente y espalda, píntalas sin mover la silueta y cárga
 ### Traer un modelo de otra IA
 
 **Elegir GLB** reduce una malla ajena al presupuesto de PSX, PS2 o PS3 y conserva sus colores. No le añade esqueleto.
+
+## Edición Retro del catálogo
+
+En **Plantillas**, la edición **Retro** es la que se abre por defecto. Sustituye 55 personajes, animales y monstruos de bloques por figuras de una sola piel, con cara dibujada y los once movimientos. Los botones **PSX**, **PS2** y **PS3** eligen el acabado de la siguiente que pulses. La primera vez tarda unos segundos, porque se construye en tu equipo. La segunda copia es inmediata. **Workshop** y **Studio** siguen ahí con los modelos anteriores.
+
+Cada figura es un plan de texto en `src/data/figures/`, igual que los que escribe un modelo. El resto del catálogo no cambia de forma. Los moldes, los personajes de prueba y los personajes con esqueleto de bloques estrenan los movimientos nuevos.
+
+Varios personajes animados se mueven a la vez. El que tiene la línea de tiempo es el que está seleccionado, y los demás siguen con el movimiento en bucle que tenían. Para parar uno, selecciónalo y pulsa detener. En las escenas de la pestaña AI, las personas respiran y miran alrededor sin soltar lo que sujetan. Ese movimiento solo existe en el visor. Las capturas, las exportaciones y las escenas guardadas usan la pose original.
 
 ## Mover una pieza con lo que lleva encima
 

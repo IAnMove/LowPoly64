@@ -6,6 +6,7 @@ import { invalid } from './object-assembly.js';
 import { draw } from './object-drawing.js';
 import { failure } from './object-report.js';
 import { checkData } from './template-source.js';
+import { tidyFigure } from './figure-tidy.js';
 
 const hex=/^#[\da-f]{6}(?::[a-z]+)?$/i,measure=/^\d{1,3}(?:\.\d)?(?:x\d{1,3}(?:\.\d)?){0,2}$/;
 const stances=['two','four','none','float'];
@@ -255,9 +256,27 @@ export function figureProgram(input){
   return {name:(get('name')?.text||source.name||'Figura').slice(0,80),draw:strokes,points,joints:{trunk:'trunk',limbs,...(floats?{floats}:{}),...(head?{face}:{}),...(says.length?{says}:{})}};
 }
 
-export function figure(input,options={}){
+// With repair, a plan from a small model is read for what it means, and a
+// free stroke that cannot be drawn is left out instead of losing the figure.
+function mended(input,options){
+  const {lines,notes}=tidyFigure(input);let result;
+  if(!lines.length)invalid('/figure','No hay ninguna línea de personaje. Empieza por «trunk #2F5D8A 42x34x28».',undefined,'INVALID_FIGURE');
+  for(let i=0;i<=8;i++){
+    result=figure({figure:lines},options);
+    if(result.ok)break;
+    const issue=result.issues[0],count=result.strokes?.length??0,free=lines.map((l,at)=>l.startsWith('+')?at:-1).filter(at=>at>=0);
+    const drawn=issue.path?.match(/^\/draw\/(\d+)/)?.[1],written=issue.path?.match(/^\/figure\/(\d+)/)?.[1];
+    const bad=drawn!==undefined?free[+drawn-(count-free.length)]:free.includes(+written)?+written:undefined;
+    if(bad===undefined)break;
+    notes.push('Quita «'+lines[bad].slice(2,40)+'»: '+issue.suggestion);lines.splice(bad,1);
+  }
+  return {...result,figure:lines,repairs:notes};
+}
+
+export function figure(input,{repair=false,...options}={}){
   try{
     checkData(input);
+    if(repair)return mended(input,options);
     const {points,joints,...plan}=figureProgram(input);
     const result=draw(plan,{profile:'actor',finish:'psx',...options});
     // Report strokes, not lines, because the free ones reach the same parser.

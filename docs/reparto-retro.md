@@ -17,6 +17,8 @@ Muévete con WASD, las flechas o tocando el suelo. También puedes tocar una pie
 
 **IA y JSON** permite escribir una descripción, probar **Ejemplo** y pulsar **Sin IA**. Si has seleccionado un modelo de Ollama en **AGENT**, también puedes usar **Generar con IA**. El texto cambia la receta del cuadro inferior. Pulsa **Probar en 3D** para verla. Con otro modelo usa **Copiar guía IA**, añade tu encargo y pega su respuesta en el mismo cuadro.
 
+En el visor hay compañía. Una vecina espera junto al molino y otro viajero en el banco del andén. Dicen una frase cuando te acercas y otra cuando terminas la colección. Los pájaros levantan el vuelo si pasas cerca y vuelven después. El paso del protagonista se ajusta a la velocidad a la que avanza y la cámara lo acompaña un poco. Todo eso pertenece al visor, igual que el clima y el fondo lejano: el GLB y **Añadir escena** llevan el nivel y el personaje.
+
 Para un modelo pequeño basta con indicar la consola. Las claves opcionales `variant` y `cast` permiten variar la escena y el personaje. Si omites `base`, el editor parte del protagonista de esa consola.
 
 ```json

@@ -9,15 +9,15 @@ export function skinTask({kind,input,options}){
     const {glb,stats}=buildRetroMesh({tris,name,color:texelReader(texels)},options);
     return {ok:true,bytes:glb,stats};
   }
-  const {joints:known,...look}=options;let design=input,joints=known;
+  const {joints:known,...look}=options;let design=input,joints=known,repairs;
   if(kind==='figure'){
-    const built=figure(input);
+    const built=figure(input,{repair:true});
     if(!built.ok)return {ok:false,issues:built.issues};
-    ({design,joints}=built);
+    ({design,joints,repairs}=built);
   }
   const built=buildSkinGLB(design,{...look,...(joints?{joints}:{})});
   if(!built.ok)return {ok:false,issues:built.issues};
-  return {ok:true,bytes:built.glb,stats:built.stats,skin:built.skin,sheet:built.sheet(512),design,joints};
+  return {ok:true,bytes:built.glb,stats:built.stats,skin:built.skin,sheet:built.sheet(512),design,joints,...(repairs?.length?{repairs}:{})};
 }
 
 // Each triangle has a tint and, if its material had one, a picture with UVs.

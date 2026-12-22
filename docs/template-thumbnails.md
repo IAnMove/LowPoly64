@@ -16,6 +16,13 @@ En Windows se usa Edge; se puede indicar otro Chromium mediante `PLAYWRIGHT_EXEC
 
 La interfaz utiliza `/template-thumbnails/<id>.webp`; conserva el formato WebP y el identificador de cada plantilla al actualizarla. Los recursos se incluyen en la compilación y funcionan también en una distribución estática.
 
+Los personajes de la edición **Retro** tienen las suyas en `public/template-thumbnails/retro/`. Se generan con otro comando, que construye cada figura en PS2 y la fotografía en reposo. Puedes indicar los identificadores que quieres repetir:
+
+```text
+node scripts/build-figure-thumbnails.mjs
+node scripts/build-figure-thumbnails.mjs hero dog
+```
+
 Para comprobar imágenes, posición en las filas y creación de modelos:
 
 ```text

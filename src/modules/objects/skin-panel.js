@@ -19,8 +19,9 @@ const example=['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head
 export function readFigure(text){
   const body=text.replace(/^\s*```\w*\s*|\s*```\s*$/g,'').trim(),start=body.indexOf('{');
   if(start>=0&&/"figure"\s*:/.test(body)){
-    const {figure}=JSON.parse(body.slice(start,body.lastIndexOf('}')+1));
-    return {figure};
+    try{return {figure:JSON.parse(body.slice(start,body.lastIndexOf('}')+1)).figure};}
+    // A list cut short or with a stray comma still has its complete lines.
+    catch{return {figure:[...body.slice(start).matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map(m=>m[1].replace(/\\(.)/g,'$1')).filter(l=>l!=='figure')};}
   }
   return {figure:body.split('\n').map(l=>l.trim()).filter(Boolean)};
 }
@@ -67,7 +68,7 @@ export function openSkinPanel({recipe,onDesign}={}){
   document.body.append(dialog);dialog.showModal();
   const view=skinView(find('[data-pair]'));
   let look='ps2',source=recipe?{kind:'skin',design:recipe,joints:skeleton?.parts===structure(recipe)?skeleton.joints:undefined}:undefined;
-  let done,paint={},turn=0,move='idle';
+  let done,paint={},turn=0,move='idle',notes=[];
   const issue=r=>r.issues?.map(i=>i.suggestion||i.message).filter(Boolean).join(' ')||lang('No se pudo construir.','It could not be built.');
   const buttons=()=>{
     all('[data-insert],[data-file]').forEach(b=>{b.disabled=!done;});
@@ -109,7 +110,8 @@ export function openSkinPanel({recipe,onDesign}={}){
       const from=kind==='mesh'?s.before+' △':s.pieces+lang(' piezas',' pieces');
       find('[data-facts]').textContent=from+' → 1 '+lang('malla','mesh')+' · '+s.triangles+' △ · '+s.texture+' px'+(s.bones?' · '+s.bones+lang(' huesos',' bones')+' · '+clips.length+lang(' movimientos',' moves'):'')+' · '+Math.round(s.bytes/1024)+' KB';
       const loose=result.skin?.loose??[];
-      status.textContent=loose.length?lang('No tocan el cuerpo: ','Not touching the body: ')+loose.join(', ')+'.':'';
+      if(result.repairs)notes=result.repairs;
+      status.textContent=[notes.length&&lang('Arreglado al leer: ','Fixed while reading: ')+notes.join('. ')+'.',loose.length&&lang('No tocan el cuerpo: ','Not touching the body: ')+loose.join(', ')+'.'].filter(Boolean).join(' ');
       shown={done,source,paint,facts:find('[data-facts]').textContent};
       buttons();
     }catch(error){
@@ -122,7 +124,7 @@ export function openSkinPanel({recipe,onDesign}={}){
   all('[data-look]').forEach(b=>{b.onclick=()=>{look=b.dataset.look;all('[data-look]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return build();};});
   const text=find('textarea');text.value=figureText||example;
   find('[data-build]').onclick=()=>{
-    try{const input=readFigure(text.value);if(!Array.isArray(input.figure))throw Error(lang('Falta la lista "figure".','The "figure" list is missing.'));source={kind:'figure',input};paint={};return build();}
+    try{const input=readFigure(text.value);if(!input.figure)throw Error(lang('Falta la lista "figure".','The "figure" list is missing.'));source={kind:'figure',input};paint={};notes=[];return build();}
     catch(error){status.textContent=error.message;}
   };
   find('[data-guide]').onclick=async()=>{
