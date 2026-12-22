@@ -132,7 +132,7 @@ See the [0.10.0 release notes](RELEASE.md) and the [earlier candidate review](do
 
 - **Editor primitives/shapes**: cube, sphere, cylinder, cone, plane, capsule, torus, wedge, pyramid
 - **Importable custom meshes**: freeform triangle geometry via `custom` / `mesh` with `vertices` + `faces`
-- **305 editable 3D templates in 11 categories** with rendered previews, family-specific detailing and GLB export checks. See the [catalog authoring guide](src/data/templates/README.md).
+- **305 editable 3D templates in 11 categories** with rendered previews, family-specific detailing and GLB export checks. The editor loads each category when you open it. See the [catalog authoring guide](src/data/templates/README.md).
 - **Multiple selection** with Ctrl+Click and object grouping/ungrouping
 - **4 material types**: Basic, Lambert, Phong, Standard
 - **Textures**: drag-and-drop import, UV controls (offset, repeat, rotation)
@@ -157,11 +157,11 @@ See the [0.10.0 release notes](RELEASE.md) and the [earlier candidate review](do
 - **Name overlay**: shows the selected object's name over the viewport
 - **Undo/Redo**: Ctrl+Z / Ctrl+Shift+Z with a 50-action history
 - **Color picker**: swatch palette plus native HTML color picker
-- **Persistence**: localStorage save/load plus full-scene JSON export/import
+- **Scenes**: several named scenes in the browser, autosave with recovery copies and a warning before unsaved work is replaced, plus full-scene JSON export/import
 - **Retro palette** of saturated N64-style colors
 - **Configurable snap** for position, rotation, and scale
 - **Render toggles**: flat shading, wireframe, pixelated texture mode
-- **Bilingual**: instant English/Spanish UI switching
+- **Bilingual**: English and Spanish interface, with messages, dialogs and hints in both
 - **Keyboard shortcuts** for all common operations
 
 ## Setup
@@ -174,6 +174,7 @@ npm run build    # production build in dist/
 npm run release:package  # web, local preview, Node kit and SHA-256 hashes in artifacts/release/v<version>/
 npm run verify   # unit, data, visual and production-build checks
 npm run test:e2e # Playwright smoke suite
+npm run templates:index  # after adding or renaming a template
 ```
 
 Browser checks require Chromium: install it once with `npx playwright install chromium`, or set `PLAYWRIGHT_EXECUTABLE_PATH` to an installed compatible browser. For Edge on Windows:
@@ -193,6 +194,8 @@ A static deployment can play prepared/imported tracks, follow voice intensity an
 See [the local guide](docs/local-lip-sync.md) and [the three-character demonstration](docs/speech-characters-video.md).
 
 ## Local MCP and in-app assistant
+
+The first time you use **AI → Chat local**, open the link that `npm run agent:dev` prints in the terminal, or type its code in the panel. Each browser does this once. Other programs on your computer cannot use your provider keys through Retrovisor without that code. When an agent asks to delete something, the editor asks you first.
 
 [Probar DeepSeek Flash y el perfil MCP de escenas](docs/flash-mcp.md)
 
@@ -454,3 +457,7 @@ npm run render -- --template n64_elf_hero_cm --views front,profile --json
 - [Vite](https://vitejs.dev/) - bundler
 - Generated utility CSS and local styles/fonts — no runtime Tailwind CDN
 - Vanilla JS - no frameworks
+
+## License
+
+[ISC](LICENSE)

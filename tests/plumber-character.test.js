@@ -40,5 +40,5 @@ test('Mario proportions change independently, and Cloud canonical recipe is pres
   assert.ok(get(altered, 'HEAD').pivot[1] > get(baseline, 'HEAD').pivot[1]);
   const cloud = fs.readFileSync('docs/examples/character-design/cloud-hero.recipe.json');
   assert.equal(createHash('sha256').update(cloud).digest('hex').toUpperCase(), '5D44920515A9C228A582C6666C2FF2A431123813A32DBCEF7EA38B7DAF611588');
-  assert.deepEqual(fs.readFileSync('public/character-examples/mario64/cloud.recipe.json'), cloud);
+  assert.deepEqual(fs.readFileSync('docs/examples/mario64/cloud.recipe.json'), cloud);
 });

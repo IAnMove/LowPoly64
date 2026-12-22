@@ -2,6 +2,8 @@
 
 El catálogo incluye 299 plantillas JSON y seis moldes generados. El editor agrupa los 305 modelos en 11 categorías.
 
+El editor muestra la lista desde `src/data/template-index.json` y descarga los modelos cuando hacen falta. Tras añadir, quitar o renombrar una plantilla ejecuta `npm run templates:index`. Una prueba unitaria avisa si el índice no coincide.
+
 ## Ediciones del catálogo
 
 El selector situado encima del buscador cambia las próximas inserciones y la exportación del catálogo. Puedes combinar las dos ediciones en una escena. Cada objeto guarda su identificador, su edición y sus piezas. Los enlaces con `?catalog=studio` abren Estudio directamente.

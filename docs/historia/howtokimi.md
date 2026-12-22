@@ -1,5 +1,8 @@
 # Cómo usar Kimi para manejar Retrovisor
 
+> Guía archivada. La vigente es [README-MCP.md](../../README-MCP.md), que incluye el
+> emparejado del navegador.
+
 Esta configuración conecta Kimi Code con la instancia local de Retrovisor
 mediante MCP. Kimi podrá inspeccionar y modificar la escena usando comandos
 validados, IDs estables, capturas del viewport y el historial undo/redo.
@@ -58,7 +61,7 @@ npm run agent:dev
 Abre y mantén visible:
 
 ```text
-http://127.0.0.1:5173
+http://127.0.0.1:5176
 ```
 
 Para utilizar Kimi mediante MCP no hacen falta `OPENAI_API_KEY` ni
@@ -310,7 +313,7 @@ el consumo total del modelo externo.
 Comprueba:
 
 1. que `npm run agent:dev` sigue ejecutándose;
-2. que la pestaña `http://127.0.0.1:5173` está abierta;
+2. que la pestaña `http://127.0.0.1:5176` está abierta;
 3. que Kimi se inició desde la raíz del repositorio;
 4. que `.kimi-code/mcp.json` existe;
 5. que ambas terminales tienen el mismo token;

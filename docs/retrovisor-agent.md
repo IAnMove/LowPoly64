@@ -127,8 +127,9 @@ Reversible writes:
 
 Destructive:
 
-- `delete_objects` requires `confirm: true`. The in-app assistant also pauses
-  for an explicit approve/deny click before the command reaches the browser.
+- `delete_objects` requires `confirm: true`. The in-app assistant pauses for an
+  approve/deny click. For any other client the editor itself shows a dialog and
+  nothing is deleted without an answer.
 
 All schemas are closed, bounded, and validated both before routing and in the
 browser. There are no filesystem, shell, arbitrary network, or JavaScript
@@ -151,8 +152,17 @@ Provider defaults can be overridden with
 
 - The companion binds to loopback only and rejects non-loopback host settings.
 - Browser configuration and WebSocket upgrades require an allowed `Origin`.
-- The browser/companion handshake uses a high-entropy local bearer token held
-  in memory. Treat it like a password and do not commit it.
+- MCP clients use `RETROVISOR_AGENT_TOKEN`. Treat it like a password and do not
+  commit it.
+- A browser pairs once with a one-time code that the companion prints in its
+  terminal. It then keeps its own key. The companion stores only a hash of it in
+  `.retrovisor/paired-browsers.json`. Routes that can spend provider keys and
+  the editor WebSocket refuse callers that are neither paired nor hold the token.
+  An `Origin` header alone is not proof, because any local program can write one.
+- The code changes after each use and after five wrong tries. Delete the file
+  above while the companion is stopped to forget every browser.
+- OpenCode receives a short list of environment variables. Other provider keys
+  are not passed to it.
 - Tool outputs are bounded and object/user text is sanitized and marked
   untrusted before it is returned to a model.
 - Multiple tabs are supported; the visible, most recently active tab wins.
@@ -160,8 +170,11 @@ Provider defaults can be overridden with
 - The MVP has no SaaS service, public tunnel, remote multiuser routing, shell
   access, or arbitrary filesystem access.
 - A local process running as the same OS user may still inspect process memory
-  or environment variables. The design does not defend against a fully
-  compromised workstation.
+  or environment variables, or the storage of your browser. The design does not
+  defend against a fully compromised workstation.
+- Pairing covers the companion. The development profile of `.retrovisor/.env`
+  (`npm run dev` and `npm run local`) is a separate service of Vite, limited to
+  one configured destination, and still trusts requests from its own origin.
 - Provider calls require network access and valid billing/credentials. Automated
   tests mock them; run a manual assistant turn for each configured provider.
 

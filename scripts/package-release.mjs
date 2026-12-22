@@ -16,7 +16,7 @@ const allowedPages = new Set([
   'index.html', 'es/index.html', 'en/index.html', 'help.html', 'speech-lab.html', 'version.json',
   'THIRD-PARTY-NOTICES.md', 'press-start-2p-OFL.txt',
 ]);
-const assets = /^(assets|character-examples|console-previews|demos|speech-demo|template-thumbnails)\/.+\.(?:css|glb|js|json|jpg|md|mp4|png|svg|wav|webm|webp|woff2|zip)$/i;
+const assets = /^(assets|console-previews|demos|speech-demo|template-thumbnails)\/.+\.(?:css|glb|js|json|jpg|md|mp4|png|svg|wav|webm|webp|woff2|zip)$/i;
 const files = new Map();
 for (const entry of await readdir(dist, { recursive: true, withFileTypes: true })) {
   if (entry.isDirectory()) continue;

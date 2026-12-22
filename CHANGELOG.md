@@ -6,6 +6,11 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
+- **My scenes**: several named scenes per browser, autosave every few seconds, up to five recovery copies and a question before unsaved work is replaced by another scene, a new one or an imported file.
+- Pairing between the browser and the local companion with a one-time code from the terminal. Without it, no local program can spend the provider keys of the companion.
+- The editor asks before an external agent deletes objects.
+- Nightly run of the whole browser suite in GitHub Actions, and `npm run templates:index`.
+- `LICENSE` with the ISC text that `package.json` already declared.
 - **Fuse and animate** in the object studio and `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and eleven clips (idle, walk, run, jump, wave, attack, hit, fall, talk, cheer and dance), in PSX, PS2 or PS3 budgets. PS3 adds normal, occlusion, roughness and metal maps. Mechanical objects should keep the current assembly.
 - Fused characters have sculpted hands, fists, shoes and paws, drawn eyes and mouths that blink and talk, and a painter that treats cloth, fur, leather, metal, wood, stone and skin differently.
 - Skeleton-first characters: one line per mass, limb or feature (`figure` and `figureGuide` in the Node API), with joints that free strokes can hang from. Hair, manes, beard, eight kinds of hat, seven kinds of eyewear, collar, belt, skirt, cape and shoulder pads fit the body from one line each, and `say` gives the character its lines. Horns, antennae, antlers, round and coiled shells, and `marks` for stripes, spots, patches, plates or checks on fur and clothes take one line each too.
@@ -23,6 +28,14 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Changed
 
+- The first load is about 2.4 MB of scripts and styles instead of 5.2 MB. Templates, the avatar forge and the assistant load when they are opened.
+- The viewport draws when something changes and rests the remaining time.
+- Pieces inside rotated groups move, turn and scale together along the axes on screen.
+- The OpenAI key for textures stays in memory, inside an isolated frame. A key left by an earlier version is taken out of the browser storage.
+- OpenCode receives only the environment variables that it needs.
+- The Spanish interface covers messages, hints and dialogs. On a phone the top bar takes one row.
+- Wrangler has a fixed version. The release check recognises Google, Hugging Face and Groq keys.
+- The six largest modules are split by responsibility. Finished planning notes moved to `docs/historia`, and the Mario and Cloud study from `public` to `docs/examples`, so the site no longer serves it.
 - The portable clip library was rebuilt with the new motion: 16 clips for the standard humanoid (attack, talk and dance are new) and better walk, run and jump for the other rigs. `scripts/forge-standard-clips.mjs` writes them.
 - In the two quadruped skeletons the hind quarters hang from the front ones, so the body no longer splits in a jump.
 
