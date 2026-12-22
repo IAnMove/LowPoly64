@@ -7,6 +7,8 @@ import { draw } from './object-drawing.js';
 import { failure } from './object-report.js';
 import { checkData } from './template-source.js';
 import { tidyFigure } from './figure-tidy.js';
+import { settle } from './figure-settle.js';
+import { hats, headwear } from './figure-headwear.js';
 
 const hex=/^#[\da-f]{6}(?::[a-z]+)?$/i,measure=/^\d{1,3}(?:\.\d)?(?:x\d{1,3}(?:\.\d)?){0,2}$/;
 const stances=['two','four','none','float'];
@@ -20,12 +22,12 @@ const poses={
 const words={
   name:[],say:[],stance:stances,trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],
   arms:['hand','cuff',...Object.keys(poses)],armL:['hand','cuff',...Object.keys(poses)],armR:['hand','cuff',...Object.keys(poses)],
-  ears:['point','round','long'],horns:['curl'],tail:['up','down','curl','tip'],wings:['up'],
-  hair:['short','long','spiky','bun','ponytail','pigtails'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
+  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','tip'],wings:['up'],
+  hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
   eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown'],
 };
 export const figureKeys=Object.freeze(Object.keys(words));
-const labels=new Set(['belly','snout','cheek','foot','hand','cuff','tip','pupil','buckle']);
+const labels=new Set(['band','belly','snout','cheek','foot','hand','cuff','tip','pupil','buckle']);
 
 function read(line,i){
   const path='/figure/'+i,fail=text=>invalid(path,text,undefined,'INVALID_FIGURE');
@@ -90,7 +92,7 @@ export function figureProgram(input){
     head:crown,headTop:[0,crown[1]+hh/2,crown[2]],face:face0(0,0)};
   let snout;
   if(head){
-    limb('head',0,['neck','head','cheek','snout','horn','eye','pupil','nose','mouth',...(get('ears')?.words[0]==='round'?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
+    limb('head',0,['neck','head','cheek','snout','horn','eye','pupil','nose','mouth',...(get('ears')?.words[0]==='round'||get('ears')&&!head.label.snout&&!get('tail')?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
     if(!head.color)head.fail('Indica el color de la cabeza.');
     // The jaw comes forward, so a face looks ahead instead of at the floor.
     put('head',head.color,'Y '+[[-.5,.4,.21],[-.42,.68,.12],[-.22,.92,.03],[.08,1,0],[.32,.86,0],[.45,.58,-.01],[.5,.3,-.02]].map(([y,s,z])=>at([0,crown[1]+y*hh,crown[2]+z*hd,s*hw,s*hd])).join(' '));
@@ -139,16 +141,26 @@ export function figureProgram(input){
   }
 
   const skull=(key,x)=>{if(!head)get(key).fail('Añade head antes de '+key+'.');return [x*hw/2,crown[1]+hh/2*Math.sqrt(1-x*x)*.92,crown[2]];};
-  const ears=get('ears');
-  if(ears){
+  const ears=get('ears'),person=!!head&&!snout&&!get('tail')&&!four&&(!!get('hair')||/:skin$/.test(head.color));
+  // People carry their ears at the sides, animals on top of the head.
+  if(ears&&(person||ears.words.includes('side'))){
+    const kind=ears.words.find(w=>w!=='side'&&w!=='down')??'round',[l,w=l*.62]=ears.size??[hh*.3],size=Math.min(l,hh*.5),x=.48*hw,y=crown[1]-.02*hh,color=ears.color??head.color;
+    if(kind==='round')put('ear*',color,'ball '+at([x,y,crown[2]])+' '+at([size*.42,size,Math.min(w,size)*.7]));
+    else put('ear*',color,'ribbon '+at([x*.94,y-size*.1,crown[2],w*.7,w*.5])+' '+at([x+l*.4,y+l*.2,crown[2]-l*.14,w*.8,w*.36])+' '+at([x+l*(kind==='long'?1:.8),y+l*(kind==='long'?.36:.55),crown[2]-l*.32,1.2,1]));
+  }else if(ears){
     const kind=ears.words[0]??'point',[l,w=l*.62]=ears.size??[hh*.45],p=skull('ears',.62),color=ears.color??head.color;
-    if(kind==='round')put('ear*',color,'ball '+at([p[0]*1.18,p[1]+l*.2,p[2]])+' '+at([w*1.5,l,w*.6]));
+    if(kind==='down'){
+      for(const side of [1,-1])limb('ear',side,['ear'],[side*.4*hw,crown[1]+.34*hh,p[2]],[side*(.5*hw+w*.24),crown[1]+.3*hh-l,p[2]+.08*hd]);
+      put('ear*',color,'ribbon '+at([.34*hw,crown[1]+.36*hh,p[2],w*.6,w*.4])+' '+at([.5*hw+w*.2,crown[1]+.3*hh-l*.3,p[2]+.03*hd,w,w*.36])+' '+at([.5*hw+w*.24,crown[1]+.3*hh-l*.75,p[2]+.07*hd,w*.94,w*.34])+' '+at([.5*hw+w*.2,crown[1]+.3*hh-l,p[2]+.08*hd,w*.4,1.4]));
+    }else if(kind==='round')put('ear*',color,'ball '+at([p[0]*1.18,p[1]+l*.2,p[2]])+' '+at([w*1.5,l,w*.6]));
     else for(const side of [1,-1])limb('ear',side,['ear'],[side*p[0],p[1],p[2]],[side*p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0)]);
-    if(kind!=='round')put('ear*',color,'ribbon '+at([p[0],p[1]-l*.14,p[2],w,w*.6])+' '+at([p[0]*1.12,p[1]+l*.5,p[2]-(kind==='long'?l*.1:0),w*(kind==='long'?1.05:.72),w*.42])+' '+at([p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0),kind==='long'?w*.5:1,1.2]));
+    if(kind!=='round'&&kind!=='down')put('ear*',color,'ribbon '+at([p[0],p[1]-l*.14,p[2],w,w*.6])+' '+at([p[0]*1.12,p[1]+l*.5,p[2]-(kind==='long'?l*.1:0),w*(kind==='long'?1.05:.72),w*.42])+' '+at([p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0),kind==='long'?w*.5:1,1.2]));
   }
   const horns=get('horns');
   if(horns){
     const [l,w=l*.3]=horns.size??[hh*.5],p=skull('horns',.4),curl=horns.words.includes('curl');
+    // Hair and hats are thicker than the skull.
+    if(get('hair')||get('hat')){p[0]*=1.2;p[1]+=.1*hh;}
     put('horn*',horns.color??'#E8D9B5','path '+at([p[0],p[1]-l*.12,p[2],w])+' '+at([p[0]+l*(curl?.45:.18),p[1]+l*.5,p[2]-l*.15,w*.7])+' '+at([p[0]+l*(curl?.3:.22),p[1]+l*(curl?.85:1),p[2]+l*(curl?.3:-.3),1]));
   }
   const tail=get('tail');
@@ -173,6 +185,13 @@ export function figureProgram(input){
   const fur=c=>c.includes(':')?c:c+':fur',slices=rows=>'Y '+rows.map(at).join(' ');
   worn('hair',true,(row,[l],word='short')=>{
     const c=fur(row.color),[cx,cy,cz]=crown;
+    if(four||word==='mane'){
+      // A mane runs down the neck, or around the face of who stands on two.
+      if(four)put('hair',c,'path '+at([0,cy+.42*hh,cz+.3*hd,.2*hw])+' '+at([0,cy+.52*hh,cz-.12*hd,.32*hw])+' '+at([0,cy+.12*hh,cz-.56*hd,.4*hw])+' '+at([0,(cy+nape[1])/2+.1*H,(cz+nape[2])/2-NT*.62,NT*.7])+' '+at([0,top+.02*H,nape[2]-NT*.7,NT*.3]));
+      else put('hair',c,slices([[0,cy-.62*hh,cz-.16*hd,.8*hw,.5*hd],[0,cy-.3*hh,cz-.2*hd,1.42*hw,.8*hd],[0,cy+.14*hh,cz-.2*hd,1.5*hw,.84*hd],[0,cy+.5*hh,cz-.18*hd,1.14*hw,.72*hd],[0,cy+.7*hh,cz-.2*hd,.5*hw,.4*hd]]));
+      return;
+    }
+    if(get('hat')&&word==='spiky')word='short';
     put('hair',c,slices([[0,cy+.04*hh,cz-.2*hd,.98*hw,.78*hd],[0,cy+.22*hh,cz-.1*hd,1.1*hw,1.02*hd],[0,cy+.4*hh,cz-.05*hd,.98*hw,.98*hd],[0,cy+.54*hh,cz-.05*hd,.66*hw,.68*hd],[0,cy+.6*hh,cz-.05*hd,.3*hw,.3*hd]]));
     if(word==='long'){
       const down=l??hh*1.1;
@@ -186,6 +205,11 @@ export function figureProgram(input){
     }else if(word==='bun')put('bun',c,'ball '+at([0,cy+.52*hh,cz-.34*hd])+' '+at([.46*hw,.42*hh,.46*hd]));
     else if(word==='ponytail'){const d=l??hh*1.2;limb('hair',0,['ponytail'],[0,cy+.24*hh,cz-.5*hd],[0,cy+.2*hh-d,cz-.7*hd],{mid:[0,cy+.1*hh,cz-.84*hd]});put('ponytail',c,'path '+at([0,cy+.28*hh,cz-.46*hd,.2*hw])+' '+at([0,cy+.2*hh,cz-.8*hd,.32*hw])+' '+at([0,cy+.2*hh-d*.6,cz-.86*hd,.3*hw])+' '+at([0,cy+.2*hh-d,cz-.7*hd,1.5]));}
     else if(word==='pigtails'){const d=l??hh*.9;for(const side of [1,-1])limb('hair',side,['pigtail'],[side*.5*hw,cy+.1*hh,cz-.16*hd],[side*.66*hw,cy-d,cz-.06*hd],{mid:[side*.74*hw,cy,cz-.15*hd]});put('pigtail*',c,'path '+at([.46*hw,cy+.12*hh,cz-.16*hd,.16*hw])+' '+at([.72*hw,cy+.04*hh,cz-.16*hd,.28*hw])+' '+at([.74*hw,cy-d*.5,cz-.12*hd,.28*hw])+' '+at([.66*hw,cy-d,cz-.06*hd,1.5]));}
+  });
+  worn('hat',true,(row,size,word)=>{
+    const {strokes:parts,top:tip}=headwear({word,size,color:row.color,band:row.label.band,crown,hh,hw,hd,at});
+    for(const [id,color,body] of parts)put(id,color,body);
+    points.headTop=[0,tip,crown[2]-.05*hd];
   });
   worn('beard',true,(row,[l=hh*.42])=>{
     const y=crown[1]-.3*hh,z=crown[2]+.3*hd;
@@ -206,7 +230,7 @@ export function figureProgram(input){
     put('pad*',row.color,'ball '+at([s[0]+w*.14,s[1]+h*.08,s[2]])+' '+at([w,h*.8,w*1.05]));
   });
   // The eyes and the mouth are strokes here and fine drawing on the skin.
-  const wild=!!(snout||tail||four||ears&&!head?.color?.endsWith(':skin'));
+  const wild=!!(snout||tail||four||ears&&!person);
   const face={flesh:'head',nose:'nose',bare:['head','cheek','snout','ear','nose',...(neck?.color&&neck.color!==main?['neck']:[])],wild,hide:[],features:[]};
   const rel=v=>[v[0],v[1]-mid,v[2]].map(c=>+(c/100).toFixed(4)),plain=c=>c?.slice(0,7),dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
   const feature=(kind,p,n,w,h,style,side=1)=>{
@@ -268,9 +292,11 @@ function mended(input,options){
     const drawn=issue.path?.match(/^\/draw\/(\d+)/)?.[1],written=issue.path?.match(/^\/figure\/(\d+)/)?.[1];
     const bad=drawn!==undefined?free[+drawn-(count-free.length)]:free.includes(+written)?+written:undefined;
     if(bad===undefined)break;
+    const id=lines[bad].split(' ')[1];for(let n=notes.length;n--;)if(notes[n]==='Color de «'+id+'»')notes.splice(n,1);
     notes.push('Quita «'+lines[bad].slice(2,40)+'»: '+issue.suggestion);lines.splice(bad,1);
   }
-  return {...result,figure:lines,repairs:notes};
+  const closer=result.ok&&settle(lines,result.strokes,text=>notes.push(text)),again=closer&&figure({figure:closer},options);
+  return again?.ok?{...again,figure:closer,repairs:notes}:{...result,figure:lines,repairs:notes};
 }
 
 export function figure(input,{repair=false,...options}={}){
@@ -288,13 +314,13 @@ export function figure(input,{repair=false,...options}={}){
 
 export const figureGuide=(brief,limit=26)=>[
   'Design one original game character from its skeleton. Decide proportions first, then the silhouette, then two or three features nobody would forget. The program builds the body, joints, skin and animation.',
-  'Return JSON only {"figure":[strings]}. At most '+limit+' short strings. Centimetres, whole numbers. Sizes are heightxwidthxdepth, limbs are lengthxthickness. Colours are #RRGGBB.',
-  'Masses: "name ...", "stance two|four|none|float", "trunk #c 42x34x28 belly #c", "neck #c 8x10", "head #c 34x36x32 snout 12x14 #c cheek #c". Only trunk is required.',
-  'Limbs: "legs #c 30x12 foot #c", "arms #c 34x9 down|out|up|forward|hips|carry hand #c". Replace one side with armL or armR to break the symmetry.',
-  'Features: "ears #c 14x10 point|round|long", "horns #c 16x5 curl", "tail #c 40x9 up|down|curl tip #c", "wings #c 40x22 up", "eyes #c 8 pupil #c calm|wide|sleepy|angry|happy|sad", "nose #c 5", "mouth #c 12 smile|open|frown".',
-  'Clothes and hair fit the body on their own: "hair #c 20 short|long|spiky|bun|ponytail|pigtails", "beard #c 14", "collar #c 5", "belt #c 5 buckle #c", "skirt #c 24x52", "cape #c 60x44", "pads #c 15", and "cuff #c" at the end of arms. A colour may carry its material, as in #c:metal, #c:fur, #c:leather, #c:cloth, #c:skin or #c:light.',
-  'Anything else is a free stroke that starts with + and a unique id: "+ id #c ball X,Y,Z W,H,D", "+ id #c box X,Y,Z W,H,D", "+ id #c path X,Y,Z,D X,Y,Z,D" or "+ id #c Y X,Y,Z,W,D ..." with slices going up. X right, Y up, +Z to the viewer. id* mirrors a stroke.',
-  'Hang free strokes on joints instead of guessing coordinates: @handL @handR @head @headTop @face @chest @back @hip @tailTip, with an offset such as @handR+0-10+4. Sink each one slightly into its support.',
+  'Return JSON only {"figure":[strings]}. At most '+limit+' short strings. Centimetres, whole numbers. Sizes are heightxwidthxdepth, limbs are lengthxthickness. #c is a colour as #RRGGBB, with a material when it matters: #RRGGBB:metal, :cloth, :leather, :fur, :skin, :wood, :stone or :light. The numbers below only show the notation. Choose your own: trunks go from 20 to 90, heads from 16 to 60, legs from 8 to 70.',
+  'Masses: "name ...", "stance two|four|none|float", "trunk #c 42x34x28", "neck #c 8x10", "head #c 34x36x32". Only trunk is required. Animals add "belly #c" to trunk and "snout 12x14 #c" to head, from 6 long for a flat face to 40 for a long muzzle. On four legs the trunk is deeper than it is wide, as in 40x34x80, and there are no arms.',
+  'Limbs: "legs #c 30x12 foot #c", "arms #c 34x9 down|out|up|forward|hips|carry hand #c cuff #c". Use armL and armR when each arm does something different.',
+  'Features: "eyes #c 8 pupil #c calm|wide|sleepy|angry|happy|sad", "nose #c 5", "mouth #c 12 smile|open|frown", "ears #c 14x10 point|round|long|down", "horns #c 16x5 curl", "tail #c 40x9 up|down|curl tip #c", "wings #c 40x22 up".',
+  'Clothes and hair fit the body on their own: "hair #c 20 short|long|spiky|bun|ponytail|pigtails|mane", "beard #c 14", "hat #c 20x50 cap|brim|cone|tall|crown|hood|helmet band #c", "collar #c 5", "belt #c 5 buckle #c", "skirt #c 24x52", "cape #c 60x44", "pads #c 15".',
+  'Anything else is a free stroke with a unique id: "+ id #c ball X,Y,Z W,H,D", "+ id #c box X,Y,Z W,H,D", "+ id #c path X,Y,Z,D X,Y,Z,D" or "+ id #c Y X,Y,Z,W,D ..." with slices going up. X right, Y up, +Z to the viewer. id* mirrors a stroke.',
+  'Hang free strokes on joints instead of guessing coordinates: @handL @handR @headTop @face @chest @back @hip @tailTip, with an offset such as @handR+0-10+4. @face, @chest and @back are points on the surface, so depth offsets there stay under 3. What a character holds tells its trade. A staff is "+ staff #c:wood path @handR+0-30+3,4 @handR+0+50+3,4", a blade "+ blade #c:metal Y @handR+0+6+3,6,2 @handR+0+44+3,5,2 @handR+0+54+3,1,1", a bag "+ bag #c:leather box @handL+0-16+2 26,22,12".',
   'Give it a voice with one to three lines "say ...", in the language of the brief. Players read them when they talk to the character.',
   'Character: '+brief,
 ].join('\n');

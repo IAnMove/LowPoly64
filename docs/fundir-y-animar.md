@@ -41,12 +41,13 @@ beard #2A1C18 18
 collar #E8DEC8 5
 belt #3A2418 6 buckle #D9B24A
 skirt #A8324A 24x52
+hat #1F5563 20x46 brim band #D9B24A
 cape #A8324A 60x44
 pads #D9B24A:metal 16
 eyes #FFFFFF 9 pupil #3F7FD0 angry
 ```
 
-`hair` admite `short`, `long`, `spiky`, `bun`, `ponytail` o `pigtails`. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
+`hair` admite `short`, `long`, `spiky`, `bun`, `ponytail`, `pigtails` o `mane`, que en un cuerpo de cuatro patas baja por el cuello. `hat` admite `cap`, `brim`, `cone`, `tall`, `crown`, `hood` o `helmet`, y lo que cuelgue de `@headTop` se apoya encima. `ears` admite `point`, `round`, `long` o `down`; en una cara humana salen a los lados de la cabeza. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
 
 Medidas en centímetros. `stance` admite `two`, `four`, `none` o `float`. Con `float` el cuerpo flota y los trazos que cuelgan de la cadera se mueven como tentáculos. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
 
@@ -56,7 +57,8 @@ Un modelo pequeño suele escribir el plan casi bien. El estudio lee el texto con
 
 - Quita saludos, listas, numeración, bloques de código y objetos JSON.
 - Traduce colores por su nombre en español o inglés, tonos de tres cifras, `cm` y sinónimos como `body`, `apron` o `scarf`.
-- Completa el tronco o la cabeza cuando faltan.
+- Completa el tronco o la cabeza cuando faltan, y alarga un cuerpo de cuatro patas más ancho que largo.
+- Acerca al cuerpo o a la mano los adornos que quedan flotando sin tocar nada.
 - Descarta hasta ocho trazos libres imposibles y conserva el resto del personaje.
 
 Un plan correcto pasa sin cambios.

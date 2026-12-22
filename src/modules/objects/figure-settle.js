@@ -1,0 +1,50 @@
+// Models often take @face, @chest or @headTop for the middle of the body and
+// add half of it again, so a letter or a visor floats in the air. A free piece
+// that touches nothing goes back to the surface it was hung on.
+const numbers=w=>w.split(',').map(Number);
+
+// Boxes in centimetres along every stroke, mirrored copies included.
+function bounds(stroke){
+  const [id,,shape,...points]=stroke.split(/\s+/),rows=points.map(numbers),out=[];
+  const half=/^(?:path|ribbon\w*)$/.test(shape)?([,,,d=4])=>[d/2,d/2,d/2]:shape==='Y'?([,,,w,d=w])=>[w/2,.5,d/2]:shape==='Z'?([,,,w,h=w])=>[w/2,h/2,.5]:null;
+  const steps=half?rows.slice(1).map((r,i)=>[rows[i],r]):rows.length>1?[[rows[0]]]:[];
+  for(const step of steps)for(const side of id.endsWith('*')?[1,-1]:[1]){
+    const ends=step.map(r=>({c:[r[0]*side,r[1],r[2]],h:half?half(r):rows[1].slice(0,3).map(v=>v/2)}));
+    const box={lo:[0,1,2].map(a=>Math.min(...ends.map(e=>e.c[a]-e.h[a]))),hi:[0,1,2].map(a=>Math.max(...ends.map(e=>e.c[a]+e.h[a])))};
+    if(box.lo.concat(box.hi).every(Number.isFinite))out.push(box);
+  }
+  return out;
+}
+const touch=(a,b)=>a.some(p=>b.some(q=>[0,1,2].every(i=>p.lo[i]<q.hi[i]+1.5&&p.hi[i]>q.lo[i]-1.5)));
+
+// lines are the plan and strokes what it drew, with the free ones at the end.
+export function settle(lines,strokes,note){
+  const free=lines.flatMap((l,i)=>l.startsWith('+')?[i]:[]),boxes=strokes.map(bounds),from=strokes.length-free.length,held=new Set(strokes.map((_,i)=>i).filter(i=>i<from));let changed=false;
+  // What touches the body holds what touches it in turn.
+  for(let more=true;more;){more=false;for(let i=from;i<strokes.length;i++)if(!held.has(i)&&[...held].some(k=>touch(boxes[i],boxes[k]))){held.add(i);more=true;}}
+  const out=[...lines];
+  free.forEach((at,k)=>{
+    const mine=boxes[from+k],words=lines[at].split(' '),spots=words.slice(4).filter(w=>w.startsWith('@')).map(w=>w.match(/^@(face|chest|back|headTop|handL|handR|tailTip)([+-][\d.]+)([+-][\d.]+)([+-][\d.]+)(,.*)?$/));
+    if(held.has(from+k)||!mine.length||!spots.length||spots.some(s=>!s||s[1]!==spots[0][1]))return;
+    if(/^(?:hand|tail)/.test(spots[0][1])){
+      // Something held comes to the hand along the way it was pushed out.
+      if(spots.length>1)return;
+      const d=[2,3,4].map(i=>Number(spots[0][i])),far=Math.hypot(...d),half=Math.max(...mine.map(b=>Math.min(...d.map((v,a)=>Math.abs(v)>.01?(b.hi[a]-b.lo[a])/2*far/Math.abs(v):1e9)))),k=Math.min(1,(half+1)/far);
+      if(!(k<1))return;
+      out[at]=words.map(w=>w.startsWith('@')?'@'+spots[0][1]+d.map(v=>(v<0?'':'+')+ +(v*k).toFixed(1)).join('')+(spots[0][5]??''):w).join(' ');
+      changed=true;note('Acerca «'+words[1]+'» al cuerpo');return;
+    }
+    const up=spots[0][1]==='headTop',axis=up?1:2,sign=spots[0][1]==='back'?-1:1,moves=spots.map(s=>Number(s[2+axis])*sign);
+    // Its inner side ends half a centimetre under the surface.
+    const half=(Math.max(...mine.map(b=>b.hi[axis]))-Math.min(...mine.map(b=>b.lo[axis])))/2,far=(Math.min(...moves)+Math.max(...moves))/2,step=far-half+.5;
+    if(step<=0)return;
+    let i=0;
+    out[at]=words.map((w,p)=>{
+      if(p<4||!w.startsWith('@'))return w;
+      const s=spots[i++],d=[s[2],s[3],s[4]].map(Number);d[axis]-=step*sign;
+      return '@'+s[1]+d.map(v=>(v<0?'':'+')+ +v.toFixed(1)).join('')+(s[5]??'');
+    }).join(' ');
+    changed=true;note('Acerca «'+words[1]+'» al cuerpo');
+  });
+  return changed?out:null;
+}

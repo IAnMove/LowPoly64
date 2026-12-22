@@ -23,7 +23,7 @@ test('lists, units, colour names and synonyms mean the same as the short notatio
 
 test('missing masses are completed and what is not understood is reported, never hidden',()=>{
   const {lines,notes}=tidyFigure({figure:['stance quadruped','trunk #6B4630','eyes white 12','saddle #9E2438','tail #26201C 40x8 flowing down','tail #26201C 10x8']});
-  assert.deepEqual(lines,['stance four','trunk #6B4630 40x32x26','head #6B4630 30x32x30','eyes #F4F1EA 12','tail #26201C 40x8 down']);
+  assert.deepEqual(lines,['stance four','trunk #6B4630 40x32x64','head #6B4630 30x32x30','eyes #F4F1EA 12','tail #26201C 40x8 down']);
   assert.equal(notes.length,6);assert.match(notes.join(' '),/saddle.*flowing.*Repite tail.*trunk.*head/s);
 });
 
@@ -37,4 +37,45 @@ test('one bad free stroke does not lose the character, and strict callers still 
   // The mended plan is a correct one from then on.
   assert.equal(figure({figure:mended.figure}).ok,true);
   for(const empty of [{figure:[]},'Claro, aquí tienes tu personaje.'])assert.equal(figure(empty,{repair:true}).ok,false);
+});
+
+const body=['trunk #5B6B7A 42x34x28','legs #5B6B7A 30x12','arms #5B6B7A 34x9 down'],face='head #F2C9A0:skin 34x36x32';
+const parsed=line=>{const [id,color,shape,...points]=line.split(' ');return {id,color,shape,points:points.map(p=>p.split(',').map(Number))};};
+const drawn=(lines,options)=>{const result=figure({figure:lines},options);assert.equal(result.ok,true,JSON.stringify(result.issues));return result;};
+
+test('a hat is one line, sits on the head and lifts what stands on it',()=>{
+  const bare=drawn([...body,face,'+ gem #D9B24A ball @headTop+0+2+0 4,4,4']);
+  for(const kind of ['cap','brim','cone','tall','crown','hood','helmet']){
+    const worn=drawn([...body,face,'hat #1F5563 20x46 '+kind+' band #D9B24A','+ gem #D9B24A ball @headTop+0+2+0 4,4,4']);
+    assert.ok(worn.strokes.length>bare.strokes.length,kind);
+    const gem=r=>parsed(r.strokes.find(l=>l.startsWith('gem '))).points[0][1];
+    assert.ok(gem(worn)>gem(bare),kind);
+  }
+  assert.match(tidyFigure({figure:[...body,face,'hat #1F5563 bowler']}).lines.join('|'),/hat #1F5563 (?:brim|tall|cap)/);
+});
+
+test('people have ears at the sides, animals on top, and a mane follows the neck of a horse',()=>{
+  const ear=lines=>parsed(drawn(lines).strokes.find(l=>/^ear/.test(l))).points[0];
+  const person=ear([...body,face,'hair #3A2412 20 short','ears #F2C9A0 14x8 point']),fox=ear([...body,'head #C8552C:fur 34x36x32 snout 12x14 #F4F0E4','ears #C8552C 14x8 point']);
+  assert.ok(fox[1]>person[1]+6);
+  const horse=['stance four','trunk #6B3F22 40x34x80','neck #6B3F22 30x18','head #7A4A28 26x22x28 snout 24x15 #3A2314','hair #2B1A10 mane'];
+  const mane=drawn(horse).strokes.map(parsed).filter(s=>s.color.startsWith('#2B1A10')).flatMap(s=>s.points.map(p=>p[1]));
+  assert.ok(Math.max(...mane)-Math.min(...mane)>24);
+});
+
+test('ornaments left in the air come to the body, held things to the hand, and good ones stay',()=>{
+  const plan=[...body,face,'+ visor #20303A box @face+0+4+30 20,8,2','+ medal #D9B24A ball @chest+0+4+0 5,5,2','+ cup #FFFFFF box @handR+0+40+0 6,8,6'];
+  const mended=drawn(plan,{repair:true}),notes=mended.repairs.join(' ');
+  assert.match(notes,/visor/);assert.match(notes,/cup/);assert.doesNotMatch(notes,/medal/);
+  const z=id=>parsed(mended.strokes.find(l=>l.startsWith(id+' '))).points[0][2];
+  assert.ok(z('visor')<25);
+  // Reading the mended plan again finds nothing else to do.
+  assert.deepEqual(figure({figure:mended.figure},{repair:true}).repairs,[]);
+  for(const id of figureIds)assert.deepEqual(figure({figure:catalogFigure(id).figure},{repair:true}).repairs,[],id);
+});
+
+test('a stray detail joins its limb, and a wide body on four legs grows long',()=>{
+  const {lines}=tidyFigure({figure:['stance four','trunk #6B4630 40x40x30','cuff #D9B24A']});
+  assert.equal(lines[1],'trunk #6B4630 40x40x64');
+  assert.match(tidyFigure({figure:[...body,'cuff #D9B24A']}).lines.join('|'),/arms #5B6B7A 34x9 down cuff #D9B24A/);
 });
