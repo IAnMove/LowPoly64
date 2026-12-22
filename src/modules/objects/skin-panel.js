@@ -110,7 +110,7 @@ export function openSkinPanel({recipe,onDesign}={}){
         b.onclick=()=>{move=name;view.play(name);all('[data-move]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};return b;
       }));
       view.play(move);
-      if(clips.length)rememberCharacter({glb:new Uint8Array(buffer),name:done.name});
+      if(clips.length)rememberCharacter({glb:new Uint8Array(buffer),name:done.name,...(kind==='mesh'?{}:{design:source.design,joints:source.joints})});
       const from=kind==='mesh'?s.before+' △':s.pieces+lang(' piezas',' pieces');
       find('[data-facts]').textContent=from+' → 1 '+lang('malla','mesh')+' · '+s.triangles+' △ · '+s.texture+' px'+(s.bones?' · '+s.bones+lang(' huesos',' bones')+' · '+clips.length+lang(' movimientos',' moves'):'')+' · '+Math.round(s.bytes/1024)+' KB';
       const loose=result.skin?.loose??[];

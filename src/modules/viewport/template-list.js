@@ -155,6 +155,9 @@ function getTemplateLabel(template) {
   return TEMPLATE_I18N[template.id] ? t(TEMPLATE_I18N[template.id]) : template.name;
 }
 
+/** Every name of the catalogue by id, in the current language. */
+export const catalogNames = () => Object.fromEntries([...getCategories().values()].flat().map((template) => [template.id, getTemplateLabel(template)]));
+
 function getTemplateListLabel(template) {
   const label = getTemplateLabel(template);
   const roleKey = normalizeAssetRoleKey(getTemplateAssetRole(template));
