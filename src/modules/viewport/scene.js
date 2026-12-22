@@ -447,13 +447,18 @@ function animate(timestamp) {
     return;
   }
   state.orbitControls.update();
-  const alive = !calm.matches && !state.generationId && !state.animationMode && (people.size > 0 || figures.active(state.userObjects));
+  // Reduced motion stops the breathing nobody asked for. A clip that somebody
+  // started on a figure keeps going.
+  const idle = !state.generationId && !state.animationMode, breathing = idle && !calm.matches && people.size > 0;
+  const alive = breathing || idle && figures.active(state.userObjects);
   if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state, alive)) return;
   updateAnimationMixer(delta);
   updateBones();
   if (alive) {
-    people.prepare();
-    people.pose((timestamp ?? 0) / 1000, held);
+    if (breathing) {
+      people.prepare();
+      people.pose((timestamp ?? 0) / 1000, held);
+    }
     figures.pose((timestamp ?? 0) / 1000, state.userObjects, held);
   }
   try {
