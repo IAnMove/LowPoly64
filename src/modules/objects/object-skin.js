@@ -151,17 +151,25 @@ function build(pieces,look,figure,joints,face){
   const body=joints&&new Set([joints.trunk,...joints.limbs.flatMap(l=>l.parts),'neck','belly']),prop=p=>body&&!body.has(p.part.name.replace(/_X$/,''))&&p.volume<.035*total&&!long(p);
   // A nose of the same colour grows out of the face.
   const bare=new Set(joints?.face?.bare),skull=joints?.face&&soft.find(p=>p.part.name===joints.face.flesh),grown=p=>skull&&bare.has(p.part.name)&&colorKey(p)===colorKey(skull)||p.part.name===joints?.face?.nose&&skull&&Math.hypot(...p.color.map((v,a)=>v-skull.color[a]))<60;
-  let base=soft.filter(p=>!counted(p)&&!thin(p)&&((p.volume>.004*total||long(p))&&!prop(p)||grown(p))||made.some(b=>b.from===p));
+  // The rims of a pair of glasses are never flesh nor paint.
+  const crisp=new Set(joints?.face?.crisp),rim=p=>crisp.has(p.part.name.replace(/_X$/,''));
+  let base=soft.filter(p=>!rim(p)&&!counted(p)&&!thin(p)&&((p.volume>.004*total||long(p))&&!prop(p)||grown(p))||made.some(b=>b.from===p));
   for(const b of made){
     b.distance=capsule(b.a,b.b,b.ra,b.rb);
     const r=Math.max(b.ra,b.rb),lo=b.a.map((v,a)=>Math.min(v,b.b[a])-r),hi=b.a.map((v,a)=>Math.max(v,b.b[a])+r);
     b.near=sample(grid,lo,hi,margin,b.distance);
   }
   const side=p=>{const x=centre(p)[0]-(root.lo[0]+root.hi[0])/2;return Math.abs(x)<.25*(p.hi[0]-p.lo[0])?0:Math.sign(x);};
-  const state={grid,height,span,ground,root,side,base,made,contact,pieces,ends:[],sculpted:[]};
+  const state={grid,height,span,ground,root,marks:joints?.marks,side,base,made,contact,pieces,ends:[],sculpted:[]};
   anatomy(state,joints);
   if(figure)ends(state,look);
   base=state.base;
+  // A wing or a fin thinner than a cell would come out full of holes, and
+  // its torn edges would take the triangles of the whole body.
+  for(const p of base){
+    const lean=sheetness(p),want=1.7*grid.size;
+    if(lean<want)for(let i=0;i<p.near.values.length;i++)p.near.values[i]-=(want-lean)/2;
+  }
   // Blend each half with the centre and join both with a plain minimum.
   // Two boots standing side by side never melt into one.
   const skin=new Float32Array(grid.length).fill(1e9);
@@ -195,7 +203,7 @@ function build(pieces,look,figure,joints,face){
     for(let i=0;i<t.length;i+=9)check(...[0,1,2].map(a=>(t[i+a]+t[i+3+a]+t[i+6+a])/3));
     p.rise=rise;
     if(buried)continue;
-    (rise<.028*span&&!p.glow&&!made.some(b=>b.to===p)?painted:kept).push(p);
+    (rise<.028*span&&!p.glow&&!rim(p)&&!made.some(b=>b.to===p)?painted:kept).push(p);
   }
   Object.assign(state,{kept,painted});
   const all=skin.slice();
@@ -216,6 +224,14 @@ function build(pieces,look,figure,joints,face){
   const mesh=decimate(dense,Math.round(target),detail);
   const hover=loose.filter(p=>kept.includes(p)&&!pieces.some(q=>q!==p&&contact(p,q)));
   return Object.assign(state,{moved:pieces.filter(p=>p.moved),loose:hover,skin,all,mesh,detail,front});
+}
+
+// Thickness of a piece that is wide in two directions, or Infinity.
+function sheetness(p){
+  let area=0;const t=p.tris;
+  for(let i=0;i<t.length;i+=9)area+=Math.hypot(...faceVector([t[i],t[i+1],t[i+2]],[t[i+3],t[i+4],t[i+5]],[t[i+6],t[i+7],t[i+8]]))/2;
+  const thick=2*p.volume/area,[,wide]=p.hi.map((v,a)=>v-p.lo[a]).sort((a,b)=>b-a);
+  return wide>7*thick&&wide*wide>2*p.volume/thick*.35?thick:Infinity;
 }
 
 function lighter({tris},target){
@@ -638,5 +654,5 @@ function placed({trunk,face},pieces){
   const root=pieces.find(p=>p.part.name===trunk);
   if(!root)return;
   const mid=centre(root),rgb=c=>typeof c==='string'?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):c;
-  return {...face,features:face.features.map(f=>({...f,at:f.at.map((v,a)=>v+mid[a]),style:Object.fromEntries(Object.entries(f.style).map(([k,v])=>[k,['white','iris','line','brow','color'].includes(k)?rgb(v):v]))}))};
+  return {...face,...(face.mask?{mask:{...face.mask,at:face.mask.at.map((v,a)=>v+mid[a]),color:rgb(face.mask.color)}}:{}),features:face.features.map(f=>({...f,at:f.at.map((v,a)=>v+mid[a]),style:Object.fromEntries(Object.entries(f.style).map(([k,v])=>[k,['white','iris','line','brow','color'].includes(k)?rgb(v):v]))}))};
 }

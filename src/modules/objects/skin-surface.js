@@ -8,6 +8,7 @@ import { pieceColor, project } from './skin-atlas.js';
 import { paintProbe } from './skin-paint.js';
 import { blend, drawEye, drawLid, drawMouth, drawMuzzle, luma } from './skin-face.js';
 import { detailPalette, surfaceDetail } from './surface-detail.js';
+import { markPattern } from './skin-marks.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const step=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -151,8 +152,14 @@ export function surfacePainter(state,tris,look,{images,face}={}){
     const size=piece.hi.map((v,a)=>v-piece.lo[a]),axis=size.indexOf(Math.max(...size)),p=[x,y,z].map((v,a)=>v/((a===axis?9:.9)*U));
     return noise(p[0]+4,p[1]+.5*noise(...p),p[2]);
   }
+  const prints=new Map();
+  for(const m of state.marks??[]){
+    const on=bytes(m.on),print={ink:bytes(m.ink),cover:markPattern(m,{noise,texel:texelSize}),invert:m.invert};
+    for(const s of new Set([...by.values(),...sources]))if(s.color.every((v,a)=>v===on[a]))prints.set(s,print);
+  }
   function pigment(s,b,x,y,z,n,out,edge){
-    const [r,g,c]=s.color;out[0]=r;out[1]=g;out[2]=c;
+    const [r,g,c]=s.color,print=prints.get(s);out[0]=r;out[1]=g;out[2]=c;
+    if(print){const k=print.cover(s,x,y,z);blend(out,print.ink,print.invert?1-k:k);}
     const cloud=noise(x/(7*U)+5,y/(7*U),z/(7*U))-.5,kind=s.kind;let k=1+.1*cloud;
     if(kind==='fur'){
       const big=strand(s,x,y,z,1.5*U,6*U),hair=strand(s,x,y,z,.6*U,3.6*U);
@@ -220,7 +227,14 @@ export function surfacePainter(state,tris,look,{images,face}={}){
     if(mark.art&&m[2]>.05&&c>-.5)mark.art(a,b,out,texel);
   }
   const features=face?.features??[],watched=new Set(features.map(f=>f.piece).filter(Boolean));
-  function facial(s,{texel,patch},x,y,z,n,out){
+  function facial(s,{texel,patch,piece},x,y,z,n,out){
+    const mask=face.mask;
+    if(mask&&!piece&&s.frame.polar&&s.kind===body&&!s.small){
+      // Wide around each eye, narrow over the nose and towards the ears.
+      const u=Math.abs(x-mask.at[0]),q=y-mask.at[1],r=z-mask.at[2],side=Math.max(0,(u-mask.x)/(mask.w-mask.x)),tall=mask.h*(u<mask.x?.5+.5*step(.25,.8,u/mask.x):1-.7*side);
+      const lift=u<mask.x?.12*mask.h*(1-u/mask.x):.45*mask.h*side*side,k=step(-1.2*texel,1.2*texel,tall-Math.abs(q-lift))*step(-.35*mask.w,-.1*mask.w,r);
+      if(k){const light=Math.min(1.1,.55+.5*luma(out)/(luma(s.color)||1));blend(out,mask.color.map(c=>c*light),k);}
+    }
     for(const f of features){
       const live=patch?.feature===f;
       // A nose keeps its own colour. A cap can hide the brow.

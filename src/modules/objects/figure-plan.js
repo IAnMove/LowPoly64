@@ -10,7 +10,10 @@ import { tidyFigure } from './figure-tidy.js';
 import { raise, settle } from './figure-settle.js';
 import { hats, headwear } from './figure-headwear.js';
 import { eyewears, eyewear } from './figure-eyewear.js';
+import { hornKinds, horns as hornStrokes } from './figure-horns.js';
 import { wingKinds, wings as wingStrokes } from './figure-wings.js';
+import { shell as shellStrokes, shells } from './figure-shell.js';
+import { markings } from './skin-marks.js';
 
 const hex=/^#[\da-f]{6}(?::[a-z]+)?$/i,measure=/^\d{1,3}(?:\.\d)?(?:x\d{1,3}(?:\.\d)?){0,2}$/;
 const stances=['two','four','none','float'];
@@ -22,14 +25,14 @@ const poses={
   forward:[[.3,-.75,.5],[-.05,.02,1]],hips:[[.95,-.6,0],[-.8,-.5,.3]],carry:[[.4,-.95,.2],[-.5,.2,.9]],
 };
 const words={
-  name:[],say:[],stance:stances,trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],
+  name:[],say:[],stance:stances,trunk:['belly'],belly:[],snout:[],neck:[],head:['snout','cheek'],legs:['foot'],
   arms:['hand','cuff','pincer',...Object.keys(poses)],armL:['hand','cuff','pincer',...Object.keys(poses)],armR:['hand','cuff','pincer',...Object.keys(poses)],
-  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','fin','tip'],wings:['up',...wingKinds],
-  hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
+  ears:['point','round','long','down','side'],horns:[...hornKinds,'tip'],tail:['up','down','curl','fin','tip'],wings:['up',...wingKinds],
+  hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],shell:[...shells,'rim'],marks:[...markings,'clothes'],
   eyewear:eyewears,eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown'],
 };
 export const figureKeys=Object.freeze(Object.keys(words));
-const labels=new Set(['band','belly','snout','cheek','foot','hand','cuff','tip','pupil','buckle']);
+const labels=new Set(['band','belly','snout','cheek','foot','hand','cuff','tip','pupil','buckle','rim']);
 
 function read(line,i){
   const path='/figure/'+i,fail=text=>invalid(path,text,undefined,'INVALID_FIGURE');
@@ -65,6 +68,11 @@ export function figureProgram(input){
     by.set(r.key,r);
   }
   const get=k=>by.get(k),trunk=get('trunk');
+  // The belly and the snout may be written inside their mass or on their own.
+  for(const [part,host] of [['belly','trunk'],['snout','head']])if(by.has(part)){
+    if(!by.has(host))by.get(part).fail('Añade '+host+' antes de '+part+'.');
+    by.get(host).label[part]??=by.get(part);
+  }
   if(!trunk?.size||!trunk.color)invalid('/figure','Falta trunk con color y medidas, por ejemplo «trunk #2F5D8A 42x34x28».',undefined,'INVALID_FIGURE');
   const four=get('stance')?.words[0]==='four',floats=get('stance')?.words[0]==='float',none=floats||get('stance')?.words[0]==='none'||!get('legs');
   // A lamp is a solid of its own, so a whole body of light would not fuse.
@@ -99,7 +107,7 @@ export function figureProgram(input){
     head:crown,headTop:[0,crown[1]+hh/2,crown[2]],face:face0(0,0)};
   let snout;
   if(head){
-    limb('head',0,['neck','head','cheek','snout','horn','eye','pupil','nose','mouth','eyewear','eyewearStrap','eyewearSnout','eyewearBridge','eyewearArm','eyewearChain',...(get('ears')?.words[0]==='round'||get('ears')&&!head.label.snout&&(!get('tail')||trailing)?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
+    limb('head',0,['neck','head','cheek','snout','horn','hornTip','hornFork','eye','pupil','nose','mouth','eyewear','eyewearStrap','eyewearSnout','eyewearBridge','eyewearArm','eyewearChain',...(get('ears')?.words[0]==='round'||get('ears')&&!head.label.snout&&(!get('tail')||trailing)?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
     if(!head.color)head.fail('Indica el color de la cabeza.');
     // The jaw comes forward, so a face looks ahead instead of at the floor.
     put('head',head.color,'Y '+[[-.5,.4,.21],[-.42,.68,.12],[-.22,.92,.03],[.08,1,0],[.32,.86,0],[.45,.58,-.01],[.5,.3,-.02]].map(([y,s,z])=>at([0,crown[1]+y*hh,crown[2]+z*hd,s*hw,s*hd])).join(' '));
@@ -151,7 +159,7 @@ export function figureProgram(input){
   const ears=get('ears'),person=!!head&&!snout&&(!get('tail')||trailing)&&!four&&(!!get('hair')||/:skin$/.test(head.color));
   // People carry their ears at the sides, animals on top of the head.
   if(ears&&(person||ears.words.includes('side'))){
-    const kind=ears.words.find(w=>w!=='side'&&w!=='down')??'round',[l,w=l*.62]=ears.size??[hh*.3],size=Math.min(l,hh*.5),x=.48*hw,y=crown[1]-.02*hh,color=ears.color??head.color;
+    const kind=ears.words.find(w=>w!=='side'&&w!=='down')??(person?'round':'point'),[l,w=l*.62]=ears.size??[hh*.3],size=Math.min(l,hh*.5),x=.48*hw,y=crown[1]-.02*hh,color=ears.color??head.color;
     if(kind==='round')put('ear*',color,'ball '+at([x,y,crown[2]])+' '+at([size*.42,size,Math.min(w,size)*.7]));
     else put('ear*',color,'ribbon '+at([x*.94,y-size*.1,crown[2],w*.7,w*.5])+' '+at([x+l*.4,y+l*.2,crown[2]-l*.14,w*.8,w*.36])+' '+at([x+l*(kind==='long'?1:.8),y+l*(kind==='long'?.36:.55),crown[2]-l*.32,1.2,1]));
   }else if(ears){
@@ -165,10 +173,10 @@ export function figureProgram(input){
   }
   const horns=get('horns');
   if(horns){
-    const [l,w=l*.3]=horns.size??[hh*.5],p=skull('horns',.4),curl=horns.words.includes('curl');
+    const word=horns.words[0],[l,w=l*(word==='antenna'||word==='antlers'?.16:.3)]=horns.size??[hh*.5],p=skull('horns',.4);
     // Hair and hats are thicker than the skull.
     if(get('hair')||get('hat')){p[0]*=1.2;p[1]+=.1*hh;}
-    put('horn*',horns.color??'#E8D9B5','path '+at([p[0],p[1]-l*.12,p[2],w])+' '+at([p[0]+l*(curl?.45:.18),p[1]+l*.5,p[2]-l*.15,w*.7])+' '+at([p[0]+l*(curl?.3:.22),p[1]+l*(curl?.85:1),p[2]+l*(curl?.3:-.3),1]));
+    for(const [id,c,body] of hornStrokes({word,l,w,p,color:horns.color??'#E8D9B5',tip:horns.label.tip?.color,crown,hh,hd,at}))put(id,c,body);
   }
   const tail=get('tail');
   if(tail){
@@ -198,6 +206,7 @@ export function figureProgram(input){
   }
 
   // Clothes and hair are measured from the body, so they always fit it.
+  const plain=c=>c?.slice(0,7),dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
   const worn=(key,host,fn)=>{const row=get(key);if(!row)return;if(host&&!head)row.fail('Añade head antes de '+key+'.');if(!row.color)row.fail('Indica el color de '+key+'.');fn(row,row.size??[],row.words[0]);};
   const fur=c=>c.includes(':')?c:c+':fur',slices=rows=>'Y '+rows.map(at).join(' ');
   worn('hair',true,(row,[l],word='short')=>{
@@ -250,11 +259,22 @@ export function figureProgram(input){
     const s=four?[W*.4,mid+.3*H,D*.36]:[W*.46,base+.86*H,0];
     put('pad*',row.color,'ball '+at([s[0]+w*.14,s[1]+h*.08,s[2]])+' '+at([w,h*.8,w*1.05]));
   });
+  // The colours of the skin that carry a pattern, and the ink of each one.
+  const marks=[],print=(on,ink,kind,size,more)=>marks.push({on:on.slice(0,7).toUpperCase(),ink:ink.slice(0,7).toUpperCase(),kind,size:+(size/100).toFixed(4),along:four?2:1,...more});
+  worn('shell',false,(row,size,word)=>{
+    // A shell never shares the exact colour of the body, or both would be printed.
+    const color=row.color.replace(/^#(.{6})/,(all,c)=>all.toUpperCase()===main.slice(0,7).toUpperCase()?'#'+((parseInt(c,16)^1).toString(16).padStart(6,'0')):all);
+    const made=shellStrokes({word,size,color,rim:row.label.rim?.color,four,H,W,D,base,at});
+    for(const [id,c,body] of made.strokes)put(id,c,body);
+    points.back=made.back;
+    if(word==='spiral')print(color,row.label.rim?.color??dark(color,.55),'coil',made.width);
+    else print(color,dark(color,.62),'mosaic',W*.24,{loose:true,invert:true});
+  });
   // The eyes and the mouth are strokes here and fine drawing on the skin.
   // Bodies without clothes are furry, except those with pincers.
-  const shell=[both,get('armL'),get('armR')].some(r=>r?.words.includes('pincer')),wild=!shell&&!!(snout||tail&&!trailing||four||ears&&!person);
+  const armour=[both,get('armL'),get('armR')].some(r=>r?.words.includes('pincer')),wild=!armour&&!!(snout||tail&&!trailing||four||ears&&!person);
   const face={flesh:'head',nose:'nose',bare:['head','cheek','snout','ear','nose',...(neck?.color&&neck.color!==main?['neck']:[])],wild,hide:[],features:[]};
-  const rel=v=>[v[0],v[1]-mid,v[2]].map(c=>+(c/100).toFixed(4)),plain=c=>c?.slice(0,7),dark=(c,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
+  const rel=v=>[v[0],v[1]-mid,v[2]].map(c=>+(c/100).toFixed(4));
   const feature=(kind,p,n,w,h,style,side=1)=>{
     const l=Math.hypot(...n),z=n.map(v=>+(v/l).toFixed(4)),r=Math.hypot(z[2],z[0])||1,u=[z[2]/r*side,0,-z[0]/r*side].map(v=>+v.toFixed(4)),s=side;
     const v=[(z[1]*u[2]-z[2]*u[1])*s,(z[2]*u[0]-z[0]*u[2])*s,(z[0]*u[1]-z[1]*u[0])*s].map(c=>+c.toFixed(4));
@@ -265,6 +285,8 @@ export function figureProgram(input){
     const made=eyewear({word,size,color:row.color,eye:{x:p[0],y:p[1],z:p[2],w,h},crown,hh,hw,hd,snout,hair:get('hair')||get('hat'),at});
     for(const [id,color,body] of made.strokes)put(id,color,body);
     seen=made.eyes;speaks=made.mouth!==false;
+    if(made.crisp)face.crisp=made.crisp;
+    if(made.mask)face.mask={at:rel([0,p[1],crown[2]]),x:+(p[0]/100).toFixed(4),w:+(hw/200).toFixed(4),h:+(made.mask.h/100).toFixed(4),color:plain(row.color)};
   });
   if(eyes){
     if(!head)eyes.fail('Añade head antes de eyes.');
@@ -297,12 +319,21 @@ export function figureProgram(input){
     }
     face.hide.push('mouth');
   }
+  worn('marks',false,(row,[size],word='spots')=>{
+    // Clothes over fur keep their colour: the pattern is that of the animal.
+    // A tail tells which of the two colours is its own.
+    const far=(a,b)=>Math.hypot(...[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16)));
+    const animal=wild&&!row.words.includes('clothes'),own=animal&&head&&far(head.color,main)>90&&!(get('tail')?.color&&far(get('tail').color,main)<=48)?head.color:main;
+    // Shades of one colour are one coat.
+    const coat=new Set(['trunk','neck','head','legs','arms','armL','armR','ears','tail','skirt'].map(k=>get(k)?.color??own).filter(c=>far(c,own)<=48).map(c=>plain(c).toUpperCase()));
+    for(const on of coat)print(on,row.color,word,size??W*(word==='patches'?.36:word==='mosaic'?.26:.16),{loose:animal});
+  });
   for(const {text,fail} of free)strokes.push(text.replace(/@([a-zA-Z]+)((?:[+-]\d+(?:\.\d)?){0,3})/g,(_,id,move)=>{
     if(!Object.hasOwn(points,id))fail('No existe el punto @'+id+'. Hay '+Object.keys(points).join(', ')+'.');
     const d=(move.match(/[+-][\d.]+/g)??[]).map(Number);
     return at(points[id].map((v,a)=>v+(d[a]??0)));
   }));
-  return {name:(get('name')?.text||source.name||'Figura').slice(0,80),draw:strokes,points,joints:{trunk:'trunk',limbs,...(floats?{floats}:{}),...(head?{face}:{}),...(says.length?{says}:{})}};
+  return {name:(get('name')?.text||source.name||'Figura').slice(0,80),draw:strokes,points,joints:{trunk:'trunk',limbs,...(floats?{floats}:{}),...(head?{face}:{}),...(marks.length?{marks}:{}),...(says.length?{says}:{})}};
 }
 
 // With repair, a plan from a small model is read for what it means, and a
@@ -338,15 +369,17 @@ export function figure(input,{repair=false,...options}={}){
   }catch(error){return failure(error,input,'figure');}
 }
 
-export const figureGuide=(brief,limit=28)=>[
+// language is a name in English, such as Spanish. A brief of three words is
+// too short for a small model to recognise it.
+export const figureGuide=(brief,limit=28,language='')=>[
   'Design one original game character from its skeleton. Decide proportions first, then the silhouette, then two or three features nobody would forget. The program builds the body, joints, skin and animation.',
-  'Return JSON only {"figure":[strings]}. At most '+limit+' short strings. Centimetres, whole numbers. Sizes are heightxwidthxdepth, limbs are lengthxthickness. #c is a colour as #RRGGBB, with a material when it matters: #RRGGBB:metal, :cloth, :leather, :fur, :skin, :wood, :stone or :light. The numbers below only show the notation. Choose your own: trunks go from 20 to 90, heads from 16 to 60, legs from 8 to 70.',
-  'Masses: "name ...", "stance two|four|none|float", "trunk #c 42x34x28", "neck #c 8x10", "head #c 34x36x32". Only trunk is required. Paint trunk, arms and legs like the clothes that cover them. Animals add "belly #c" to trunk and "snout 12x14 #c" to head, from 6 long for a flat face to 40 for a long muzzle. On four legs the trunk is deeper than it is wide, as in 40x34x80, and it needs no arms. With float there are no legs, and a tail with down or fin takes their place.',
-  'Limbs: "legs #c 30x12 foot #c", "arms #c 34x9 down|out|up|forward|hips|carry hand #c cuff #c". Use armL and armR when each arm does something different. An arm that holds something upright is forward. End the line with pincer for a crab or a machine.',
-  'Features: "eyes #c 8 pupil #c calm|wide|sleepy|angry|happy|sad", "nose #c 5", "mouth #c 12 smile|open|frown", "ears #c 14x10 point|round|long|down", "horns #c 16x5 curl", "tail #c 40x9 up|down|curl|fin tip #c", "wings #c 40x26 up feather|bat|bug".',
-  'Clothes and hair fit the body on their own, so never draw them by hand: "hair #c 20 short|long|spiky|bun|ponytail|pigtails|mane", "beard #c 14", "hat #c 20x50 cap|brim|cone|tall|chef|crown|hood|helmet band #c", "eyewear #c glasses|goggles|monocle|visor|patch|mask", "collar #c 5", "belt #c 5 buckle #c", "skirt #c 24x52", "cape #c 60x44", "pads #c 15". Wear only what suits the character.',
-  'Anything else is a free stroke with a unique id: "+ id #c ball X,Y,Z W,H,D", "+ id #c box X,Y,Z W,H,D", "+ id #c path X,Y,Z,D X,Y,Z,D" or "+ id #c Y X,Y,Z,W,D ..." with slices going up. X right, Y up, +Z to the viewer. id* mirrors a stroke.',
-  'Hang free strokes on joints instead of guessing coordinates: @handL @handR @headTop @face @chest @back @hip @tailTip, with an offset such as @handR+0-10+4. @face, @chest and @back are points on the surface, so depth offsets there stay under 3. What a character holds tells its trade, so invent the object that fits and build it from two to four strokes. A staff is "+ staff #c:wood path @handR+0-30+3,4 @handR+0+50+3,4", a blade "+ blade #c:metal Y @handR+0+6+3,6,2 @handR+0+44+3,5,2 @handR+0+54+3,1,1", a round shield "+ shield #c:metal ball @handL+4+0+4 34,34,5", a bag "+ bag #c:leather box @handL+0-16+2 26,22,12".',
+  'Return JSON only {"figure":[strings]}. At most '+limit+' short strings. Centimetres, whole numbers. Sizes are heightxwidthxdepth, limbs are lengthxthickness. Write a real colour wherever you read #RRGGBB, with a material when it matters: #8B4513:leather, :cloth, :metal, :fur, :skin, :wood, :stone or :light. The numbers below only show the notation. Choose your own: trunks go from 20 to 90, heads from 16 to 60, legs from 8 to 70.',
+  'Masses: "name ...", "stance two|four|none|float", "trunk #RRGGBB 42x34x28", "neck #RRGGBB 8x10", "head #RRGGBB 34x36x32". Only trunk is required. Paint trunk, arms and legs like the clothes that cover them. Animals add "belly #RRGGBB" and "snout 12x14 #RRGGBB", from 6 long for a flat face to 40 for a long muzzle. On four legs the trunk is deeper than it is wide, as in 40x34x80, and it needs no arms. Without a legs line it crawls like a snail. With float there are no legs, and a tail with down or fin takes their place.',
+  'Limbs: "legs #RRGGBB 30x12 foot #RRGGBB", "arms #RRGGBB 34x9 down|out|up|forward|hips|carry hand #RRGGBB cuff #RRGGBB". Use armL and armR when each arm does something different. An arm that holds something upright is forward. End the line with pincer for a crab or a machine.',
+  'Features, only those the character would have: "eyes #RRGGBB 8 pupil #RRGGBB calm|wide|sleepy|angry|happy|sad", "nose #RRGGBB 5", "mouth #RRGGBB 12 smile|open|frown", "ears #RRGGBB 14x10 point|round|long|down", "horns #RRGGBB 16x5 curl|single|antenna|antlers", "tail #RRGGBB 40x9 up|down|curl|fin tip #RRGGBB", "wings #RRGGBB 40x26 up feather|bat|bug", "shell #RRGGBB round|spiral rim #RRGGBB", "marks #RRGGBB stripes|spots|patches|mosaic|checks" for the pattern of a tiger, a cow, a giraffe or a shirt.',
+  'Clothes and hair fit the body on their own, so never draw them by hand: "hair #RRGGBB 20 short|long|spiky|bun|ponytail|pigtails|mane", "beard #RRGGBB 14", "hat #RRGGBB 20x50 cap|brim|cone|tall|chef|crown|hood|helmet band #RRGGBB", "eyewear #RRGGBB glasses|goggles|monocle|visor|patch|mask|mouthmask", "collar #RRGGBB 5", "belt #RRGGBB 5 buckle #RRGGBB", "skirt #RRGGBB 24x52", "cape #RRGGBB 60x44", "pads #RRGGBB 15". Choose the few that suit the character.',
+  'Anything else is a free stroke, a line that starts with + and a unique id: "+ id #RRGGBB ball X,Y,Z W,H,D", "+ id #RRGGBB box X,Y,Z W,H,D", "+ id #RRGGBB path X,Y,Z,D X,Y,Z,D" or "+ id #RRGGBB Y X,Y,Z,W,D ..." with slices going up. X right, Y up, +Z to the viewer. id* mirrors a stroke.',
+  'Hang free strokes on joints instead of guessing coordinates: @handL @handR @headTop @face @chest @back @hip @tailTip, with an offset such as @handR+0-10+4. @face, @chest and @back are points on the surface, so depth offsets there stay under 3. What a character holds tells its trade, so invent the object that fits and build it from two to four strokes. A staff is "+ staff #RRGGBB:wood path @handR+0-30+3,4 @handR+0+50+3,4", a blade "+ blade #RRGGBB:metal Y @handR+0+6+3,6,2 @handR+0+44+3,5,2 @handR+0+54+3,1,1", a round shield "+ shield #RRGGBB:metal ball @handL+4+0+4 34,34,5", a bag "+ bag #RRGGBB:leather box @handL+0-16+2 26,22,12".',
   'Give it a voice with one to three lines "say ...". Players read them when they talk to the character.',
-  'Write name and say in the language of this request: '+brief,
+  'Write name and say in '+(language||'the language of this request')+': '+brief,
 ].join('\n');
