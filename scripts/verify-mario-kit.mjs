@@ -20,7 +20,7 @@ for (const name of ['mario.glb', 'mario-speaking-svg.glb', 'mario-speaking-cutou
   assert.equal(bytes.readUInt32LE(0), 0x46546c67);
   const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
   clips[name] = gltf.animations.map(clip => clip.name);
-  assert.equal(clips[name].length, name === 'mario.glb' ? 13 : 14);
+  assert.equal(clips[name].length, name === 'mario.glb' ? 16 : 17);
   if (name !== 'mario.glb') assert.ok(clips[name].includes('speech'));
 }
 const phonetic = JSON.parse(await zip.file('audio/phrase.rhubarb.json').async('string'));

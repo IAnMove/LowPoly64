@@ -15,7 +15,7 @@ const names={black:'#1C1A20',white:'#F4F1EA',gray:'#8A8F98',grey:'#8A8F98',silve
   green:'#4C8A46',lime:'#8CBF3F',olive:'#6F7A3C',teal:'#2A8583',turquoise:'#3FB3AE',cyan:'#4CC3D9',blue:'#2F5D9E',navy:'#26365C',indigo:'#3E3A82',purple:'#6A3F8F',violet:'#7D55B8',magenta:'#B53C8C',pink:'#E08AA6',
   negro:'#1C1A20',blanco:'#F4F1EA',gris:'#8A8F98',rojo:'#B8322E',naranja:'#D9772E',amarillo:'#E3C13F',marron:'#6B4630',verde:'#4C8A46',azul:'#2F5D9E',morado:'#6A3F8F',rosa:'#E08AA6',dorado:'#D9B24A',plateado:'#B4BCC6',
   wood:'#8A5A33:wood',wooden:'#8A5A33:wood',metal:'#9AA4AF:metal',steel:'#9AA4AF:metal',iron:'#5F6870:metal',bronze:'#A9713A:metal',leather:'#6B4630:leather',stone:'#8C8A84:stone',bone:'#E6DCC3',skin:'#D9A074:skin',madera:'#8A5A33:wood',cuero:'#6B4630:leather'};
-const filler=new Set('with and of the a an color colour size tall wide high height width depth length thick thickness long: con y de el la color: in is on at his her its'.split(' '));
+const filler=new Set('with and of the a an color colour size tall wide high height width depth length thick thickness long: con y de el la color: in is on at his her its long'.split(' '));
 const shapes='ball|box|cyl|cone|ring|path|ribbon|ribbonxz|ribbonyz|pad|padxz|padyz|loft|loftz|block|blockz|sheet|oval|sphere|cylinder|cube|tube|line';
 const shapeNames={sphere:'ball',cylinder:'cyl',cube:'box',tube:'path',line:'path'};
 const points='handL handR head headTop face chest back hip tailTip footL footR'.split(' ');
@@ -86,7 +86,7 @@ const allowed={stance:['two','four','none','float'],trunk:['belly'],neck:[],head
   eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown']};
 allowed.armL=allowed.armR=allowed.arms;
 const stances={biped:'two',standing:'two',upright:'two',human:'two',humanoid:'two','2':'two',quadruped:'four',beast:'four','4':'four',floating:'float',flying:'float',hover:'float',fly:'float','0':'none',legless:'none'};
-const near={standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'long',happy:'smile',grin:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
+const near={standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'long',happy:'smile',grin:'smile',smiling:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
 
 function fit({key,words},note){
   const list=allowed[key],seen={},out=[];let into='';
@@ -122,7 +122,8 @@ export function tidyFigure(input){
     if(!text||/^[{}[\]]+$/.test(text)||/^(?:\/\/|#\s)/.test(text)||/^figure\b/i.test(text))continue;
     if(text.startsWith('+')){out.push(stroke(text.slice(1).trim(),used,note));continue;}
     const row=trait(text,note);
-    if(!row){note('«'+text.slice(0,40)+'»');continue;}
+    // Chatter around the plan has no colour and no measure.
+    if(!row){if(/[#\d]/.test(text))note('«'+text.slice(0,40)+'»');continue;}
     if(typeof row==='string'){if(row.startsWith('say ')||!had.has('name'))out.push(row);if(row.startsWith('name '))had.add('name');continue;}
     if(had.has(row.key)){note('Repite '+row.key);continue;}
     had.add(row.key);out.push(fit(row,note));

@@ -50,6 +50,17 @@ eyes #FFFFFF 9 pupil #3F7FD0 angry
 
 Medidas en centímetros. `stance` admite `two`, `four`, `none` o `float`. Con `float` el cuerpo flota y los trazos que cuelgan de la cadera se mueven como tentáculos. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
 
+#### Planes de modelos pequeños
+
+Un modelo pequeño suele escribir el plan casi bien. El estudio lee el texto con tolerancia y te enseña lo que ha cambiado en **Arreglado al leer**:
+
+- Quita saludos, listas, numeración, bloques de código y objetos JSON.
+- Traduce colores por su nombre en español o inglés, tonos de tres cifras, `cm` y sinónimos como `body`, `apron` o `scarf`.
+- Completa el tronco o la cabeza cuando faltan.
+- Descarta hasta ocho trazos libres imposibles y conserva el resto del personaje.
+
+Un plan correcto pasa sin cambios.
+
 ### Pintar con un modelo de imagen
 
 Descarga las vistas de frente y espalda, píntalas sin mover la silueta y cárgalas. El color se proyecta sobre el atlas. Lo que ninguna de las dos vistas muestra conserva su pintura anterior.
@@ -95,3 +106,5 @@ import { figure, retroMesh, skinGLB } from 'lowpoly64-editor/object-api';
 const built = figure({ figure: ['trunk #1F5563 38x32x26', 'legs #274A57 24x11'] });
 const { glb } = skinGLB(built.design, { look: 'ps2', joints: built.joints });
 ```
+
+`figure(input, { repair: true })` aplica la misma lectura tolerante. Devuelve además `figure`, las líneas ya limpias, y `repairs`, la lista de cambios. Sin esa opción un plan incorrecto devuelve sus errores.

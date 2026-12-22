@@ -157,7 +157,7 @@ test('all mouth modes survive GLB reuse and file audio is captured without a mic
       disposeSpeechClone(reused); state.userObjects.remove(imported); state.selectedMesh = null;
       return report;
     });
-    expect(result.moved).toBe(true); expect(result.clips).toBe(14); expect(result.anchor.parent).toBe('HEAD'); expect(result.oldMouthRemoved).toBe(true);
+    expect(result.moved).toBe(true); expect(result.clips).toBe(17); expect(result.anchor.parent).toBe('HEAD'); expect(result.oldMouthRemoved).toBe(true);
   }
   await page.locator('#speech-record').click();
   await expect(page.locator('#speech-live')).toHaveAttribute('data-recording', 'true');

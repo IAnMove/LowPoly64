@@ -41,7 +41,9 @@ export function hand({at,radius,along,side,rod}){
     parts.push(chain(pose.fingers.map(([u,w],i)=>[.5+(u-.5)*reach,f*pose.spread[i],w]),pose.width));
   }
   parts.push(chain(pose.thumb,pose.thumbWidth));
-  const back=at.map((c,a)=>c-unit(along)[a]*r*1.1),wrist=capsule(back,world(-.2,0,0),.52*r,.52*r);
+  // A gripping palm sits beside the forearm: its wrist starts thin, hidden
+  // inside the sleeve, or it would show through the cloth.
+  const back=at.map((c,a)=>c-unit(along)[a]*r*1.1),wrist=capsule(back,world(-.2,0,0),(rod?.24:.52)*r,.52*r);
   const centre=world(...pose.palm),half=[.56,.6,.3].map(v=>v*r),round=.24*r;
   const palm=(x,y,z)=>{
     const q=[x-centre[0],y-centre[1],z-centre[2]],e=[d,t,n].map((axis,a)=>Math.abs(dot(q,axis))-half[a]+round);

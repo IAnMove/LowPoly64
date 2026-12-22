@@ -106,7 +106,7 @@ For a custom object, choose **AI → Objeto**. Open a previous Flash run to comp
 
 ## Create a retro cast
 
-Open **RETRO CAST · AI** and start from one of twelve original characters. Change the face, clothing and accessories, compare full and lightweight geometry and try the 13 animations. Export a GLB, a short recipe, or an eight-direction PNG sprite sheet. **AI & recipes** includes examples, a guide to copy into a model and offline edits. For local models run `npm run agent:dev`, select Ollama in the agent panel and choose **Crear personaje**. See the [Spanish guide and example recipes](docs/reparto-retro.md).
+Open **RETRO CAST · AI** and start from one of twelve original characters. Change the face, clothing and accessories, compare full and lightweight geometry and try the 16 animations. Export a GLB, a short recipe, or an eight-direction PNG sprite sheet. **AI & recipes** includes examples, a guide to copy into a model and offline edits. For local models run `npm run agent:dev`, select Ollama in the agent panel and choose **Crear personaje**. See the [Spanish guide and example recipes](docs/reparto-retro.md).
 
 ## Play a console template
 

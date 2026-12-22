@@ -19,7 +19,7 @@ test('a skeleton in lines becomes a moving character, takes paint and enters the
   await panel.locator('[data-figure] summary').click();
   await panel.getByLabel('Plan de la figura').fill('```json\n'+JSON.stringify({figure:['trunk #1F5563 38x32x26','head #C8552C 34x40x34','legs #274A57 24x11','arms #1F5563 30x9 down hand #C8552C']})+'\n```');
   await panel.getByRole('button',{name:'Construir y animar'}).click();
-  await expect(facts).toContainText('9 movimientos',{timeout:40000});
+  await expect(facts).toContainText('11 movimientos',{timeout:40000});
   await expect(file).toBeEnabled();
   await panel.getByRole('button',{name:'Correr'}).click();
   await expect(panel.getByRole('button',{name:'Correr'})).toHaveAttribute('aria-pressed','true');

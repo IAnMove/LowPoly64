@@ -31,7 +31,7 @@ Para un modelo pequeño basta con indicar la consola. Las claves opcionales `var
 
 Para N64 usa `spring` o `autumn`. Para PS1 usa `rain` o `snow`. El cambio de ambiente sustituye la paleta y las piezas estacionales. Cualquier base del catálogo puede recorrer ambos escenarios.
 
-**Añadir escena** inserta dos grupos editables juntos. Puedes deshacer la inserción en un paso. **JSON** guarda la receta que acepta **Importar JSON**. **GLB** guarda el escenario y el personaje con 13 animaciones. El movimiento de las aspas y del tren, el clima, el fondo lejano y la recogida de objetos pertenecen al visor. Guarda el proyecto completo para conservar los retoques manuales de las piezas.
+**Añadir escena** inserta dos grupos editables juntos. Puedes deshacer la inserción en un paso. **JSON** guarda la receta que acepta **Importar JSON**. **GLB** guarda el escenario y el personaje con 16 animaciones. El movimiento de las aspas y del tren, el clima, el fondo lejano y la recogida de objetos pertenecen al visor. Guarda el proyecto completo para conservar los retoques manuales de las piezas.
 
 Las [ocho recetas de prueba](examples/console-llms.json) contienen la petición, el modelo, los campos reconocidos y los tokens de salida. Copia solo el objeto `recipe` para abrir una de ellas. En modo guiado el editor identifica el ambiente, fija los rasgos pedidos y delega las decisiones restantes en el modelo. Para evaluar la guía por separado puedes repetir los encargos sin esa ayuda.
 
@@ -88,7 +88,7 @@ Los valores válidos se generan desde [el catálogo del editor](../src/modules/c
 
 ## Exportar
 
-- **GLB** incluye la geometría y las 13 animaciones. Prueba la marcha, el salto y el saludo para comprobar si los accesorios se cruzan con la ropa.
+- **GLB** incluye la geometría y las 16 animaciones. Prueba la marcha, el salto y el saludo para comprobar si los accesorios se cruzan con la ropa.
 - **PNG 8×8** genera una imagen transparente de 1024 × 1024 píxeles. Cada celda mide 128 × 128. Las columnas avanzan por ocho instantes de la animación elegida y las filas giran la cámara 45° desde la vista frontal. Para un ciclo reproduce una fila de izquierda a derecha.
 - **JSON** guarda las decisiones del diseño. El importador admite el archivo `.cast.json`, el objeto corto con `base` y el grupo completo. Para conservar cambios en los vértices, exporta el grupo completo o guarda la escena.
 
