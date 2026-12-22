@@ -1,5 +1,5 @@
 // Turn an assembly of loose solids into one low-poly skin with a painted
-// atlas, a skeleton and two clips. The design itself is never modified.
+// atlas, a skeleton and a shared set of moves. The design itself is never modified.
 import { zlibSync } from 'three/addons/libs/fflate.module.js';
 import { invalid } from './object-assembly.js';
 import { resultHeader, withObject } from './object-report.js';
@@ -9,6 +9,7 @@ import { rgbPng } from './rgb-png.js';
 import { capsule, eachCell, fieldGrid, lookup, pieceDistance, sample, skinPieces, smin } from './skin-field.js';
 import { decimate, faceVector, surfaceNets, unit } from './skin-mesh.js';
 import { bake, charts, pack, pieceColor, project, shade } from './skin-atlas.js';
+import { paintProbe, sheetFrame, skinSheet } from './skin-paint.js';
 import { clips, limbs, limbWeights, skeleton, supportTree } from './skin-rig.js';
 
 export const skinLooks=Object.freeze({
@@ -101,7 +102,7 @@ function bridges(pieces,touch,height,figure,root){
   return {made,loose};
 }
 
-function build(pieces,look,figure){
+function build(pieces,look,figure,joints){
   const grid=fieldGrid(pieces,76),height=Math.max(...pieces.map(p=>p.hi[1]))-Math.min(...pieces.map(p=>p.lo[1]));
   const span=grid.size*76,ground=Math.min(...pieces.map(p=>p.lo[1])),margin=.07*span;
   for(const p of pieces)p.near=sample(grid,p.lo,p.hi,margin,(x,y,z)=>pieceDistance(p,x,y,z));
@@ -113,7 +114,7 @@ function build(pieces,look,figure){
   // The trunk is central, low and bulky. A big head alone never wins.
   const axis=soft.reduce((s,p)=>s+centre(p)[0]*p.volume,0)/total,rank=p=>(centre(p)[1]-ground)/height-.3*p.volume/largest;
   const trunk=soft.filter(p=>Math.abs(centre(p)[0]-axis)<.2*(p.hi[0]-p.lo[0])&&p.lo[1]>ground+.02*height&&p.volume>.08*largest);
-  const root=[...(trunk.length?trunk:soft)].sort((a,b)=>rank(a)-rank(b))[0];
+  const root=joints&&soft.find(p=>p.part.name===joints.trunk)||[...(trunk.length?trunk:soft)].sort((a,b)=>rank(a)-rank(b))[0];
   const cache=new Map();
   const contact=(a,b)=>{
     const key=pieces.indexOf(a)*4096+pieces.indexOf(b);
@@ -135,15 +136,17 @@ function build(pieces,look,figure){
     const f=field.get(p).fill(1e9);eachCell(grid,p.near,(c,v)=>{f[c]=v;});p.moved=true;
     cache.clear();
   }
+  // A rod thinner than the grid would vanish when it is fused.
+  const thin=p=>{const l=Math.hypot(...p.hi.map((v,a)=>v-p.lo[a]));return Math.sqrt(p.volume/l)<1.25*grid.size&&l>5*grid.size;};
   const touch=[];
-  pieces.forEach((a,i)=>pieces.slice(i+1).forEach(b=>{const c=contact(a,b);if(c&&(c.deep>0||!a.soft||!b.soft))touch.push([a,b]);}));
+  pieces.forEach((a,i)=>pieces.slice(i+1).forEach(b=>{const c=contact(a,b);if(c&&(c.deep>0||!a.soft||!b.soft||thin(a)||thin(b)))touch.push([a,b]);}));
   const {made,loose}=bridges(pieces,touch,height,figure,root);
 
   // Petals and other counted repetitions keep the gaps the author drew.
   const counted=p=>p.part.radial?.count>2||p.part.repeat?.count>2;
   // A stalk or a tail counts by its length, unless the grid cannot hold it.
   const long=p=>{const l=Math.hypot(...p.hi.map((v,a)=>v-p.lo[a]));return l>.14*height&&Math.sqrt(p.volume/l)>1.4*grid.size;};
-  const base=soft.filter(p=>!counted(p)&&(p.volume>.004*total||long(p))||made.some(b=>b.from===p));
+  const base=soft.filter(p=>!counted(p)&&!thin(p)&&(p.volume>.004*total||long(p))||made.some(b=>b.from===p));
   for(const b of made){
     b.distance=capsule(b.a,b.b,b.ra,b.rb);
     const r=Math.max(b.ra,b.rb),lo=b.a.map((v,a)=>Math.min(v,b.b[a])-r),hi=b.a.map((v,a)=>Math.max(v,b.b[a])+r);
@@ -169,13 +172,13 @@ function build(pieces,look,figure){
   const isBase=new Set(base),kept=[],painted=[];
   for(const p of pieces)if(!isBase.has(p)){
     let rise=0,buried=true;
-    for(let i=0;i<p.tris.length;i+=3){
-      const d=lookup(grid,skin,p.tris[i],p.tris[i+1],p.tris[i+2]);
-      rise=Math.max(rise,d);if(d>0)buried=false;
-    }
+    const check=(...v)=>{const d=lookup(grid,skin,...v);rise=Math.max(rise,d);if(d>0)buried=false;},t=p.tris;
+    for(let i=0;i<t.length;i+=3)check(t[i],t[i+1],t[i+2]);
+    // Both ends of a mast can be buried while its middle is in plain sight.
+    for(let i=0;i<t.length;i+=9)check(...[0,1,2].map(a=>(t[i+a]+t[i+3+a]+t[i+6+a])/3));
     p.rise=rise;
     if(buried)continue;
-    (rise<.028*span&&!p.glow?painted:kept).push(p);
+    (rise<.028*span&&!p.glow&&!made.some(b=>b.to===p)?painted:kept).push(p);
   }
   const all=skin.slice();
   for(const p of kept)eachCell(grid,p.near,(c,v)=>{all[c]=Math.min(all[c],v);});
@@ -214,14 +217,18 @@ function triangles(state){
   return tris;
 }
 
-function paintAtlas(state,tris,look){
+function paintAtlas(state,tris,look,images){
   const {grid,all,base,painted,made,detail,span,height,ground}=state,sources=[...base,...painted];
   const list=charts(tris,t=>t.piece?1.1:detail(t.p[0].map((v,a)=>(v+t.p[1][a]+t.p[2][a])/3))>1?2:1);
   const layout=pack(list,look.texture);
   const lightField={grid,field:all,lo:ground,height,amount:look.paint};
+  const picked=images&&paintProbe(images,state);
   const texel=(t,w)=>{
     const p=[0,1,2].map(a=>t.p[0][a]*w[0]+t.p[1][a]*w[1]+t.p[2][a]*w[2]);
     const n=unit([0,1,2].map(a=>t.n[0][a]*w[0]+t.n[1][a]*w[1]+t.n[2][a]*w[2]));
+    // An artist's picture already carries its light. Only a hint is added.
+    const picture=picked?.(p,n);
+    if(picture)return shade([...picture],p,n,{...lightField,amount:.25*look.paint});
     if(t.piece){
       const color=pieceColor(t.piece,t.i,w[1],w[2]);
       return t.piece.glow?color:shade([...color],p,n,{...lightField,open:Math.min(...t.piece.hi.map((v,a)=>v-t.piece.lo[a]))<3*grid.size});
@@ -239,7 +246,22 @@ function paintAtlas(state,tris,look){
   return bake(tris,list,layout,look.texture,texel,look.bits);
 }
 
-function rig(state,tris){
+// A plan that starts from the skeleton already knows its limbs. Its points
+// are relative to the trunk. Loose extras still follow their support.
+function declaredLimbs({limbs},base,{parent},root){
+  const mid=centre(root),owner=new Map();
+  const parts=limbs.map(l=>({...l,from:l.from.map((v,a)=>v+mid[a]),to:l.to.map((v,a)=>v+mid[a]),
+    pieces:base.filter(p=>l.parts.includes(p.part.name.replace(/_X$/,''))&&(!l.side||(centre(p)[0]-mid[0])*l.side>0))})).filter(l=>l.pieces.length);
+  for(const l of parts)for(const p of l.pieces)owner.set(p,l);
+  for(const p of base)if(p!==root&&!owner.has(p)){
+    let up=parent.get(p);
+    while(up&&!owner.has(up))up=parent.get(up);
+    if(up){owner.set(p,owner.get(up));owner.get(up).pieces.push(p);}
+  }
+  return parts;
+}
+
+function rig(state,tris,joints){
   const {base,made,contact,root,height,ground,span,kept,side}=state;
   // Joining capsules take part as if they were pieces of the model.
   const link=(a,b)=>{
@@ -251,7 +273,7 @@ function rig(state,tris){
     return c&&declared?{...c,strength:c.strength*50}:c;
   };
   const tree=supportTree(base,link,root),low=p=>Math.min(p.lo[1],...kept.filter(q=>q.lo[1]<p.lo[1]&&contact(p,q)).map(q=>q.lo[1])),
-    parts=limbs(base,tree,root,height,ground,low),bones=skeleton(root,parts);
+    parts=joints?declaredLimbs(joints,base,tree,root):limbs(base,tree,root,height,ground,low),bones=skeleton(root,parts);
   const owner=new Map();for(const l of parts)for(const p of l.pieces)owner.set(p,l);
   const memo=new Map(),band=.035*span;
   const at=p=>{
@@ -277,6 +299,8 @@ function rig(state,tris){
     let host=base.filter(q=>q.part.name===declared).sort((a,b)=>near(a)-near(b))[0];
     // Straps and buckles touch arms too, but they belong to the trunk.
     host??=base.map(q=>({q,s:(contact(p,q)?.strength??0)*(q===root?8:1)})).filter(x=>x.s).sort((a,b)=>b.s-a.s)[0]?.q;
+    // So does a bag that a passing hand happens to brush.
+    if(!declared&&host&&host!==root&&p.volume>host.volume&&contact(p,root))host=root;
     if(!host){const other=kept.find(q=>q.part.name===declared&&ride.has(q));if(other){ride.set(p,ride.get(other));continue;}}
     host??=[...base].sort((a,b)=>near(a)*(a===root?.55:1)-near(b)*(b===root?.55:1))[0];
     const limb=owner.get(host),out=[];
@@ -320,14 +344,14 @@ function write(name,tris,rgb,look,bones,motion){
     const matrices=doc.accessors.push({bufferView:view,componentType:5126,count:bones.length,type:'MAT4'})-1;
     doc.skins=[{joints:bones.map((_,i)=>first+i),inverseBindMatrices:matrices,skeleton:first}];
     body.skin=0;doc.scenes[0].nodes.push(first);
-    doc.animations=motion.map(({name:id,times,tracks})=>{
+    doc.animations=motion.map(({name:id,loop,times,tracks})=>{
       const input=accessor(times,1,undefined,true),channels=[],samplers=[];
       const put=(node,path,values,size)=>{samplers.push({input,output:accessor(values,size),interpolation:'LINEAR'});channels.push({sampler:samplers.length-1,target:{node,path}});};
       for(const t of tracks){
         put(first+t.bone,'rotation',t.rotation.flat(),4);
         if(t.lift.some(Boolean))put(first+t.bone,'translation',t.lift.flatMap(y=>doc.nodes[first+t.bone].translation.map((v,a)=>a===1?v+y:v)),3);
       }
-      return {name:id,channels,samplers};
+      return {name:id,channels,samplers,extras:{loop}};
     });
   }
   doc.meshes.push({name:'skin',primitives:[{attributes,indices:accessor(index,1,34963),material:0}]});
@@ -338,24 +362,32 @@ function write(name,tris,rgb,look,bones,motion){
 export function buildSkinGLB(input,options={}){
   const {design,seated}=options?.figure===false?{design:input,seated:[]}:seatFronts(input);
   return withObject(design,'exportGLB',ctx=>{
-    checkData(options);
-    if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['look','figure','rig','triangles'].includes(k)))
-      invalid('/options','Usa look, figure, rig y triangles.',undefined,'INVALID_OPTION');
-    const {look:name='psx',figure=true,rig:withRig=figure}=options;
+    const {paint:_,...plain}=options??{};
+    checkData(plain);
+    if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['look','figure','rig','triangles','joints','paint'].includes(k)))
+      invalid('/options','Usa look, figure, rig, triangles, joints y paint.',undefined,'INVALID_OPTION');
+    const {look:name='psx',figure=true,rig:withRig=figure,joints,paint}=options;
+    if(paint!==undefined&&!['front','back'].some(k=>paint?.[k]?.data?.length===4*paint[k].width*paint[k].height))invalid('/options/paint','Usa front o back con width, height y data RGBA.',undefined,'INVALID_OPTION');
+    if(joints!==undefined&&(typeof joints?.trunk!=='string'||!Array.isArray(joints.limbs)))invalid('/options/joints','Usa los joints que devuelve figure.',undefined,'INVALID_OPTION');
     if(!Object.hasOwn(skinLooks,name))invalid('/options/look','Usa psx o ps2.',undefined,'INVALID_OPTION');
     if([figure,withRig].some(v=>typeof v!=='boolean'))invalid('/options','figure y rig son true o false.',undefined,'INVALID_OPTION');
     const count=options.triangles??skinLooks[name].triangles;
     if(!Number.isInteger(count)||count<100||count>10000)invalid('/options/triangles','Usa de 100 a 10000.',undefined,'INVALID_OPTION');
     const look={...skinLooks[name],triangles:count};
     const pieces=skinPieces(ctx);
-    const state=build(pieces,look,figure),tris=triangles(state),rgb=paintAtlas(state,tris,look);
-    const bones=withRig?rig(state,tris):undefined;
+    // The masses of a skeleton are flesh, also when they are made of brass.
+    const flesh=new Set(joints?[joints.trunk,...joints.limbs.flatMap(l=>l.parts)]:[]);
+    for(const p of pieces)if(flesh.has(p.part.name.replace(/_X$/,'')))p.soft=true;
+    const state=build(pieces,look,figure,joints),tris=triangles(state),rgb=paintAtlas(state,tris,look,paint);
+    const bones=withRig?rig(state,tris,joints):undefined;
     const {glb,vertices}=write(ctx.group.name||'skin',tris,rgb,look,bones,bones&&clips(bones,state.height));
     const result={...resultHeader,operation:'skinGLB',ok:true,issues:[],
       stats:{pieces:pieces.length,meshes:1,triangles:tris.length,vertices,texture:look.texture,bones:bones?.length??0,bytes:glb.length},
       skin:{fused:state.base.map(p=>p.id),painted:state.painted.map(p=>p.id),kept:state.kept.map(p=>p.id),
         joined:state.made.map(b=>({piece:b.from.id,to:b.to.id})),moved:state.moved.map(p=>p.id),loose:state.loose.map(p=>p.id),seated,
         ...(bones?{bones:bones.map(b=>b.name)}:{})}};
+    // Two flat views at the same framing that paint expects back.
+    Object.defineProperty(result,'sheet',{value:(size=512)=>skinSheet(tris,rgb,look.texture,sheetFrame(state),size)});
     return Object.defineProperty(result,'glb',{value:glb});
   });
 }

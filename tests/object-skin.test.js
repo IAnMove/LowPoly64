@@ -23,12 +23,12 @@ test('a recorded Flash character becomes one skinned mesh within the PSX budget'
   assert.ok(result.ok);
   assert.equal(JSON.stringify(design), before, 'the recipe is not modified');
   assert.ok(result.stats.triangles <= 900 && result.stats.pieces === 42);
-  assert.equal(result.skin.bones.filter(b => /^leg_\d$/.test(b)).length, 2);
-  assert.equal(result.skin.bones.filter(b => /^arm_\d$/.test(b)).length, 2);
+  for (const name of ['leg_left', 'leg_right', 'arm_left', 'arm_right', 'arm_right_low'])
+    assert.ok(result.skin.bones.includes(name), name);
   const { doc, data, attributes } = read(result.glb);
   assert.equal(doc.meshes.length, 1);
   assert.equal(doc.images.length, 1);
-  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk']);
+  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk', 'run', 'jump', 'wave', 'attack', 'fall']);
   for (const w of data(attributes.WEIGHTS_0)) assert.ok(Math.abs(w.reduce((a, b) => a + b) - 1) < 1e-4);
   for (const j of data(attributes.JOINTS_0)) assert.ok(j.every(b => b < result.stats.bones));
   for (const n of data(attributes.NORMAL)) assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-3);
@@ -37,7 +37,7 @@ test('a recorded Flash character becomes one skinned mesh within the PSX budget'
 
 test('the clips loop without a jump', () => {
   const { doc, data } = read(skinGLB(fox()).glb);
-  for (const a of doc.animations) for (const s of a.samplers) {
+  for (const a of doc.animations) if (a.extras.loop) for (const s of a.samplers) {
     const v = data(s.output);
     v[0].forEach((x, i) => assert.ok(Math.abs(x - v.at(-1)[i]) < 1e-5));
   }
@@ -65,7 +65,8 @@ test('a quadruped gets four independent legs', () => {
     'pd* #884433 path 16,40,20,15 20,22,18,11 20,6,20,12', 'pt* #884433 path 15,42,-26,19 20,24,-32,13 19,6,-28,12',
   ] }, { profile: 'actor', finish: 'psx' });
   assert.ok(plan.ok);
-  assert.equal(skinGLB(plan.design).skin.bones.filter(b => /^leg_\d$/.test(b)).length, 4);
+  const { bones } = skinGLB(plan.design).skin;
+  for (const name of ['foreleg_left', 'foreleg_right', 'hindleg_left', 'hindleg_right']) assert.ok(bones.includes(name), name);
 });
 
 test('an assembly with only hard parts and bad options are rejected with a cause', () => {

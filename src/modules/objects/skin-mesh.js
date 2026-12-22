@@ -34,7 +34,8 @@ export const faceVector=(a,b,c)=>cross(sub(b,a),sub(c,a));
 export const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);};
 
 // Garland-Heckbert edge collapse. weight(p) > 1 keeps more triangles there.
-export function decimate({vertices,faces},target,weight=()=>1){
+// open=true also collapses along the borders of a mesh that is not closed.
+export function decimate({vertices,faces},target,weight=()=>1,open=false){
   const V=vertices.map(p=>p.slice()),F=faces.map(f=>f.slice()),alive=F.map(()=>true);
   const Q=V.map(()=>new Float64Array(10)),around=V.map(()=>new Set()),stamp=new Uint32Array(V.length);
   F.forEach((f,i)=>{
@@ -44,6 +45,16 @@ export function decimate({vertices,faces},target,weight=()=>1){
     const q=[a*a,a*b,a*c,a*d,b*b,b*c,b*d,c*c,c*d,d*d];
     for(const v of f){around[v].add(i);for(let k=0;k<10;k++)Q[v][k]+=q[k]*w;}
   });
+  if(open){
+    // A border edge gets a plane at right angles, so the outline survives.
+    const seen=new Map();
+    F.forEach((f,i)=>{if(alive[i])for(let k=0;k<3;k++){const e=[f[k],f[(k+1)%3]].sort((a,b)=>a-b).join();seen.set(e,seen.has(e)?null:[f[k],f[(k+1)%3],i]);}});
+    for(const edge of seen.values())if(edge){
+      const [u,v,i]=edge,along=sub(V[v],V[u]),n=unit(cross(along,unit(faceVector(...F[i].map(x=>V[x]))))),d=-dot(n,V[u]),w=4*dot(along,along);
+      const [a,b,c]=n,q=[a*a,a*b,a*c,a*d,b*b,b*c,b*d,c*c,c*d,d*d];
+      for(const x of [u,v])for(let k=0;k<10;k++)Q[x][k]+=q[k]*w;
+    }
+  }
   const cost=(q,[x,y,z])=>q[0]*x*x+2*q[1]*x*y+2*q[2]*x*z+2*q[3]*x+q[4]*y*y+2*q[5]*y*z+2*q[6]*y+q[7]*z*z+2*q[8]*z+q[9];
   const heap=[];
   const push=e=>{let i=heap.push(e)-1;while(i){const p=i-1>>1;if(heap[p].cost<=e.cost)break;heap[i]=heap[p];i=p;}heap[i]=e;};
@@ -71,7 +82,8 @@ export function decimate({vertices,faces},target,weight=()=>1){
     const {a,b,p,sa,sb}=pop();
     if(stamp[a]!==sa||stamp[b]!==sb)continue;
     const nb=neighbours(b);
-    if([...neighbours(a)].filter(v=>nb.has(v)).length!==2)continue;
+    const shared=[...neighbours(a)].filter(v=>nb.has(v)).length;
+    if(shared!==2&&!(open&&shared===1))continue;
     const folds=v=>[...around[v]].some(f=>{
       if(F[f].includes(a)&&F[f].includes(b))return false;
       const old=faceVector(...F[f].map(u=>V[u])),next=faceVector(...F[f].map(u=>u===v?p:V[u]));

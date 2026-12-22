@@ -298,6 +298,7 @@ window.openImportModal = async () => {
   const { openImportModal } = await loadJsonImportTools();
   openImportModal();
 };
+window.downloadPlayable = async () => (await import('./modules/playable/open.js')).downloadPlayable();
 window.openObjectStudio = async () => (await import('./modules/objects/object-studio.js')).openObjectStudio();
 window.closeImportModal = async () => {
   const { closeImportModal } = await loadJsonImportTools();

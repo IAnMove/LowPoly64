@@ -4,10 +4,10 @@ import { realmKinds } from '../retro/realm-fields.js';
 
 const centered=['box','cylinder','cone','sphere','cloth'];
 const bodies=new Set([...centered,...realmKinds,'lathe','arch','window','column','roof','sign','table','counter','bench','chair','apartment','kiosk','lamp','pine','rock','birch','oak','patch','shard']);
-const supports=new Set(['plinth','slab','arch','shelf','box','table','counter','tome','vial','column','cylinder','cone','lathe','apartment','kiosk']);
+export const supports=new Set(['plinth','slab','arch','shelf','box','table','counter','tome','vial','column','cylinder','cone','lathe','apartment','kiosk']);
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const metric=v=>Number.isFinite(v)&&v>0&&v<=110;
-const sizeOf=(o,rim=false)=>{
+export const sizeOf=(o,rim=false)=>{
   let dims=primitiveSize(o);
   if(o.kind==='lathe'){
     const a=o.profile;
@@ -24,7 +24,7 @@ const sizeOf=(o,rim=false)=>{
   return dims.map(n=>n*(o.scale??1));
 };
 const round=x=>Math.round(x*1e8)/1e8;
-const bottom=o=>(o.y??0)-(centered.includes(o.kind)?sizeOf(o)[1]/2:0);
+export const bottom=o=>(o.y??0)-(centered.includes(o.kind)?sizeOf(o)[1]/2:0);
 
 function rowAt(row,i,prev,edits){
   const fail=text=>{throw Error('Revisa /items/'+i+' · '+text);};

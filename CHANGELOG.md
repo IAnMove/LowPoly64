@@ -6,7 +6,16 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
-- Experimental `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and idle and walk clips, in PSX or PS2 budgets. Not available in the editor yet. Mechanical objects should keep the current assembly.
+- **Fuse and animate** in the object studio and `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and seven clips (idle, walk, run, jump, wave, attack and fall), in PSX or PS2 budgets. Mechanical objects should keep the current assembly.
+- Skeleton-first characters: one line per mass, limb or feature (`figure` and `figureGuide` in the Node API), with joints that free strokes can hang from.
+- Paint a fused character from two pictures, front and back, and reduce any GLB to PSX or PS2 triangles and texture (`retroMesh`).
+- Moving or resizing a piece in the plan panel carries what stands on it, its chairs and its seated diners, also for tables and bookcases that the model assembled from boxes.
+- The three sketches are measured locally and the most solid one is marked when it leads clearly.
+- Playable scene: exports the current scene to one offline HTML file with fixed cameras, painted backgrounds with depth and a character that walks, runs and jumps.
+
+### Fixed
+
+- Imported GLB clips keep `extras.loop: false`, so a clip that ends no longer repeats after import.
 
 ## [0.10.0] — 2026-12-20
 

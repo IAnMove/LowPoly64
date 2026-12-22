@@ -48,7 +48,7 @@ function signedVolume(t){
 }
 
 // Exact distance to a triangle, squared (Ericson, Real-Time Collision Detection).
-function triangleDistance(t,i,x,y,z){
+export function nearestOnTriangle(t,i,x,y,z){
   const ax=t[i],ay=t[i+1],az=t[i+2];
   const bx=t[i+3]-ax,by=t[i+4]-ay,bz=t[i+5]-az,cx=t[i+6]-ax,cy=t[i+7]-ay,cz=t[i+8]-az;
   const px=x-ax,py=y-ay,pz=z-az;
@@ -68,8 +68,11 @@ function triangleDistance(t,i,x,y,z){
     }
   }
   const dx=px-bx*u-cx*v,dy=py-by*u-cy*v,dz=pz-bz*u-cz*v;
+  hit[0]=u;hit[1]=v;
   return dx*dx+dy*dy+dz*dz;
 }
+// Barycentric u and v of the last point found. Avoids one array per test.
+export const hit=[0,0];
 function solidAngle(t,i,x,y,z){
   const ax=t[i]-x,ay=t[i+1]-y,az=t[i+2]-z,bx=t[i+3]-x,by=t[i+4]-y,bz=t[i+5]-z,cx=t[i+6]-x,cy=t[i+7]-y,cz=t[i+8]-z;
   const a=Math.sqrt(ax*ax+ay*ay+az*az),b=Math.sqrt(bx*bx+by*by+bz*bz),c=Math.sqrt(cx*cx+cy*cy+cz*cz);
@@ -79,7 +82,7 @@ function solidAngle(t,i,x,y,z){
 export function pieceDistance({tris},x,y,z){
   let best=Infinity,angle=0;
   for(let i=0;i<tris.length;i+=9){
-    const d=triangleDistance(tris,i,x,y,z);
+    const d=nearestOnTriangle(tris,i,x,y,z);
     if(d<best)best=d;
     angle+=solidAngle(tris,i,x,y,z);
   }

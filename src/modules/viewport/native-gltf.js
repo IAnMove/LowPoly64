@@ -117,6 +117,6 @@ export async function parseGlbGroup(buffer, filename = 'Imported GLB') {
   group.userData.nativeGltf = true;
   group.userData.gltfAnimations = gltf.animations.map((clip) => THREE.AnimationClip.toJSON(clip));
   group.userData.animationClips = gltf.animations;
-  group.userData.animations = gltf.animations.map((clip) => ({ name: clip.name, duration: clip.duration, loop: true, tracks: [] }));
+  group.userData.animations = gltf.animations.map((clip) => ({ name: clip.name, duration: clip.duration, loop: clip.userData?.loop !== false, tracks: [] }));
   return group;
 }

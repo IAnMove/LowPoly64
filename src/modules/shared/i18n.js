@@ -252,6 +252,7 @@ const translations = {
   motionRipperFreezeLowerBodyHintIdle: { en: 'If the clip is torso-up or the legs jitter, enable this to keep the lower body in idle.', es: 'Si el clip es torso-arriba o las piernas vibran, activa esto para dejar el tren inferior en idle.' },
 
   importObjectTitle: { en: 'IMPORT JSON / GLB', es: 'IMPORTAR JSON / GLB' },
+  playableScene: { en: 'PLAYABLE SCENE · HTML', es: 'ESCENA JUGABLE · HTML' },
   castStudio: { en: 'RETRO CAST · AI', es: 'REPARTO RETRO · IA' },
   objectStudio: { en: 'AI OBJECTS', es: 'OBJETOS CON IA' },
   importHint: { en: 'Paste a JSON model or recipe. Use AI OBJECTS to generate a prompt and preview a recipe.', es: 'Pega un modelo o receta JSON. En OBJETOS CON IA puedes generar el prompt y previsualizar la receta.' },

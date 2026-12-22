@@ -1,0 +1,2 @@
+// The protagonist when nobody has fused a character yet.
+export const heroPlan={figure:['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head #C8552C 34x40x34 snout 10x15 #E8D9B5 cheek #E8D9B5','legs #274A57 24x11 foot #3B2418','arms #1F5563 30x9 down hand #C8552C','ears #C8552C 20x14 point','tail #C8552C 46x13 up tip #F4F0E4','eyes #F4F0E4 10 pupil #2E6E4B','nose #2A1A1F 5','mouth #5A2028 8','+ gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26','+ visera #153D48 box @headTop+0-6+18 26,3,12','+ bolsa #8A5A2B box @hip-20+8+2 10,18,18']};
