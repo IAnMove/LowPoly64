@@ -61,6 +61,31 @@ export function glbWriter(name) {
     return index;
   }
 
+  // Many short float lists, such as the keys of an animation, share one view.
+  function pool() {
+    const lists = [], known = new Map();
+    let size = 0;
+    return {
+      add(values, width, limits = false) {
+        const array = new Float32Array(values), bytes = bytesOf(array), key = width + ':' + limits + ':' + bytes.length + ':' + crc32(bytes);
+        const twin = (known.get(key) ?? []).find((l) => bytes.every((b, i) => l.bytes[i] === b));
+        if (twin) return twin.index;
+        const data = { bufferView: -1, ...(size ? { byteOffset: size } : {}), componentType: 5126, count: array.length / width, type: [null, 'SCALAR', 'VEC2', 'VEC3', 'VEC4'][width] };
+        if (limits) { data.min = [Math.min(...array)]; data.max = [Math.max(...array)]; }
+        const list = { bytes, data, offset: size, index: doc.accessors.push(data) - 1 };
+        size += bytes.length; lists.push(list); known.set(key, [...(known.get(key) ?? []), list]);
+        return list.index;
+      },
+      close() {
+        if (!lists.length) return;
+        const all = new Uint8Array(size);
+        for (const l of lists) all.set(l.bytes, l.offset);
+        const view = block(all);
+        for (const l of lists) l.data.bufferView = view;
+      },
+    };
+  }
+
   function finish() {
     doc.buffers = [{ byteLength: length }];
     const json = new TextEncoder().encode(JSON.stringify(doc));
@@ -80,5 +105,5 @@ export function glbWriter(name) {
     for (const item of blocks) bytes.set(item.bytes,binStart+item.offset);
     return bytes;
   }
-  return { doc, block, accessor, finish };
+  return { doc, block, accessor, pool, finish };
 }

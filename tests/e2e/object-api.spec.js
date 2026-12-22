@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { expectSameGLB } from './helpers/glb.js';
 import { readFile } from 'node:fs/promises';
 import { compile, exportGLB, repair } from '../../object-api.js';
 import { wheelDesign, bandDesign, printDesign } from '../fixtures/object-bridge.js';
@@ -272,7 +272,7 @@ test('the Flash LUNA recording loads the authored lines and all three movable gr
     const actual=await readFile(await file.path());
     const built=exportGLB(recipe);
     expect(built.stats.joints).toBe(3);
-    expect(actual.equals(built.glb)).toBe(true);
+    expectSameGLB(actual,built.glb);
   }
   await checkGLB(plan.design,panel.locator('[data-object-glb]'));
   await expect(panel.locator('[role=status]')).toContainText('3 pivotes');
@@ -286,18 +286,20 @@ test('the Flash LUNA recording loads the authored lines and all three movable gr
   await checkGLB(design,page.locator('#object-studio [data-glb]'));
   expect(compile(design).joints.map(j=>j.target)).toEqual(['sunRaysA','sunRaysB','sunHalo']);
   await page.locator('#object-studio [data-close]').click();
-  // Use native Web Crypto to keep geometry out of the browser test protocol.
-  const hashes=await page.evaluate(async (models)=>{
+  const files=await page.evaluate(async (models)=>{
     const {buildObjectGLB}=await import('/src/modules/objects/object-glb.js');
     const result={};
     for (const [id,design] of Object.entries(models)) {
-      const digest=await crypto.subtle.digest('SHA-256',buildObjectGLB(design).glb);
-      result[id]=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      const reader=new FileReader();
+      result[id]=await new Promise(done=>{
+        reader.onload=()=>done(reader.result.split(',')[1]);
+        reader.readAsDataURL(new Blob([buildObjectGLB(design).glb]));
+      });
     }
     return result;
   },Object.fromEntries(Object.entries(plans).map(([k,p])=>[k,p.design])));
   for(const [id,p] of Object.entries(plans))
-    expect(hashes[id],id).toBe(createHash('sha256').update(exportGLB(p.design).glb).digest('hex'));
+    expectSameGLB(Buffer.from(files[id],'base64'),Buffer.from(exportGLB(p.design).glb));
   expect(calls.filter(s=>/\/(scene|mcp)(\?|$)/.test(s))).toEqual([]);
   expect(errors).toEqual([]);
 });

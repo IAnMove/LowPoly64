@@ -78,31 +78,37 @@
                 <h1 class="font-bold text-xl tracking-[4px]">RETROVISOR</h1>
             </div>
 
-            <div data-scene-toolbar class="flex gap-2 ml-4">
-                <button onclick="toggleWireframe()" data-i18n="wire"
-                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-4 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">WIRE</button>
-                <button onclick="toggleFlatShading()" data-i18n="flat"
-                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-4 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">FLAT</button>
-                <button id="btn-bones" onclick="toggleBones()" data-i18n="bones"
-                        class="retro-button bg-zinc-900 hover:bg-[#00ffff] hover:text-black px-4 py-1 border-2 border-[#00ffff] text-[#00ffff] text-xs">BONES</button>
-                <button id="btn-psx" onclick="togglePSXMode()" data-i18n="psxMode"
-                        class="retro-button bg-zinc-900 hover:bg-[#ff00ff] hover:text-black px-4 py-1 border-2 border-[#ff00ff] text-[#ff00ff] text-xs">PSX</button>
-                <button onclick="resetScene()" data-i18n="reset"
-                        class="retro-button bg-red-600 hover:bg-red-500 px-4 py-1 border-2 border-red-400 text-xs">RESET</button>
+            <div id="topbar-file" data-scene-toolbar class="flex gap-2 ml-4">
+                <button onclick="saveScene()" data-i18n="save"
+                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">SAVE</button>
+                <button onclick="openScenes()" data-i18n="load"
+                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">LOAD</button>
                 <button id="btn-export" onclick="exportGLB()" data-i18n="exportGlb"
                         class="retro-button bg-[#00ff88] hover:bg-[#00cc66] text-black px-5 py-1 border-2 border-[#00ff88] text-xs font-bold">EXPORT GLB</button>
             </div>
 
-            <div class="flex gap-2 ml-2">
-                <button data-scene-toolbar onclick="saveScene()" data-i18n="save"
-                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">SAVE</button>
-                <button data-scene-toolbar onclick="loadScene()" data-i18n="load"
-                        class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">LOAD</button>
-                <a href="./help.html" target="_blank" rel="noopener" data-i18n="help"
-                   class="retro-button bg-zinc-900 hover:bg-[#00ffff] hover:text-black px-3 py-1 border-2 border-[#00ffff] text-[#00ffff] text-xs no-underline">HELP</a>
-                <button onclick="openConfigModal()" class="retro-button bg-zinc-900 hover:bg-[#aa00ff] hover:text-white px-3 py-1 border-2 border-[#aa00ff] text-[#aa00ff] text-xs" title="Texture Generation Config">CONFIG</button>
-                <button id="lang-toggle" onclick="toggleLang()" class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-sm" title="Toggle language">EN 🇺🇸</button>
+            <div id="topbar-menu">
+                <div data-scene-toolbar class="flex gap-2">
+                    <button onclick="toggleWireframe()" data-i18n="wire"
+                            class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-4 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">WIRE</button>
+                    <button onclick="toggleFlatShading()" data-i18n="flat"
+                            class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-4 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">FLAT</button>
+                    <button id="btn-bones" onclick="toggleBones()" data-i18n="bones"
+                            class="retro-button bg-zinc-900 hover:bg-[#00ffff] hover:text-black px-4 py-1 border-2 border-[#00ffff] text-[#00ffff] text-xs">BONES</button>
+                    <button id="btn-psx" onclick="togglePSXMode()" data-i18n="psxMode"
+                            class="retro-button bg-zinc-900 hover:bg-[#ff00ff] hover:text-black px-4 py-1 border-2 border-[#ff00ff] text-[#ff00ff] text-xs">PSX</button>
+                    <button onclick="resetScene()" data-i18n="reset"
+                            class="retro-button bg-red-600 hover:bg-red-500 px-4 py-1 border-2 border-red-400 text-xs">RESET</button>
+                </div>
+                <div class="flex gap-2">
+                    <a href="./help.html" target="_blank" rel="noopener" data-i18n="help"
+                       class="retro-button bg-zinc-900 hover:bg-[#00ffff] hover:text-black px-3 py-1 border-2 border-[#00ffff] text-[#00ffff] text-xs no-underline">HELP</a>
+                    <button onclick="openConfigModal()" class="retro-button bg-zinc-900 hover:bg-[#aa00ff] hover:text-white px-3 py-1 border-2 border-[#aa00ff] text-[#aa00ff] text-xs" title="Texture Generation Config">CONFIG</button>
+                    <button id="lang-toggle" onclick="toggleLang()" class="retro-button bg-zinc-900 hover:bg-[#ffcc00] hover:text-black px-3 py-1 border-2 border-[#ffcc00] text-sm" title="Toggle language">EN 🇺🇸</button>
+                </div>
             </div>
+            <button id="topbar-more" type="button" aria-expanded="false" aria-controls="topbar-menu" aria-label="More options"
+                    class="retro-button bg-zinc-900 px-3 py-1 border-2 border-[#ffcc00] text-[#ffcc00] text-xs">☰</button>
 
             <div data-scene-toolbar id="selected-indicator" class="ml-auto bg-zinc-900 px-3 py-1 text-xs border-2 border-[#ffcc00] flex items-center gap-2 shrink-0">
                 <span class="w-3 h-3 bg-[#ffcc00] animate-pulse inline-block"></span>
@@ -114,7 +120,7 @@
         <nav id="workspace-tabs" role="tablist" aria-label="Espacios de trabajo">
             <button id="workspace-scene-tab" role="tab" aria-selected="true" aria-controls="main-workspace" onclick="openSceneWorkspace()"><span aria-hidden="true">◈</span><span data-i18n="workspaceScene">Escena 3D</span></button>
             <button id="workspace-speech-tab" role="tab" aria-selected="false" aria-controls="speech-workspace" tabindex="-1" onclick="openSpeechStudio()"><span aria-hidden="true">◉</span><span data-i18n="workspaceSpeech">Bocas y voz</span></button>
-            <button id="workspace-ai-tab" class="rv-agent-launcher" role="tab" aria-selected="false" aria-controls="ai-workspace" tabindex="-1" onclick="openAIWorkspace()"><span aria-hidden="true">✦</span>AI</button>
+            <button id="workspace-ai-tab" class="rv-agent-launcher" role="tab" aria-selected="false" aria-controls="ai-workspace" tabindex="-1" onclick="openAIWorkspace()"><span aria-hidden="true">✦</span><span>AI</span></button>
         </nav>
         <div id="scene-actions" data-scene-toolbar>
             <button type="button" id="scene-undo" title="Ctrl + Z"><span aria-hidden="true">↶</span><span data-i18n="actionUndo"></span></button>
@@ -156,6 +162,7 @@
                 <button id="btn-cast-studio" onclick="openCastStudio()" data-i18n="castStudio" class="w-full retro-button bg-zinc-800 border-2 border-[#ffcc00] text-[#ffcc00] py-3 text-[10px] mb-2">RETRO CAST · AI</button>
                 <button id="btn-character-studio" onclick="openCharacterStudio()" data-i18n="characterStudio" class="w-full retro-button bg-zinc-800 border-2 border-[#91e4c1] text-[#91e4c1] py-3 text-[10px] mb-2">CHARACTER STUDIO</button>
                 <button id="btn-speech-lab" onclick="openSpeechStudio()" data-i18n="speechLab" class="block text-center w-full retro-button bg-zinc-800 border-2 border-[#91e4c1] text-[#91e4c1] py-3 text-[10px] mb-2">SPEECH LAB · BETA</button>
+                <button id="btn-playable" onclick="downloadPlayable()" data-i18n="playableScene" class="block text-center w-full retro-button bg-zinc-800 border-2 border-[#91e4c1] text-[#91e4c1] py-3 text-[10px] mb-2">PLAYABLE SCENE · HTML</button>
                 <button onclick="openAvatarForge()" data-i18n="avatarForge"
                         class="retro-button w-full bg-zinc-800 hover:bg-[#ff77aa] hover:text-black px-4 py-2 text-xs border-2 border-[#ff77aa] text-[#ff77aa] mb-2 font-bold">
                     AVATAR FORGE

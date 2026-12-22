@@ -8,8 +8,13 @@ const checks = [
   },
   {
     path: 'src/modules/viewport/persistence.js',
-    validate: (content) => /sceneLoadError/.test(content) && /sceneImportError/.test(content),
-    message: 'src/modules/viewport/persistence.js does not appear to handle load/import errors.',
+    validate: (content) => /sceneImportError/.test(content),
+    message: 'src/modules/viewport/persistence.js does not appear to handle import errors.',
+  },
+  {
+    path: 'src/modules/scenes/open-scene.js',
+    validate: (content) => /Could not open the scene/.test(content) && /Could not save the scene/.test(content),
+    message: 'src/modules/scenes/open-scene.js does not appear to handle load/save errors.',
   },
   {
     path: 'help.html',

@@ -183,6 +183,8 @@ En **Retos** puedes abrir resultados guardados sin clave o preparar un envío nu
 
 En **Chat local** el proceso local de Retrovisor se comunica con el proveedor. Las claves de API de este modo se quedan en ese proceso. Puedes elegir la dirección de Ollama y el modelo en el panel.
 
+La primera vez tienes que vincular el navegador. Abre el enlace que muestra la terminal de `npm run agent:dev` o escribe su código en el panel. Sin ese paso, el proceso rechaza las peticiones que podrían gastar tus claves, aunque vengan de otro programa de tu equipo.
+
 ## Conectar con Ollama en otro equipo
 
 1. Ejecuta `npm run agent:dev` en la carpeta de Retrovisor y abre [el editor local](http://127.0.0.1:5176/).

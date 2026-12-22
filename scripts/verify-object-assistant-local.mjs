@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 
 const origin = 'http://127.0.0.1:5176';
+// The same token as `npm run agent:dev`. A paired browser is not needed here.
+const token = process.env.RETROVISOR_AGENT_TOKEN;
+assert.ok(token, 'Set RETROVISOR_AGENT_TOKEN to the value used by npm run agent:dev.');
 const model = process.argv.slice(2).find((arg) => !arg.startsWith('--')) || 'deepseek-r1:1.5b';
 const workshop = process.argv.includes('--workshop');
 const output = workshop
@@ -68,7 +71,7 @@ try {
     const start = Date.now();
     const response = await fetch('http://127.0.0.1:47831/assistant/design', {
       method: 'POST',
-      headers: { origin, 'content-type': 'application/json' },
+      headers: { origin, 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ model, brief }),
     });
     const data = await response.json();

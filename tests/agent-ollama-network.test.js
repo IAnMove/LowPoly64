@@ -55,7 +55,7 @@ test('model listing, probe and chat use the same Ollama endpoint and never follo
   t.after(() => { ollama.closeAllConnections(); ollama.close(); });
   const baseUrl = 'http://127.0.0.1:' + ollama.address().port;
   const post = (route, options) => fetch('http://127.0.0.1:' + port + '/assistant/' + route, {
-    method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    method: 'POST', headers: { origin, authorization: 'Bearer ' + companion.config.token, 'content-type': 'application/json' },
     body: JSON.stringify({ provider: 'ollama', baseUrl, ...options }),
   });
   const bad = await post('probe', { baseUrl: 'invalid' });

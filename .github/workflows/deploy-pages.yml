@@ -22,9 +22,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:unit
       - run: npm run build
       - name: Deploy dist to Cloudflare Pages (retrovisor.iaen.es)
-        run: npx --yes wrangler@latest pages deploy dist --project-name retrovisor-iaen --branch main --commit-dirty=true
+        # A fixed version: a new Wrangler must not change a deploy on its own.
+        run: npx --yes wrangler@4.172.0 pages deploy dist --project-name retrovisor-iaen --branch main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

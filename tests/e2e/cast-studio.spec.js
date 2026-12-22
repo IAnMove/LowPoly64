@@ -13,7 +13,7 @@ test('cast studio previews, edits and restores a character with its rig and manu
   const dialog = page.locator('#cast-studio');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-base]')).toHaveCount(12);
-  await expect(dialog.locator('.cast-stats')).toContainText('13 clips');
+  await expect(dialog.locator('.cast-stats')).toContainText('16 clips');
   await expect
     .poll(() => dialog.locator('img').evaluateAll((images) => images.filter((i) => i.naturalWidth).length))
     .toBe(12);
@@ -86,7 +86,7 @@ test('cast studio previews, edits and restores a character with its rig and manu
       short: short.success && s.userObjects.children.at(-1).userData.castRecipe?.hat,
     };
   });
-  expect(result.edited).toEqual(['braids', 'pink', 1.33, 4.25, 13]);
+  expect(result.edited).toEqual(['braids', 'pink', 1.33, 4.25, 16]);
   expect(result.previous[0]).toBe('low_pony');
   expect(result.again).toEqual(result.edited);
   expect(result.restored).toEqual(result.edited);

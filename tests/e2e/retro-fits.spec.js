@@ -123,6 +123,8 @@ test('the Flash cabin preserves the spherical grip and planted boot through a fu
     const part=name=>actor.children.find(o=>o.name.startsWith(name+'_'));
     const at=node=>node.getWorldPosition(node.position.clone());
     mixer.setTime(0);
+    // The last frame on screen may belong to another moment of the turn.
+    root.updateMatrixWorld(true);
     const hand=part('Palma'),foot=part('Suela');
     const first=at(hand),shoe=at(foot);
     const camera=window.__LOWPOLY64_STATE__.camera;

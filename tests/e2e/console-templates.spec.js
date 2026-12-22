@@ -87,7 +87,7 @@ test('play a console template, switch consoles and restore both editable groups 
       ],
     };
   });
-  expect(result.before).toEqual(['Andén 07', 'MeshBasicMaterial', true, 'Delta', 13]);
+  expect(result.before).toEqual(['Andén 07', 'MeshBasicMaterial', true, 'Delta', 16]);
   expect(result.after).toEqual(result.before);
   expect(result.reopened).toEqual(result.before);
   expect(result.undone).toBe(initial);

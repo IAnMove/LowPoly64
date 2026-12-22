@@ -142,6 +142,7 @@ try {
   page = await browser.newPage({ viewport: { width: 1390, height: 860 } });
   page.on('pageerror', e => console.error(clean(e.message.slice(0, 200))));
   server.httpServer.keepAliveTimeout = 60000;
+  await page.addInitScript((key) => localStorage.setItem('retrovisor.companion.key.v1', key), companion.config.token);
   await page.goto(origin, { timeout: 180000 });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__, null, { timeout: 240000, polling: 300 });
   // Avoid continuous full-rate software rendering while waiting on remote inference.

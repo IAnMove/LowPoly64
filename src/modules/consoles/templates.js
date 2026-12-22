@@ -19,6 +19,27 @@ export const consoleTemplates = {
       [2.97, 1.84],
       [4.72, -0.61],
     ],
+    // Company in the preview: who waits there, where, and what they say before
+    // and after the five pickups.
+    friend: {
+      cast: { base: 'mora' },
+      height: 2.24,
+      at: [-1.2, 0.03, -2.6],
+      turn: 0.25,
+      lines: [
+        ['El viento ha tirado cinco bellotas. ¿Me ayudas?', 'The wind blew down five acorns. Will you help?'],
+        ['¡Las cinco! Hoy hay tarta.', 'All five! There is cake today.'],
+      ],
+    },
+    birds: {
+      colors: ['#5aa9e6', '#fff3d2', '#f2a33a'],
+      spots: [
+        [0.95, 2.1],
+        [1.45, 2.35],
+        [-3.5, 0.35],
+        [3.75, 0.3],
+      ],
+    },
     examples: [
       { base: 'pipa' },
       { base: 'pipa', name: 'Pepita', jacket: 'pink', pack: 'flowers', hair: 'braids' },
@@ -43,6 +64,26 @@ export const consoleTemplates = {
       [2.81, -0.75],
       [4.82, 1.49],
     ],
+    friend: {
+      cast: { base: 'luma' },
+      height: 1.72,
+      at: [3.36, 0.3, -2.78],
+      turn: 0,
+      seated: true,
+      lines: [
+        ['Se me cayeron cinco cintas. ¿Las ves?', 'I dropped five tapes. Can you see them?'],
+        ['¡Están todas! Te debo una.', 'Every one of them! I owe you.'],
+      ],
+    },
+    birds: {
+      colors: ['#8b93ad', '#c5c9dc', '#e58a5c'],
+      spots: [
+        [1.6, 2.1],
+        [1.95, 1.75],
+        [-3.9, 0.5],
+        [3.6, 0.55],
+      ],
+    },
     examples: [
       { base: 'vega' },
       { base: 'vega', name: 'Delta', jacket: 'teal', hair: 'spikes', skin: 'copper' },

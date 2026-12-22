@@ -19,17 +19,17 @@ import { toggleSnap } from './modules/viewport/snap.js';
 import { undo, redo } from './modules/shared/undo.js';
 import { state } from './modules/shared/state.js';
 import { togglePSXMode, toggleVertexJitter, toggleDithering, toggleLowRes, toggleAffineTexture } from './modules/viewport/retro-effects.js';
-import { toggleLang, t } from './modules/shared/i18n.js';
+import { getLang, say, toggleLang, t } from './modules/shared/i18n.js';
 import { toggleObjectList, refreshObjectList, updateSelectedOverlay } from './modules/viewport/object-list.js';
 import { on } from './event-bus.js';
+import { importScene, leaveScene, saveScene } from './modules/scenes/open-scene.js';
 import { showEditorWorkspace } from './modules/shared/editor-workspaces.js';
 
 const loadTemplateTools = () => import('./modules/viewport/templates.js');
 const loadTextureEditorTools = () => import('./modules/texture/texture-editor.js');
 const loadAiTextureTools = () => import('./modules/texture/ai-gen-ui.js');
 const loadExportTools = () => import('./modules/viewport/export.js');
-const persistenceToolsPromise = import('./modules/viewport/persistence.js');
-const loadPersistenceTools = () => persistenceToolsPromise;
+const loadPersistenceTools = () => import('./modules/viewport/persistence.js');
 const loadJsonImportTools = () => import('./modules/viewport/json-import.js');
 const loadRigTools = () => import('./modules/animation/rig-ui.js');
 const loadAnimationModeTools = () => import('./modules/animation/anim-mode-ui.js');
@@ -46,7 +46,7 @@ window.openSceneWorkspace = async () => {
   else showEditorWorkspace('scene');
 };
 window.openAIWorkspace = async () => {
-  if (state.animationMode) { showToast('Cierra el modo animación para abrir AI.'); return; }
+  if (state.animationMode) { showToast(getLang() === 'es' ? 'Cierra el modo animación para abrir la IA.' : 'Close the animation mode to open the AI tab.'); return; }
   const request = ++workspaceRequest;
   if (document.body.dataset.workspace === 'speech') {
     await (await import('./modules/character-studio/speech/speech-studio.js')).closeSpeechStudio();
@@ -118,7 +118,7 @@ export function refreshSceneObjectList() {
     icon.className = obj.isGroup ? 'text-[#ffcc00]' : 'text-zinc-400';
     const label = document.createElement('span');
     label.className = 'truncate';
-    label.textContent = obj.userData.name || 'Object';
+    label.textContent = obj.userData.name || say('Object');
     row.append(icon, label);
     row.addEventListener('click', (e) => {
       if ((e.ctrlKey || e.metaKey) && !state.animationMode) {
@@ -238,7 +238,7 @@ window.updateUVRotation = updateUVRotation;
 window.duplicateSelected = () => { duplicateSelected(); refreshObjectList(); refreshSceneObjectList(); };
 window.deleteSelected = () => { deleteSelected(); refreshObjectList(); updateSelectedOverlay(); refreshSceneObjectList(); };
 window.centerCameraOnSelected = centerCameraOnSelected;
-window.resetScene = () => { resetScene(); refreshObjectList(); updateSelectedOverlay(); refreshSceneObjectList(); };
+window.resetScene = () => { resetScene(); leaveScene(); refreshObjectList(); updateSelectedOverlay(); refreshSceneObjectList(); };
 window.exportGLB = async () => {
   const { exportGLB } = await loadExportTools();
   exportGLB();
@@ -248,16 +248,8 @@ window.exportAllTemplatesGLBZip = async () => {
   return exportAllTemplatesGLBZip();
 };
 window.toggleSnap = toggleSnap;
-window.saveScene = async () => {
-  const { saveToLocalStorage } = await loadPersistenceTools();
-  saveToLocalStorage();
-};
-window.loadScene = async () => {
-  const { loadFromLocalStorage } = await loadPersistenceTools();
-  await loadFromLocalStorage();
-  refreshObjectList();
-  refreshSceneObjectList();
-};
+window.saveScene = saveScene;
+window.openScenes = async () => (await import('./modules/scenes/scenes-dialog.js')).openScenesDialog();
 window.exportSceneJSON = async () => {
   const { exportSceneJSON } = await loadPersistenceTools();
   exportSceneJSON();
@@ -285,10 +277,7 @@ window.copyExportJSON = async () => {
 window.importSceneJSON = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  const { importSceneJSON } = await loadPersistenceTools();
-  await importSceneJSON(file);
-  refreshObjectList();
-  refreshSceneObjectList();
+  await importScene(file);
   event.target.value = '';
 };
 window.groupSelected = () => { groupSelected(); refreshObjectList(); refreshSceneObjectList(); };
@@ -298,6 +287,7 @@ window.openImportModal = async () => {
   const { openImportModal } = await loadJsonImportTools();
   openImportModal();
 };
+window.downloadPlayable = async () => (await import('./modules/playable/open.js')).downloadPlayable();
 window.openObjectStudio = async () => (await import('./modules/objects/object-studio.js')).openObjectStudio();
 window.closeImportModal = async () => {
   const { closeImportModal } = await loadJsonImportTools();

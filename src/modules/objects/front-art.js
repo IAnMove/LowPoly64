@@ -154,6 +154,13 @@ function modeling(marks,base,index) {
   };
 }
 
+// The same pens without a palette, for a painter that works at any size.
+export function markColor(marks,outline){
+  const colors=[],index=hex=>{if(!colors.includes(hex))colors.push(hex);return colors.indexOf(hex);};
+  const pens=marks.map(mark=>pen(mark,index,outline)),inks=colors.map(rgb);
+  return (x,y)=>{for(let j=pens.length-1;j>=0;j--){const id=pens[j](x,y);if(id>=0)return inks[id];}};
+}
+
 export function inkLayer(marks,base,skin=false,outline,ramps) {
   const colors=[];
   function index(hex) {

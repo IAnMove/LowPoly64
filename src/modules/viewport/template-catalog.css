@@ -6,7 +6,14 @@
 #template-list .template-catalog-item:focus-visible{outline:2px solid #00d0ff;outline-offset:2px}
 
 #template-editions{display:flex;gap:3px;padding:3px;margin:0 0 8px;border:1px solid #3e4754;background:#11141b;border-radius:4px}
-#template-editions button{flex:1;padding:8px 0;font-size:10px;line-height:1.4;color:#c7cdd8;cursor:pointer;border-radius:2px}
+#template-editions button{flex:1 1 auto;min-width:0;padding:8px 2px;font-size:9px;line-height:1.4;color:#c7cdd8;cursor:pointer;border-radius:2px}
 #template-editions button:hover{background:#242d3e;color:white}
 #template-editions button[aria-pressed=true]{color:#11141b;background:#ffcc00}
+#template-editions:has(+#figure-looks){margin-bottom:3px}
+#figure-looks{display:flex;gap:3px;margin:0 0 8px}
+#figure-looks button{flex:1;padding:5px 0;font-size:9px;line-height:1.4;color:#8f98a8;cursor:pointer;border:1px solid #2b3340;border-radius:2px}
+#figure-looks button:hover{color:white}
+#figure-looks button[aria-pressed=true]{color:#ffcc00;border-color:#8c7300}
+#figure-looks button:focus-visible{outline:2px solid #00d0ff;outline-offset:1px}
+#template-list .template-catalog-item[aria-busy=true]{opacity:.65;cursor:progress}
 #template-editions button:focus-visible{outline:2px solid #00d0ff;outline-offset:1px}

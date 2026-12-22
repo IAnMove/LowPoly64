@@ -109,9 +109,9 @@ test('a saved Flash portrait can switch between both game looks without another 
   expect(third.some(([look,kind,bump])=>look==='ps3' && kind==='skin' && bump)).toBe(true);
   expect(third.some(([,kind])=>kind==='metal')).toBe(true);
   const local = await page.evaluate(async () => {
-    const {saveToLocalStorage} = await import('/src/modules/viewport/persistence.js');
+    const {saveScene} = await import('/src/modules/scenes/open-scene.js');
     const {savedScene} = await import('/src/modules/viewport/scene-slot.js');
-    await saveToLocalStorage();
+    await saveScene();
     return {slot:localStorage.getItem('lowpoly64-scene')?.length, size:(await savedScene())?.length};
   });
   expect(local.size).toBeGreaterThan(5*1024*1024);
@@ -126,10 +126,9 @@ test('a saved Flash portrait can switch between both game looks without another 
   await page.waitForFunction(()=>window.__LOWPOLY64_READY__,null,{timeout:90000});
   expect(await summary()).toEqual([]);
   const exported=await page.evaluate(async()=>{
-    const {loadFromLocalStorage} = await import('/src/modules/viewport/persistence.js');
+    const {openFromLibrary} = await import('/src/modules/scenes/open-scene.js');
     const {exportGLBToBuffer} = await import('/src/modules/viewport/export.js');
-    window.confirm=()=>true;
-    await loadFromLocalStorage();
+    await openFromLibrary('main');
     const {buffer}=await exportGLBToBuffer();
     const length=new DataView(buffer).getUint32(12,true);
     const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,length)));

@@ -1,5 +1,5 @@
 import { state } from '../shared/state.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { showToast } from '../shared/ui-helpers.js';
 import { pushAction } from '../shared/undo.js';
 import { refreshObjectList, updateSelectedOverlay } from '../viewport/object-list.js';
@@ -122,7 +122,7 @@ function updateSceneUi() {
 function setStatus(message, { error = false } = {}) {
   const statusEl = getElement('svg-status');
   if (!statusEl) return;
-  statusEl.textContent = message || 'Idle.';
+  statusEl.textContent = say(message || 'Idle.');
   statusEl.className = `bg-zinc-950 border rounded p-3 text-[8px] leading-relaxed min-h-[64px] ${
     error ? 'border-red-500/60 text-red-300' : 'border-zinc-700 text-zinc-400'
   }`;
@@ -210,16 +210,16 @@ function renderSubtitle() {
   if (!subtitle || !confirm) return;
 
   if (workbenchState.targetGroup) {
-    subtitle.textContent = `Editing SVG source for ${workbenchState.targetGroup.userData?.name || 'selected object'}`;
-    confirm.textContent = 'UPDATE SVG OBJECT';
+    subtitle.textContent = say(`Editing SVG source for ${workbenchState.targetGroup.userData?.name || 'selected object'}`);
+    confirm.textContent = say('UPDATE SVG OBJECT');
     if (applyHeadBtn) applyHeadBtn.classList.add('hidden');
   } else if (workbenchState.headTargetGroup) {
-    subtitle.textContent = `Preparing a reusable SVG head for ${workbenchState.headTargetGroup.userData?.name || 'selected humanoid'}`;
-    confirm.textContent = 'IMPORT SVG';
+    subtitle.textContent = say(`Preparing a reusable SVG head for ${workbenchState.headTargetGroup.userData?.name || 'selected humanoid'}`);
+    confirm.textContent = say('IMPORT SVG');
     if (applyHeadBtn) applyHeadBtn.classList.remove('hidden');
   } else {
-    subtitle.textContent = 'Import or generate an SVG-derived model';
-    confirm.textContent = 'IMPORT SVG';
+    subtitle.textContent = say('Import or generate an SVG-derived model');
+    confirm.textContent = say('IMPORT SVG');
     if (applyHeadBtn) applyHeadBtn.classList.add('hidden');
   }
 }
@@ -281,16 +281,16 @@ function renderHeadTargetPanel() {
 
   if (!workbenchState.headTargetGroup) {
     panel.classList.add('hidden');
-    text.textContent = 'No humanoid target selected.';
+    text.textContent = say('No humanoid target selected.');
     applyHeadBtn.classList.add('hidden');
     return;
   }
 
   const storedHead = getStoredHeadSlotSource(workbenchState.headTargetGroup);
   panel.classList.remove('hidden');
-  text.textContent = storedHead
+  text.textContent = say(storedHead
     ? `Target: ${workbenchState.headTargetGroup.userData?.name || 'HUMANOID'} / HEAD. Existing SVG head source loaded.`
-    : `Target: ${workbenchState.headTargetGroup.userData?.name || 'HUMANOID'} / HEAD. This will replace the current head slot.`;
+    : `Target: ${workbenchState.headTargetGroup.userData?.name || 'HUMANOID'} / HEAD. This will replace the current head slot.`);
   applyHeadBtn.classList.remove('hidden');
 }
 
@@ -321,7 +321,7 @@ function renderSourcePanels() {
 
   if (getElement('svg-code-textarea')) getElement('svg-code-textarea').value = workbenchState.markup;
   if (getElement('svg-file-textarea')) getElement('svg-file-textarea').value = workbenchState.markup;
-  if (getElement('svg-file-label')) getElement('svg-file-label').textContent = workbenchState.filename || 'No file loaded';
+  if (getElement('svg-file-label')) getElement('svg-file-label').textContent = workbenchState.filename || say('No file loaded');
   if (getElement('svg-text-input')) getElement('svg-text-input').value = workbenchState.textValue;
   if (getElement('svg-font-select')) getElement('svg-font-select').value = workbenchState.fontName;
 }

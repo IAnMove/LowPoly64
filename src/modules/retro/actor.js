@@ -18,6 +18,7 @@ import { panelCoat, tailoredNeck, tailored } from './tailoring.js';
 import { stitchedCuff } from './portrait-garb.js';
 import { paintCut } from './portrait-hair.js';
 import { sculptFace, addEars, addTeeth } from './face-shape.js';
+import { rememberPerson } from './living.js';
 
 const hairColors={black:'#241c1c',brown:'#432a20',grey:'#858185',auburn:'#843f26',blond:'#c89b5c'};
 const faces=['moustache','smile','freckles','beard','gentle','young'];
@@ -388,5 +389,6 @@ export function makeActor(map,options,attach,contacts=[]) {
     anchors.head=crown.toArray();
     attach(actor,anchors,slot=>slot==='head'?skull.quaternion:frame.bend);
   }
+  rememberPerson(actor,a,skull,sampleBody);
   return actor;
 }

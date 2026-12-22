@@ -73,7 +73,7 @@ export const workshopGuide = [
   'name | spin(4s,z,pivot) or hinge(4s,x,edge_back,-90), swing, lift, orbit. Pivot can be a root, self, each or edge_FACE. Periods must fit one shared loop up to 60s and 8 cycles per part.',
 ].join('\n');
 
-const number = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const ident = /^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/;
 const axes = { top: [1, 1], bottom: [1, -1], front: [2, 1], back: [2, -1], right: [0, 1], left: [0, -1] };
 const facing = { front: [0, 0, 0], back: [0, 180, 0], right: [0, 90, 0], left: [0, -90, 0] };

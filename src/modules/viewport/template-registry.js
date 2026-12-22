@@ -2,6 +2,7 @@ import { characterModelToPieces } from './character-model.js';
 import workshopScenery from '../../data/workshop-bases.json';
 import workshopCharacters from '../../data/workshop-characters.json';
 import { GENERATED_CHARACTER_MOLDS } from '../../data/templates/generated-character-molds.js';
+import { TEMPLATE_EDITION, onTemplateEdition, setTemplateEdition } from './template-catalog.js';
 import { finishTemplate } from '../../data/templates/finishes/index.js';
 
 const workshopBases = { ...workshopScenery, ...workshopCharacters };
@@ -167,6 +168,8 @@ const generatedTemplates = GENERATED_CHARACTER_MOLDS.map((template, index) => [
 const registries = new Map();
 
 export function getTemplateRegistry(edition = TEMPLATE_EDITION) {
+  // Retro shows Workshop models. Only its characters are built another way.
+  if (edition === 'retro') edition = 'workshop';
   if (edition !== 'workshop' && edition !== 'studio') throw new RangeError('Unknown template edition');
   if (!registries.has(edition)) {
     const registry = [...Object.entries(templateModules), ...generatedTemplates]
@@ -180,11 +183,6 @@ export function getTemplateRegistry(edition = TEMPLATE_EDITION) {
 
 // ES module live bindings keep insertions, the agent and batch export in sync.
 // Existing instances already own their meshes and animation clips.
-export let TEMPLATE_EDITION = new URLSearchParams(globalThis.location?.search).get('catalog') === 'studio'
-  ? 'studio' : 'workshop';
+export { TEMPLATE_EDITION, setTemplateEdition };
 export let TEMPLATE_REGISTRY = getTemplateRegistry(TEMPLATE_EDITION);
-
-export function setTemplateEdition(edition) {
-  TEMPLATE_REGISTRY = getTemplateRegistry(edition);
-  TEMPLATE_EDITION = edition;
-}
+onTemplateEdition((edition) => { TEMPLATE_REGISTRY = getTemplateRegistry(edition); });

@@ -65,8 +65,9 @@ test('scenery, an actor and an optional hero survive editing, save, reopen and e
         const img=mesh.material?.map?.image;
         if(!img?.width)return;
         const c=document.createElement('canvas');
-        c.width=13;c.height=11;
-        const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+        // At full size: browsers may shrink a canvas and a loaded image differently.
+        c.width=img.width;c.height=img.height;
+        const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
         values.push(Array.from(ctx.getImageData(0,0,c.width,c.height).data).reduce((a,b)=>(Math.imul(a,31)+b)>>>0,1));
       });
       return values;

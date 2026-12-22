@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { updatePropertiesPanel, clearPropertiesPanel, showMultiSelectionPanel, updateExportButtonText } from './ui.js';
 import { raycastBones } from './scene.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { emit, on } from '../../event-bus.js';
 import { stopAnimation } from '../animation/animation.js';
 
@@ -102,45 +102,36 @@ export function onDoubleClick(event) {
   }
 }
 
+// A figure with a painted skin keeps its colours while it is selected.
+const strength = new WeakMap();
+
 function highlightMesh(mesh) {
-  if (mesh.isMesh && mesh.material && mesh.material.emissive) {
-    state.originalEmissive.set(mesh.uuid, mesh.material.emissive.clone());
-    mesh.material.emissive = new THREE.Color(0x4488ff);
-    mesh.material.emissiveIntensity = 0.4;
-  }
+  const mark = (node) => {
+    const material = node.isMesh && node.material;
+    if (!material?.emissive) return;
+    const original = material.emissive.clone();
+    strength.set(original, material.emissiveIntensity);
+    state.originalEmissive.set(node.uuid, original);
+    material.emissive = new THREE.Color(0x4488ff);
+    material.emissiveIntensity = node.isSkinnedMesh ? 0.06 : 0.4;
+  };
   // If it's a Group, highlight all children
-  if (mesh.isGroup) {
-    mesh.traverse((child) => {
-      if (child.isMesh && child.material && child.material.emissive) {
-        state.originalEmissive.set(child.uuid, child.material.emissive.clone());
-        child.material.emissive = new THREE.Color(0x4488ff);
-        child.material.emissiveIntensity = 0.4;
-      }
-    });
-  }
+  if (mesh.isGroup) mesh.traverse(mark);
+  else mark(mesh);
 }
 
 function unhighlightMesh(mesh) {
-  if (mesh.isMesh) {
-    const orig = state.originalEmissive.get(mesh.uuid);
-    if (orig && mesh.material && mesh.material.emissive) {
-      mesh.material.emissive.copy(orig);
-      mesh.material.emissiveIntensity = 0;
+  const restore = (node) => {
+    if (!node.isMesh) return;
+    const original = state.originalEmissive.get(node.uuid);
+    if (original && node.material?.emissive) {
+      node.material.emissive.copy(original);
+      node.material.emissiveIntensity = strength.get(original) ?? 0;
     }
-    state.originalEmissive.delete(mesh.uuid);
-  }
-  if (mesh.isGroup) {
-    mesh.traverse((child) => {
-      if (child.isMesh) {
-        const orig = state.originalEmissive.get(child.uuid);
-        if (orig && child.material && child.material.emissive) {
-          child.material.emissive.copy(orig);
-          child.material.emissiveIntensity = 0;
-        }
-        state.originalEmissive.delete(child.uuid);
-      }
-    });
-  }
+    state.originalEmissive.delete(node.uuid);
+  };
+  if (mesh.isGroup) mesh.traverse(restore);
+  else restore(mesh);
 }
 
 export function selectMesh(mesh) {
@@ -157,7 +148,7 @@ export function selectMesh(mesh) {
   const sceneInfo = document.getElementById('scene-info-view');
   if (sceneInfo) sceneInfo.classList.add('hidden');
   document.getElementById('properties-panel').classList.remove('hidden');
-  document.getElementById('selected-name').textContent = mesh.userData.name || 'Mesh';
+  document.getElementById('selected-name').textContent = mesh.userData.name || say('Mesh');
   updatePropertiesPanel();
   updateExportButtonText();
   // Show timeline if group has animations

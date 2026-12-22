@@ -48,7 +48,8 @@ test('saves and loads avatar groups without breaking non-avatar groups', async (
   await waitForSceneObjectCount(page, 0);
 
   await page.evaluate(async () => {
-    await window.loadScene();
+    const { openFromLibrary } = await import('/src/modules/scenes/open-scene.js');
+    await openFromLibrary('main');
   });
   await waitForUi(page, 550);
   await waitForSceneObjectCount(page, 2);
@@ -98,7 +99,8 @@ test('preserves accessory and palette overrides across save and load', async ({ 
   await waitForSceneObjectCount(page, 0);
 
   await page.evaluate(async () => {
-    await window.loadScene();
+    const { openFromLibrary } = await import('/src/modules/scenes/open-scene.js');
+    await openFromLibrary('main');
   });
   await waitForUi(page, 550);
   await waitForSceneObjectCount(page, 1);
@@ -171,7 +173,8 @@ test('migrates legacy and unknown head ids when loading saved avatar scenes', as
   });
 
   await page.evaluate(async () => {
-    await window.loadScene();
+    const { openFromLibrary } = await import('/src/modules/scenes/open-scene.js');
+    await openFromLibrary('main');
   });
   await expect(page.getByText(/Head migrated to the new system|cabeza migrada al nuevo sistema/i)).toBeVisible();
   await waitForSceneObjectCount(page, 2);
@@ -229,7 +232,8 @@ test('persists canonical mold feature placements across save, load, and builder 
   await waitForSceneObjectCount(page, 0);
 
   await page.evaluate(async () => {
-    await window.loadScene();
+    const { openFromLibrary } = await import('/src/modules/scenes/open-scene.js');
+    await openFromLibrary('main');
   });
   await waitForUi(page, 550);
   await waitForSceneObjectCount(page, 1);

@@ -12,7 +12,7 @@ test('assistant receives complete character images across the actual browser com
   await companion.listen();
   const originalFetch = globalThis.fetch, originalKey = process.env.OPENAI_API_KEY;
   try {
-    await bootstrapApp(page, '/', { requireEditorModals: false });
+    await bootstrapApp(page, '/', { requireEditorModals: false, storage: { 'retrovisor.companion.key.v1': companion.config.token } });
     await page.evaluate(async () => {
       const s = window.__LOWPOLY64_STATE__;
       s.userObjects.clear(); s.selectedMesh = null; s.selectedMeshes.clear();

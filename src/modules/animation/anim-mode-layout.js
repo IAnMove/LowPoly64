@@ -1,3 +1,4 @@
+import { say } from '../shared/i18n.js';
 import { state } from '../shared/state.js';
 import { onResize } from '../viewport/scene.js';
 
@@ -52,7 +53,7 @@ export function syncAnimModeSplitClasses(animModeViewportState) {
   }
 
   rigToggleLabels.forEach((node) => {
-    node.textContent = animModeViewportState.rigHidden ? 'SHOW' : 'HIDE';
+    node.textContent = say(animModeViewportState.rigHidden ? 'SHOW' : 'HIDE');
   });
 }
 

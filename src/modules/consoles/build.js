@@ -1,6 +1,6 @@
 import { Box3, Group } from 'three';
 import { buildCastGroup } from '../character-studio/cast/builder.js';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildGroupFromDefinition } from '../viewport/definition-build.js';
 import { findTemplateSpawnPosition } from '../viewport/template-spawn.js';
 import { state } from '../shared/state.js';
 import { selectMesh, deselect } from '../viewport/selection.js';
@@ -28,6 +28,19 @@ export function buildConsole(input) {
   root.add(stage, actor);
   root.updateMatrixWorld(true);
   return { root, actor, stage, clips: actor.userData.animationClips, recipe };
+}
+
+// The neighbour of the preview. The scene that is exported or added to the
+// editor holds only the recipe's character and the stage.
+export function buildFriend(id) {
+  const { cast, height, at, turn } = consoleTemplates[id].friend;
+  const actor = buildCastGroup(cast);
+  const box = new Box3().setFromObject(actor, true);
+  const scale = height / (box.max.y - box.min.y);
+  actor.scale.setScalar(scale);
+  actor.position.set(at[0], at[1] - scale * box.min.y, at[2]);
+  actor.rotation.y = Math.PI + turn;
+  return { actor, clips: actor.userData.animationClips };
 }
 
 export function installConsole(recipe) {

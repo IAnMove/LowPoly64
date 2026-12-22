@@ -314,7 +314,7 @@ export function computePoseFromLandmarks(landmarks, { rootPosition = null } = {}
   return pose;
 }
 
-function distance2D(a, b) {
+export function distance2D(a, b) {
   if (!a || !b) return 0;
   return Math.hypot((a.x ?? 0) - (b.x ?? 0), (a.y ?? 0) - (b.y ?? 0));
 }

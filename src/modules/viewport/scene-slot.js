@@ -57,9 +57,18 @@ async function write(raw) {
   if (isPointer(prior)) await discard(prior);
 }
 
-export function storeScene(raw) {
+async function clear() {
+  const prior = localStorage.getItem(key);
+  localStorage.removeItem(key);
+  if (isPointer(prior)) await discard(prior);
+}
+
+export const storeScene = raw => enqueue(() => write(raw));
+export const clearScene = () => enqueue(clear);
+
+function enqueue(work) {
   // A slow large write must not overtake a later save of a small scene.
-  const next = pending ? pending.then(() => write(raw)) : write(raw);
+  const next = pending ? pending.then(work) : work();
   const done = next.then(clean, clean);
   pending = done;
   function clean() {

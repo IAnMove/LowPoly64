@@ -63,7 +63,7 @@ test('automatic gestures keep the same audio/time, analyze an uploaded recording
     state.animationMixer.setTime(peak.time); const speaking = snapshot(); stopAnimation();
     return { track: lab.track, clips: clips.length, moved: resting.some((v, i) => Math.abs(v - speaking[i]) > 1e-5), finite: speaking.every(Number.isFinite), bytes: buffer.byteLength };
   });
-  expect(report.clips).toBe(14); expect(report.moved).toBe(true); expect(report.finite).toBe(true);
+  expect(report.clips).toBe(17); expect(report.moved).toBe(true); expect(report.finite).toBe(true);
   expect(report.track.frames.at(-1).open).toBe(0);
   await page.locator('#track-file').setInputFiles({ name: 'roundtrip.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report.track)) });
   await expect(page.locator('#status')).toContainText('Movimientos importados');

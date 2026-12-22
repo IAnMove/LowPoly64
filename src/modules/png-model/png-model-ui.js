@@ -1,5 +1,5 @@
 import { state } from '../shared/state.js';
-import { t, onLangChange } from '../shared/i18n.js';
+import { t, onLangChange, say } from '../shared/i18n.js';
 import { showToast } from '../shared/ui-helpers.js';
 import { findAlphaBounds } from './png-model-analysis.js';
 import { formatPngModelAnalysis } from './png-model-analysis-view.js';
@@ -100,7 +100,7 @@ function translated(key, fallback) {
 function setStatus(message, error = false) {
   const status = element('png-model-status');
   if (!status) return;
-  status.textContent = message;
+  status.textContent = say(message);
   status.classList.toggle('text-red-400', error);
   status.classList.toggle('text-zinc-300', !error);
 }

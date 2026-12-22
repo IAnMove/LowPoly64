@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { callSceneTool } from '../../server/agent/scene-profile.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { pairPage } from './helpers/companion.js';
 
 test.describe.configure({ timeout: 240_000 });
 test('an isolated scene agent reviews rendered subjects, fixes them once and restores everything in one undo', async ({page, baseURL}) => {
@@ -17,7 +18,8 @@ test('an isolated scene agent reviews rendered subjects, fixes them once and res
   const { port } = await companion.listen();
   try {
     await limitSoftwareRendering(page);
-    const config = await page.request.get('http://127.0.0.1:' + port + '/agent/config', { headers: { origin } });
+    const config = await page.request.get('http://127.0.0.1:' + port + '/agent/config', { headers: { origin, authorization: 'Bearer ' + companion.config.token } });
+    await pairPage(page, companion.config.token);
     await page.route('**/agent/config', route => route.fulfill({ response:config }));
     await page.goto('/', {waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(()=>window.__LOWPOLY64_READY__,null,{timeout:90000});

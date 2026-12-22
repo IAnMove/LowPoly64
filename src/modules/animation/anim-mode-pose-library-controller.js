@@ -1,3 +1,4 @@
+import { say } from '../shared/i18n.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { stopAnimation, compileAnimation } from './animation.js';
@@ -144,7 +145,7 @@ export function refreshPoseLibraryUi() {
   if (poseLibraryState.poses.length === 0) {
     const option = document.createElement('option');
     option.value = '';
-    option.textContent = 'NO SAVED POSES';
+    option.textContent = say('NO SAVED POSES');
     select.appendChild(option);
     select.disabled = true;
   } else {

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
-const output = 'artifacts/mario64-speech-lab', publicOutput = 'public/character-examples/mario64';
+const output = 'artifacts/mario64-speech-lab', publicOutput = 'docs/examples/mario64';
 await fs.mkdir(publicOutput, { recursive: true });
 const names = ['phonetic-verification.json', 'local-analysis-verification.json', 'mario-cap-refinement.png', 'speech-phonetic.webm', 'phonetic.track.json', 'mario-phonetic-svg.glb', 'mario-phonetic-cutout.glb', 'mario-phonetic-jaw.glb', 'mario-refinement.png', 'mario.recipe.json', 'cloud.recipe.json', 'mario.json', 'mario.glb', 'mario-front.png', 'mario-profile.png', 'mario-three-quarter.png', 'mario-portrait.png', 'mario-speaking-svg.glb', 'mario-speaking-cutout.glb', 'mario-speaking-jaw.glb', 'mario-speaking-svg.png', 'mario-speaking-cutout.png', 'mario-speaking-jaw.png', 'mouth-svg.glb', 'mouth-cutout.glb', 'mouth-jaw.glb', 'mouth-comparison.png', 'laboratory.png', 'speech-phrase.webm', 'speech-vowels.webm', 'vowels.track.json', 'mario-editor.png', 'production-verification.json', 'mario-verification.json', 'lab-verification.json', 'mouth-verification.json'];
 const zip = new JSZip(), manifest = [];

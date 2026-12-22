@@ -4,6 +4,47 @@ All notable changes to Retrovisor 3D are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **My scenes**: several named scenes per browser, autosave every few seconds, up to five recovery copies and a question before unsaved work is replaced by another scene, a new one or an imported file.
+- Pairing between the browser and the local companion with a one-time code from the terminal. Without it, no local program can spend the provider keys of the companion.
+- The editor asks before an external agent deletes objects.
+- Nightly run of the whole browser suite in GitHub Actions, and `npm run templates:index`.
+- `LICENSE` with the ISC text that `package.json` already declared.
+- **Fuse and animate** in the object studio and `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and eleven clips (idle, walk, run, jump, wave, attack, hit, fall, talk, cheer and dance), in PSX, PS2 or PS3 budgets. PS3 adds normal, occlusion, roughness and metal maps. Mechanical objects should keep the current assembly.
+- Fused characters have sculpted hands, fists, shoes and paws, drawn eyes and mouths that blink and talk, and a painter that treats cloth, fur, leather, metal, wood, stone and skin differently.
+- Skeleton-first characters: one line per mass, limb or feature (`figure` and `figureGuide` in the Node API), with joints that free strokes can hang from. Hair, manes, beard, eight kinds of hat, seven kinds of eyewear, collar, belt, skirt, cape and shoulder pads fit the body from one line each, and `say` gives the character its lines. Horns, antennae, antlers, round and coiled shells, and `marks` for stripes, spots, patches, plates or checks on fur and clothes take one line each too.
+- **Create a character** from one sentence in the object studio. With `npm run dev` and a local profile, one button asks your own model and builds its reply. Anywhere else, **Copy prompt** carries the sentence.
+- Wings of feathers, stretched skin or insect leaves, and pincers in place of hands.
+- Character plans from small models are read with tolerance: lists, chatter, colour names, units and synonyms in English and Spanish are understood, missing masses are completed, ornaments left floating are brought to the body and up to eight impossible strokes are dropped. The studio lists every repair (`figure(input, { repair: true })` in the Node API).
+- Motion with weight for fused characters: planted feet, knees that bend forward, wind-ups before a blow or a jump, and capes, hair, tails and tentacles that trail. Travelling clips store their ground speed in `extras.speed`.
+- **Retro** edition of the template catalogue, now the default: 55 blocky people, animals and monsters rebuilt as animated figures with one painted skin, in a PSX, PS2 or PS3 look.
+- The two console scenes have a neighbour who talks, birds that take off, dust, a camera that follows and steps that match the ground.
+- Several animated figures move at once in the editor, and people in composed scenes breathe and look around. This lives in the view only: captures, exports and saved scenes keep the rest pose.
+- Paint a fused character from two pictures, front and back, and reduce any GLB to PSX, PS2 or PS3 triangles and texture (`retroMesh`).
+- Moving or resizing a piece in the plan panel carries what stands on it, its chairs and its seated diners, also for tables and bookcases that the model assembled from boxes.
+- The three sketches are measured locally and the most solid one is marked when it leads clearly.
+- Playable scene: exports the current scene to one offline HTML file with fixed cameras, painted backgrounds with depth, a character that walks, runs and jumps, neighbours to talk to with a portrait and a dialogue box, wavering lamps, cast shadows and generated sound.
+
+### Changed
+
+- The first load is about 2.4 MB of scripts and styles instead of 5.2 MB. Templates, the avatar forge and the assistant load when they are opened.
+- The viewport draws when something changes and rests the remaining time.
+- Pieces inside rotated groups move, turn and scale together along the axes on screen.
+- The OpenAI key for textures stays in memory, inside an isolated frame. A key left by an earlier version is taken out of the browser storage.
+- OpenCode receives only the environment variables that it needs.
+- The Spanish interface covers messages, hints and dialogs. On a phone the top bar takes one row.
+- Wrangler has a fixed version. The release check recognises Google, Hugging Face and Groq keys.
+- The six largest modules are split by responsibility. Finished planning notes moved to `docs/historia`, and the Mario and Cloud study from `public` to `docs/examples`, so the site no longer serves it.
+- The portable clip library was rebuilt with the new motion: 16 clips for the standard humanoid (attack, talk and dance are new) and better walk, run and jump for the other rigs. `scripts/forge-standard-clips.mjs` writes them.
+- In the two quadruped skeletons the hind quarters hang from the front ones, so the body no longer splits in a jump.
+
+### Fixed
+
+- Selecting a character with a painted skin no longer tints it blue, and deselecting an object that glows gives its glow back.
+- The wrist of a hand that grips something no longer shows through the forearm when the arm is raised.
+- Imported GLB clips keep `extras.loop: false`, so a clip that ends no longer repeats after import.
+
 ## [0.10.0] — 2026-12-20
 
 ### Added

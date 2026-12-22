@@ -270,3 +270,27 @@ test('a real length stop can be inspected without automatically applying or retr
   expect(JSON.parse(await json.inputValue()).draw).toEqual(stages.sketches[1].draw);
   expect(posts).toHaveLength(1);
 });
+
+test('the board marks the most solid sketch only when it clearly leads, and never picks it',async({page})=>{
+  const body=['base #27827A box 0,14,0 60,28,40','post #C96A32 path 0,26,0,14 6,50,4,10 0,70,10,4','arm* #C96A32 path 6,46,4,8 30,60,8,5 44,50,14,2'];
+  const reply={sketches:[
+    {name:'Lámpara con brazos',draw:body},
+    {name:'Lámpara partida',draw:[...body.slice(0,2),'lost #FFBB33 ball 0,170,0 14,14,14','lost2 #FFBB33 ball 90,150,0 14,14,14']},
+    {name:'Gema tapada',focus:['gem'],draw:[...body,'gem #FF3344 ball 0,14,-22 8,8,8']},
+  ]};
+  await start(page);
+  await page.route('https://api.deepseek.com/chat/completions',route=>route.request().method()==='POST'?
+    route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'null'},json:{usage:{prompt_tokens:10,completion_tokens:10},
+      choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}]}}):route.abort());
+  const frame=page.frameLocator('.ai-key-slot iframe');
+  await page.locator('#ai-process').selectOption('quality');
+  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await clickKeyControl(page,frame.locator('#send'));
+  await success(page);
+  await expect(page.locator(list)).toHaveCount(3);
+  await expect(page.locator(list).filter({hasText:'Más sólido'})).toHaveCount(1);
+  await expect(page.locator(list).first()).toContainText('Más sólido');
+  await expect(page.locator(list+'[aria-pressed=true]')).toHaveCount(0);
+  await page.locator(list).nth(1).click();
+  await expect(page.locator('.ai-sketch-detail')).toContainText('suelta');
+});

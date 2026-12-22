@@ -308,7 +308,7 @@ const handlers = {
   ...createObjectCommandHandlers({ syncUi }),
   ...createCharacterCommandHandlers({ syncUi, selectObject: selectMesh, deselectAll }),
   get_application_status: async () => {
-    const { getCategories } = await import('../viewport/templates.js');
+    const { getCategories } = await import('../viewport/template-catalog.js');
     const categories = [...getCategories().entries()].map(([category, templates]) => ({
       category,
       ids: templates.map((template) => template.id),

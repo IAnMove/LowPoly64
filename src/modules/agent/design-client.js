@@ -1,8 +1,8 @@
 import { localAgentEnabled } from './agent-origin.js';
+import { askForPairing, companionConfig, companionHeaders } from './companion-link.js';
 import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
 
 const storageKey = 'retrovisor.agent.ollama.v1';
-const configUrl = import.meta.env.VITE_RETROVISOR_AGENT_URL || 'http://127.0.0.1:47831/agent/config';
 export function savedOllama() {
   if (!localAgentEnabled()) return null;
   try {
@@ -14,13 +14,15 @@ export function savedOllama() {
 }
 export async function requestStudioDesign(connection, brief, signal, kind = 'object') {
   if (!localAgentEnabled()) throw Error('Ollama necesita la edición local de Retrovisor.');
-  const { assistantUrl } = await (await fetch(configUrl, { signal, cache: 'no-store' })).json();
+  const { assistantUrl, paired } = await companionConfig({ signal });
+  if (paired === false && !await askForPairing())
+    throw Error('Vincula este navegador para usar el modelo local. / Pair this browser to use the local model.');
   const settings = { model: connection.model };
   if (connection.baseUrl) settings.baseUrl = normalizeOllamaEndpoint(connection.baseUrl);
   const response = await fetch(assistantUrl + '/design', {
     method: 'POST',
     signal,
-    headers: { 'content-type': 'application/json' },
+    headers: companionHeaders({ 'content-type': 'application/json' }),
     body: JSON.stringify({ ...settings, brief, ...(kind === 'cast' ? { kind } : {}) }),
   });
   const data = await response.json();

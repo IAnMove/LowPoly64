@@ -20,7 +20,10 @@ export class EditorSessionRegistry {
   register(socket, hello = {}) {
     const sessionId = String(hello.sessionId || crypto.randomUUID()).slice(0, 120);
     const existing = this.sessions.get(sessionId);
-    if (existing && existing.socket !== socket) existing.socket.close(4001, 'Session replaced');
+    if (existing && existing.socket !== socket) {
+      this.unregister(sessionId, 'Session replaced');
+      existing.socket.close(4001, 'Session replaced');
+    }
     const now = Date.now();
     const session = {
       id: sessionId,
@@ -44,9 +47,11 @@ export class EditorSessionRegistry {
     if (message.active) session.lastActivityAt = Date.now();
   }
 
-  unregister(sessionId, reason = 'Editor disconnected') {
+  // Pass the socket when it closes. A late close from a replaced connection
+  // must not remove the session that took its place.
+  unregister(sessionId, reason = 'Editor disconnected', socket = null) {
     const session = this.sessions.get(sessionId);
-    if (!session) return;
+    if (!session || (socket && session.socket !== socket)) return;
     this.sessions.delete(sessionId);
     for (const [requestId, pending] of this.pending) {
       if (pending.sessionId !== sessionId) continue;
@@ -92,7 +97,7 @@ export class EditorSessionRegistry {
     return connected[0];
   }
 
-  routeCommand(name, args, sessionId = null, generationId = undefined) {
+  routeCommand(name, args, sessionId = null, generationId = undefined, { approved = false } = {}) {
     const session = this.select(sessionId);
     const requestId = crypto.randomUUID();
     return new Promise((resolve, reject) => {
@@ -106,7 +111,7 @@ export class EditorSessionRegistry {
       }, this.commandTimeoutMs);
       this.pending.set(requestId, { sessionId: session.id, resolve, reject, timer });
       try {
-        session.socket.send(JSON.stringify({ type: 'command', requestId, name, args, generationId }));
+        session.socket.send(JSON.stringify({ type: 'command', requestId, name, args, generationId, ...(approved ? { approved } : {}) }));
       } catch (error) {
         clearTimeout(timer);
         this.pending.delete(requestId);

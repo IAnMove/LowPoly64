@@ -201,7 +201,7 @@ export async function* runAssistantTurn(options) {
             ));
           } else {
             throwIfCancelled(signal);
-            result = await callCommand(call.name, args);
+            result = await callCommand(call.name, args, { approved: true });
           }
         } else {
           throwIfCancelled(signal);

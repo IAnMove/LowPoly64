@@ -1,3 +1,5 @@
+import { say } from './i18n.js';
+
 // Shared UI utilities used across all domains
 
 // Find the actual mesh for color/material operations (child mesh if PivotGroup, else the object itself)
@@ -62,7 +64,7 @@ export function showToast(message, duration = 2000) {
   const toast = document.createElement('div');
   toast.className = 'fixed bottom-8 left-1/2 -translate-x-1/2 bg-black border-2 border-[#ffcc00] text-[#ffcc00] px-6 py-3 text-xs font-mono z-50 pointer-events-none';
   toast.style.fontFamily = "'Press Start 2P', monospace";
-  toast.textContent = message;
+  toast.textContent = say(message);
   container.appendChild(toast);
   setTimeout(() => {
     toast.remove();

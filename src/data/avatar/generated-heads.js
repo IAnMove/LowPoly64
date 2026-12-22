@@ -1,4 +1,4 @@
-// Parametric skull generator (tasks.md H1.1).
+// Parametric skull generator (docs/historia/tasks.md H1.1).
 //
 // Produces clean low-poly craniums with NO sculpted facial features: eyes,
 // mouth and brows arrive later as sprite decals, nose/ears/hair as mounted
@@ -259,7 +259,7 @@ export function buildGeneratedHead(spec = {}) {
   };
 }
 
-// Curated skull presets (tasks.md H1.2). These are intentionally just data:
+// Curated skull presets (docs/historia/tasks.md H1.2). These are intentionally just data:
 // the FABLE pass that follows can tune the numbers from capture sweeps without
 // changing the generator contract or catalog registration.
 export const GENERATED_HEAD_PRESETS = Object.freeze([

@@ -1,7 +1,15 @@
 {
   "id": "QUADRUPED_MONSTER_CORE",
   "skeletonId": "QUADRUPED_MONSTER",
-  "animations": ["idle", "walk", "run", "hurt", "die"],
+  "animations": [
+    "idle",
+    "walk",
+    "run",
+    "hurt",
+    "die",
+    "attack",
+    "jump"
+  ],
   "style": {
     "gait": "monster"
   }

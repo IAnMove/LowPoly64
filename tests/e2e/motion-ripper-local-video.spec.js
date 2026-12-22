@@ -26,11 +26,12 @@ test('motion ripper exposes local slow-video capture controls', async () => {
 });
 
 test('local video recording uses source video time instead of slowed playback time', async () => {
-  const source = readRepoFile('src', 'modules', 'animation', 'motion-ripper-ui.js');
+  const source = ['motion-ripper-ui.js', 'motion-ripper-view.js', 'motion-ripper-tracking.js']
+    .map((name) => readRepoFile('src', 'modules', 'animation', name)).join('\n');
 
   expect(source).toContain("captureSourceKind === 'local-video'");
-  expect(source).toContain('(ui.video.currentTime || 0) - recordingVideoStartedAt');
-  expect(source).toContain("recordingVideoStartedAt = captureSourceKind === 'local-video'");
+  expect(source).toContain('(ui.video.currentTime || 0) - session.recordingVideoStartedAt');
+  expect(source).toContain("recordingVideoStartedAt = session.captureSourceKind === 'local-video'");
   expect(source).toContain('ui.video.playbackRate = LOCAL_VIDEO_DEFAULT_SPEED');
 });
 

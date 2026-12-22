@@ -10,6 +10,9 @@ const clipboardState = {
   pasteCount: 0,
 };
 
+let tabbedFocus = false;
+globalThis.addEventListener?.('pointerdown', () => { tabbedFocus = false; }, true);
+
 function isInputFocused() {
   const el = document.activeElement;
   if (!el) return false;
@@ -83,6 +86,7 @@ function pasteClipboardObject() {
 }
 
 export function onKeyDown(event) {
+  if (event.key === 'Tab') tabbedFocus = true;
   if (document.body.dataset.workspace === 'speech' || isInputFocused()) return;
 
   const key = event.key.toLowerCase();
@@ -153,6 +157,9 @@ export function onKeyDown(event) {
       scheduleShortcutUiRefresh();
       break;
     case ' ':
+      // Space activates a button reached with Tab. After a mouse click the
+      // button stays focused, but Space still means play or pause.
+      if (tabbedFocus && document.activeElement?.matches('button, summary, [role="button"]')) return;
       event.preventDefault();
       emit('animation:play-pause');
       break;

@@ -10,8 +10,6 @@ import { compileAnimation } from '../animation/animation.js';
 import { cloneTexture } from '../shared/textures.js';
 import { t } from '../shared/i18n.js';
 import { resolveAnimationProfile } from '../animation/animation-profiles.js';
-import { TEMPLATE_REGISTRY } from './template-registry.js';
-import { instantiateTemplateDefinition } from './templates.js';
 import { waitForFaceDecalTextures } from '../texture/texture-generator.js';
 import { getNativeAnimationJSON } from './native-gltf.js';
 
@@ -659,12 +657,8 @@ export async function exportGLBToBuffer(filename = 'lowpoly64-scene.glb') {
 }
 
 export async function exportAllTemplatesGLBZip() {
-  if (!Array.isArray(TEMPLATE_REGISTRY) || TEMPLATE_REGISTRY.length === 0) {
-    alert(t('noObjectsToExport'));
-    return;
-  }
-
   try {
+    const [{ TEMPLATE_REGISTRY }, { instantiateTemplateDefinition }] = await Promise.all([import('./template-registry.js'), import('./templates.js')]);
     const zip = new JSZip();
     const manifest = [];
 

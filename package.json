@@ -32,6 +32,7 @@
     "rhubarb:install:force": "node ./scripts/install-rhubarb.mjs --force",
     "rhubarb:analyze": "node ./scripts/rhubarb-lipsync.mjs",
     "render": "node ./scripts/render-template.mjs",
+    "templates:index": "node ./scripts/build-template-index.mjs",
     "render:consoles": "node ./scripts/render-console-templates.mjs",
     "audit:avatar-styles": "node ./scripts/avatar-style-audit.mjs",
     "audit:avatar-authoring": "node ./scripts/avatar-feature-authoring-audit.mjs",

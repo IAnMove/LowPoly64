@@ -1,5 +1,5 @@
 import { state } from '../shared/state.js';
-import { getCategories } from '../viewport/templates.js';
+import { getCategories } from '../viewport/template-catalog.js';
 import { objectCapabilities, OBJECT_EXAMPLES } from '../objects/object-examples.js';
 import { reviseObject } from '../objects/object-design.js';
 import { compileWorkshop } from '../objects/workshop.js';
@@ -17,7 +17,7 @@ function searchTemplates({ query, limit }) {
     const text = normalize(id + ' ' + name + ' ' + category);
     if (!terms.every(term => text.includes(term))) return null;
     const rank = normalize(id) === search || normalize(name) === search ? 0 : text.startsWith(search) ? 1 : 2;
-    return { rank, template: { id, name, category, pieces: pieces.length } };
+    return { rank, template: { id, name, category, pieces } };
   }).filter(Boolean).sort((a, b) => a.rank - b.rank);
   return makeSuccessResult('search_templates', {
     total: matches.length, templates: matches.slice(0, limit).map(entry => entry.template),
