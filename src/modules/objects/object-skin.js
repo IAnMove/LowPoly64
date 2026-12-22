@@ -222,7 +222,7 @@ function paintAtlas(state,tris,look,images){
   const list=charts(tris,t=>t.piece?1.1:detail(t.p[0].map((v,a)=>(v+t.p[1][a]+t.p[2][a])/3))>1?2:1);
   const layout=pack(list,look.texture);
   const lightField={grid,field:all,lo:ground,height,amount:look.paint};
-  const picked=images&&paintProbe(images,state);
+  const picked=images&&paintProbe(images,state,tris);
   const texel=(t,w)=>{
     const p=[0,1,2].map(a=>t.p[0][a]*w[0]+t.p[1][a]*w[1]+t.p[2][a]*w[2]);
     const n=unit([0,1,2].map(a=>t.n[0][a]*w[0]+t.n[1][a]*w[1]+t.n[2][a]*w[2]));
