@@ -91,7 +91,8 @@ export function figureProgram(input){
   if(head){
     limb('head',0,['neck','head','cheek','snout','horn','eye','pupil','nose','mouth',...(get('ears')?.words[0]==='round'?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
     if(!head.color)head.fail('Indica el color de la cabeza.');
-    put('head',head.color,'Y '+[[-.5,.36],[-.42,.66],[-.22,.92],[.08,1],[.32,.86],[.45,.58],[.5,.3]].map(([y,s])=>at([0,crown[1]+y*hh,crown[2],s*hw,s*hd])).join(' '));
+    // The jaw comes forward, so a face looks ahead instead of at the floor.
+    put('head',head.color,'Y '+[[-.5,.4,.21],[-.42,.68,.12],[-.22,.92,.03],[.08,1,0],[.32,.86,0],[.45,.58,-.01],[.5,.3,-.02]].map(([y,s,z])=>at([0,crown[1]+y*hh,crown[2]+z*hd,s*hw,s*hd])).join(' '));
     const cheek=head.label.cheek;
     if(cheek?.color)put('cheek*',cheek.color,'ball '+at([.24*hw,crown[1]-.2*hh,crown[2]+.24*hd])+' '+at([.44*hw,.4*hh,.52*hd]));
     if(head.label.snout){
@@ -104,7 +105,9 @@ export function figureProgram(input){
   if(legs&&!none){
     const foot=legs.label.foot,color=legs.color??main,x=Math.max(T*.56,W*(four?.3:.24));
     const pair=(id,z,bend)=>{
-      put(id+'*',color,'path '+at([x*.94,base+.16*H,z,T*1.25])+' '+at([x*.98,base*.78,z+bend*.6,T*1.12])+' '+at([x,base*.5,z+bend,T*.9])+' '+at([x,base*.32,z+bend*.5,T*.96])+' '+at([x,T*.34,z,T*.76]));
+      // A leg shorter than its own width has no room for a knee and a calf.
+      const sole=Math.min(T*.34,base*.3),knots=[[x*.94,base+.16*H,z,T*1.25],[x*.98,base*.78,z+bend*.6,T*1.12],[x,base*.5,z+bend,T*.9],[x,base*.32,z+bend*.5,T*.96]].filter(([,y],i)=>!i||y-sole>Math.max(1.5,base*.1));
+      put(id+'*',color,'path '+[...knots,[x,sole,z,T*.76]].map(at).join(' '));
       put(id+'Foot*',foot?.color??color,'ball '+at([x,T*.34,z+T*.28])+' '+at([T*1.15,T*.7,T*1.7]));
       for(const side of [1,-1])limb('leg',side,[id,id+'Foot'],[side*x*.94,base,z],[side*x,0,z],{front:id!=='hindleg',mid:[side*x,base*.52,z+bend],ankle:[side*x,Math.min(T*.72,base*.3),z],toe:T});
     };

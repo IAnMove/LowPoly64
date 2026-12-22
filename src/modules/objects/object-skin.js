@@ -358,10 +358,19 @@ function ends(state,look){
   state.base=state.base.filter(p=>!done.has(p));
 }
 
-function triangles(state){
+function triangles(state,face){
   const {mesh,kept}=state,sum=mesh.vertices.map(()=>[0,0,0]),tris=[];
   for(const f of mesh.faces){const n=faceVector(...f.map(v=>mesh.vertices[v]));for(const v of f)n.forEach((x,a)=>{sum[v][a]+=x;});}
-  const normals=sum.map(unit);
+  const normals=sum.map(unit),look=(face?.features??[]).filter(f=>f.kind==='eye'||f.kind==='mouth');
+  // Artists turn the normals of a face towards the light, or the cheeks and
+  // the chin go dark in every room. Only what looks down in front changes.
+  if(look.length){
+    const at=[0,1,2].map(a=>look.reduce((s,f)=>s+f.at[a],0)/look.length),reach=2.1*Math.max(...look.map(f=>Math.hypot(...f.at.map((v,a)=>v-at[a]))),.02);
+    mesh.vertices.forEach((v,i)=>{
+      const n=normals[i],near=1-Math.hypot(...v.map((c,a)=>c-at[a]))/reach;
+      if(near>0&&n[2]>.15&&n[1]<.2)normals[i]=unit([n[0],n[1]+(.2-n[1])*Math.min(1,2.5*near),n[2]]);
+    });
+  }
   for(const f of mesh.faces){
     const p=f.map(v=>mesh.vertices[v]),face=unit(faceVector(...p));
     tris.push({group:0,v:f,p,n:f.map(v=>Math.hypot(...normals[v])>.5?normals[v]:Math.hypot(...face)>.5?face:[0,1,0])});
@@ -599,7 +608,7 @@ export function buildSkinGLB(input,options={}){
     // The masses of a skeleton are flesh, also when they are made of brass.
     const flesh=new Set(joints?[joints.trunk,...joints.limbs.flatMap(l=>l.parts)]:[]);
     for(const p of pieces)if(flesh.has(p.part.name.replace(/_X$/,'')))p.soft=true;
-    const state=build(pieces,look,figure,joints&&{...joints,face:declared},face),tris=triangles(state),maps=paintAtlas(state,tris,look,paint,face);
+    const state=build(pieces,look,figure,joints&&{...joints,face:declared},face),tris=triangles(state,face),maps=paintAtlas(state,tris,look,paint,face);
     const bones=withRig?rig(state,tris):undefined;
     const {glb,vertices}=write({name:ctx.group.name||'skin',says:joints?.says},tris,maps,look,bones,bones&&clips(bones,state.height));
     const result={...resultHeader,operation:'skinGLB',ok:true,issues:[],

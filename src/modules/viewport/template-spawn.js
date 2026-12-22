@@ -9,7 +9,9 @@ function measureObjectFootprintRadius(object) {
     return TEMPLATE_SPAWN_CELL_SIZE * 0.45;
   }
 
-  object.updateWorldMatrix(true, true);
+  // A skinned mesh refreshes its bind matrix only on the way down.
+  object.updateWorldMatrix(true, false);
+  object.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(object);
   if (box.isEmpty()) {
     return TEMPLATE_SPAWN_CELL_SIZE * 0.45;

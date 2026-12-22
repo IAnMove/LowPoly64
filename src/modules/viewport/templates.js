@@ -17,6 +17,7 @@ import { configureTexture, applyTextureTransform, rememberTextureTransform } fro
 import { applyFaceDecalTexture } from '../texture/texture-generator.js';
 import { ensureDefaultFaceMode } from './face-mode.js';
 import { findTemplateSpawnPosition } from './template-spawn.js';
+import { figureLook, figureLooks, hasFigure, pickFigure, setFigureLook } from './figure-catalog.js';
 
 const FACE_DECAL_TEXTURE_TRANSFORM = Object.freeze({
   offset: [0, 1],
@@ -1194,6 +1195,7 @@ function renderEditionPicker(container, es) {
   picker.replaceChildren();
   picker.setAttribute('aria-label', es ? 'Edición del catálogo' : 'Catalog edition');
   for (const [id, label, title] of [
+    ['retro', 'Retro', es ? 'Personajes con piel, cara y movimientos. Lo demás, de Taller' : 'Characters with skin, face and motion. The rest is Workshop'],
     ['workshop', es ? 'Taller' : 'Workshop', es ? 'Modelos con acabados y detalles de Taller' : 'Detailed Workshop models'],
     ['studio', es ? 'Estudio' : 'Studio', es ? 'Modelos alternativos de Estudio' : 'Alternate Studio models'],
   ]) {
@@ -1207,14 +1209,38 @@ function renderEditionPicker(container, es) {
       if (id === TEMPLATE_EDITION) return;
       setTemplateEdition(id);
       const url = new URL(location.href);
-      if (id === 'studio') url.searchParams.set('catalog', id);
-      else url.searchParams.delete('catalog');
+      if (id === 'retro') url.searchParams.delete('catalog');
+      else url.searchParams.set('catalog', id);
       history.replaceState(history.state, '', url);
       generateTemplateListUI(container);
       picker.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     };
     picker.append(button);
   }
+  renderLookPicker(picker, es);
+}
+
+function renderLookPicker(picker, es) {
+  document.getElementById('figure-looks')?.remove();
+  if (TEMPLATE_EDITION !== 'retro') return;
+  const looks = document.createElement('div');
+  looks.id = 'figure-looks';
+  looks.setAttribute('role', 'group');
+  looks.setAttribute('aria-label', es ? 'Consola de los personajes' : 'Console look of the characters');
+  for (const [id, label, title] of figureLooks) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.figureLook = id;
+    button.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-pressed', String(id === figureLook()));
+    button.onclick = () => {
+      setFigureLook(id);
+      for (const other of looks.children) other.setAttribute('aria-pressed', String(other === button));
+    };
+    looks.append(button);
+  }
+  picker.after(looks);
 }
 
 export function generateTemplateListUI(container) {
@@ -1300,14 +1326,17 @@ export function generateTemplateListUI(container) {
 
         const thumbnail = document.createElement('img');
         thumbnail.className = 'template-catalog-thumbnail';
-        const folder = tpl._templateEdition === 'studio' ? 'studio/' : '';
+        const drawn = TEMPLATE_EDITION === 'retro' && hasFigure(tpl.id);
+        const folder = drawn ? 'retro/' : tpl._templateEdition === 'studio' ? 'studio/' : '';
         thumbnail.src = '/template-thumbnails/' + folder + encodeURIComponent(tpl.id) + '.webp';
         thumbnail.alt = '';
         thumbnail.width = 144; thumbnail.height = 112;
         thumbnail.loading = 'lazy'; thumbnail.decoding = 'async';
         thumbnail.draggable = false;
         btn.append(labels, thumbnail);
-        btn.onclick = () => { addTemplate(tpl.id); emit('scene:objects-changed'); };
+        btn.onclick = drawn
+          ? () => pickFigure(btn, tpl.id, { name: label, like: instantiateTemplateDefinition(tpl) })
+          : () => { addTemplate(tpl.id); emit('scene:objects-changed'); };
         list.appendChild(btn);
       });
 
