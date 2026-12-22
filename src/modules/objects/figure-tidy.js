@@ -2,13 +2,15 @@
 // reads what they meant: lists, colour names, units, synonyms and spaces. A
 // line that is already correct is never touched, and every guess is reported.
 import { SURFACES } from './object-schema.js';
+import { eyewears } from './figure-eyewear.js';
+import { wingKinds } from './figure-wings.js';
 import { hats } from './figure-headwear.js';
 
 const keys=new Map(Object.entries({
   name:'nombre title',say:'says phrase line quote dice frase voice',stance:'pose posture postura legsCount',trunk:'body torso cuerpo tronco chest abdomen thorax',neck:'cuello',
   head:'cabeza skull',legs:'leg piernas pierna patas feet limbs',arms:'arm brazos brazo',armL:'leftarm arm_l arm-l larm brazoizquierdo',armR:'rightarm arm_r arm-r rarm brazoderecho',
   ears:'ear orejas oreja',horns:'horn cuernos antlers',tail:'cola',wings:'wing alas ala',hair:'pelo mane cabello fringe',beard:'barba moustache mustache bigote',hat:'cap helmet hood crown sombrero gorra gorro casco capucha corona beanie',collar:'scarf bufanda',belt:'cinturon sash',
-  skirt:'falda dress robe tunic apron',cape:'cloak capa mantle',pads:'shoulderpads shoulders pauldrons hombreras',eyes:'eye ojos ojo',nose:'nariz',mouth:'boca',
+  skirt:'falda dress robe tunic apron',cape:'cloak capa mantle',pads:'shoulderpads shoulders pauldrons hombreras',eyewear:'glasses goggles visor patch eyepatch monocle mask spectacles sunglasses gafas parche monoculo mascara facemask',eyes:'eye ojos ojo',nose:'nariz',mouth:'boca',
 }).flatMap(([key,list])=>[key.toLowerCase(),...list.split(' ')].map(w=>[w.toLowerCase(),key])));
 const parts=new Map(Object.entries({belly:'barriga vientre stomach',snout:'muzzle hocico beak pico',cheek:'cheeks mejillas mejilla',foot:'feet shoe shoes boots boot hoof hooves claws pie pies zapato zapatos botas',hand:'hands glove gloves mano manos paw paws',cuff:'cuffs puño',tip:'punta',pupil:'pupils iris pupila',buckle:'hebilla',band:'ribbon cinta plume penacho'})
   .flatMap(([k,list])=>[k,...list.split(' ')].map(w=>[w,k])));
@@ -106,20 +108,21 @@ function trait(text,note){
     if(SURFACES.includes(low)&&colour.test(out.at(-1)??'')&&!out.at(-1).includes(':')){out[out.length-1]+=':'+low;continue;}
     const c=paint(word);
     if(c){out.push(c);continue;}
-    out.push(parts.get(low)??(/^[a-z]+$/i.test(word)?low:word));
+    out.push(/^arm/.test(key)&&/^(?:claws|pincers?|tongs)$/.test(low)?'claw':parts.get(low)??(/^[a-z]+$/i.test(word)?low:word));
   }
   // "helmet #c" is a hat with that shape.
-  if(own!==key&&allowed[key].includes(own)&&!out.includes(own))out.push(own);
+  const shape=allowed[key].includes(own)?own:near[own];
+  if(own!==key&&allowed[key].includes(shape)&&!out.includes(shape))out.push(shape);
   return {key,words:out};
 }
 
-const allowed={stance:['two','four','none','float'],trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],arms:['hand','cuff','down','out','up','forward','hips','carry'],
-  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','tip'],wings:['up'],hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
-  eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown']};
+const allowed={stance:['two','four','none','float'],trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],arms:['hand','cuff','claw','down','out','up','forward','hips','carry'],
+  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','tip'],wings:['up',...wingKinds],hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
+  eyewear:eyewears,eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown']};
 allowed.armL=allowed.armR=allowed.arms;
 const stances={biped:'two',standing:'two',upright:'two',human:'two',humanoid:'two','2':'two',quadruped:'four',beast:'four','4':'four',floating:'float',flying:'float',hover:'float',fly:'float','0':'none',legless:'none'};
-const near={standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'down',droopy:'down',drooping:'down',hanging:'down',happy:'smile',grin:'smile',smiling:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
-const nearHat={baseball:'cap',visor:'cap',beanie:'cap',round:'cap',wide:'brim',cowboy:'brim',bowler:'brim',fedora:'brim',sombrero:'brim',tricorn:'brim',bicorne:'brim',flat:'cap',bucket:'cap',captain:'cap',sailor:'cap',wizard:'cone',witch:'cone',party:'cone',nightcap:'cone',toque:'tall',tiara:'crown',cowl:'hood',helm:'helmet',straw:'brim',pointed:'cone',pointy:'cone',top:'tall',tophat:'tall',high:'tall',chef:'tall'};
+const near={eyepatch:'patch',parche:'patch',mascara:'mask',facemask:'mask',monoculo:'monocle',round:'glasses',square:'glasses',feathers:'feather',feathered:'feather',angel:'feather',bird:'feather',membrane:'bat',leathery:'bat',dragon:'bat',insect:'bug',fairy:'bug',butterfly:'bug',dragonfly:'bug',bee:'bug',standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'down',droopy:'down',drooping:'down',hanging:'down',happy:'smile',grin:'smile',smiling:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
+const nearHat={baseball:'cap',visor:'cap',beanie:'cap',round:'cap',wide:'brim',cowboy:'brim',bowler:'brim',fedora:'brim',sombrero:'brim',tricorn:'brim',bicorne:'brim',flat:'cap',bucket:'cap',captain:'cap',sailor:'cap',wizard:'cone',witch:'cone',party:'cone',nightcap:'cone',toque:'chef',baker:'chef',cook:'chef',tiara:'crown',cowl:'hood',helm:'helmet',straw:'brim',pointed:'cone',pointy:'cone',top:'tall',tophat:'tall',high:'tall'};
 
 function fit({key,words},note){
   const list=allowed[key],seen={},out=[];let into='';

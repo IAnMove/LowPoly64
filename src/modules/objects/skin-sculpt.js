@@ -60,6 +60,16 @@ export function hand({at,radius,along,side,rod}){
   return {distance,lo:at.map(v=>v-reach),hi:at.map(v=>v+reach)};
 }
 
+// A round palm with two curved fingers that close, one larger than the other.
+export function pincer({at,radius:r,along,side}){
+  const d=unit(along),t=square(Math.abs(d[1])>.8?[side||1,0,0]:[0,1,0],d);
+  const world=(u,v)=>at.map((c,a)=>c+r*(d[a]*u+t[a]*v)),chain=(points,widths)=>points.slice(1).map((p,i)=>capsule(world(...points[i]),world(...p),widths[i]*r,widths[i+1]*r));
+  const fingers=[chain([[.5,.34],[1.25,.92],[2.1,.78],[2.75,.12]],[.62,.66,.44,.08]),chain([[.5,-.4],[1.15,-.72],[1.8,-.6],[2.4,-.1]],[.5,.44,.3,.07])];
+  const palm=capsule(world(-.5,0),world(.35,0),.6*r,.86*r);
+  const distance=(x,y,z)=>{const base=palm(x,y,z);return Math.min(...fingers.map(f=>smin(f.reduce((v,c)=>smin(v,c(x,y,z),.1*r),Infinity),base,.22*r)));};
+  return {distance,lo:at.map(v=>v-3*r),hi:at.map(v=>v+3*r)};
+}
+
 // A shoe. box is the round foot, ankle the end of the leg.
 export function shoe({lo,hi},ankle,thick,shaft=1){
   const ground=lo[1],w=(hi[0]-lo[0])/2,l=(hi[2]-lo[2])/2,h=Math.max(hi[1]-lo[1],.62*thick),x=(lo[0]+hi[0])/2,z=(lo[2]+hi[2])/2;

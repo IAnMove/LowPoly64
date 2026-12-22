@@ -12,7 +12,7 @@ import { bake, charts, pack } from './skin-atlas.js';
 import { sheetFrame, skinSheet } from './skin-paint.js';
 import { clips } from './skin-motion.js';
 import { limbs, limbWeights, skeleton, supportTree, trunkWeights } from './skin-rig.js';
-import { findEyes, hand, paw, shoe, solid } from './skin-sculpt.js';
+import { findEyes, hand, paw, pincer, shoe, solid } from './skin-sculpt.js';
 import { dress, surfacePainter } from './skin-surface.js';
 
 export const skinLooks=Object.freeze({
@@ -341,7 +341,7 @@ function ends(state,look){
         return Math.hypot(...at.map((v,a)=>v-rod.centre[a]-t*rod.direction[a]))<.7*r&&Math.abs(t)<rod.along-1.1*r?{...rod,p}:undefined;
       }).find(Boolean);
       if(held&&limb.pieces.includes(held.p)){limb.pieces.splice(limb.pieces.indexOf(held.p),1);done.add(held.p);}
-      shape=hand({at,radius:1.2*r,along:at.map((v,a)=>v-middle[a]),side:limb.side,rod:held?.direction});
+      shape=limb.grip==='claw'?pincer({at,radius:1.1*r,along:at.map((v,a)=>v-middle[a]),side:limb.side}):hand({at,radius:1.2*r,along:at.map((v,a)=>v-middle[a]),side:limb.side,rod:held?.direction});
     }else{
       if(s[1]>1.3*s[2]||s[2]>3*s[0])continue;
       const leg=before[0]??joined?.to,bare=leg&&colorKey(leg)===colorKey(last);

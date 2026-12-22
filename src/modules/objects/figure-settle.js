@@ -48,3 +48,24 @@ export function settle(lines,strokes,note){
   });
   return changed?out:null;
 }
+
+// A blade that stands on a hanging hand runs along the arm and through the
+// shoulder. That arm comes forward, the way anyone carries one.
+export function raise(lines,note){
+  let changed=false;
+  for(const side of ['L','R']){
+    let low=Infinity,high=-Infinity;
+    for(const line of lines.filter(l=>l.startsWith('+')))for(const [,y,size] of line.matchAll(new RegExp('@hand'+side+'[+-][\\d.]+([+-][\\d.]+)[^ ]*(?: ([\\d.]+,[\\d.]+,[\\d.]+)$)?','g'))){
+      const half=size?numbers(size)[1]/2:0;low=Math.min(low,+y-half);high=Math.max(high,+y+half);
+    }
+    if(!(high>=26&&low>=-14))continue;
+    const own=lines.findIndex(l=>l.startsWith('arm'+side+' ')),both=lines.findIndex(l=>l.startsWith('arms ')),at=own>=0?own:both;
+    if(at<0)continue;
+    const words=lines[at].split(' '),pose=words.find(w=>['out','up','forward','hips','carry'].includes(w));
+    if(pose)continue;
+    if(own>=0)lines[own]=words.filter(w=>w!=='down').join(' ')+' forward';
+    else lines.splice(both+1,0,'arm'+side+' forward');
+    changed=true;note('arm'+side+' → forward');
+  }
+  return changed;
+}

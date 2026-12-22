@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { figure } from '../object-api.js';
+import { figure, skinGLB } from '../object-api.js';
 import { figureIds, catalogFigure } from '../src/data/figures/index.js';
 import { tidyFigure } from '../src/modules/objects/figure-tidy.js';
 
@@ -45,7 +45,7 @@ const drawn=(lines,options)=>{const result=figure({figure:lines},options);assert
 
 test('a hat is one line, sits on the head and lifts what stands on it',()=>{
   const bare=drawn([...body,face,'+ gem #D9B24A ball @headTop+0+2+0 4,4,4']);
-  for(const kind of ['cap','brim','cone','tall','crown','hood','helmet']){
+  for(const kind of ['cap','brim','cone','tall','chef','crown','hood','helmet']){
     const worn=drawn([...body,face,'hat #1F5563 20x46 '+kind+' band #D9B24A','+ gem #D9B24A ball @headTop+0+2+0 4,4,4']);
     assert.ok(worn.strokes.length>bare.strokes.length,kind);
     const gem=r=>parsed(r.strokes.find(l=>l.startsWith('gem '))).points[0][1];
@@ -78,4 +78,34 @@ test('a stray detail joins its limb, and a wide body on four legs grows long',()
   const {lines}=tidyFigure({figure:['stance four','trunk #6B4630 40x40x30','cuff #D9B24A']});
   assert.equal(lines[1],'trunk #6B4630 40x40x64');
   assert.match(tidyFigure({figure:[...body,'cuff #D9B24A']}).lines.join('|'),/arms #5B6B7A 34x9 down cuff #D9B24A/);
+});
+
+test('what covers the face hides only the features behind it',()=>{
+  const plan=word=>[...body,face,'eyes #FFFFFF 8 pupil #3A2412','nose #E3B086 4','mouth #8A3A3A 10 smile',...(word?['eyewear #26202C '+word]:[])];
+  const kinds=word=>drawn(plan(word)).joints.face.features.map(f=>f.kind).filter(k=>k!=='blush').sort().join(' ');
+  assert.equal(kinds(''),'eye eye mouth');
+  for(const word of ['glasses','goggles','monocle'])assert.equal(kinds(word),'eye eye mouth',word);
+  assert.equal(kinds('patch'),'eye mouth');assert.equal(kinds('visor'),'mouth');assert.equal(kinds('mask'),'eye eye');
+  assert.match(tidyFigure({figure:[...body,face,'eyepatch #111111']}).lines.join('|'),/eyewear #111111 patch/);
+});
+
+test('wings follow their material unless they name a kind, and claws replace hands',()=>{
+  const ids=line=>drawn([...body,face,line]).strokes.map(parsed).map(s=>s.id).filter(id=>id.startsWith('wing')).join(' ');
+  assert.match(ids('wings #6A4A9E:leather 46x34 up'),/wingBone0\*/);
+  assert.match(ids('wings #F0EDE4 46x34 up'),/wingCover\*/);
+  assert.match(ids('wings #6A4A9E:leather 46x34 up bug'),/wingLow\*/);
+  const claws=drawn(['trunk #C0392B 42x34x28','legs #A93226 30x12','arms #C0392B 34x9 up hand #E04A38 claw',face]);
+  assert.deepEqual(claws.joints.limbs.filter(l=>l.kind==='arm').map(l=>l.grip),['claw','claw']);
+  const built=skinGLB(claws.design,{look:'psx',joints:claws.joints});assert.equal(built.ok,true,JSON.stringify(built.issues));
+});
+
+test('an arm that holds a blade upright comes forward, a staff stays where it is',()=>{
+  const blade='+ blade #C0C8D0:metal Y @handR+0+6+3,6,2 @handR+0+44+3,5,2 @handR+0+54+3,1,1',staff='+ staff #8A5A33:wood path @handR+0-30+3,4 @handR+0+50+3,4';
+  assert.ok(drawn([...body,face,blade],{repair:true}).figure.includes('armR forward'));
+  assert.ok(!drawn([...body,face,staff],{repair:true}).figure.includes('armR forward'));
+});
+
+test('a body of light is still one skin',()=>{
+  const ghost=drawn(['stance float','trunk #DDEEFF:light 46x36x28','head #EAF6FF:light 30x32x30','arms #DDEEFF:light 34x9 carry']);
+  assert.ok(ghost.strokes.every(l=>!l.includes(':light')));
 });

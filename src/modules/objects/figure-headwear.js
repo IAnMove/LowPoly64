@@ -1,14 +1,14 @@
 // Hats and helmets measured from the head, so that they fit any size of it.
 // They are named after their shape. Nothing here knows who wears them.
-export const hats=['cap','brim','cone','tall','crown','hood','helmet'];
+export const hats=['cap','brim','cone','tall','chef','crown','hood','helmet'];
 
 // crown is the centre of the head and hh, hw, hd are its measures. Returns
 // strokes as [id, colour, body] and the height of the highest point.
-export function headwear({word='cap',size=[],color,band,crown:[,cy,cz],hh,hw,hd,at}){
-  const slices=rows=>'Y '+rows.map(([y,z,w,d=w])=>at([0,y,cz+z*hd,w*hw,d*hd])).join(' '),out=[],put=(id,c,body)=>out.push([id,c,body]);
-  const foot=cy+.26*hh,trim=band?.color??color;
+export function headwear({word='cap',size=[],color,band,crown:[,cy,cz],hh,hw,hd,brow=cy,at}){
+  const slices=rows=>'Y '+rows.map(([y,z,w,d=w])=>at([0,y,cz+z*hd,Math.max(1.4,w*hw),Math.max(1.4,d*hd)])).join(' '),out=[],put=(id,c,body)=>out.push([id,c,body]);
+  const foot=cy+Math.max(.26,Math.min(.36,(brow-cy)/hh+.1))*hh,trim=band?.color??color;
   // A size smaller than the head is the height alone.
-  const [tall=hh*({cone:1.15,tall:.8,crown:.4}[word]??.5),across=0]=size,l=Math.max(tall,.2*hh),reach=Math.max(across/hw,1.3);
+  const [tall=hh*({cone:1.15,tall:.8,chef:.8,crown:.4}[word]??.5),across=0]=size,l=Math.max(tall,.2*hh),reach=Math.max(across/hw,1.3);
   const ring=(y,w,h,c=trim)=>put('hatBand',c,slices([[y,-.05,w],[y+h,-.05,w*.99]]));
   if(word==='hood'||word==='helmet'){
     const hard=word==='helmet';
@@ -31,10 +31,11 @@ export function headwear({word='cap',size=[],color,band,crown:[,cy,cz],hh,hw,hd,
   const body={
     cone:[[0,-.05,1.14],[.3,-.05,.8],[.62,-.1,.46],[.86,-.2,.22],[1,-.34,.05]],
     tall:[[0,-.05,1.06],[.5,-.05,1],[.98,-.05,1.12],[1,-.05,1.04]],
+    chef:[[0,-.05,1.08],[.42,-.05,1.06],[.56,-.05,1.4],[.82,-.07,1.44],[1,-.08,.8]],
   }[word]??[[-.06,-.05,1.14],[.4,-.05,1.16],[.78,-.06,.86],[1,-.07,.4]];
   put('hat',color,slices(body.map(([y,z,w])=>[foot+y*l,z,w])));
-  ring(foot+.02*l,word==='cone'?1.17:1.13,Math.max(1.5,.1*hh));
+  ring(foot+.02*l,word==='cone'?1.17:1.13,Math.max(1.5,(word==='chef'?.2:.1)*hh));
   if(word==='cap')put('hatBrim',trim,'ball '+at([0,foot+.02*hh,cz+.6*hd])+' '+at([.86*hw,Math.max(1.6,.08*hh),.62*hd]));
-  else put('hatBrim',color,slices([[foot-.05*hh,-.05,reach*.94+.3],[foot,-.05,reach+.35],[foot+.05*hh,-.05,reach*.9+.3]]));
+  else if(word!=='chef')put('hatBrim',color,slices([[foot-.05*hh,-.05,reach*.94+.3],[foot,-.05,reach+.35],[foot+.05*hh,-.05,reach*.9+.3]]));
   return {strokes:out,top:foot+l};
 }
