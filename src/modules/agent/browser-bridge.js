@@ -1,8 +1,8 @@
 import { executeAgentCommand } from './agent-command-api.js';
+import { CONFIG_URL, companionConfig, openEditorSocket, pairFromAddress } from './companion-link.js';
+import { approveCommand } from './command-approval.js';
 import { state } from '../shared/state.js';
 
-const CONFIG_URL = import.meta.env.VITE_RETROVISOR_AGENT_URL
-  || 'http://127.0.0.1:47831/agent/config';
 const HEARTBEAT_MS = 5_000;
 const MAX_RECONNECT_MS = 15_000;
 
@@ -55,10 +55,15 @@ export function startAgentBrowserBridge(options = {}) {
     if (stopped) return;
     try {
       emitStatus({ connected: false, connecting: true });
-      const response = await fetch(configUrl, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`Local companion returned HTTP ${response.status}.`);
-      const config = await response.json();
-      socket = new WebSocket(config.webSocketUrl);
+      const config = await companionConfig({ configUrl });
+      if (stopped) return;
+      if (config.paired === false) {
+        // Wait for the code instead of asking for it: the scene works without it.
+        emitStatus({ connected: false, connecting: false, unpaired: true });
+        scheduleReconnect();
+        return;
+      }
+      socket = openEditorSocket(config.webSocketUrl);
       socket.addEventListener('open', () => {
         reconnectDelay = 500;
         socket.send(JSON.stringify({
@@ -92,7 +97,7 @@ export function startAgentBrowserBridge(options = {}) {
         if (message.type !== 'command' || !message.requestId) return;
         const result = message.generationId !== state.generationId
           ? { ok: false, command: message.name, error: { code: 'SCENE_BUSY', message: 'Inactive or stale generation.' } }
-          : await executeAgentCommand(message.name, message.args || {});
+          : await approveCommand(message) ?? await executeAgentCommand(message.name, message.args || {});
         if (socket?.readyState === WebSocket.OPEN) {
           socket.send(JSON.stringify({ type: 'command_result', requestId: message.requestId, result }));
         }
@@ -118,7 +123,15 @@ export function startAgentBrowserBridge(options = {}) {
     window.addEventListener(eventName, markActive, { passive: true });
   });
   document.addEventListener('visibilitychange', markActive);
-  void connect();
+  const reconnectNow = () => {
+    if (stopped || (socket && socket.readyState <= WebSocket.OPEN)) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    reconnectDelay = 500;
+    void connect();
+  };
+  window.addEventListener('retrovisor:paired', reconnectNow);
+  void pairFromAddress(configUrl).then((paired) => { if (!paired) void connect(); });
 
   return () => {
     stopped = true;
@@ -127,5 +140,6 @@ export function startAgentBrowserBridge(options = {}) {
     socket?.close(1000, 'Bridge stopped');
     ['pointerdown', 'keydown'].forEach((eventName) => window.removeEventListener(eventName, markActive));
     document.removeEventListener('visibilitychange', markActive);
+    window.removeEventListener('retrovisor:paired', reconnectNow);
   };
 }

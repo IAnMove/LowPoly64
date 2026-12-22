@@ -1,0 +1,14 @@
+.rv-ask{width:min(440px,calc(100vw - 32px));padding:20px;border:2px solid #ffcc00;background:#15171e;color:#f5f6fa;font:15px/1.5 system-ui,sans-serif;box-shadow:8px 8px 0 rgba(0,0,0,.6)}
+.rv-ask::backdrop{background:rgba(5,6,10,.7)}
+.rv-ask h2{margin:0 0 8px;color:#ffcc00;font:700 17px/1.35 system-ui,sans-serif}
+.rv-ask p{margin:0 0 12px;white-space:pre-line;overflow-wrap:anywhere}
+.rv-ask ul{margin:0 0 14px;padding-left:20px;max-height:9em;overflow:auto}
+.rv-ask label{display:block;margin:0 0 14px;font-weight:600}
+.rv-ask input{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;border:1px solid #52525b;background:#09090b;color:#fff;font:16px system-ui,sans-serif}
+.rv-ask [role=alert]{min-height:1.5em;color:#fca5a5}
+.rv-ask [role=alert]:empty{display:none}
+.rv-ask footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+.rv-ask button{min-height:44px;padding:8px 18px;border:1px solid #52525b;background:#27272a;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}
+.rv-ask button[value=ok]{border-color:#ffcc00;background:#ffcc00;color:#14121a}
+.rv-ask[data-danger] button[value=ok]{border-color:#dc2626;background:#b91c1c;color:#fff}
+.rv-ask :focus-visible{outline:3px solid #7fe9d8;outline-offset:2px}

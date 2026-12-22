@@ -6,6 +6,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
+import { containsCredential } from '../src/modules/agent/direct-target.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root, 'dist');
@@ -25,7 +26,7 @@ for (const entry of await readdir(dist, { recursive: true, withFileTypes: true }
   assert.ok(allowedPages.has(name) || assets.test(name), 'Unexpected output in dist: ' + name);
   const data = await readFile(path);
   if (/\.(js|css|html|json|md|txt)$/i.test(name)) {
-    assert.ok(!/(?:^|[^a-zA-Z])sk-[a-zA-Z0-9_-]{18,}|Bearer [a-zA-Z0-9._-]{18,}|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/.test(data.toString()),
+    assert.ok(!containsCredential(data.toString()),
       'Review possible credential in ' + name);
     assert.ok(!/(?:__retrovisor_device\/|RETROVISOR_LOCAL_(?:URL|API_KEY|MODEL)|\.retrovisor\/\.env|name="retrovisor-device")/.test(data.toString()),
       'Development-only connection present in ' + name);

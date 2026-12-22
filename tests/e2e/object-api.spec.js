@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { expectSameGLB } from './helpers/glb.js';
 import { readFile } from 'node:fs/promises';
 import { compile, exportGLB, repair } from '../../object-api.js';
 import { wheelDesign, bandDesign, printDesign } from '../fixtures/object-bridge.js';
@@ -272,7 +273,7 @@ test('the Flash LUNA recording loads the authored lines and all three movable gr
     const actual=await readFile(await file.path());
     const built=exportGLB(recipe);
     expect(built.stats.joints).toBe(3);
-    expect(actual.equals(built.glb)).toBe(true);
+    expectSameGLB(actual,built.glb);
   }
   await checkGLB(plan.design,panel.locator('[data-object-glb]'));
   await expect(panel.locator('[role=status]')).toContainText('3 pivotes');

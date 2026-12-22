@@ -97,7 +97,7 @@ export class EditorSessionRegistry {
     return connected[0];
   }
 
-  routeCommand(name, args, sessionId = null, generationId = undefined) {
+  routeCommand(name, args, sessionId = null, generationId = undefined, { approved = false } = {}) {
     const session = this.select(sessionId);
     const requestId = crypto.randomUUID();
     return new Promise((resolve, reject) => {
@@ -111,7 +111,7 @@ export class EditorSessionRegistry {
       }, this.commandTimeoutMs);
       this.pending.set(requestId, { sessionId: session.id, resolve, reject, timer });
       try {
-        session.socket.send(JSON.stringify({ type: 'command', requestId, name, args, generationId }));
+        session.socket.send(JSON.stringify({ type: 'command', requestId, name, args, generationId, ...(approved ? { approved } : {}) }));
       } catch (error) {
         clearTimeout(timer);
         this.pending.delete(requestId);

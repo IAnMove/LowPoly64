@@ -1,5 +1,6 @@
 import { NearestFilter } from 'three';
 import { test, expect } from '@playwright/test';
+import { expectSameGLB } from './helpers/glb.js';
 import { readFile } from 'node:fs/promises';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 import { prepareDirect } from '../../src/modules/agent/deepseek-plan.js';
@@ -63,7 +64,7 @@ test('fresh object gets a local finish, editable and reversible with the model r
     const json=JSON.parse(await download(page,'json'));
     expect(json).toEqual({...design,finish:id});
     const buffer=await download(page,'object-glb');
-    expect(buffer.equals(exportGLB(json).glb)).toBe(true);
+    expectSameGLB(buffer,exportGLB(json).glb);
   };
   await active('psx');
   await finish('plain').click();
@@ -145,7 +146,7 @@ test('a pasted panel keeps the uncorrected axes available for export and follow-
   await expect(program).toHaveValue('finish(psx)\n'+reply.program.join('\n'));
   const raw=JSON.parse(await download(page,'json'));
   expect(compile(raw).layout[2].size).toEqual([.28,.09,.28]);
-  expect((await download(page,'object-glb')).equals(exportGLB(raw).glb)).toBe(true);
+  expectSameGLB(await download(page,'object-glb'),exportGLB(raw).glb);
   await page.locator('[data-improve]').click();
   await expect(page.locator('[data-review-data]')).toContainText(reply.program[2]);
   await page.locator('[data-cancel-review]').click();
@@ -247,7 +248,7 @@ test('an optional local finish on a recording survives the saved motion edit wit
   expect(next.motion.followers).toHaveLength(6);
   const node=exportGLB(next);
   expect(node.stats.joints).toBe(7);
-  expect((await download(page,'object-glb')).equals(node.glb)).toBe(true);
+  expectSameGLB(await download(page,'object-glb'),node.glb);
   check();
 });
 
@@ -272,7 +273,7 @@ test('switching from an untouched recording to the fitted face retains finishing
   await expect(program).toHaveValue(/^finish\(worn\)\n[^]*head=portrait/);
   const design=JSON.parse(await download(page,'json'));
   expect(compileWorkshop(await program.inputValue()).parts).toEqual(design.parts);
-  expect((await download(page,'object-glb')).equals(exportGLB(design).glb)).toBe(true);
+  expectSameGLB(await download(page,'object-glb'),exportGLB(design).glb);
   check();
 });
 

@@ -2,7 +2,7 @@
 import { getProviderStatus, probeProvider, requestObjectPlan } from './provider-client.js';
 import { runAssistantTurn } from './assistant-runner.js';
 import { companionErrorBody, readJsonBody, sendJson } from './http-utils.js';
-import { isAllowedOrigin } from './config.js';
+import { bearerToken, isAllowedOrigin } from './config.js';
 
 function assistantCors(origin) {
   return {
@@ -31,11 +31,18 @@ function boundedProbeInput(body) {
   };
 }
 
-export function createAssistantHttpHandler({ config, registry, approvals, flash }) {
+export function createAssistantHttpHandler({ config, registry, approvals, flash, isPairedBrowser }) {
   return async function handleAssistant(request, response, url) {
     const origin = request.headers.origin;
     if (!isAllowedOrigin(config, origin)) {
       sendJson(response, 403, { error: 'Origin is not allowed.' });
+      return true;
+    }
+    // These routes can spend the provider keys of this computer.
+    if (!isPairedBrowser(bearerToken(request))) {
+      sendJson(response, 401, {
+        error: { code: 'PAIRING_REQUIRED', message: 'Vincula este navegador con el código que aparece en la terminal. / Pair this browser with the code shown in the terminal.' },
+      }, assistantCors(origin));
       return true;
     }
 
@@ -149,7 +156,7 @@ export function createAssistantHttpHandler({ config, registry, approvals, flash 
           messages: body.messages,
           approvals,
           signal: abortController.signal,
-          callCommand: (name, args) => registry.routeCommand(name, args, body.sessionId || null),
+          callCommand: (name, args, options) => registry.routeCommand(name, args, body.sessionId || null, undefined, options),
         });
         for await (const event of events) writeEvent(response, event);
       } catch (error) {

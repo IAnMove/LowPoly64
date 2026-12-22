@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import WebSocket from 'ws';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createCompanionServer } from '../server/agent/companion.js';
+import { workerEnvironment } from '../server/agent/opencode-flash.js';
 
 const TOKEN = 'test-token-with-enough-entropy-1234567890';
 const ORIGIN = 'http://127.0.0.1:5173';
@@ -67,7 +71,10 @@ test('companion exposes browser config only to allowed origins', async (t) => {
     headers: { origin: ORIGIN },
   });
   assert.equal(accepted.status, 200);
-  assert.match((await accepted.json()).webSocketUrl, /^ws:\/\/127\.0\.0\.1:/);
+  const config = await accepted.json();
+  assert.match(config.webSocketUrl, /^ws:\/\/127\.0\.0\.1:/);
+  assert.equal(config.paired, false);
+  assert.equal(JSON.stringify(config).includes(TOKEN), false);
 });
 
 test('companion reports no active editor and rejects invalid bearer tokens', async (t) => {
@@ -154,7 +161,7 @@ test('the panel can read errors for malformed or oversized assistant requests', 
     ['/assistant/chat', '{bad', 400],
     ['/assistant/probe', JSON.stringify({ model: 'x'.repeat(60_000) }), 413],
   ]) {
-    const response = await fetch(baseUrl + path, { method: 'POST', headers: { origin: ORIGIN }, body });
+    const response = await fetch(baseUrl + path, { method: 'POST', headers: { origin: ORIGIN, authorization: `Bearer ${TOKEN}` }, body });
     assert.equal(response.status, status);
     assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
   }
@@ -164,7 +171,7 @@ test('assistant status is origin-scoped and missing credentials fail without exp
   const { companion, baseUrl } = await startCompanion();
   t.after(() => companion.close());
 
-  const status = await fetch(`${baseUrl}/assistant/status`, { headers: { origin: ORIGIN } });
+  const status = await fetch(`${baseUrl}/assistant/status`, { headers: { origin: ORIGIN, authorization: `Bearer ${TOKEN}` } });
   assert.equal(status.status, 200);
   const statusBody = await status.json();
   assert.match(statusBody.instructions, /OPENAI_API_KEY/);
@@ -175,7 +182,7 @@ test('assistant status is origin-scoped and missing credentials fail without exp
   try {
     const chat = await fetch(`${baseUrl}/assistant/chat`, {
       method: 'POST',
-      headers: { origin: ORIGIN, 'content-type': 'application/json' },
+      headers: { origin: ORIGIN, authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         provider: 'openai',
         messages: [{ role: 'user', content: 'hello' }],
@@ -188,4 +195,74 @@ test('assistant status is origin-scoped and missing credentials fail without exp
   } finally {
     if (originalKey !== undefined) process.env.OPENAI_API_KEY = originalKey;
   }
+});
+
+test('a local program that only writes the right Origin gets no token, socket or provider', async (t) => {
+  const { companion, baseUrl, port } = await startCompanion();
+  t.after(() => companion.close());
+  for (const headers of [{ origin: ORIGIN }, { origin: ORIGIN, authorization: 'Bearer guessed-key-guessed-key-guessed-key' }]) {
+    for (const [route, method] of [['status', 'GET'], ['chat', 'POST'], ['probe', 'POST'], ['design', 'POST'], ['scene', 'POST'], ['approvals/x', 'POST']]) {
+      const response = await fetch(`${baseUrl}/assistant/${route}`, { method, headers, ...(method === 'POST' ? { body: '{}' } : {}) });
+      assert.equal(response.status, 401, route);
+      assert.equal((await response.json()).error.code, 'PAIRING_REQUIRED');
+    }
+  }
+  await assert.rejects(new Promise((resolve, reject) => {
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/agent/browser`, ['retrovisor.v1', 'key.guessed'], { origin: ORIGIN });
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  }), /401/);
+});
+
+test('a browser pairs once with the terminal code and stays paired after a restart', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'retrovisor-pairing-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const pairingFile = path.join(folder, 'private', 'paired-browsers.json');
+  const codes = [];
+  const first = await startCompanion({ pairingFile, onPairingCode: (code, reason) => codes.push([code, reason]) });
+  const pair = (code, origin = ORIGIN) => fetch(`${first.baseUrl}/agent/pair`, {
+    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ code }),
+  });
+  let key;
+  try {
+    const code = first.companion.pairing.code;
+    assert.equal((await pair(code, 'http://malicious.invalid')).status, 403);
+    for (let i = 0; i < 5; i += 1) assert.equal((await pair('AAAA-AAAA')).status, 403);
+    assert.equal(codes.at(-1)[1], 'failures');
+    assert.equal((await pair(code)).status, 403, 'five failures retire the code');
+
+    const fresh = codes.at(-1)[0];
+    const accepted = await pair(fresh.toLowerCase().replace('-', ' '));
+    assert.equal(accepted.headers.get('access-control-allow-origin'), ORIGIN);
+    ({ key } = await accepted.json());
+    assert.ok(key.length >= 32);
+    assert.equal((await pair(fresh)).status, 403, 'a code works once');
+    assert.equal(fs.readFileSync(pairingFile, 'utf8').includes(key), false);
+  } finally {
+    await first.companion.close();
+  }
+
+  const second = await startCompanion({ pairingFile });
+  t.after(() => second.companion.close());
+  const headers = { origin: ORIGIN, authorization: `Bearer ${key}` };
+  assert.equal((await (await fetch(`${second.baseUrl}/agent/config`, { headers })).json()).paired, true);
+  assert.equal((await fetch(`${second.baseUrl}/assistant/status`, { headers })).status, 200);
+  // A browser key is not the MCP token.
+  assert.equal((await postCommand(second.baseUrl, { name: 'get_application_status', args: {} }, key)).status, 401);
+  const socket = await new Promise((resolve, reject) => {
+    const opened = new WebSocket(`ws://127.0.0.1:${second.port}/agent/browser`, ['retrovisor.v1', 'key.' + key], { origin: ORIGIN });
+    opened.once('open', () => resolve(opened));
+    opened.once('error', reject);
+  });
+  assert.equal(socket.protocol, 'retrovisor.v1');
+  socket.close();
+});
+
+test('the OpenCode worker receives system paths and none of the keys of this computer', () => {
+  const env = workerEnvironment({
+    Path: 'C:/bin', HOME: '/home/x', LC_ALL: 'es_ES.UTF-8', HTTPS_PROXY: 'http://proxy', APPDATA: 'C:/data',
+    GITHUB_TOKEN: 'a', AWS_SECRET_ACCESS_KEY: 'b', ANTHROPIC_API_KEY: 'c', DEEPSEEK_API_KEY: 'd', HF_TOKEN: 'e',
+    OPENAI_API_KEY: 'f', XAI_API_KEY: 'g', RETROVISOR_AGENT_TOKEN: 'h', npm_config_token: 'i', NODE_OPTIONS: '--require x',
+  });
+  assert.deepEqual(Object.keys(env).sort(), ['APPDATA', 'HOME', 'HTTPS_PROXY', 'LC_ALL', 'Path']);
 });

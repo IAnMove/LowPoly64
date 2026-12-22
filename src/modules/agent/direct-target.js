@@ -19,6 +19,9 @@ const modes = {
 import { loopback, privateEndpoint } from './key-document.mjs';
 export { privateEndpoint };
 export const resemblesSecret = text => /\b(?:sk[-_]|gsk_|hf_|AIza|Bearer\s+)[a-zA-Z0-9._+-]{8,}/i.test(text);
+// For whole files, where short words with these prefixes are ordinary code.
+const credentials=/(?<![a-zA-Z0-9_-])(?:sk[-_][a-zA-Z0-9_-]{18,}|gsk_[a-zA-Z0-9]{20,}|hf_[a-zA-Z0-9]{20,}|AIza[a-zA-Z0-9_-]{30,}|xai-[a-zA-Z0-9]{20,}|gh[opsur]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{30,}|glpat-[a-zA-Z0-9_-]{18,}|(?:AKIA|ASIA)[A-Z0-9]{16}|Bearer [a-zA-Z0-9._-]{18,})|BEGIN (?:[A-Z]+ )?PRIVATE KEY/;
+export const containsCredential = text => credentials.test(text);
 export const keyHint = 'Parece una clave API. Pégala solo en el campo de clave.';
 
 function problem(field,message) {

@@ -5,6 +5,7 @@ import { bootstrapApp } from './helpers/app.js';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { runAssistantTurn } from '../../server/agent/assistant-runner.js';
 import { ApprovalManager } from '../../server/agent/approval-manager.js';
+import { pairPage } from './helpers/companion.js';
 
 test('assistant receives complete character images across the actual browser companion bridge', async ({ page }) => {
   test.setTimeout(180000);
@@ -12,6 +13,7 @@ test('assistant receives complete character images across the actual browser com
   await companion.listen();
   const originalFetch = globalThis.fetch, originalKey = process.env.OPENAI_API_KEY;
   try {
+    await pairPage(page, companion.config.token);
     await bootstrapApp(page, '/', { requireEditorModals: false });
     await page.evaluate(async () => {
       const s = window.__LOWPOLY64_STATE__;

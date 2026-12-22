@@ -160,9 +160,10 @@ test('native save and GLB keep real UV mapped mesh parts after a change of envir
         if(!tex?.image||!g.attributes.uv)return;
         textured++;
         const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-        canvas.width=canvas.height=8;
-        ctx.drawImage(tex.image,0,0,8,8);
-        for(const n of ctx.getImageData(0,0,8,8).data)signature=(Math.imul(signature,31)+n)>>>0;
+        // At full size: browsers may shrink a canvas and a loaded image differently.
+        canvas.width=tex.image.width;canvas.height=tex.image.height;
+        ctx.drawImage(tex.image,0,0);
+        for(const n of ctx.getImageData(0,0,canvas.width,canvas.height).data)signature=(Math.imul(signature,31)+n)>>>0;
       });
       return {textured,triangles,signature,theme:state.stage.lighting.world.theme,art:state.stage.lighting.world.art};
     };

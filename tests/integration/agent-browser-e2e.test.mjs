@@ -59,6 +59,7 @@ test('standalone browser-to-companion-to-command E2E', { timeout: 540_000 }, asy
     args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  await page.addInitScript((key) => localStorage.setItem('retrovisor.companion.key.v1', key), TOKEN);
 
   await page.goto(ORIGIN, { waitUntil: 'domcontentloaded', timeout: 180_000 });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__ === true, null, { timeout: 120_000 });
@@ -138,7 +139,9 @@ test('standalone browser-to-companion-to-command E2E', { timeout: 540_000 }, asy
     command('delete_objects', { ids: [id], confirm: false }),
     (error) => error.code === 'CONFIRMATION_REQUIRED',
   );
-  await command('delete_objects', { ids: [id], confirm: true });
+  const deleting = command('delete_objects', { ids: [id], confirm: true });
+  await page.locator('.rv-ask button[value=ok]').click();
+  await deleting;
   await command('undo');
   assert.equal((await command('get_object', { id, detail: 'compact' })).ok, true);
 

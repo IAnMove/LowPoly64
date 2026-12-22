@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {
@@ -21,6 +22,10 @@ import { validateToolArguments } from '../../src/modules/agent/tool-validation.j
 import { ApprovalManager } from './approval-manager.js';
 import { createAssistantHttpHandler } from './assistant-http.js';
 import { createFlashScenes } from './flash-scenes.js';
+import { BrowserPairing } from './pairing.js';
+
+const WS_PROTOCOL = 'retrovisor.v1';
+const WS_KEY_PREFIX = 'key.';
 
 function corsHeaders(origin) {
   return {
@@ -46,10 +51,15 @@ export function createCompanionServer(overrides = {}) {
   const registry = new EditorSessionRegistry(config);
   const approvals = new ApprovalManager();
   const flash = createFlashScenes(registry, overrides.launchFlash);
-  const handleAssistant = createAssistantHttpHandler({ config, registry, approvals, flash });
+  const pairing = new BrowserPairing({ file: overrides.pairingFile, onCode: overrides.onPairingCode });
+  // The token opens everything. A paired browser only opens the editor routes.
+  const isPairedBrowser = (key) => tokenMatches(config.token, key) || pairing.matches(key);
+  const handleAssistant = createAssistantHttpHandler({ config, registry, approvals, flash, isPairedBrowser });
   const wsServer = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_WS_PAYLOAD_BYTES,
+    // Answer with the protocol name only. The key must not come back.
+    handleProtocols: (protocols) => protocols.has(WS_PROTOCOL) ? WS_PROTOCOL : false,
   });
   let cleanupTimer = null;
 
@@ -128,9 +138,22 @@ export function createCompanionServer(overrides = {}) {
         const address = server.address();
         const port = typeof address === 'object' && address ? address.port : config.port;
         sendJson(response, 200, {
-          webSocketUrl: `ws://${config.host}:${port}/agent/browser?token=${encodeURIComponent(config.token)}`,
+          paired: isPairedBrowser(bearerToken(request)),
+          webSocketUrl: `ws://${config.host}:${port}/agent/browser`,
           assistantUrl: `http://${config.host}:${port}/assistant`,
         }, corsHeaders(origin));
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/agent/pair') {
+        const origin = request.headers.origin;
+        if (!isAllowedOrigin(config, origin)) {
+          sendJson(response, 403, { error: 'Origin is not allowed.' });
+          return;
+        }
+        const key = pairing.pair((await readJsonBody(request, 1_000)).code);
+        if (key) sendJson(response, 200, { ok: true, key }, corsHeaders(origin));
+        else sendJson(response, 403, { ok: false, error: { code: 'PAIRING_CODE_INVALID', message: 'The pairing code is not valid.' } }, corsHeaders(origin));
         return;
       }
 
@@ -173,7 +196,7 @@ export function createCompanionServer(overrides = {}) {
       if (response.headersSent) { response.end(); return; }
       // Without these headers the panel only sees an opaque network error.
       const origin = request.headers.origin;
-      const cors = url.pathname.startsWith('/assistant/') && isAllowedOrigin(config, origin) ? corsHeaders(origin) : {};
+      const cors = /^\/(assistant|agent\/pair)/.test(url.pathname) && isAllowedOrigin(config, origin) ? corsHeaders(origin) : {};
       sendJson(response, status, companionErrorBody(error), cors);
     }
   });
@@ -188,8 +211,10 @@ export function createCompanionServer(overrides = {}) {
       rejectUpgrade(socket, 403, 'Origin is not allowed.');
       return;
     }
-    if (!tokenMatches(config.token, url.searchParams.get('token'))) {
-      rejectUpgrade(socket, 401, 'Invalid local companion token.');
+    const protocols = String(request.headers['sec-websocket-protocol'] || '').split(',').map((entry) => entry.trim());
+    const key = protocols.find((entry) => entry.startsWith(WS_KEY_PREFIX))?.slice(WS_KEY_PREFIX.length);
+    if (!isPairedBrowser(key ?? url.searchParams.get('token'))) {
+      rejectUpgrade(socket, 401, 'This browser is not paired with the local companion.');
       return;
     }
     wsServer.handleUpgrade(request, socket, head, (webSocket) => {
@@ -232,6 +257,7 @@ export function createCompanionServer(overrides = {}) {
     config,
     registry,
     approvals,
+    pairing,
     server,
     async listen() {
       await new Promise((resolve, reject) => {
@@ -261,11 +287,26 @@ export function createCompanionServer(overrides = {}) {
 }
 
 async function main() {
-  const companion = createCompanionServer();
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  let companion;
+  const showCode = (code, reason) => {
+    const [origin] = companion.config.allowedOrigins;
+    process.stderr.write(
+      (reason === 'paired' ? '[retrovisor-agent] navegador vinculado / browser paired\n' : '')
+      + (reason === 'failures' ? '[retrovisor-agent] demasiados intentos, código nuevo / too many tries, new code\n' : '')
+      + (reason === 'paired' ? '' : `[retrovisor-agent] código para vincular / pairing code: ${code}\n`
+        + `[retrovisor-agent] ${origin}/#vincular=${code}\n`),
+    );
+  };
+  companion = createCompanionServer({
+    pairingFile: path.join(root, '.retrovisor', 'paired-browsers.json'),
+    onPairingCode: showCode,
+  });
   const address = await companion.listen();
   const port = typeof address === 'object' && address ? address.port : companion.config.port;
   process.stderr.write(`[retrovisor-agent] listening on http://${companion.config.host}:${port}\n`);
   process.stderr.write('[retrovisor-agent] provider keys remain server-side; command payloads are not logged\n');
+  showCode(companion.pairing.code);
   const stop = async () => {
     await companion.close();
     process.exit(0);
