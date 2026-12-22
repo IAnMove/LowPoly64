@@ -18,6 +18,7 @@ export const state = {
   animationActions: [], // all actions of the playing clip (root-additive + parts), kept in sync
   animationPlaying: false,
   animationClipIndex: 0,
+  livingClips: new Map(), // looping clips of the groups that left the player, see living-figures.js
 
   // Animation mode
   animationMode: false,

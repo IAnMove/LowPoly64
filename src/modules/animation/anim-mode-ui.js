@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
 import { t } from '../shared/i18n.js';
-import { stopAnimation, playAnimation, togglePlayPause, seekAnimation, hasPlaybackClip, compileAnimation } from './animation.js';
+import { stopAnimation, handOver, playAnimation, togglePlayPause, seekAnimation, hasPlaybackClip, compileAnimation } from './animation.js';
 import { nativeClipAt, nativeFrameTimes, readNativeFrame, writeNativeFrame } from './native-clip-editor.js';
 import { importAnimationToGroup } from './animation-import.js';
 import {
@@ -1022,7 +1022,10 @@ export function getAnimModeRigPreviewDiagnostics() {
 }
 
 export function showTimelineForGroup(group) {
-  if (state.animationMixer && state.animationMixer.getRoot() !== group) stopAnimation();
+  if (state.animationMixer && state.animationMixer.getRoot() !== group) {
+    handOver();
+    stopAnimation();
+  }
   const timeline = document.getElementById('animation-timeline');
   if (!timeline) return;
   if (!group || !group.userData?.animationClips?.length) {
@@ -1068,6 +1071,7 @@ export function playAnim() {
 
 export function stopAnim() {
   stopAnimation();
+  state.livingClips.delete(getAnimGroup());
   if (state.animationMode) {
     animEditorState.cursor = null;
     animEditorState.keyframeIndex = 0;

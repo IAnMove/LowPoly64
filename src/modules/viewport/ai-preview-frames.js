@@ -8,11 +8,17 @@ export function aiPreviewFrames() {
   let wasMoving = false;
   let previousFirst;
   let previousCount = 0;
+  let cost = 0;
   function invalidate() {
     dirty = true;
     previousFirst = undefined;
   }
-  function needsDraw(time, workspace, state) {
+  // How long the last draw took. People who breathe are redrawn at most
+  // every twelfth of a second, and use a sixth of a slow computer.
+  function drawn(milliseconds) {
+    cost = milliseconds;
+  }
+  function needsDraw(time, workspace, state, alive = false) {
     if (workspace !== 'ai') {
       invalidate();
       return true;
@@ -23,7 +29,8 @@ export function aiPreviewFrames() {
     // Refresh on the last frame of motion, too. The occasional idle
     // refresh handles late texture uploads that emit no scene event.
     const draw = dirty || moving || wasMoving || items[0] !== previousFirst ||
-      items.length !== previousCount || time - last >= 1500;
+      items.length !== previousCount ||
+      time - last >= (alive ? Math.min(1500, Math.max(80, cost * 6)) : 1500);
     wasMoving = moving;
     if (draw) {
       dirty = false;
@@ -33,5 +40,5 @@ export function aiPreviewFrames() {
     }
     return draw;
   }
-  return { invalidate, needsDraw };
+  return { invalidate, needsDraw, drawn };
 }

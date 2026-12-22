@@ -107,6 +107,7 @@ export function playAnimation(group, clipIndex = 0) {
   if (!clip) return;
 
   // Stop current animation if any
+  handOver(group);
   stopAnimation();
 
   const mixer = new THREE.AnimationMixer(group);
@@ -129,6 +130,15 @@ export function playAnimation(group, clipIndex = 0) {
   state.animationActions = actions;
   state.animationPlaying = true;
   state.animationClipIndex = clipIndex;
+}
+
+// Another object takes the player. What was looping in it keeps moving.
+export function handOver(next) {
+  const root = state.animationMixer?.getRoot(), clip = state.animationSourceClip;
+  if (root && root !== next && state.animationPlaying && !state.animationMode && clip?.userData?.loop !== false) {
+    state.livingClips.set(root, clip);
+  }
+  state.livingClips.delete(next);
 }
 
 export function pauseAnimation() {

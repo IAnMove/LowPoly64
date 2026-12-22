@@ -7,6 +7,7 @@ import { people } from './people.js';
 const plans=new Map(Object.entries({...people,...beasts}));
 export const figureIds=Object.freeze([...plans.keys()]);
 export const hasFigure=id=>plans.has(id);
+export const isPerson=id=>Object.hasOwn(people,id);
 export function catalogFigure(id,{name=id,lang='es'}={}){
   if(!plans.has(id))throw new RangeError('Unknown figure: '+id);
   const lines=plans.get(id).split('\n'),voice=/^(es|en) /;

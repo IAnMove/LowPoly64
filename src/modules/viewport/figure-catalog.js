@@ -1,7 +1,7 @@
 // The Retro edition of the catalogue. Its characters are text plans that a
 // worker turns into one animated skin when somebody picks them.
 import { Box3 } from 'three';
-import { catalogFigure, hasFigure } from '../../data/figures/index.js';
+import { catalogFigure, hasFigure, isPerson } from '../../data/figures/index.js';
 import { playAnimation } from '../animation/animation.js';
 import { rememberCharacter } from '../objects/skin-character.js';
 import { getLang } from '../shared/i18n.js';
@@ -32,13 +32,15 @@ function build(id,name){
   return built.get(key);
 }
 
-// The old model gives the size, so a scene keeps its proportions.
+// The old model gives the size, so a scene keeps its proportions. Its hat
+// counted as height, so people stop at the crown of the tallest guard.
+const tallest=7;
 export async function addFigure(id,{name,like}){
-  const {bytes,crown}=await build(id,name),size=like?tall(like):0;
+  const {bytes,crown}=await build(id,name),old=like?tall(like):0,size=isPerson(id)?Math.min(tallest,old):old;
   const [{parseGlbGroup},{registerImportedGroup}]=await Promise.all([import('./native-gltf.js'),import('./json-import.js')]);
   const group=await parseGlbGroup(bytes.slice().buffer,name+'.glb');
   if(size>0&&crown>0)group.scale.multiplyScalar(size/crown);
-  group.position.copy(findTemplateSpawnPosition(group,state.userObjects.children));
+  group.position.copy(findTemplateSpawnPosition(group,state.userObjects.children,state.camera));
   group.userData.figureId=id;
   registerImportedGroup(group,name,{quiet:true});
   const idle=(group.userData.animationClips??[]).findIndex(c=>c.name==='idle');

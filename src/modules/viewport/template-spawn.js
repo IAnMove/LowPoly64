@@ -23,10 +23,15 @@ function measureObjectFootprintRadius(object) {
   return Math.max(radius, TEMPLATE_SPAWN_CELL_SIZE * 0.45);
 }
 
-function buildSpawnCandidates() {
+// With a camera, the places beside the others come before those that they
+// cover or that would cover them.
+function buildSpawnCandidates(camera) {
   const candidates = [new THREE.Vector3(0, 0, 0)];
+  const view = camera?.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+  const depth = (place) => Math.round(Math.abs(place.dot(view)) * 10);
 
   for (let ring = 1; ring <= TEMPLATE_SPAWN_MAX_RING; ring += 1) {
+    const first = candidates.length;
     for (let gridX = -ring; gridX <= ring; gridX += 1) {
       for (let gridZ = -ring; gridZ <= ring; gridZ += 1) {
         const onPerimeter = Math.abs(gridX) === ring || Math.abs(gridZ) === ring;
@@ -38,12 +43,13 @@ function buildSpawnCandidates() {
         ));
       }
     }
+    if (view) candidates.push(...candidates.splice(first).sort((a, b) => depth(a) - depth(b)));
   }
 
   return candidates;
 }
 
-export function findTemplateSpawnPosition(group, userObjects = []) {
+export function findTemplateSpawnPosition(group, userObjects = [], camera) {
   const candidateRadius = measureObjectFootprintRadius(group);
   const occupied = userObjects
     .filter((child) => child && child !== group)
@@ -52,7 +58,7 @@ export function findTemplateSpawnPosition(group, userObjects = []) {
       radius: measureObjectFootprintRadius(child),
     }));
 
-  const candidates = buildSpawnCandidates();
+  const candidates = buildSpawnCandidates(camera);
   for (const candidate of candidates) {
     const collides = occupied.some((entry) => {
       const dx = candidate.x - entry.position.x;

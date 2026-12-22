@@ -9,6 +9,8 @@ import { updateAnimationMixer } from '../animation/animation.js';
 import { retroRender } from './retro-effects.js';
 import { aiPreviewFrames } from './ai-preview-frames.js';
 import { emit, on } from '../../event-bus.js';
+import { livingPeople } from '../retro/living.js';
+import { livingFigures } from '../animation/living-figures.js';
 
 export function initScene() {
   // Scene
@@ -409,6 +411,17 @@ function updateBones() {
 }
 
 const preview = aiPreviewFrames();
+// The people of a composed scene move only in what is drawn here.
+const people = livingPeople();
+const figures = livingFigures(state.livingClips);
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+on('scene:objects-changed', () => people.watch(state.userObjects.children));
+const held = actor => {
+  const playing = state.animationPlaying && state.animationMixer?.getRoot();
+  for (let node = playing && actor; node; node = node.parent) if (node === playing) return true;
+  for (let node = state.selectedMesh; node; node = node.parent) if (node === actor) return true;
+  return false;
+};
 const clock = new THREE.Timer();
 if (typeof document !== 'undefined') {
   clock.connect(document);
@@ -434,9 +447,22 @@ function animate(timestamp) {
     return;
   }
   state.orbitControls.update();
-  if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state)) return;
+  const alive = !calm.matches && !state.generationId && !state.animationMode && (people.size > 0 || figures.active(state.userObjects));
+  if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state, alive)) return;
   updateAnimationMixer(delta);
   updateBones();
-  state.stage.shadows.update(state.stage.lighting);
-  retroRender();
+  if (alive) {
+    people.prepare();
+    people.pose((timestamp ?? 0) / 1000, held);
+    figures.pose((timestamp ?? 0) / 1000, state.userObjects, held);
+  }
+  try {
+    const began = performance.now();
+    state.stage.shadows.update(state.stage.lighting);
+    retroRender();
+    preview.drawn(performance.now() - began);
+  } finally {
+    people.rest();
+    figures.rest();
+  }
 }
