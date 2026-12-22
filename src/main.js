@@ -69,6 +69,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const studio = params.get('studio');
   if (studio === 'n64' || studio === 'ps1') {
     void window.openConsoleTemplate(studio).catch(error => console.error('Console template', error));
+  } else if (studio === 'styles') {
+    const figure = params.get('figure');
+    void window.openStyleStudio({ ...(params.get('style') ? { look: params.get('style') } : {}), ...(figure ? { source: 'figure:' + figure } : {}) }).catch(error => console.error('Style studio', error));
   } else if (studio === 'speech') {
     void window.openSpeechStudio().catch(error => console.error('Speech studio:', error));
   } else {

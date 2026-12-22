@@ -404,6 +404,7 @@ function animate(timestamp) {
   // Avoid drawing the editor behind an independent stage or object preview.
   if (document.body.dataset.workspace === 'speech'
     || document.getElementById('object-studio')?.open
+    || document.getElementById('style-studio')?.open
     || document.getElementById('cast-studio')?.open
     || document.getElementById('console-templates')?.open) {
     preview.invalidate();

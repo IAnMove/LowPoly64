@@ -443,7 +443,7 @@ function declaredLimbs({limbs},base,{parent},root,pieces){
 function rig(state,tris){
   const {base,made,contact,root,span,kept,ends,limbs:parts,owner,grid,patches:faces}=state,bones=skeleton(root,parts,state.ground);
   const skull=Math.max(0,bones.findIndex(b=>b.limb?.kind==='head')),names=new Set();
-  for(const p of faces){let name=p.name;for(let i=2;names.has(name);i++)name=p.name+'_'+i;names.add(name);p.bone=bones.push({name,at:p.at,parent:skull,patch:p.name.split('_')[0],hide:p.hide})-1;}
+  for(const p of faces){let name=p.name;for(let i=2;names.has(name);i++)name=p.name+'_'+i;names.add(name);p.bone=bones.push({name,at:p.at,parent:skull,patch:p.name.split('_')[0],hide:p.hide,feature:p.feature})-1;}
   const memo=new Map(),band=.035*span;
   const at=p=>{
     const key=p.map(v=>v.toFixed(5)).join();
@@ -529,7 +529,22 @@ function half(data,size){
   return out;
 }
 
-function write({name,says},tris,[rgb,normal,orm],look,bones,motion){
+// A style that paints the face again needs to know what the eye was like.
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+function eyeNote({n,w,h,style}){
+  return {n:n.map(v=>+v.toFixed(3)),w:+w.toFixed(4),h:+h.toFixed(4),iris:hex(style.iris),mood:style.mood,...(style.white?{white:hex(style.white)}:{}),...(style.brow?{brow:hex(style.brow)}:{})};
+}
+
+// The colours that the author chose, without the light painted on them.
+function palette(pieces,marks=[],face){
+  const found=new Set(pieces.map(p=>hex(p.color))),add=v=>{if(/^#[0-9a-f]{6}/i.test(v??''))found.add(v.slice(0,7).toLowerCase());};
+  for(const m of marks)add(m.ink);
+  for(const p of pieces){add(p.part.detail?.ink);for(const m of p.part.marks??[])add(m.color);}
+  for(const f of face?.features??[])if(f.kind!=='eye'&&Array.isArray(f.style.color))found.add(hex(f.style.color));
+  return [...found].slice(0,48);
+}
+
+function write({name,says,colours},tris,[rgb,normal,orm],look,bones,motion){
   const writer=glbWriter(name),{doc,block,accessor}=writer,index=[],seen=new Map(),data={p:[],n:[],t:[],j:[],w:[],g:[]};
   for(const t of tris)for(let k=0;k<3;k++){
     const key=[t.v[k],...t.uv[k].map(v=>v.toFixed(6)),...t.n[k].map(v=>v.toFixed(3))].join();
@@ -563,7 +578,7 @@ function write({name,says},tris,[rgb,normal,orm],look,bones,motion){
     const first=doc.nodes.length;
     bones.forEach(b=>{
       const from=b.parent<0?[0,0,0]:bones[b.parent].at;
-      doc.nodes.push({name:b.name,translation:b.at.map((v,a)=>v-from[a]+(b.hide?.[a]??0))});
+      doc.nodes.push({name:b.name,translation:b.at.map((v,a)=>v-from[a]+(b.hide?.[a]??0)),...(b.patch==='blink'?{extras:{eye:eyeNote(b.feature)}}:{})});
     });
     bones.forEach((b,i)=>{if(b.parent>=0)(doc.nodes[first+b.parent].children??=[]).push(first+i);});
     const inverse=Float32Array.from(bones.flatMap(b=>[1,0,0,0,0,1,0,0,0,0,1,0,-b.at[0],-b.at[1],-b.at[2],1]));
@@ -591,7 +606,7 @@ function write({name,says},tris,[rgb,normal,orm],look,bones,motion){
   doc.meshes.push({name:'skin',primitives:[{attributes,indices:accessor(index,1,34963),material:0}]});
   doc.scenes[0].nodes.push(doc.nodes.push(body)-1);
   // What the character says travels with it to any scene.
-  if(says?.length)doc.scenes[0].extras={says};
+  if(says?.length||colours?.length)doc.scenes[0].extras={...(says?.length?{says}:{}),...(colours?.length?{colours}:{})};
   return {glb:writer.finish(),vertices:data.p.length/3};
 }
 
@@ -626,7 +641,7 @@ export function buildSkinGLB(input,options={}){
     for(const p of pieces)if(flesh.has(p.part.name.replace(/_X$/,'')))p.soft=true;
     const state=build(pieces,look,figure,joints&&{...joints,face:declared},face),tris=triangles(state,face),maps=paintAtlas(state,tris,look,paint,face);
     const bones=withRig?rig(state,tris):undefined;
-    const {glb,vertices}=write({name:ctx.group.name||'skin',says:joints?.says},tris,maps,look,bones,bones&&clips(bones,state.height));
+    const {glb,vertices}=write({name:ctx.group.name||'skin',says:joints?.says,colours:paint?undefined:palette(pieces,joints?.marks,face)},tris,maps,look,bones,bones&&clips(bones,state.height));
     const result={...resultHeader,operation:'skinGLB',ok:true,issues:[],
       stats:{pieces:all.length,meshes:1,triangles:tris.length,vertices,texture:look.texture,bones:bones?.length??0,bytes:glb.length},
       skin:{fused:state.base.map(p=>p.id),painted:state.painted.map(p=>p.id),kept:state.kept.map(p=>p.id),

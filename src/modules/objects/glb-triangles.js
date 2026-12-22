@@ -2,7 +2,7 @@
 import { Color, Matrix4, Vector3 } from 'three';
 
 const largest=512;
-function pixels(texture){
+export function texturePixels(texture){
   const source=texture.image,width=Math.min(largest,source.width),height=Math.min(largest,source.height);
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(source,0,0,width,height);
@@ -22,7 +22,7 @@ export function modelTriangles(group){
       if(mesh.isInstancedMesh){const own=new Matrix4();mesh.getMatrixAt(copy,own);matrix.multiply(own);}
       for(const span of spans){
         const material=list[span.materialIndex]??list[0],texture=material.map;
-        if(texture?.image&&!known.has(texture)){known.set(texture,images.length);images.push(pixels(texture));}
+        if(texture?.image&&!known.has(texture)){known.set(texture,images.length);images.push(texturePixels(texture));}
         for(let i=span.start;i+2<Math.min(count,span.start+span.count);i+=3){
           const sum=[0,0,0];
           for(let k=0;k<3;k++){

@@ -89,7 +89,8 @@ test('what a character says travels inside its file',()=>{
   assert.equal(figure({figure:['trunk #446688 40x32x28',...Array(7).fill('say hola')]}).ok,false);
   assert.equal(figure({figure:['trunk #446688 40x32x28','say '+'a'.repeat(161)]}).ok,false);
   const plain=built({figure:['trunk #446688 40x32x28','legs #333344 28x12']});
-  assert.equal(read(skinGLB(plain.design,{joints:plain.joints}).glb).doc.scenes[0].extras,undefined);
+  // The silent one only carries the colours of its design, for the visual styles.
+  assert.deepEqual(read(skinGLB(plain.design,{joints:plain.joints}).glb).doc.scenes[0].extras,{colours:['#446688','#333344']});
 });
 
 test('an eye whose pupil covers it is read as an eye, whatever its parts are called',()=>{
