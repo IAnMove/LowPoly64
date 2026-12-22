@@ -1,7 +1,9 @@
-// The AI panel is often left showing one still model while the user
-// types or exports. On a software renderer, continuous redraws of that
-// same frame can starve the GLB worker. Keep the editor's RAF running
-// for camera damping and playback, and coalesce only static AI draws.
+// Most of the time the editor shows a still scene. Drawing the same frame 60
+// times a second drains batteries and, on a software renderer, starves the GLB
+// worker. Keep the RAF running for camera damping and playback, and draw only
+// when something may have changed.
+const SETTLE_MS = 800;
+
 export function aiPreviewFrames() {
   let dirty = true;
   let last = -Infinity;
@@ -10,9 +12,17 @@ export function aiPreviewFrames() {
   let previousCount = 0;
   let cost = 0;
   let measuring = false;
+  let restless = false;
+  let settled = -Infinity;
   function invalidate() {
     dirty = true;
     previousFirst = undefined;
+  }
+  // A click or a key often finishes its work a little later, after loading a
+  // module or a texture. Draw every frame until that has had time to land.
+  function stir() {
+    invalidate();
+    restless = true;
   }
   // How long the last draw took, here and until the browser could come back.
   // People who breathe are redrawn at most every twelfth of a second, and use
@@ -26,18 +36,24 @@ export function aiPreviewFrames() {
       measuring = false;
       cost = Math.max(cost, time - last - 17);
     }
-    if (workspace !== 'ai') {
+    if (restless) {
+      restless = false;
+      settled = time + SETTLE_MS;
+    }
+    const scene = workspace === 'scene';
+    if (!scene && workspace !== 'ai') {
       invalidate();
       return true;
     }
     const items = state.userObjects.children;
     const moving = !!(state.animationPlaying || state.generationId ||
-      state.transformControls.dragging || state.vertexJitterEnabled);
+      state.transformControls.dragging || state.vertexJitterEnabled ||
+      scene && (alive || state.animationMode || time < settled));
     // Refresh on the last frame of motion, too. The occasional idle
     // refresh handles late texture uploads that emit no scene event.
     const draw = dirty || moving || wasMoving || items[0] !== previousFirst ||
       items.length !== previousCount ||
-      time - last >= (alive ? Math.min(1500, Math.max(80, cost * 6)) : 1500);
+      time - last >= (alive ? Math.min(1500, Math.max(80, cost * 6)) : scene ? 1000 : 1500);
     wasMoving = moving;
     if (draw) {
       dirty = false;
@@ -47,5 +63,5 @@ export function aiPreviewFrames() {
     }
     return draw;
   }
-  return { invalidate, needsDraw, drawn };
+  return { invalidate, stir, needsDraw, drawn };
 }

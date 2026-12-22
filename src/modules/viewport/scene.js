@@ -4,6 +4,7 @@ import { initSceneSettings } from './scene-settings.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { state } from '../shared/state.js';
 import { updatePropertiesPanel, updateMultiSelectionPanel } from './ui.js';
+import { beginMultiTransform } from './multi-transform.js';
 import { pushAction } from '../shared/undo.js';
 import { updateAnimationMixer } from '../animation/animation.js';
 import { retroRender } from './retro-effects.js';
@@ -46,11 +47,20 @@ export function initScene() {
   canvas.addEventListener('webglcontextrestored', preview.invalidate);
   // Toolbar toggles (wireframe, flat shading, etc.) can change materials
   // without moving the camera or replacing an object.
-  document.addEventListener('click', preview.invalidate, true);
-  document.addEventListener('change', preview.invalidate, true);
+  for (const name of ['pointerdown', 'pointerup', 'click', 'change', 'drop'])
+    document.addEventListener(name, preview.stir, true);
+  // Writing a request changes nothing in the scene. Sliders and colours do.
+  document.addEventListener('input', event => {
+    if (event.target?.matches?.('input:is([type=range],[type=color],[type=number])')) preview.stir();
+  }, true);
   document.addEventListener('keydown', event => {
-    if (!event.target?.closest?.('input,textarea,[contenteditable]')) preview.invalidate();
+    if (!event.target?.closest?.('input,textarea,[contenteditable]')) preview.stir();
   });
+  document.addEventListener('visibilitychange', preview.stir);
+  for (const name of ['scene:objects-changed', 'scene:lighting', 'history:changed']) on(name, preview.stir);
+  // Textures arrive after the edit that asked for them.
+  const { onLoad } = THREE.DefaultLoadingManager;
+  THREE.DefaultLoadingManager.onLoad = () => { onLoad?.(); preview.stir(); };
 
   // Grid
   const grid = new THREE.GridHelper(50, 50, 0xffcc00, 0x444444);
@@ -86,9 +96,7 @@ export function initScene() {
 
   // Multi-selection tracking
   let multiBeforeSnapshots = null; // Map<obj, {pos, rot, scale}>
-  let proxyLastPos = null;
-  let proxyLastRot = null;
-  let proxyLastScale = null;
+  let applyMultiTransform = null;
 
   state.transformControls.addEventListener('dragging-changed', (event) => {
     state.orbitControls.enabled = !event.value;
@@ -111,9 +119,7 @@ export function initScene() {
         state.selectedMeshes.forEach((m) => {
           multiBeforeSnapshots.set(m, { pos: m.position.clone(), rot: m.rotation.clone(), scale: m.scale.clone() });
         });
-        proxyLastPos = obj.position.clone();
-        proxyLastRot = obj.rotation.clone();
-        proxyLastScale = obj.scale.clone();
+        applyMultiTransform = beginMultiTransform(state.selectedMeshes, obj);
         boneEditInfo = null;
       } else {
         // Single selection
@@ -161,6 +167,7 @@ export function initScene() {
           },
         });
         multiBeforeSnapshots = null;
+        applyMultiTransform = null;
         // Reposition proxy to new center
         emit('proxy:update-position');
       } else if (beforeTransform && beforeTransform.obj === obj) {
@@ -208,52 +215,8 @@ export function initScene() {
       boneEditInfo.mesh.position.copy(boneEditInfo.origMeshPos).sub(delta);
     }
 
-    // Multi-selection: apply proxy delta to all selected objects
     if (obj.userData.isProxy && state.selectedMeshes.size > 1 && state.transformControls.dragging) {
-      const mode = state.transformControls.mode;
-
-      if (mode === 'translate' && proxyLastPos) {
-        const delta = obj.position.clone().sub(proxyLastPos);
-        state.selectedMeshes.forEach((m) => m.position.add(delta));
-        proxyLastPos.copy(obj.position);
-      }
-
-      if (mode === 'rotate' && proxyLastRot) {
-        // Compute rotation delta as quaternion
-        const qBefore = new THREE.Quaternion().setFromEuler(proxyLastRot);
-        const qAfter = new THREE.Quaternion().setFromEuler(obj.rotation);
-        const qDelta = qAfter.clone().multiply(qBefore.invert());
-        const proxyPos = obj.position;
-
-        state.selectedMeshes.forEach((m) => {
-          // Rotate position around proxy center
-          const offset = m.position.clone().sub(proxyPos);
-          offset.applyQuaternion(qDelta);
-          m.position.copy(proxyPos).add(offset);
-          // Apply rotation to the object itself
-          const mQuat = new THREE.Quaternion().setFromEuler(m.rotation);
-          mQuat.premultiply(qDelta);
-          m.rotation.setFromQuaternion(mQuat);
-        });
-        proxyLastRot.copy(obj.rotation);
-      }
-
-      if (mode === 'scale' && proxyLastScale) {
-        const sx = proxyLastScale.x !== 0 ? obj.scale.x / proxyLastScale.x : 1;
-        const sy = proxyLastScale.y !== 0 ? obj.scale.y / proxyLastScale.y : 1;
-        const sz = proxyLastScale.z !== 0 ? obj.scale.z / proxyLastScale.z : 1;
-        const proxyPos = obj.position;
-
-        state.selectedMeshes.forEach((m) => {
-          m.scale.set(m.scale.x * sx, m.scale.y * sy, m.scale.z * sz);
-          // Scale position offset from proxy center
-          const offset = m.position.clone().sub(proxyPos);
-          offset.set(offset.x * sx, offset.y * sy, offset.z * sz);
-          m.position.copy(proxyPos).add(offset);
-        });
-        proxyLastScale.copy(obj.scale);
-      }
-
+      applyMultiTransform?.(state.transformControls.mode);
       updateMultiSelectionPanel();
     }
 
