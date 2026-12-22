@@ -31,31 +31,29 @@ test('a skeleton in lines becomes a moving character, takes paint and enters the
   const plain=await facts.textContent();
   await panel.locator('[data-painted=front]').setInputFiles(guide);
   await expect(panel.getByRole('button',{name:'Quitar pintura'})).toBeEnabled({timeout:40000});
-  expect(plain).toContain('10 huesos');
+  expect(plain).toContain('15 huesos');
   await expect(file).toBeEnabled({timeout:40000});
   await panel.getByRole('button',{name:'Añadir a la escena'}).click();
   await expect(panel).toHaveCount(0);
   await expect(page.locator('#object-studio')).toHaveCount(0);
   const clips=await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map(g=>g.userData.animations.map(a=>a.name).sort()));
-  expect(clips).toEqual([['attack','cheer','fall','idle','jump','run','talk','walk','wave']]);
+  expect(clips).toEqual([['attack','cheer','dance','fall','hit','idle','jump','run','talk','walk','wave']]);
   expect(errors).toEqual([]);
 });
 
-test('a broken plan keeps the last model and says which line fails',async({page})=>{
+test('a faulty plan is mended and explained, and an unusable one keeps the last model',async({page})=>{
   test.setTimeout(90000);
   await open(page);
   await page.evaluate(async()=>(await import('/src/modules/objects/skin-panel.js')).openSkinPanel());
   const panel=page.locator('#skin-studio');
   await panel.getByLabel('Plan de la figura').fill('trunk #1F5563 38x32x26\n+ orb #ffffff ball @nowhere 4,4,4');
   await panel.getByRole('button',{name:'Construir y animar'}).click();
-  await expect(panel.locator('[data-status]')).toContainText('@nowhere',{timeout:40000});
-  await expect(panel.locator('[data-file]')).toBeDisabled();
-  await panel.getByLabel('Plan de la figura').fill('trunk #1F5563 38x32x26\nlegs #274A57 24x11');
+  await expect(panel.locator('[data-status]')).toContainText('Arreglado al leer',{timeout:40000});
+  await expect(panel.locator('[data-status]')).toContainText('@nowhere');
+  await expect(panel.locator('[data-file]')).toBeEnabled();
+  await panel.getByLabel('Plan de la figura').fill('Lo siento, no puedo ayudarte con eso.');
   await panel.getByRole('button',{name:'Construir y animar'}).click();
-  await expect(panel.locator('[data-file]')).toBeEnabled({timeout:40000});
-  await panel.getByLabel('Plan de la figura').fill('legs #274A57 24x11');
-  await panel.getByRole('button',{name:'Construir y animar'}).click();
-  await expect(panel.locator('[data-status]')).toContainText('trunk',{timeout:40000});
+  await expect(panel.locator('[data-status]')).toContainText('No hay ninguna línea',{timeout:40000});
   await expect(panel.locator('[data-file]')).toBeEnabled();
 });
 
