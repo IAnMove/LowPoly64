@@ -42,13 +42,17 @@ window.shot=async url=>{
   cam.projectionMatrix.premultiply(new T.Matrix4().makeTranslation(-(lo[0]+hi[0])/2*zoom,-(lo[1]+hi[1])/2*zoom,0));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   r.render(s,cam);c.drawImage(r.domElement,0,0,144,112);return small.toDataURL('image/webp',.86);
 };window.ready=1;</script>`;
+// Only what the page needs, by its exact name.
+const three=path.join(root,'node_modules/three'),library=new Map(['build','examples/jsm/loaders','examples/jsm/utils'].flatMap(dir=>
+  fs.readdirSync(path.join(three,dir)).filter(name=>name.endsWith('.js')).map(name=>['/three/'+dir+'/'+name,path.join(three,dir,name)])));
 const server=http.createServer((q,s)=>{
-  const url=decodeURIComponent(q.url.split('?')[0]);
+  const url=q.url.split('?')[0],id=ids.find(name=>url==='/glb/'+name),file=library.get(url);
   try{
     if(url==='/'){s.setHeader('content-type','text/html');s.end(page);}
-    else if(url.startsWith('/glb/'))s.end(model(url.slice(5)));
-    else{s.setHeader('content-type','text/javascript');s.end(fs.readFileSync(path.join(root,'node_modules',url)));}
-  }catch(error){s.statusCode=500;s.end(error.message);}
+    else if(id)s.end(model(id));
+    else if(file){s.setHeader('content-type','text/javascript');s.end(fs.readFileSync(file));}
+    else{s.statusCode=404;s.end();}
+  }catch(error){console.error(error);s.statusCode=500;s.end();}
 });
 await new Promise(ready=>{server.listen(0,'127.0.0.1',ready);});
 const browser=await chromium.launch({...(process.env.PLAYWRIGHT_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH}:{}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

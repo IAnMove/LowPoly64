@@ -190,7 +190,7 @@ export function tidyFigure(input){
   for(const raw of colours(lines(input),note)){
     let text=raw.trim();
     // A plain correct line is the common case.
-    text=text.replace(/^```.*$/,'').replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,'').replace(/^["'`]+|["'`,]+$/g,'').replace(/\*\*/g,'').trim();
+    text=text.replace(/^```.*$/,'').replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,'').replace(/^["'`]+/,'').replace(/(?<!["'`,])["'`,]+$/,'').replace(/\*\*/g,'').trim();
     if(!text||/^[{}[\]]+$/.test(text)||/^(?:\/\/|#\s)/.test(text)||/^figure\b/i.test(text))continue;
     const drawing=/(?:^|\s)(?:[YZ]\s+[-\d@]|@)/.test(text)||new RegExp('\\s(?:'+shapes+')\\s+[-\\d@]','i').test(text);
     if(text.startsWith('+')){
