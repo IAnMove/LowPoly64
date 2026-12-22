@@ -28,7 +28,7 @@ test('names never decide the shape of a figure, and a missing trunk is explained
   const wrong=figure({figure:[...floating.figure,'+ orb #ffffff ball @handX 4,4,4']});
   assert.equal(wrong.ok,false);
   assert.match(JSON.stringify(wrong.issues),/@handX/);
-  assert.match(figureGuide('a heron'),/Character: a heron$/);
+  assert.match(figureGuide('a heron'),/request: a heron$/);
 });
 
 test('every clip of a character is exported, and the ones that end say so',()=>{

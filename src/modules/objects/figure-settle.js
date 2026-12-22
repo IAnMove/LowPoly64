@@ -23,20 +23,48 @@ function gap(a,b){
 }
 const touch=(a,b)=>a.some(p=>b.some(q=>[0,1,2].every(i=>p.lo[i]<q.hi[i]+1.5&&p.hi[i]>q.lo[i]-1.5)));
 
+// Depth of the body behind or before one point. Every box is read as a round
+// slice. The face of a muzzle is its tip, far from the brow.
+function surface(boxes,x,y,sign){
+  let best;
+  for(const {lo,hi} of boxes){
+    const wide=(hi[0]-lo[0])/2,across=(x-(hi[0]+lo[0])/2)/wide;
+    if(Math.abs(across)>=1||y<lo[1]||y>hi[1])continue;
+    const z=(hi[2]+lo[2])/2+sign*(hi[2]-lo[2])/2*Math.sqrt(1-across*across);
+    if(best===undefined||(z-best)*sign>0)best=z;
+  }
+  return best;
+}
+
 // lines are the plan and strokes what it drew, with the free ones at the end.
 export function settle(lines,strokes,note){
   const free=lines.flatMap((l,i)=>l.startsWith('+')?[i]:[]),boxes=strokes.map(bounds),from=strokes.length-free.length,held=new Set(strokes.map((_,i)=>i).filter(i=>i<from));let changed=false;
   // What touches the body holds what touches it in turn.
   for(let more=true;more;){more=false;for(let i=from;i<strokes.length;i++)if(!held.has(i)&&[...held].some(k=>touch(boxes[i],boxes[k]))){held.add(i);more=true;}}
   const out=[...lines];
+  // A mirrored stroke on one hand leaves its copy in the air when the other
+  // arm does something else.
+  free.forEach((at,k)=>{
+    if(!/^\+ \S+\* .*@hand[LR]/.test(lines[at]))return;
+    const all=boxes[from+k],copy=all.filter((_,i)=>i%2);
+    if([...held].some(i=>i!==from+k&&touch(copy,boxes[i])))return;
+    out[at]=lines[at].replace('* ',' ');changed=true;note('«'+lines[at].split(' ')[1]+'» en una sola mano');
+  });
+  // A fist closes around a bar and not around a beam as wide as the body.
+  for(const at of free){
+    const words=out[at].split(' '),spots=words.slice(4),wide=spots.map(w=>Number(w.split(',')[1]));
+    if(words[3]!=='path'||!spots.every(w=>/^@hand[LR]/.test(w))||!(Math.min(...wide)>14))continue;
+    const k=10/Math.max(...wide);
+    out[at]=words.slice(0,4).concat(spots.map((w,i)=>w.split(',')[0]+','+ +(wide[i]*k).toFixed(1))).join(' ');changed=true;note('Afina «'+words[1]+'»');
+  }
   free.forEach((at,k)=>{
     const mine=boxes[from+k],words=lines[at].split(' '),spots=words.slice(4).filter(w=>w.startsWith('@')).map(w=>w.match(/^@(face|chest|back|headTop|handL|handR|tailTip)([+-][\d.]+)([+-][\d.]+)([+-][\d.]+)(,.*)?$/));
     if(held.has(from+k)||!mine.length||!spots.length||spots.some(s=>!s||s[1]!==spots[0][1]))return;
-    if(/^(?:hand|tail)/.test(spots[0][1])){
+    if(spots.length>1||/^(?:hand|tail)/.test(spots[0][1])){
       // Something held comes to the hand along the way it was pushed out.
       if(spots.length>1){
         const [apart,way]=gap(mine,[...held].flatMap(i=>boxes[i]));
-        if(apart>8)return;
+        if(apart>40)return;
         let i=0;
         out[at]=words.map((w,p)=>{if(p<4||!w.startsWith('@'))return w;const s=spots[i++];return '@'+s[1]+way.map((v,a)=>{const x=+(Number(s[a+2])+v+Math.sign(v)*.5).toFixed(1);return (x<0?'':'+')+x;}).join('')+(s[5]??'');}).join(' ');
         changed=true;note('Acerca «'+words[1]+'» al cuerpo');return;
@@ -48,7 +76,12 @@ export function settle(lines,strokes,note){
     }
     const up=spots[0][1]==='headTop',axis=up?1:2,sign=spots[0][1]==='back'?-1:1,moves=spots.map(s=>Number(s[2+axis])*sign);
     // Its inner side ends half a centimetre under the surface.
-    const half=(Math.max(...mine.map(b=>b.hi[axis]))-Math.min(...mine.map(b=>b.lo[axis])))/2,far=(Math.min(...moves)+Math.max(...moves))/2,step=far-half+.5;
+    const half=(Math.max(...mine.map(b=>b.hi[axis]))-Math.min(...mine.map(b=>b.lo[axis])))/2,far=(Math.min(...moves)+Math.max(...moves))/2;
+    let step=far-half+.5;
+    if(!up&&mine.length===1){
+      const [x,y,z]=[0,1,2].map(a=>(mine[0].lo[a]+mine[0].hi[a])/2),skin=surface([...held].flatMap(i=>boxes[i]),x,y,sign);
+      if(skin!==undefined)step=(z-skin)*sign-half+.5;
+    }
     if(step<=0)return;
     let i=0;
     out[at]=words.map((w,p)=>{
