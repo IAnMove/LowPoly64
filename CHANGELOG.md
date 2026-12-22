@@ -6,6 +6,7 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
+- **Puppets**: a small theatre with 31 hand puppets of foam, felt, fur and feathers that look at the pointer, talk with an invented voice and save a picture or a video with sound. One sentence makes a new one: with `npm run dev` and a local profile a button asks your own model, and anywhere else **Copy prompt** and a box for the reply do the same. Own puppets stay in the browser.
 - **Visual styles**: any model of the scene, the catalogue or a GLB file drawn as clay, felt, wind-up tin, paper, crochet, porcelain, wood, coloured shadows, ink engraving or clay on a PSX. Each style has five layers to switch (material, shape, motion, light and set, filter) and saves a picture or an eight-second video.
 - **My scenes**: several named scenes per browser, autosave every few seconds, up to five recovery copies and a question before unsaved work is replaced by another scene, a new one or an imported file.
 - Pairing between the browser and the local companion with a one-time code from the terminal. Without it, no local program can spend the provider keys of the companion.
