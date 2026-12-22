@@ -39,7 +39,7 @@ try {
     const { disposeCast } = await import('/src/modules/character-studio/cast/builder.js');
     window.exportCartridge = async (recipe) => {
       const { root, actor, stage, clips } = buildConsole(recipe);
-      if (clips.length !== 13 || !actor.getObjectByName('Hips') || !stage.getObjectByName('FICHA_4'))
+      if (clips.length !== 16 || !actor.getObjectByName('Hips') || !stage.getObjectByName('FICHA_4'))
         throw Error('Incomplete scene');
       try {
         return (await glbArtifact(root, recipe.console)).data;
@@ -207,7 +207,7 @@ Tienes cuatro GLB completos en las carpetas n64 y ps1. Puedes descargar las doce
 Para retocar las piezas, abre un .json en Retrovisor con Importar JSON. La escena y el personaje son dos grupos editables.
 Puedes copiar guia.txt en un modelo de lenguaje y añadir tu encargo.
 En llm se incluyen ocho recetas de DeepSeek y Qwen, los encargos originales y las imágenes de comparación.
-Los fondos lejanos, el clima y la lógica de recogida son parte del visor. Los GLB incluyen el nivel y el personaje con 13 animaciones.
+Los fondos lejanos, el clima y la lógica de recogida son parte del visor. Los GLB incluyen el nivel y el personaje con 16 animaciones.
 `,
     );
     await fs.writeFile(

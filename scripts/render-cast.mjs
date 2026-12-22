@@ -52,7 +52,7 @@ try {
       const json = serializeGroupAsImportJSON(group);
       const reopened = buildGroupFromDefinition(json);
       if (
-        reopened.userData.animationClips?.length !== 13 ||
+        reopened.userData.animationClips?.length !== 16 ||
         evaluateCharacterGroup(reopened).triangles !== review.triangles
       )
         throw Error('Invalid JSON ' + plan.base);
@@ -136,7 +136,7 @@ try {
       await fs.writeFile(output + '/' + id + '.glb', Buffer.from(glb, 'base64'));
       await fs.writeFile(output + '/' + id + '.json', JSON.stringify(json));
       reports.push({ id, review, moved, clips });
-      assert.ok(review.valid && clips.length === 13 && moved.includes('walk') && moved.includes('wave'));
+      assert.ok(review.valid && clips.length === 16 && moved.includes('walk') && moved.includes('wave'));
     }
   await fs.writeFile(output + '/checks.json', JSON.stringify(reports, null, 2));
 } finally {

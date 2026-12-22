@@ -30,6 +30,19 @@ export function buildConsole(input) {
   return { root, actor, stage, clips: actor.userData.animationClips, recipe };
 }
 
+// The neighbour of the preview. The scene that is exported or added to the
+// editor holds only the recipe's character and the stage.
+export function buildFriend(id) {
+  const { cast, height, at, turn } = consoleTemplates[id].friend;
+  const actor = buildCastGroup(cast);
+  const box = new Box3().setFromObject(actor, true);
+  const scale = height / (box.max.y - box.min.y);
+  actor.scale.setScalar(scale);
+  actor.position.set(at[0], at[1] - scale * box.min.y, at[2]);
+  actor.rotation.y = Math.PI + turn;
+  return { actor, clips: actor.userData.animationClips };
+}
+
 export function installConsole(recipe) {
   const { root, stage, actor } = buildConsole(recipe);
   const parent = state.userObjects;

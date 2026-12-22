@@ -13,7 +13,7 @@ mountConsole(document.querySelector('main'), {
   async load(recipe) {
     const gltf = await new GLTFLoader().parseAsync(await unpack(recipe), '');
     const [stage, actor] = gltf.scene.children[0].children;
-    if (!stage.getObjectByName('FICHA_4') || !actor.getObjectByName('Hips') || gltf.animations.length !== 13)
+    if (!stage.getObjectByName('FICHA_4') || !actor.getObjectByName('Hips') || gltf.animations.length !== 16)
       throw Error('GLB incompleto');
     return { recipe, stage, actor, clips: gltf.animations };
   },

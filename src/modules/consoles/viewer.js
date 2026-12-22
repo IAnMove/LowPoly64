@@ -130,7 +130,7 @@ export function mountConsole(
     try {
       const model = await load(current);
       if (token !== version) return;
-      game = mountGame(surface, model, { progress, retro, itemLabel: t('Recoger', 'Collect') });
+      game = mountGame(surface, model, { progress, retro, itemLabel: t('Recoger', 'Collect'), lang });
       el('canvas').focus({ preventScroll: true });
     } catch (e) {
       if (token === version) status(e.message);

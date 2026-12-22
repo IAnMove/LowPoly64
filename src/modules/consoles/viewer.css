@@ -269,3 +269,24 @@
     margin: 0;
   }
 }
+.rv-console .rv-say {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: min(34%, 330px);
+  text-wrap: balance;
+  margin: 0;
+  padding: 7px 11px;
+  transform: translate(-50%, -100%);
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: #12132bf0;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+.rv-console .rv-say[hidden] {
+  display: none;
+}
