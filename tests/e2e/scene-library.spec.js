@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { assertNoPageErrors, bootstrapApp, waitForObjectCount } from './helpers/app.js';
 
+const spanish = { storage: { 'lowpoly64-lang': 'es' } };
 const cube = (page, times = 1) => page.evaluate((count) => {
   for (let i = 0; i < count; i += 1) window.addPrimitive('cube');
 }, times);
@@ -8,8 +9,7 @@ const ask = (page) => page.locator('.rv-ask');
 const library = (page) => page.locator('.rv-scenes');
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('lowpoly64-lang', 'es'));
-  await bootstrapApp(page);
+  await bootstrapApp(page, '/', spanish);
 });
 
 test('several named scenes live side by side and none replaces another by surprise', async ({ page }) => {
@@ -42,6 +42,7 @@ test('several named scenes live side by side and none replaces another by surpri
   await waitForObjectCount(page, 2);
   await page.evaluate(() => window.openScenes());
   await library(page).getByRole('button', { name: 'Recuperar Mi escena' }).click();
+  await expect(library(page)).toHaveCount(0);
   await waitForObjectCount(page, 4);
 
   await page.evaluate(() => window.openScenes());
@@ -60,8 +61,7 @@ test('work that was never saved survives closing the tab', async ({ page, contex
 
   // Another tab does not offer the work of a tab that is still open.
   const second = await context.newPage();
-  await second.addInitScript(() => localStorage.setItem('lowpoly64-lang', 'es'));
-  await bootstrapApp(second);
+  await bootstrapApp(second, '/', spanish);
   await second.waitForTimeout(1500);
   await expect(second.locator('.rv-recover')).toHaveCount(0);
 

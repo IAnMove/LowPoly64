@@ -6,7 +6,7 @@ import { buildGroupFromDefinition } from './definition-build.js';
 import { ensureDefaultFaceMode } from './face-mode.js';
 import { normalizeHumanoidTemplateGroup, normalizeLegacyHumanoidAnimations, shouldApplyHumanoidFacing } from './humanoid-rig.js';
 import { selectMesh, deselect } from './selection.js';
-import { TEMPLATE_REGISTRY } from './template-registry.js';
+import { TEMPLATE_EDITION, getTemplateRegistry } from './template-registry.js';
 import { findTemplateSpawnPosition } from './template-spawn.js';
 
 // Loading this module loads the whole catalogue. The list on screen only needs
@@ -57,10 +57,11 @@ export function instantiateTemplateDefinition(def) {
   return group;
 }
 
-export const findTemplate = (id) => TEMPLATE_REGISTRY.find((template) => template.id === id);
+export const findTemplate = (id, edition = TEMPLATE_EDITION) =>
+  getTemplateRegistry(edition).find((template) => template.id === id);
 
-export function addTemplate(id) {
-  const def = findTemplate(id);
+export function addTemplate(id, edition) {
+  const def = findTemplate(id, edition);
   if (!def) {
     console.warn(`Template not found: ${id}`);
     return;

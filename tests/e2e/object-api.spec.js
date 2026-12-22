@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 import { expectSameGLB } from './helpers/glb.js';

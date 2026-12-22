@@ -5,7 +5,6 @@ import {
   generateTexture, getTexGenConfig, saveTexGenConfig,
   fetchOllamaModels, enhancePromptWithOllama, editTile,
 } from './texture-generator.js';
-import { prepareKeyBox } from './texture-key.js';
 import {
   approveToStrip, applyBase64ToCanvas,
   getSelectedStripIdx, getStripTileB64,
@@ -61,7 +60,7 @@ export function openConfigModal() {
   document.getElementById('cfg-method-sd').classList.toggle('text-black', cfg.method === 'stable-diffusion');
   document.getElementById('cfg-method-select').value = cfg.method;
 
-  prepareKeyBox();
+  void import('./texture-key.js').then(({ prepareKeyBox }) => prepareKeyBox());
   document.getElementById('cfg-openai-model').value = cfg.model;
   document.getElementById('cfg-openai-size').value = cfg.size;
   document.getElementById('cfg-openai-quality').value = cfg.quality;

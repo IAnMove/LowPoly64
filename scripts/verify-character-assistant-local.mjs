@@ -17,6 +17,7 @@ try {
   await vite.listen(); await companion.listen();
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript((key) => localStorage.setItem('retrovisor.companion.key.v1', key), companion.config.token);
   await page.goto('http://127.0.0.1:41738');
   await page.waitForFunction(() => window.__LOWPOLY64_READY__ === true, null, { timeout: 60000 });
   await page.evaluate(async () => {

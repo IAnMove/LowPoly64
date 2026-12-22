@@ -29,7 +29,7 @@ let timer = 0;
 let cost = 0;
 let working = Promise.resolve();
 
-export const sceneName = (card) => card?.name || (card?.id === MAIN ? lang('Mi escena', 'My scene') : lang('Escena sin nombre', 'Untitled scene'));
+export const sceneName = (card) => card?.name || ([card?.id, card?.sceneId].includes(MAIN) ? lang('Mi escena', 'My scene') : lang('Escena sin nombre', 'Untitled scene'));
 export const openScene = () => ({ ...current, name: current ? sceneName(current) : '', unsaved });
 const isEmpty = () => state.userObjects.children.length === 0;
 const busy = () => Boolean(state.generationId || state.transformControls?.dragging);

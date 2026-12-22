@@ -480,8 +480,10 @@ export function generateTemplateListUI(container) {
         btn.onclick = drawn
           ? async () => (await import('./figure-catalog.js')).pickFigure(btn, tpl.id, { name: label })
           : async () => {
+            // The first click loads the models. The list may change meanwhile.
+            const edition = TEMPLATE_EDITION;
             const { addTemplate } = await import('./templates.js');
-            addTemplate(tpl.id);
+            addTemplate(tpl.id, edition);
             emit('scene:objects-changed');
           };
         list.appendChild(btn);

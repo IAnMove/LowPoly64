@@ -2,7 +2,6 @@
 // Supports OpenAI (gpt-image-1) and local Stable Diffusion (Forge/AUTOMATIC1111)
 // Settings are kept in localStorage. The OpenAI key is not: see texture-key.js.
 
-import { requestPicture } from './texture-key.js';
 import * as THREE from 'three';
 import { settlePromisesWithTimeout } from '../shared/promise-utils.js';
 import { applyTextureTransform, configureTexture, rememberTextureTransform } from '../shared/textures.js';
@@ -648,6 +647,9 @@ export async function generateTexture(prompt) {
   }
   return _generateSD(prompt, cfg);
 }
+
+// Loaded when used: the frame's HTML only exists for the browser build.
+const requestPicture = async (...request) => (await import('./texture-key.js')).requestPicture(...request);
 
 const _generateOpenAI = (prompt, { model, size, quality }) => requestPicture({ prompt, model, size, quality });
 

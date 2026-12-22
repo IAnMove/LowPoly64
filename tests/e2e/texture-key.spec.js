@@ -14,11 +14,7 @@ test('the OpenAI key for textures leaves the browser storage and never reaches t
     const bad = seen.length === 3;
     return route.fulfill({ status: bad ? 401 : 200, headers, json: bad ? { error: { message: `Incorrect API key provided: ${key}` } } : { data: [{ b64_json: pixel }] } });
   });
-  await page.addInitScript((value) => {
-    if (!sessionStorage.getItem('seeded')) localStorage.setItem('lp64_openai_key', value);
-    sessionStorage.setItem('seeded', '1');
-  }, key);
-  await bootstrapApp(page);
+  await bootstrapApp(page, '/', { storage: { lp64_openai_key: key } });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('lp64_openai_key'))).toBe(null);
 
   const first = await page.evaluate(async () => {
