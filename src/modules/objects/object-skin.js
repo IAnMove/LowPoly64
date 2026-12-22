@@ -521,7 +521,7 @@ function write({name,says},tris,[rgb,normal,orm],look,bones,motion){
       seen.set(key,data.p.length/3);
       data.p.push(...t.p[k]);data.n.push(...t.n[k]);data.t.push(...t.uv[k]);
       if(normal)data.g.push(...tangent(t.u,t.n[k]),1);
-      if(bones)for(let i=0;i<4;i++){data.j.push(t.w[k][i]?.[0]??0);data.w.push(t.w[k][i]?.[1]??0);}
+      if(bones)for(let i=0;i<4;i++){const [bone=0,weight=0]=t.w[k][i]??[];data.j.push(weight?bone:0);data.w.push(weight);}
     }
     index.push(seen.get(key));
   }
