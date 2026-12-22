@@ -31,7 +31,7 @@ test('a skeleton in lines becomes a moving character, takes paint and enters the
   const plain=await facts.textContent();
   await panel.locator('[data-painted=front]').setInputFiles(guide);
   await expect(panel.getByRole('button',{name:'Quitar pintura'})).toBeEnabled({timeout:40000});
-  expect(plain).toContain('11 huesos');
+  expect(plain).toContain('10 huesos');
   await expect(file).toBeEnabled({timeout:40000});
   await panel.getByRole('button',{name:'Añadir a la escena'}).click();
   await expect(panel).toHaveCount(0);

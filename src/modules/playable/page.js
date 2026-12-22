@@ -11,7 +11,7 @@ export function playablePage(data,spanish=true){
 canvas{width:min(100vw,calc((100dvh - 96px)*${data.size[0]/data.size[1]}));aspect-ratio:${data.size[0]}/${data.size[1]};image-rendering:pixelated;outline:0;touch-action:none}
 footer{width:min(100vw,900px);min-height:88px;padding:8px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}p{margin:0;max-width:60ch}
 #pad{--x:0;--y:0;flex:none;width:76px;height:76px;border-radius:50%;background:#1d212b;touch-action:none;display:none;place-items:center}#pad::after{content:"";width:32px;height:32px;border-radius:50%;background:#e0b45a;transform:translate(calc(var(--x)*22px),calc(var(--y)*22px))}
-div{display:flex;gap:6px}button{min-height:44px;padding:0 12px;border:0;background:#2a303d;color:inherit;font:inherit}@media(pointer:coarse){#pad{display:grid}p{display:none}}</style></head>
+div{display:flex;gap:6px}button{min-height:44px;padding:0 12px;border:0;background:#2a303d;color:inherit;font:inherit}@media(pointer:coarse){#pad{display:grid}p{display:none}}@media(max-width:520px){p{display:none}footer{justify-content:center}}</style></head>
 <body><canvas tabindex="0" aria-label="${text.stage}"></canvas><footer><span id="pad" role="img" aria-label="${text.pad}"></span><p id="hint">${text.hint}</p><div><button data-act="jump">${text.jump}</button><button data-act="wave">${text.wave}</button><button data-act="attack">${text.attack}</button></div></footer>
 <script>const DATA=${json};\n${runtime.replace(/<\/script/g,'<\\/script')}</script></body></html>`;
 }
