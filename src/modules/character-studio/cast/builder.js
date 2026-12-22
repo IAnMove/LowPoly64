@@ -1,4 +1,4 @@
-import { buildGroupFromDefinition } from '../../viewport/templates.js';
+import { buildGroupFromDefinition } from '../../viewport/definition-build.js';
 import { rebuildRigAnimationsForGroup } from '../../animation/rigging-utils.js';
 import { createCastDefinition } from './geometry.js';
 import { resolveCast } from './catalog.js';

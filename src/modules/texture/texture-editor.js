@@ -7,7 +7,7 @@ import {
   getTextureTransform,
   rememberTextureTransform,
 } from '../shared/textures.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import {
   drawImageToTextureCanvas,
   drawSourceImageToTextureCanvas,
@@ -820,7 +820,7 @@ function _execAutoSave(mesh) {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(record));
     const el = document.getElementById('tex-autosave-status');
     if (el) {
-      el.textContent = 'AUTO-SAVED';
+      el.textContent = say('AUTO-SAVED');
       el.style.opacity = '1';
       setTimeout(() => { el.style.opacity = '0'; }, 2000);
     }

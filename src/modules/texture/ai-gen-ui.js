@@ -1,9 +1,11 @@
 // AI Texture Generation UI — modals, config, prompt expand, pending results
+import { say } from '../shared/i18n.js';
 import { showToast } from '../shared/ui-helpers.js';
 import {
   generateTexture, getTexGenConfig, saveTexGenConfig,
   fetchOllamaModels, enhancePromptWithOllama, editTile,
 } from './texture-generator.js';
+import { prepareKeyBox } from './texture-key.js';
 import {
   approveToStrip, applyBase64ToCanvas,
   getSelectedStripIdx, getStripTileB64,
@@ -59,8 +61,7 @@ export function openConfigModal() {
   document.getElementById('cfg-method-sd').classList.toggle('text-black', cfg.method === 'stable-diffusion');
   document.getElementById('cfg-method-select').value = cfg.method;
 
-  document.getElementById('cfg-openai-key').value = '';
-  document.getElementById('cfg-openai-key').placeholder = cfg.openaiKey ? '••••••••••••••••••••' : 'sk-...';
+  prepareKeyBox();
   document.getElementById('cfg-openai-model').value = cfg.model;
   document.getElementById('cfg-openai-size').value = cfg.size;
   document.getElementById('cfg-openai-quality').value = cfg.quality;
@@ -99,17 +100,17 @@ export async function loadOllamaModels() {
   const url = document.getElementById('cfg-ollama-url').value.trim();
   const btn = document.getElementById('cfg-ollama-load-btn');
   btn.disabled = true;
-  btn.textContent = 'LOADING...';
+  btn.textContent = say('LOADING...');
   try {
     const models = await fetchOllamaModels(url);
     const saved = getTexGenConfig().ollamaModel;
     _refreshOllamaModelSelect(saved, models);
     showToast(`Found ${models.length} Ollama model(s)`);
   } catch (err) {
-    showToast('Ollama: ' + err.message);
+    showToast('Ollama: ' + say(err.message));
   } finally {
     btn.disabled = false;
-    btn.textContent = 'LOAD MODELS';
+    btn.textContent = say('LOAD MODELS');
   }
 }
 
@@ -119,7 +120,7 @@ function _refreshOllamaModelSelect(selectedModel, models) {
   sel.innerHTML = '';
   const placeholder = document.createElement('option');
   placeholder.value = '';
-  placeholder.textContent = models.length ? '— select model —' : '— click Load Models —';
+  placeholder.textContent = say(models.length ? '— select model —' : '— click Load Models —');
   sel.appendChild(placeholder);
   models.forEach((name) => {
     const opt = document.createElement('option');
@@ -131,7 +132,7 @@ function _refreshOllamaModelSelect(selectedModel, models) {
   if (selectedModel && !models.includes(selectedModel)) {
     const opt = document.createElement('option');
     opt.value = selectedModel;
-    opt.textContent = selectedModel + ' (saved)';
+    opt.textContent = say(selectedModel + ' (saved)');
     opt.selected = true;
     sel.appendChild(opt);
   }
@@ -141,7 +142,6 @@ export function saveConfigModal() {
   const method = document.getElementById('cfg-method-select').value;
   saveTexGenConfig({
     method,
-    openaiKey:   document.getElementById('cfg-openai-key').value.trim(),
     model:       document.getElementById('cfg-openai-model').value.trim() || 'gpt-image-1-mini',
     size:        document.getElementById('cfg-openai-size').value,
     quality:     document.getElementById('cfg-openai-quality').value,
@@ -231,7 +231,7 @@ function _showPendingResult(b64, mode) {
   const label = document.getElementById('tex-gen-pending-label');
 
   if (img) img.src = 'data:image/png;base64,' + b64;
-  if (label) label.textContent = mode === 'strip' ? '→ NEW STRIP TILE' : '→ CANVAS';
+  if (label) label.textContent = say(mode === 'strip' ? '→ NEW STRIP TILE' : '→ CANVAS');
   if (section) section.classList.remove('hidden');
 }
 
@@ -256,7 +256,7 @@ export async function texGenerateFromModal() {
 }
 
 async function _runGenerate(prompt, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'GENERATING...'; }
+  if (btn) { btn.disabled = true; btn.textContent = say('GENERATING...'); }
 
   const singleSubject = document.getElementById('tex-single-subject')?.checked;
   const finalPrompt = singleSubject
@@ -267,9 +267,9 @@ async function _runGenerate(prompt, btn) {
     const b64 = await generateTexture(finalPrompt);
     _showPendingResult(b64, 'canvas');
   } catch (err) {
-    showToast('Error: ' + err.message);
+    showToast('Error: ' + say(err.message));
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'GENERATE'; }
+    if (btn) { btn.disabled = false; btn.textContent = say('GENERATE'); }
   }
 }
 
@@ -285,14 +285,14 @@ export async function texGenerateVariation() {
   const prompt = promptEl?.value.trim();
   if (!prompt) { showToast('Enter a variation prompt'); return; }
 
-  if (btn) { btn.disabled = true; btn.textContent = 'GENERATING...'; }
+  if (btn) { btn.disabled = true; btn.textContent = say('GENERATING...'); }
   try {
     const b64 = await editTile(srcB64, prompt + ', single subject, fills entire frame, same art style');
     _showPendingResult(b64, 'strip');
   } catch (err) {
-    showToast('Error: ' + err.message);
+    showToast('Error: ' + say(err.message));
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'GENERATE VARIATION'; }
+    if (btn) { btn.disabled = false; btn.textContent = say('GENERATE VARIATION'); }
   }
 }
 
@@ -302,14 +302,14 @@ export async function enhancePrompt() {
   const btn = document.getElementById('prompt-enhance-btn');
   const prompt = large ? large.value.trim() : '';
   if (!prompt) { showToast('Enter a prompt first'); return; }
-  if (btn) { btn.disabled = true; btn.textContent = 'ENHANCING...'; }
+  if (btn) { btn.disabled = true; btn.textContent = say('ENHANCING...'); }
   try {
     const enhanced = await enhancePromptWithOllama(prompt);
     if (large) large.value = enhanced;
     showToast('Prompt enhanced!');
   } catch (err) {
-    showToast('Ollama: ' + err.message);
+    showToast('Ollama: ' + say(err.message));
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'ENHANCE'; }
+    if (btn) { btn.disabled = false; btn.textContent = say('ENHANCE'); }
   }
 }

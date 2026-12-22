@@ -5,7 +5,7 @@ import { glbArtifact } from './glb-artifact.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { state } from '../shared/state.js';
 import { pushAction } from '../shared/undo.js';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildGroupFromDefinition } from '../viewport/definition-build.js';
 import { characterModelToPieces } from '../viewport/character-model.js';
 import { serializeGroupAsImportJSON } from '../viewport/persistence.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';

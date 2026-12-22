@@ -1,5 +1,5 @@
 import { showToast } from './ui-helpers.js';
-import { t } from './i18n.js';
+import { say, t } from './i18n.js';
 import { emit } from '../../event-bus.js';
 
 const MAX_HISTORY = 50;
@@ -74,7 +74,7 @@ export function undo() {
   action.undo();
   redoStack.push(action);
   emit('history:changed');
-  showToast(`${t('actionUndo')}: ${action.type}`);
+  showToast(`${t('actionUndo')}: ${say(action.type)}`);
   return action.type;
 }
 
@@ -84,7 +84,7 @@ export function redo() {
   action.redo();
   undoStack.push(action);
   emit('history:changed');
-  showToast(`${t('actionRedo')}: ${action.type}`);
+  showToast(`${t('actionRedo')}: ${say(action.type)}`);
   return action.type;
 }
 

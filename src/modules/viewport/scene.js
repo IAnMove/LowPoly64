@@ -154,7 +154,7 @@ export function initScene() {
           snapAfter.set(m, { pos: m.position.clone(), rot: m.rotation.clone(), scale: m.scale.clone() });
         });
         pushAction({
-          type: 'Transformar grupo',
+          type: 'Transform group',
           undo: () => {
             snapBefore.forEach((snap, m) => { m.position.copy(snap.pos); m.rotation.copy(snap.rot); m.scale.copy(snap.scale); });
             emit('proxy:update-position');
@@ -178,7 +178,7 @@ export function initScene() {
           const meshBefore = boneEditInfo.origMeshPos.clone();
           const meshAfter = mesh.position.clone();
           pushAction({
-            type: 'Mover pivote',
+            type: 'Move pivot',
             undo: () => {
               obj.position.copy(before.pos); obj.rotation.copy(before.rot); obj.scale.copy(before.scale);
               mesh.position.copy(meshBefore);
@@ -193,7 +193,7 @@ export function initScene() {
           boneEditInfo = null;
         } else {
           pushAction({
-            type: 'Transformar',
+            type: 'Transform',
             undo: () => { obj.position.copy(before.pos); obj.rotation.copy(before.rot); obj.scale.copy(before.scale); if (state.selectedMesh === obj) updatePropertiesPanel(); },
             redo: () => { obj.position.copy(after.pos); obj.rotation.copy(after.rot); obj.scale.copy(after.scale); if (state.selectedMesh === obj) updatePropertiesPanel(); },
           });

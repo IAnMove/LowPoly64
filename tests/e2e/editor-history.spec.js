@@ -132,11 +132,12 @@ test('a large scene saves and opens, and loading starts a new history', async ({
   const result = await page.evaluate(async () => {
     const { userObjects } = window.__LOWPOLY64_STATE__;
     const { getHistoryStatus } = await import('/src/modules/shared/undo.js');
-    const { loadFromLocalStorage, saveToLocalStorage } = await import('/src/modules/viewport/persistence.js');
+    const { openFromLibrary, saveScene, sceneIsClean } = await import('/src/modules/scenes/open-scene.js');
     for (let index = userObjects.children.length; index < 401; index += 1) window.addPrimitive('cube');
-    await saveToLocalStorage();
+    await saveScene();
     window.resetScene();
-    await loadFromLocalStorage();
+    sceneIsClean();
+    await openFromLibrary('main');
     return [userObjects.children.length, getHistoryStatus().canUndo];
   });
   expect(result).toEqual([401, false]);

@@ -72,7 +72,8 @@ test('native studio reuses the selected character, preserves the scene and expor
   await page.locator('#speech-record').click();
   await expect(page.locator('#speech-live')).toHaveAttribute('data-recording', 'true');
   await expect(page.locator('#speech-character')).toBeDisabled();
-  await expect.poll(() => page.locator('#speech-live').textContent(), { timeout: 15000 }).toContain('0:02');
+  // A busy computer can skip a second of the counter.
+  await expect.poll(async () => Number((await page.locator('#speech-live').textContent()).split(':').at(-1)), { timeout: 15000 }).toBeGreaterThanOrEqual(2);
   await page.locator('#speech-record').click();
   await expect(page.locator('#speech-take')).toBeVisible({ timeout: 90000 });
   const take = await page.evaluate(() => {
@@ -164,6 +165,7 @@ test('all mouth modes survive GLB reuse and file audio is captured without a mic
   await expect(page.locator('#speech-take')).toBeVisible({ timeout: 60000 });
   const take = await page.evaluate(() => ({ duration: window.__SPEECH_STUDIO__.lastTake.duration, track: window.__SPEECH_STUDIO__.lastTake.track, sourcePeak: Math.max(...window.__SPEECH_STUDIO__.track.frames.map(frame => frame.open)) }));
   const capturedPeak = Math.max(...take.track.frames.map(frame => frame.open));
+  await fs.mkdir('artifacts/integrated-speech', { recursive: true });
   await fs.writeFile('artifacts/integrated-speech/file-motion-verification.json', JSON.stringify({ duration: take.duration, sourcePeak: take.sourcePeak, capturedPeak, frames: take.track.frames.length }, null, 2));
   expect(take.duration).toBeGreaterThan(8); expect(take.duration).toBeLessThan(30);
   expect(take.sourcePeak).toBeGreaterThan(.03); expect(capturedPeak).toBeGreaterThan(take.sourcePeak * .6);

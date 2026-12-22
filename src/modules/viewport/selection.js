@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { updatePropertiesPanel, clearPropertiesPanel, showMultiSelectionPanel, updateExportButtonText } from './ui.js';
 import { raycastBones } from './scene.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { emit, on } from '../../event-bus.js';
 import { stopAnimation } from '../animation/animation.js';
 
@@ -148,7 +148,7 @@ export function selectMesh(mesh) {
   const sceneInfo = document.getElementById('scene-info-view');
   if (sceneInfo) sceneInfo.classList.add('hidden');
   document.getElementById('properties-panel').classList.remove('hidden');
-  document.getElementById('selected-name').textContent = mesh.userData.name || 'Mesh';
+  document.getElementById('selected-name').textContent = mesh.userData.name || say('Mesh');
   updatePropertiesPanel();
   updateExportButtonText();
   // Show timeline if group has animations

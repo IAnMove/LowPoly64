@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { stopAnimation, handOver, playAnimation, togglePlayPause, seekAnimation, hasPlaybackClip, compileAnimation } from './animation.js';
 import { nativeClipAt, nativeFrameTimes, readNativeFrame, writeNativeFrame } from './native-clip-editor.js';
 import { importAnimationToGroup } from './animation-import.js';
@@ -661,7 +661,7 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
     if (pointEntries.length === 0) {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = 'SELECT POINT';
+      option.textContent = say('SELECT POINT');
       dom.trackSelect.appendChild(option);
     } else {
       pointEntries.forEach((entry) => {
@@ -685,9 +685,9 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
 
   if (dom.frameLabel) {
     if (frameCount > 0) {
-      dom.frameLabel.textContent = `FRAME ${animEditorState.keyframeIndex + 1}/${frameCount} @ ${selectedTime.toFixed(2)}s`;
+      dom.frameLabel.textContent = say(`FRAME ${animEditorState.keyframeIndex + 1}/${frameCount} @ ${selectedTime.toFixed(2)}s`);
     } else {
-      dom.frameLabel.textContent = 'NO FRAME';
+      dom.frameLabel.textContent = say('NO FRAME');
     }
   }
 
@@ -789,9 +789,9 @@ function setRigPreviewSelection(entry, { syncEditor = true } = {}) {
 
   const hint = document.getElementById('anim-mode-rig-hint');
   if (hint) {
-    hint.textContent = rigPreview.selectedTargetName
+    hint.textContent = say(rigPreview.selectedTargetName
       ? `Selected ${rigPreview.selectedTargetName}. Move it with the viewport gizmo or tweak X/Y/Z below.`
-      : 'Click a point to edit it. Move it with the viewport gizmo to record that frame.';
+      : 'Click a point to edit it. Move it with the viewport gizmo to record that frame.');
   }
 }
 
@@ -1249,7 +1249,7 @@ export function refreshAnimationList() {
 
     const playButton = document.createElement('button');
     playButton.className = 'retro-button bg-[#ffcc00] text-black px-2 py-0.5 text-[10px] font-bold';
-    playButton.textContent = 'PLAY';
+    playButton.textContent = say('PLAY');
     playButton.addEventListener('click', (event) => {
       event.stopPropagation();
       animModePlayClip(index);
@@ -1258,7 +1258,7 @@ export function refreshAnimationList() {
     const exportButton = document.createElement('button');
     exportButton.className = 'retro-button bg-zinc-800 text-[#00d0ff] border border-[#00d0ff] px-2 py-0.5 text-[10px]';
     exportButton.textContent = 'FP';
-    exportButton.title = 'EXPORT FAST POSER';
+    exportButton.title = say('EXPORT FAST POSER');
     exportButton.addEventListener('click', (event) => {
       event.stopPropagation();
       animModeExportFastPoserClip(index);

@@ -5,7 +5,7 @@ import { setColor, setOpacity } from '../shared/materials.js';
 import { updateMaterialType } from '../shared/materials.js';
 import { rememberTextureTransform } from '../shared/textures.js';
 import { pushAction } from '../shared/undo.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { emit } from '../../event-bus.js';
 import { isSvgDerivedGroup } from '../svg/svg-metadata.js';
 import { isPngModelGroup } from '../png-model/png-model-metadata.js';
@@ -57,9 +57,9 @@ function updateFaceModeControls(group) {
   if (!show) return;
 
   select.value = normalizeFaceMode(state.mode);
-  hint.textContent = state.detailCount > 0
+  hint.textContent = say(state.detailCount > 0
     ? `${state.detailCount} facial detail nodes available.`
-    : 'Using decal-only face rendering.';
+    : 'Using decal-only face rendering.');
 }
 
 export function updatePropertiesPanel() {
@@ -72,7 +72,7 @@ export function updatePropertiesPanel() {
   if (multiPanel) multiPanel.classList.add('hidden');
 
   document.getElementById('prop-name').value = mesh.userData.name || '';
-  document.getElementById('selected-name').textContent = mesh.userData.name || 'Mesh';
+  document.getElementById('selected-name').textContent = mesh.userData.name || say('Mesh');
 
   // Position/rotation/scale: from the selected object (PivotGroup or mesh)
   document.getElementById('prop-posx').value = mesh.position.x.toFixed(2);
@@ -286,7 +286,7 @@ export function updateScale() {
 export function updateName(value) {
   if (!state.selectedMesh) return;
   state.selectedMesh.userData.name = value;
-  document.getElementById('selected-name').textContent = value || 'Mesh';
+  document.getElementById('selected-name').textContent = value || say('Mesh');
 }
 
 export function updateColorFromPanel(hex) {
@@ -381,7 +381,7 @@ export function updateFaceModeFromPanel(mode) {
 
   applyFaceModeToGroup(group, nextMode);
   pushAction({
-    type: 'Cambiar face mode',
+    type: 'Change face mode',
     undo: () => {
       applyFaceModeToGroup(group, previousMode);
       if (state.selectedMesh === group) updatePropertiesPanel();

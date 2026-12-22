@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildGroupFromDefinition } from '../viewport/definition-build.js';
 import { characterModelToPieces } from '../viewport/character-model.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
 import { createAvatarPreviewRuntime, frameAvatarPreviewCamera, resizeAvatarPreviewViewport } from '../avatar/avatar-preview-runtime.js';

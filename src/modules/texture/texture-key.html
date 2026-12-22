@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__'; connect-src https://api.openai.com/v1/images/; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <style nonce="__NONCE__">
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.4 system-ui,sans-serif; color:#e7edf3; color-scheme:dark; }
+    label { display:block; margin-bottom:5px; font-weight:600; }
+    div { display:flex; gap:6px; }
+    input,button { height:40px; padding:6px 10px; border:1px solid #6d5a86; font:inherit; color:white; background:#27272a; }
+    input { flex:1; width:0; }
+    input[aria-invalid=true] { border-color:#ffaab1; }
+    input.ready::placeholder { color:#8edfd4; opacity:1; }
+    input:focus,button:focus-visible { outline:2px solid #ffd04b; outline-offset:-2px; }
+    button { cursor:pointer; }
+    button:disabled { opacity:.5; cursor:default; }
+  </style>
+</head>
+<body>
+  <label for="key"></label>
+  <div>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <button id="use" type="button"></button>
+    <button id="clear" type="button"></button>
+  </div>
+  <script nonce="__NONCE__">
+  'use strict';
+  const words = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__WORDS__'), c => c.charCodeAt(0))));
+  const input = document.getElementById('key');
+  const use = document.getElementById('use');
+  const clear = document.getElementById('clear');
+  document.querySelector('label').textContent = words.label;
+  use.textContent = words.use;
+  clear.textContent = words.clear;
+  // The key lives only in this closure. The port carries requests and images,
+  // never the key.
+  let saved = '', port;
+  const valid = key => /^sk-[A-Za-z0-9._-]{8,250}$/.test(key);
+  function refresh() {
+    input.placeholder = saved ? words.ready : 'sk-…';
+    input.classList.toggle('ready', Boolean(saved));
+    clear.disabled = !saved && !input.value;
+    port?.postMessage({ type:'state', ready:Boolean(saved) });
+  }
+  function keep(key) {
+    const good = valid(key);
+    if (good) { saved = key; input.value = ''; }
+    if (good) input.removeAttribute('aria-invalid');
+    else input.setAttribute('aria-invalid', 'true');
+    refresh();
+  }
+  use.onclick = () => keep(input.value.trim());
+  clear.onclick = () => { saved = input.value = ''; input.removeAttribute('aria-invalid'); refresh(); };
+  input.oninput = () => { clear.disabled = !saved && !input.value; };
+  input.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing) use.click(); };
+  addEventListener('pagehide', () => { saved = input.value = ''; });
+
+  async function run({ id, fields, image }) {
+    if (input.value.trim()) keep(input.value.trim());
+    if (!saved) return port.postMessage({ type:'result', id, error:'key' });
+    const { prompt, model, size, quality } = fields;
+    const headers = { Authorization:'Bearer ' + saved };
+    let body;
+    if (image) {
+      body = new FormData();
+      body.append('image', new Blob([image], { type:'image/png' }), 'tile.png');
+      for (const [name, value] of Object.entries({ prompt, model, size })) body.append(name, value);
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify({ model, prompt, size, quality });
+    }
+    try {
+      const response = await fetch('https://api.openai.com/v1/images/' + (image ? 'edits' : 'generations'),
+        { method:'POST', headers, body, credentials:'omit', redirect:'error', referrerPolicy:'no-referrer' });
+      const data = await response.json().catch(() => null);
+      const picture = data?.data?.[0]?.b64_json;
+      if (response.ok && typeof picture === 'string') port.postMessage({ type:'result', id, image:picture });
+      // Services sometimes repeat part of the key in their error message.
+      else port.postMessage({ type:'result', id, error:response.status, detail:String(data?.error?.message ?? '').replace(/sk-\S+/g, 'sk-…').slice(0, 300) });
+    } catch {
+      port.postMessage({ type:'result', id, error:'network' });
+    }
+  }
+  addEventListener('message', event => {
+    if (port || event.source !== parent || event.data !== 'retrovisor-texture-key' || !event.ports[0]) return;
+    port = event.ports[0];
+    port.onmessage = ({ data }) => {
+      if (data?.type === 'run') void run(data);
+      // A key kept by an older version of the editor. It only travels inwards.
+      else if (data?.type === 'move' && valid(data.key)) keep(data.key);
+    };
+    refresh();
+  });
+  </script>
+</body>
+</html>

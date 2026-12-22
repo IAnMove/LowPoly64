@@ -38,7 +38,6 @@ import {
   validatePngModelSource,
 } from '../png-model/png-model-metadata.js';
 import { createPngModelGroup } from '../png-model/png-model.js';
-import { buildAvatarGroup } from '../avatar/avatar-builder.js';
 import {
   createSkinnedCaptureCharacter,
   isSerializedSkinnedCapture,
@@ -51,7 +50,6 @@ import {
   setRestoredAgentId,
 } from '../agent/agent-object-ids.js';
 
-import { savedScene, storeScene } from './scene-slot.js';
 import { clearHistory } from '../shared/undo.js';
 const MAX_SCENE_OBJECTS = 5000;
 const MAX_PNG_CHILDREN = 400;
@@ -701,6 +699,8 @@ async function deserializeObject(data) {
   }
 
   if (data.type === 'avatar-group') {
+    // Avatars start from a template, and that loads the whole catalogue.
+    const { buildAvatarGroup } = await import('../avatar/avatar-builder.js');
     const group = await buildAvatarGroup(cloneStructuredValue(data.avatarRecipe || {}));
     group.userData.name = data.name;
     group.name = data.name;
@@ -889,7 +889,7 @@ function countAvatarHeadMigrations(objects = []) {
   return count;
 }
 
-function showSceneLoadedToast(result = {}) {
+export function showSceneLoadedToast(result = {}) {
   if (result.avatarHeadMigrationCount > 0) {
     showToast(t('avatarHeadMigratedToast'));
     return;
@@ -1263,33 +1263,17 @@ export async function deserializeScene(json) {
   return { avatarHeadMigrationCount };
 }
 
-export async function saveToLocalStorage() {
-  try {
-    const data = serializeScene();
-    // Never replace a good save with one that could not be opened again.
-    if (!validateSerializedScene(data)) throw new Error(t('sceneInvalidData'));
-    await storeScene(JSON.stringify(data));
-    showToast(t('sceneSaved'));
-  } catch (error) {
-    showToast(t('sceneSaveError') + (error?.message || ''));
-  }
+/** The scene as text, checked: never keep one that could not be opened again. */
+export function sceneText() {
+  const data = serializeScene();
+  if (!validateSerializedScene(data)) throw new Error(t('sceneInvalidData'));
+  return JSON.stringify(data);
 }
 
-export async function loadFromLocalStorage() {
-  try {
-    const raw = await savedScene();
-    if (!raw) {
-      showToast(t('noSavedScene'));
-      return;
-    }
-    if (!confirm(t('confirmLoadScene'))) return;
-    const data = JSON.parse(raw);
-    const result = await deserializeScene(data);
-    clearHistory(); // Older actions point at objects of the replaced scene.
-    showSceneLoadedToast(result);
-  } catch (error) {
-    showToast(t('sceneLoadError') + (error?.message || t('sceneInvalidData')));
-  }
+export async function openSceneText(raw) {
+  const result = await deserializeScene(JSON.parse(raw));
+  clearHistory(); // Older actions point at objects of the replaced scene.
+  return result;
 }
 
 export function exportSceneJSON() {
@@ -1304,35 +1288,18 @@ export function exportSceneJSON() {
   URL.revokeObjectURL(url);
 }
 
-export function importSceneJSON(file) {
-  if (!file) {
-    return Promise.resolve({ success: false, error: t('jsonFileReadError') });
+// `mayReplace` runs once the file is known to be good, before touching the scene.
+export async function importSceneJSON(file, mayReplace = async () => true) {
+  try {
+    if (!file) throw new Error(t('jsonFileReadError'));
+    const raw = await file.text().catch(() => { throw new Error(t('jsonFileReadError')); });
+    if (!validateSerializedScene(JSON.parse(raw))) throw new Error(t('sceneInvalidData'));
+    if (!await mayReplace()) return { success: false, cancelled: true };
+    showSceneLoadedToast(await openSceneText(raw));
+    return { success: true };
+  } catch (error) {
+    const message = error?.message || t('sceneInvalidData');
+    showToast(t('sceneImportError') + message);
+    return { success: false, error: message };
   }
-
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        Promise.resolve(deserializeScene(data))
-          .then((result) => {
-            clearHistory();
-            showSceneLoadedToast(result);
-            resolve({ success: true });
-          })
-          .catch((error) => {
-            showToast(t('sceneImportError') + (error?.message || t('sceneInvalidData')));
-            resolve({ success: false, error: error?.message || t('sceneInvalidData') });
-          });
-      } catch (error) {
-        showToast(t('sceneImportError') + (error?.message || t('sceneInvalidData')));
-        resolve({ success: false, error: error?.message || t('sceneInvalidData') });
-      }
-    };
-    reader.onerror = () => {
-      showToast(t('sceneImportError') + t('jsonFileReadError'));
-      resolve({ success: false, error: t('jsonFileReadError') });
-    };
-    reader.readAsText(file);
-  });
 }

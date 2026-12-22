@@ -22,7 +22,28 @@ export function showEditorWorkspace(mode) {
   window.dispatchEvent(new CustomEvent('retrovisor:workspace', { detail: mode }));
 }
 
+// On a narrow screen the tools of the top bar open from one button.
+function initTopbarMenu() {
+  const more = document.getElementById('topbar-more');
+  const menu = document.getElementById('topbar-menu');
+  if (!more || !menu) return;
+  const show = open => {
+    menu.classList.toggle('is-open', open);
+    more.setAttribute('aria-expanded', String(open));
+  };
+  more.onclick = () => show(!menu.classList.contains('is-open'));
+  document.addEventListener('pointerdown', event => {
+    if (!menu.contains(event.target) && !more.contains(event.target)) show(false);
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.classList.contains('is-open')) return;
+    if (menu.contains(document.activeElement)) more.focus();
+    show(false);
+  });
+}
+
 export function initEditorWorkspaces() {
+  initTopbarMenu();
   showEditorWorkspace('scene');
   const tabs = document.getElementById('workspace-tabs');
   tabs?.addEventListener('keydown', event => {

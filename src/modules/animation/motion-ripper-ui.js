@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { importAnimationDataToGroup } from './animation-import.js';
 import { compileAnimation } from './animation.js';
 import {
@@ -438,7 +438,7 @@ export async function openMotionRipperModal() {
   activeGroup = group;
   captureRestPose = null;
   if (ui.targetLabel) {
-    ui.targetLabel.textContent = group.userData?.name || group.name || 'GROUP';
+    ui.targetLabel.textContent = group.userData?.name || group.name || say('GROUP');
   }
   setGeneratedAnimationName();
   updateSmoothingLabel();
@@ -802,7 +802,7 @@ export function motionRipperCreateCaptureCharacter() {
   selectMesh(group);
   activeGroup = group;
   if (ui.targetLabel) {
-    ui.targetLabel.textContent = group.userData?.name || group.name || 'CAPTURE CHARACTER';
+    ui.targetLabel.textContent = group.userData?.name || group.name || say('CAPTURE CHARACTER');
   }
 
   pushAction({
@@ -1086,7 +1086,7 @@ function updateImportButtonState() {
   ui.importBtn.disabled = !eligibility.ok;
   ui.importBtn.classList.toggle('opacity-40', !eligibility.ok);
   ui.importBtn.classList.toggle('cursor-not-allowed', !eligibility.ok);
-  ui.importBtn.title = eligibility.ok ? '' : (eligibility.error || '');
+  ui.importBtn.title = say(eligibility.ok ? '' : (eligibility.error || ''));
 }
 
 function getRecordingElapsedSeconds(nowMs) {

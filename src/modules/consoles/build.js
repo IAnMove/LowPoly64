@@ -1,6 +1,6 @@
 import { Box3, Group } from 'three';
 import { buildCastGroup } from '../character-studio/cast/builder.js';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildGroupFromDefinition } from '../viewport/definition-build.js';
 import { findTemplateSpawnPosition } from '../viewport/template-spawn.js';
 import { state } from '../shared/state.js';
 import { selectMesh, deselect } from '../viewport/selection.js';

@@ -287,18 +287,20 @@ test('the Flash LUNA recording loads the authored lines and all three movable gr
   await checkGLB(design,page.locator('#object-studio [data-glb]'));
   expect(compile(design).joints.map(j=>j.target)).toEqual(['sunRaysA','sunRaysB','sunHalo']);
   await page.locator('#object-studio [data-close]').click();
-  // Use native Web Crypto to keep geometry out of the browser test protocol.
-  const hashes=await page.evaluate(async (models)=>{
+  const files=await page.evaluate(async (models)=>{
     const {buildObjectGLB}=await import('/src/modules/objects/object-glb.js');
     const result={};
     for (const [id,design] of Object.entries(models)) {
-      const digest=await crypto.subtle.digest('SHA-256',buildObjectGLB(design).glb);
-      result[id]=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      const reader=new FileReader();
+      result[id]=await new Promise(done=>{
+        reader.onload=()=>done(reader.result.split(',')[1]);
+        reader.readAsDataURL(new Blob([buildObjectGLB(design).glb]));
+      });
     }
     return result;
   },Object.fromEntries(Object.entries(plans).map(([k,p])=>[k,p.design])));
   for(const [id,p] of Object.entries(plans))
-    expect(hashes[id],id).toBe(createHash('sha256').update(exportGLB(p.design).glb).digest('hex'));
+    expectSameGLB(Buffer.from(files[id],'base64'),Buffer.from(exportGLB(p.design).glb));
   expect(calls.filter(s=>/\/(scene|mcp)(\?|$)/.test(s))).toEqual([]);
   expect(errors).toEqual([]);
 });
