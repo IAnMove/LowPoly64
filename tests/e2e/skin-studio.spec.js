@@ -107,6 +107,18 @@ test('moving a table built by the model carries its objects, and the scene can b
   await game.waitForFunction(()=>window.playable);
   const walk=await game.evaluate(()=>{const at=()=>[playable.me.x,playable.me.z],a=at();const all=['l','r','u','d'].map(k=>{playable.advance(1.5,[k]);return at();});return Math.max(...all.map(b=>Math.hypot(b[0]-a[0],b[1]-a[1])));});
   expect(walk).toBeGreaterThan(.5);
+  // On screen, right goes right and left goes left.
+  const side=await game.evaluate(()=>{
+    const {me}=playable,[x,z,yaw]=[me.x,me.z,me.yaw];
+    return ['l','r'].map(k=>{
+      playable.stand(x,z,yaw);playable.advance(.1);
+      const {view}=DATA.cameras[playable.view],across=()=>view[0]*me.x+view[8]*me.z,from=across();
+      playable.advance(.6,[k]);return across()-from;
+    });
+  });
+  expect(side[0]).toBeLessThanOrEqual(0);
+  expect(side[1]).toBeGreaterThanOrEqual(0);
+  expect(side[1]-side[0]).toBeGreaterThan(.2);
   // Whoever stands next to a neighbour can read all that they have to say.
   expect(stats.neighbours).toBeGreaterThan(0);
   const chat=await game.evaluate(()=>{

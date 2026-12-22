@@ -136,7 +136,7 @@
     // The direction of a held key survives a camera cut, as in the originals.
     if (!moving) held = false; else if (!held) { held = true; heading = cameras[view].bearing; }
     if (moving) {
-      const want = Math.atan2(x, y) + heading, turn = Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)); me.yaw += turn * Math.min(1, dt * 12);
+      const want = heading - Math.atan2(x, y), turn = Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)); me.yaw += turn * Math.min(1, dt * 12);
       const speed = (run ? 3.1 : 1.35) * DATA.height / 1.7 * dt, dx = Math.sin(me.yaw) * speed, dz = Math.cos(me.yaw) * speed;
       if (free(me.x + dx, me.z + dz, me.y)) { me.x += dx; me.z += dz; } else if (free(me.x + dx, me.z, me.y)) me.x += dx; else if (free(me.x, me.z + dz, me.y)) me.z += dz;
       const f = floorAt(me.x, me.z); if (Number.isFinite(f)) me.y += (f - me.y) * Math.min(1, dt * 14);
