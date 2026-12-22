@@ -63,7 +63,7 @@ test('all playable templates declare FACE_DECAL data without redundant face geom
 });
 
 test('FACE_DECAL default texture transform flips authored decals for Three.js plane UVs', async () => {
-  const templatesSource = fs.readFileSync(path.join(process.cwd(), 'src', 'modules', 'viewport', 'templates.js'), 'utf8');
+  const templatesSource = fs.readFileSync(path.join(process.cwd(), 'src', 'modules', 'viewport', 'definition-build.js'), 'utf8');
   const transformSource = templatesSource.match(/const FACE_DECAL_TEXTURE_TRANSFORM = Object\.freeze\(\{[\s\S]*?\n\}\);/)?.[0] || '';
 
   expect(transformSource).toContain('offset: [0, 1]');

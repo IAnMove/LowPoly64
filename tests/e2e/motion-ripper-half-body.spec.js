@@ -198,7 +198,7 @@ function quaternionFromEuler(x = 0, y = 0, z = 0) {
 
 async function inspectSyntheticCapture(page, payload, options = {}) {
   return page.evaluate(async (input) => {
-    const motionRipper = await import('/src/modules/animation/motion-ripper-ui.js');
+    const motionRipper = await import('/src/modules/animation/motion-ripper-test-hooks.js');
     motionRipper.__motionRipperHydrateCaptureForTests(input);
     return motionRipper.__motionRipperInspectCaptureForTests(input.inspectOptions || {});
   }, {
@@ -417,13 +417,15 @@ test('imports captured motion as a HUMANOID_STANDARD clip and exports it in GLB'
       { TEMPLATE_REGISTRY },
       { instantiateTemplateDefinition },
       { selectMesh },
-      motionRipper,
+      hooks,
+      { motionRipperImportCapture },
       { exportGLBToBuffer },
     ] = await Promise.all([
       import('/src/modules/shared/state.js'),
       import('/src/modules/viewport/template-registry.js'),
       import('/src/modules/viewport/templates.js'),
       import('/src/modules/viewport/selection.js'),
+      import('/src/modules/animation/motion-ripper-test-hooks.js'),
       import('/src/modules/animation/motion-ripper-ui.js'),
       import('/src/modules/viewport/export.js'),
     ]);
@@ -437,14 +439,14 @@ test('imports captured motion as a HUMANOID_STANDARD clip and exports it in GLB'
     state.userObjects.add(group);
     selectMesh(group);
 
-    motionRipper.__motionRipperHydrateCaptureForTests({
+    hooks.__motionRipperHydrateCaptureForTests({
       frames,
       captureFacing: 'front',
       freezeLowerBody: false,
       markFreezeAsManual: true,
     });
     document.getElementById('motion-ripper-name').value = 'standard-capture-test';
-    motionRipper.motionRipperImportCapture();
+    motionRipperImportCapture();
 
     const imported = (group.userData.animations || []).find((anim) => anim.name === 'standard-capture-test') || null;
     const { buffer, filename } = await exportGLBToBuffer('motion-ripper-standard.glb');
@@ -498,7 +500,7 @@ test('builds video-created capture models as real skinned skeletons', async ({ p
   await bootstrapApp(page, '/', { requireEditorModals: false, requireBindings: false, requireRuntime: false });
 
   const result = await page.evaluate(async (frames) => {
-    const motionRipper = await import('/src/modules/animation/motion-ripper-ui.js');
+    const motionRipper = await import('/src/modules/animation/motion-ripper-test-hooks.js');
     return motionRipper.__motionRipperBuildSkinnedCaptureCharacterForTests({
       frames,
       captureFacing: 'front',
@@ -535,7 +537,7 @@ test('widens side-view generated capture rigs instead of preserving a flat silho
   await bootstrapApp(page, '/', { requireEditorModals: false, requireBindings: false, requireRuntime: false });
 
   const result = await page.evaluate(async (frames) => {
-    const motionRipper = await import('/src/modules/animation/motion-ripper-ui.js');
+    const motionRipper = await import('/src/modules/animation/motion-ripper-test-hooks.js');
     return motionRipper.__motionRipperBuildSkinnedCaptureCharacterForTests({
       frames,
       captureFacing: 'right',
@@ -559,7 +561,7 @@ test('applies lateral-runner rotation limits and foot locking to side captures',
   await bootstrapApp(page, '/', { requireEditorModals: false, requireBindings: false, requireRuntime: false });
 
   const result = await page.evaluate(async (frames) => {
-    const motionRipper = await import('/src/modules/animation/motion-ripper-ui.js');
+    const motionRipper = await import('/src/modules/animation/motion-ripper-test-hooks.js');
     return motionRipper.__motionRipperBuildSkinnedCaptureCharacterForTests({
       frames,
       captureFacing: 'right',
