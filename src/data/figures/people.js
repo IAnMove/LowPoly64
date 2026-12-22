@@ -140,6 +140,7 @@ nose #D4916A 7
 mouth #7A3028 9 smile
 belt #7A4A28 7 buckle #E8C557
 collar #A8342C 6
+marks #8E4A18 stripes
 + delantal #F0E0C0:cloth Y @hip+0-6+13,26,8 @hip+0+8+13,28,12 @hip+0+22+10,22,14
 + bigote* #3A251B:fur path @face+1-5+1,5 @face+7-6-1,5 @face+13-1-4,1.5
 + ala #7A3F22:cloth Y @headTop+0-7+0,46,44 @headTop+0-4+0,44,42
@@ -553,7 +554,8 @@ cape #8E3A22 42x40
 + farol #FFE27A:light ball @handR+0+53+0 10,12,10
 + jaula #7A3F22:metal Y @handR+0+58+0,11,11 @handR+0+62+0,3,3
 + zorrito #F0E6D2:fur ball @handL-4+7+3 10,9,10
-+ orejita* #C9692C:fur Y @handL-1+11+3,4,3 @handL+0+16+3,1,1
++ orejita #C9692C:fur Y @handL-1+11+3,4,3 @handL+0+16+3,1,1
++ orejita2 #C9692C:fur Y @handL-7+11+3,4,3 @handL-8+16+3,1,1
 es El bosque habla. Hoy está de broma.
 en The forest talks. Today it is joking.`,
 

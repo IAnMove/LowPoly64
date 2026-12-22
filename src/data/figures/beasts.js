@@ -41,10 +41,7 @@ eyes #D8EE8A 7.5 pupil #1E2A18 sleepy
 nose #D97A78 3
 mouth #6A3A2C 4 smile
 collar #2F7FB0 4
-+ raya #B9691F:fur ribbonxz @back+0-1+12,17,5 @back+0+0+8,14,3
-+ raya2 #B9691F:fur ribbonxz @back+0-1+2,18,5 @back+0+0-2,15,3
-+ raya3 #B9691F:fur ribbonxz @back+0-1-8,17,5 @back+0+0-12,14,3
-+ frente* #B9691F:fur ball @headTop+4-3+6 3,4,8
+marks #A85A18 stripes
 + cascabel #E8C557:metal ball @chest+0+8+6 5,5,5
 es Miau. Traducido: abre la puerta.
 en Meow. Translation: open the door.`,
@@ -59,9 +56,9 @@ eyes #FFF8E9 6 pupil #3A2413 happy
 nose #2A1A18 6
 mouth #7A3230 6 smile
 collar #C9342C 5
+marks #6E3F1B patches
 + oreja* #6E3F1B:fur ribbon @head+11+10-2,9,5 @head+17+2-1,11,4 @head+17-10+0,7,3
 + mancha #6E3F1B:fur ball @head+7+4+8 12,13,9
-+ lomo #6E3F1B:fur ball @back+0-4-4 20,12,26
 + placa #E8C557:metal ball @chest+0+8+7 6,6,3
 es ¡Guau! ¡Palo! ¡Guau!
 en Woof! Stick! Woof!`,
@@ -107,6 +104,7 @@ wings #E08A3C:leather 40x26 up
 horns #E9D9A6 15x5
 eyes #F6E27A 6 pupil #1E1420 angry
 mouth #5A1E28 6 open
+marks #135450 stripes
 + escama* #E08A3C ball @headTop+0-2-8 4,8,9
 + pua #E08A3C ball @back+0+2+8 4,9,10
 + pua2 #E08A3C ball @back+0+2-4 4,10,11
@@ -169,6 +167,7 @@ trunk #C04A1E:skin 22x42x36 belly #F2B24A:skin
 head #C9531F:skin 19x46x30
 legs #A83A18:skin 12x11 foot #3A2420:skin
 mouth #5A1410 30 smile
+marks #6E2412 spots
 + parpado* #C9531F:skin ball @headTop+12-1+3 17,16,16
 + ojo* #FFE27A ball @headTop+13+1+7 13,12,11
 + pupila* #1E1010 ball @headTop+13.5+1+12 9,3.4,4
@@ -380,11 +379,7 @@ tail #3FA88A:skin 16x7 up
 eyes #FFFFFF 9 pupil #1E3A34 wide
 nose #2F8068 3
 mouth #1E4A3E 8 smile
-+ concha #2F5FC8:rubber ball @back+0+2-4 44,34,46
-+ borde #F0D9A0:rubber Y @back+0-7-4,44,46 @back+0-3-4,47,49 @back+0+0-4,44,46
-+ placa #5A8AF0:rubber ball @back+0+16-4 18,8,18
-+ placa2* #5A8AF0:rubber ball @back+16+9+4 11,13,13
-+ placa3* #5A8AF0:rubber ball @back+15+9-13 11,13,13
+shell #3F72DC:rubber 26 round rim #F0D9A0
 + gafas #C8322C Y @headTop+0-7+0,25,24 @headTop+0-3+0,24,23
 + lente* #7BD6E8:glass ball @headTop+6-4+10 9,7,5
 es ¡Paso, paso, que llego tarde!
