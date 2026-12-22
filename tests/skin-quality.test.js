@@ -4,6 +4,7 @@ import { figure, figureGuide, skinGLB } from '../object-api.js';
 import { figureKeys } from '../src/modules/objects/figure-plan.js';
 import { buildSkinGLB } from '../src/modules/objects/object-skin.js';
 import { fieldGrid, near, signedField } from '../src/modules/objects/skin-field.js';
+import { findEyes } from '../src/modules/objects/skin-sculpt.js';
 import { neighbourPlans } from '../src/modules/playable/hero.js';
 
 const [captain,mage]=neighbourPlans(true),built=plan=>{const r=figure(plan);assert.equal(r.ok,true,JSON.stringify(r.issues));return r;};
@@ -89,6 +90,16 @@ test('what a character says travels inside its file',()=>{
   assert.equal(figure({figure:['trunk #446688 40x32x28','say '+'a'.repeat(161)]}).ok,false);
   const plain=built({figure:['trunk #446688 40x32x28','legs #333344 28x12']});
   assert.equal(read(skinGLB(plain.design,{joints:plain.joints}).glb).doc.scenes[0].extras,undefined);
+});
+
+test('an eye whose pupil covers it is read as an eye, whatever its parts are called',()=>{
+  const ball=(name,color,y,z,size)=>[1,-1].map(side=>({name:name+(side>0?'A':'B'),id:name+side,part:{shape:'sphere'},color,volume:size**3/2,lo:[side*.2-size/2,y-size/2,z-size/2],hi:[side*.2+size/2,y+size/2,z+size/2]}));
+  const body={part:{shape:'loft'},color:[200,180,150],volume:1,lo:[-.5,0,-.4],hi:[.5,2,.4]};
+  const {eyes,hide}=findEyes([body,...ball('q',[22,56,74],1.6,.4,.24),...ball('w',[255,217,77],1.6,.48,.26)]);
+  assert.equal(eyes.length,2);
+  for(const e of eyes){assert.deepEqual(e.piece.color,[255,217,77]);assert.deepEqual(e.inner.color,[22,56,74]);assert.ok(e.look[2]>.9&&hide.has(e.inner));}
+  // Two cheeks of one colour are not eyes.
+  assert.equal(findEyes([body,...ball('q',[244,166,160],1.6,.4,.24)]).eyes.length,0);
 });
 
 test('the distance field of a box matches the exact distance near its surface',()=>{

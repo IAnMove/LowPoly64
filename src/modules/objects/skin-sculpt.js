@@ -99,17 +99,22 @@ export function findEyes(pieces){
   const balls=pieces.filter(p=>p.part.shape==='sphere'&&!p.part.marks&&!p.glow&&centre(p)[1]>lo[1]+.45*height);
   // The nested ball sits on the front half and reaches out of the larger one.
   const inner=p=>balls.filter(q=>q!==p&&q.volume<.55*p.volume&&size(q).every((v,a)=>v<.9*size(p)[a])&&Math.hypot(...centre(q).map((v,a)=>(v-centre(p)[a])/size(p)[a]))<.75&&centre(q)[2]>centre(p)[2]-.05*size(p)[2]).sort((a,b)=>b.volume-a.volume)[0];
+  // Two balls of one size in one place are an eye whose pupil covers it all.
+  // The light one stays as the eye, and the dark one becomes the pupil.
+  const cover=p=>balls.find(q=>q!==p&&Math.abs(Math.log(q.volume/p.volume))<.5&&Math.hypot(...centre(q).map((v,a)=>(v-centre(p)[a])/size(p)[a]))<.6&&Math.abs(shade(q)-shade(p))>70);
   const found=[],hide=new Set();
   for(const p of balls){
+    const full=cover(p);
+    if(full&&shade(full)>shade(p))continue;
     if(found.some(f=>f.piece===p||f.inner===p||f.shine===p)||Math.max(...size(p))>.4*height)continue;
     const twin=balls.find(q=>q!==p&&Math.abs(q.volume/p.volume-1)<.12&&Math.abs(centre(q)[1]-centre(p)[1])<.02*height&&Math.abs(centre(q)[2]-centre(p)[2])<.03*height&&Math.abs(centre(q)[0]-centre(p)[0])>.7*size(p)[0]&&Math.hypot(...q.color.map((v,a)=>v-p.color[a]))<40);
     if(!twin||found.some(f=>f.piece===twin))continue;
-    const a=inner(p),b=inner(twin),dark=shade(p)<70;
+    const a=full??inner(p),b=full?cover(twin):inner(twin),dark=shade(p)<70;
     if(!a||!b||!dark&&shade(a)>shade(p)-25&&Math.hypot(...a.color.map((v,k)=>v-p.color[k]))<90)continue;
     const middle=(centre(p)[0]+centre(twin)[0])/2;
     for(const [ball,nested] of [[p,a],[twin,b]]){
-      const c=centre(ball),g=centre(nested),look=unit([0,1,2].map(k=>dark?(k===2?1:k?0:(c[0]-middle)*.8/height):(g[k]-c[k])/size(ball)[k]+(k===2?.12:0)));
-      const shine=inner(nested);
+      const c=centre(ball),g=centre(nested),look=unit([0,1,2].map(k=>dark||full?(k===2?1:k?0:(c[0]-middle)*.8/height):(g[k]-c[k])/size(ball)[k]+(k===2?.12:0)));
+      const shine=full?undefined:inner(nested);
       found.push({piece:ball,inner:nested,shine,look,side:Math.sign(c[0]-middle)||1,dark});
       hide.add(nested);if(shine)hide.add(shine);
     }
