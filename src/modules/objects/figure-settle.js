@@ -15,6 +15,12 @@ function bounds(stroke){
   }
   return out;
 }
+// The shortest way from one group of boxes to another.
+function gap(a,b){
+  let best=[Infinity];
+  for(const p of a)for(const q of b){const d=[0,1,2].map(i=>q.lo[i]>p.hi[i]?q.lo[i]-p.hi[i]:q.hi[i]<p.lo[i]?q.hi[i]-p.lo[i]:0),far=Math.hypot(...d);if(far<best[0])best=[far,d];}
+  return best;
+}
 const touch=(a,b)=>a.some(p=>b.some(q=>[0,1,2].every(i=>p.lo[i]<q.hi[i]+1.5&&p.hi[i]>q.lo[i]-1.5)));
 
 // lines are the plan and strokes what it drew, with the free ones at the end.
@@ -28,7 +34,13 @@ export function settle(lines,strokes,note){
     if(held.has(from+k)||!mine.length||!spots.length||spots.some(s=>!s||s[1]!==spots[0][1]))return;
     if(/^(?:hand|tail)/.test(spots[0][1])){
       // Something held comes to the hand along the way it was pushed out.
-      if(spots.length>1)return;
+      if(spots.length>1){
+        const [apart,way]=gap(mine,[...held].flatMap(i=>boxes[i]));
+        if(apart>8)return;
+        let i=0;
+        out[at]=words.map((w,p)=>{if(p<4||!w.startsWith('@'))return w;const s=spots[i++];return '@'+s[1]+way.map((v,a)=>{const x=+(Number(s[a+2])+v+Math.sign(v)*.5).toFixed(1);return (x<0?'':'+')+x;}).join('')+(s[5]??'');}).join(' ');
+        changed=true;note('Acerca «'+words[1]+'» al cuerpo');return;
+      }
       const d=[2,3,4].map(i=>Number(spots[0][i])),far=Math.hypot(...d),half=Math.max(...mine.map(b=>Math.min(...d.map((v,a)=>Math.abs(v)>.01?(b.hi[a]-b.lo[a])/2*far/Math.abs(v):1e9)))),k=Math.min(1,(half+1)/far);
       if(!(k<1))return;
       out[at]=words.map(w=>w.startsWith('@')?'@'+spots[0][1]+d.map(v=>(v<0?'':'+')+ +(v*k).toFixed(1)).join('')+(spots[0][5]??''):w).join(' ');

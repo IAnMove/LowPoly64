@@ -108,7 +108,7 @@ function trait(text,note){
     if(SURFACES.includes(low)&&colour.test(out.at(-1)??'')&&!out.at(-1).includes(':')){out[out.length-1]+=':'+low;continue;}
     const c=paint(word);
     if(c){out.push(c);continue;}
-    out.push(/^arm/.test(key)&&/^(?:claws|pincers?|tongs)$/.test(low)?'claw':parts.get(low)??(/^[a-z]+$/i.test(word)?low:word));
+    out.push(/^arm/.test(key)&&/^(?:pincers|pinzas?|tongs)$/.test(low)?'pincer':parts.get(low)??(/^[a-z]+$/i.test(word)?low:word));
   }
   // "helmet #c" is a hat with that shape.
   const shape=allowed[key].includes(own)?own:near[own];
@@ -116,12 +116,12 @@ function trait(text,note){
   return {key,words:out};
 }
 
-const allowed={stance:['two','four','none','float'],trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],arms:['hand','cuff','claw','down','out','up','forward','hips','carry'],
-  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','tip'],wings:['up',...wingKinds],hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
+const allowed={stance:['two','four','none','float'],trunk:['belly'],neck:[],head:['snout','cheek'],legs:['foot'],arms:['hand','cuff','pincer','down','out','up','forward','hips','carry'],
+  ears:['point','round','long','down','side'],horns:['curl'],tail:['up','down','curl','fin','tip'],wings:['up',...wingKinds],hair:['short','long','spiky','bun','ponytail','pigtails','mane'],hat:[...hats,'band'],beard:[],collar:[],belt:['buckle'],skirt:[],cape:[],pads:[],
   eyewear:eyewears,eyes:['pupil','calm','wide','sleepy','angry','happy','sad'],nose:[],mouth:['smile','open','frown']};
 allowed.armL=allowed.armR=allowed.arms;
 const stances={biped:'two',standing:'two',upright:'two',human:'two',humanoid:'two','2':'two',quadruped:'four',beast:'four','4':'four',floating:'float',flying:'float',hover:'float',fly:'float','0':'none',legless:'none'};
-const near={eyepatch:'patch',parche:'patch',mascara:'mask',facemask:'mask',monoculo:'monocle',round:'glasses',square:'glasses',feathers:'feather',feathered:'feather',angel:'feather',bird:'feather',membrane:'bat',leathery:'bat',dragon:'bat',insect:'bug',fairy:'bug',butterfly:'bug',dragonfly:'bug',bee:'bug',standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'down',droopy:'down',drooping:'down',hanging:'down',happy:'smile',grin:'smile',smiling:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
+const near={fluke:'fin',flukes:'fin',fish:'fin',mermaid:'fin',eyepatch:'patch',parche:'patch',mascara:'mask',facemask:'mask',monoculo:'monocle',round:'glasses',square:'glasses',feathers:'feather',feathered:'feather',angel:'feather',bird:'feather',membrane:'bat',leathery:'bat',dragon:'bat',insect:'bug',fairy:'bug',butterfly:'bug',dragonfly:'bug',bee:'bug',standing:'down',relaxed:'down',raised:'up',open:'out',spread:'out',wavy:'long',curly:'short',curved:'curl',curled:'curl',pointy:'point',pointed:'point',floppy:'down',droopy:'down',drooping:'down',hanging:'down',happy:'smile',grin:'smile',smiling:'smile',sad:'frown',neutral:'calm',normal:'calm',big:'wide',closed:'sleepy',mad:'angry',pigtail:'pigtails',braids:'pigtails',braid:'ponytail',spikes:'spiky',mohawk:'spiky'};
 const nearHat={baseball:'cap',visor:'cap',beanie:'cap',round:'cap',wide:'brim',cowboy:'brim',bowler:'brim',fedora:'brim',sombrero:'brim',tricorn:'brim',bicorne:'brim',flat:'cap',bucket:'cap',captain:'cap',sailor:'cap',wizard:'cone',witch:'cone',party:'cone',nightcap:'cone',toque:'chef',baker:'chef',cook:'chef',tiara:'crown',cowl:'hood',helm:'helmet',straw:'brim',pointed:'cone',pointy:'cone',top:'tall',tophat:'tall',high:'tall'};
 
 function fit({key,words},note){
@@ -198,6 +198,8 @@ export function tidyFigure(input){
     if(!/^trunk(?: #\S+)? \d/.test(body)&&!body.split(' belly')[0].split(' ').some(w=>size.test(w)))body=body.replace(/^(trunk #\S+)/,'$1'+usual);
     if(body!==out[at('trunk')]){note('Completa trunk');out[at('trunk')]=body;}
   }
+  // Wings do not keep a body with legs in the air.
+  if(/^stance float/.test(out[at('stance')]??'')&&at('legs')>=0&&at('wings')>=0){out[at('stance')]='stance two';note('float → two');}
   // A body on four legs is longer than it is wide.
   if(/^stance four/.test(out[at('stance')]??'')){
     const line=out[at('trunk')],[all,h,w,d=w*.8]=line.match(/ (\d+(?:\.\d)?)x(\d+(?:\.\d)?)(?:x(\d+(?:\.\d)?))?/)??[];

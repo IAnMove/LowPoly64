@@ -89,14 +89,14 @@ test('what covers the face hides only the features behind it',()=>{
   assert.match(tidyFigure({figure:[...body,face,'eyepatch #111111']}).lines.join('|'),/eyewear #111111 patch/);
 });
 
-test('wings follow their material unless they name a kind, and claws replace hands',()=>{
+test('wings follow their material unless they name a kind, and pincers replace hands',()=>{
   const ids=line=>drawn([...body,face,line]).strokes.map(parsed).map(s=>s.id).filter(id=>id.startsWith('wing')).join(' ');
   assert.match(ids('wings #6A4A9E:leather 46x34 up'),/wingBone0\*/);
   assert.match(ids('wings #F0EDE4 46x34 up'),/wingCover\*/);
   assert.match(ids('wings #6A4A9E:leather 46x34 up bug'),/wingLow\*/);
-  const claws=drawn(['trunk #C0392B 42x34x28','legs #A93226 30x12','arms #C0392B 34x9 up hand #E04A38 claw',face]);
-  assert.deepEqual(claws.joints.limbs.filter(l=>l.kind==='arm').map(l=>l.grip),['claw','claw']);
-  const built=skinGLB(claws.design,{look:'psx',joints:claws.joints});assert.equal(built.ok,true,JSON.stringify(built.issues));
+  const crab=drawn(['trunk #C0392B 42x34x28','legs #A93226 30x12','arms #C0392B 34x9 up hand #E04A38 pincer',face]);
+  assert.deepEqual(crab.joints.limbs.filter(l=>l.kind==='arm').map(l=>l.grip),['pincer','pincer']);
+  const built=skinGLB(crab.design,{look:'psx',joints:crab.joints});assert.equal(built.ok,true,JSON.stringify(built.issues));
 });
 
 test('an arm that holds a blade upright comes forward, a staff stays where it is',()=>{
@@ -108,4 +108,18 @@ test('an arm that holds a blade upright comes forward, a staff stays where it is
 test('a body of light is still one skin',()=>{
   const ghost=drawn(['stance float','trunk #DDEEFF:light 46x36x28','head #EAF6FF:light 30x32x30','arms #DDEEFF:light 34x9 carry']);
   assert.ok(ghost.strokes.every(l=>!l.includes(':light')));
+});
+
+test('a floating body hangs its tail from the hips, and wings with legs stand on the ground',()=>{
+  const plan=['stance float','trunk #F2C9A0:skin 36x30x22','head #F2C9A0:skin 30x31x29','tail #1D7874:skin 60x12 fin tip #2EC4B6'],mermaid=drawn(plan).strokes.map(parsed);
+  const tail=mermaid.find(s=>s.id==='tail').points,trunk=mermaid.find(s=>s.id==='trunk').points;
+  assert.ok(tail.at(-1)[1]<trunk[0][1]-40);assert.ok(tail.at(-1)[1]>0);assert.ok(mermaid.some(s=>s.id==='tailFin'));
+  assert.match(tidyFigure({figure:['stance float','trunk #B87333 36x24x18','legs #2EC4B6 22x7','wings #FFD700 38x24 up']}).lines.join('|'),/^stance two\|/);
+});
+
+test('a loose prong joins the fork beside it',()=>{
+  const {repairs,strokes}=drawn([...body,face,'armR forward','+ fork #8B5A2B:wood path @handR+0-28+3,4 @handR+0+54+3,4','+ prong #C0C0C0:metal path @handR-8+54+3,2 @handR-8+68+3,2'],{repair:true});
+  assert.match(repairs.join(' '),/prong/);
+  const x=id=>parsed(strokes.find(l=>l.startsWith(id+' '))).points[0][0];
+  assert.ok(Math.abs(x('fork')-x('prong'))<4);
 });
