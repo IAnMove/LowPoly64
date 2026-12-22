@@ -235,7 +235,7 @@ function patches({grid,height},field,face,look){
   for(const f of face?.features??[]){
     const eye=f.kind==='eye';
     if(!eye&&f.kind!=='mouth'&&f.kind!=='muzzle')continue;
-    const [cx,cy,rx,ry]=eye?[0,0,1.25,1.25]:f.kind==='mouth'?[0,-.14,1.2,.86]:[0,-.36,.95,.72],slope=[0,0,0],reach=Math.max(f.w,f.h);
+    const [cx,cy,rx,ry]=eye?[0,0,...f.piece?[1.18,1.18]:[1.25,1.25]]:f.kind==='mouth'?[0,-.14,1.2,.86]:[0,-.36,.95,.72],slope=[0,0,0],reach=Math.max(f.w,f.h);
     const vertex=(u,v)=>{
       const p=f.at.map((c,a)=>c+f.u[a]*u*f.w+f.v[a]*v*f.h+f.n[a]*1.3*reach);let d;
       for(let i=0;i<40&&(d=lookup(grid,field,...p))>.02*U;i++)for(let a=0;a<3;a++)p[a]-=f.n[a]*Math.min(d,.4*reach)*.8;
@@ -248,6 +248,13 @@ function patches({grid,height},field,face,look){
       const j=(i+1)%turns,[c]=rings[0],[a,b]=[rings[1],rings[2]];
       add(c,a[i],a[j]);add(a[i],b[i],b[j]);add(a[i],b[j],a[j]);
     }
+    // Few flat sides cut through a round eyeball, so lift the lid clear of it.
+    let sunk=0;
+    for(const t of tris)for(const w of [[1,1,1],[1,1,0],[0,1,1],[1,0,1]]){
+      const sum=w[0]+w[1]+w[2],d=lookup(grid,field,...[0,1,2].map(a=>t.reduce((s,q,k)=>s+q.p[a]*w[k],0)/sum));
+      sunk=Math.max(sunk,.12*U-d);
+    }
+    if(eye&&sunk>0)for(const q of rings.flat())q.p=q.p.map((v,a)=>v+(q.n[a]+.4*f.n[a])*Math.min(sunk,.3*reach));
     list.push({name:eye?'blink'+(f.side>0?'_left':'_right'):'talk',feature:f,tris,at:f.at,hide:f.n.map(v=>-v*(1.5*reach+3*U))});
   }
   return list;
