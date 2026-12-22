@@ -1,7 +1,13 @@
 {
   "id": "QUADRUPED_IDLE_WALK",
   "skeletonId": "QUADRUPED_MASCOT",
-  "animations": ["idle", "walk"],
+  "animations": [
+    "idle",
+    "walk",
+    "run",
+    "jump",
+    "cheer"
+  ],
   "style": {
     "gait": "mascot"
   }

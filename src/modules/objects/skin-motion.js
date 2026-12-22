@@ -67,7 +67,7 @@ function step(phase,{stance,stride,lift,strike,toe}){
 const wave=(u,k=1,shift=0)=>Math.sin(tau*(k*u-shift)),cosine=(u,k=1,shift=0)=>Math.cos(tau*(k*u-shift));
 
 function biped(m){
-  const {heavy,arms,active,free}=m,off=active?-active.side:1,loaded=l=>l.armed?.5:1;
+  const {heavy,arms,active,free,leap=1}=m,off=active?-active.side:1,loaded=l=>l.armed?.5:1;
   const swing=(u,l,{arm,elbow,bend,lag=.05})=>{
     // An arm goes with the opposite leg. The forearm and the hand arrive late.
     const p=u+(l.side>0?0:.5),h=l.hang*loaded(l);
@@ -93,8 +93,8 @@ function biped(m){
     walk:gait('walk',.94+.26*heavy,{stance:.6,stride:.5*wide,lift:.2,strike:20,toe:34},{sway:.055+.05*heavy,late:0,sink:.055,bob:.034,low:.06,lean:3,twist:6,tilt:2.6+2.4*heavy,arm:25,elbow:12,bend:22,flap:4}),
     run:gait('run',.6+.1*heavy,{stance:.36,stride:.78*wide,lift:.52,strike:8,toe:52},{sway:.03,late:.93,sink:.05,bob:.085,low:.16,lean:15,twist:10,tilt:3,arm:50,elbow:64,bend:34,lag:.03,flap:22}),
     jump:{seconds:1,loop:true,pose:u=>{
-      const flight=clamp((u-.22)/.56),air=u>.22&&u<.78?4*flight*(1-flight):0;
-      const low=keyed(u,[[0,0],[.15,1],[.2,.9],[.26,-.12],[.5,0],[.77,-.05],[.85,.82],[1,0]]);
+      const flight=clamp((u-.22)/.56),air=leap*(u>.22&&u<.78?4*flight*(1-flight):0);
+      const low=(.6+.4*leap)*keyed(u,[[0,0],[.15,1],[.2,.9],[.26,-.12],[.5,0],[.77,-.05],[.85,.82],[1,0]]);
       const tuck=keyed(u,[[0,0],[.24,0],[.5,1],[.72,.1],[.78,0],[1,0]]);
       return {move:[0,-.36*low+1.05*air,-.07*low],turn:[13*low-4*tuck,0,0],chest:[15*low-9*tuck,0,0],look:[-6*low-6*air,0,0],
         foot:l=>({at:[0,1.05*air+.34*tuck,l.side*off>0?.2*tuck:-.16*tuck],pitch:keyed(u,[[0,0],[.19,4],[.25,48],[.5,28],[.74,-6],[.79,0],[1,0]])}),
@@ -246,7 +246,10 @@ function thin(when,rows,limit){
   return {times:keep.map(i=>when[i]),values:keep.map(i=>rows[i])};
 }
 
-export function clips(all,height){
+// "lead" names the side that acts when no hand holds anything, "leap" scales
+// the jump, "stiff" how far the back turns while standing, and "extra" adds moves of its own.
+// "raw" returns every frame.
+export function clips(all,height,{lead,leap,stiff=1,extra,raw}={}){
   const bones=all.filter(b=>!b.patch),limbs=[...new Set(bones.map(b=>b.limb).filter(Boolean))],ground=all.ground??0,trunk=all.trunk??{lo:[-.2*height,.3*height,-.1*height],hi:[.2*height,.7*height,.1*height]};
   const legs=limbs.filter(l=>l.kind==='leg'),arms=limbs.filter(l=>l.kind==='arm'),wide=(trunk.hi[0]-trunk.lo[0])/height,deep=(trunk.hi[2]-trunk.lo[2]);
   const chest=bones.findIndex(b=>b.chest),head=bones.findIndex(b=>b.limb?.kind==='head');
@@ -265,9 +268,9 @@ export function clips(all,height){
   const L=legs.length?Math.max(...legs.map(l=>l.from[1]))-ground:.42*height;
   // The hand that hangs lowest is the free one. The loaded hand strikes.
   for(const l of arms)l.armed=(l.load??0)>.22*height;
-  const load=l=>l.armed?l.load:0,active=[...arms].sort((a,b)=>load(b)-load(a)||a.side-b.side)[0],free=[...arms].sort((a,b)=>load(a)-load(b)||a.to[1]-b.to[1]||a.side-b.side)[0];
-  const m={heavy:clamp((wide-.3)/.3),arms,active,free,floats:all.floats,lying:clamp((legs.length>2?.42*(trunk.hi[0]-trunk.lo[0]):.42*deep)/L,.05,.8)};
-  const library=legs.length>2?beast(m):legs.length===2?biped(m):blob(m);
+  const load=l=>l.armed?l.load:0,active=[...arms].sort((a,b)=>load(b)-load(a)||(b.side===lead)-(a.side===lead)||a.side-b.side)[0],free=[...arms].sort((a,b)=>load(a)-load(b)||a.to[1]-b.to[1]||(b.side===lead)-(a.side===lead)||a.side-b.side)[0];
+  const m={leap,heavy:clamp((wide-.3)/.3),arms,active,free,floats:all.floats,lying:clamp((legs.length>2?.42*(trunk.hi[0]-trunk.lo[0]):.42*deep)/L,.05,.8)};
+  const library=[...legs.length>2?beast(m):legs.length===2?biped(m):blob(m),...extra?.(m)??[]];
   const zero=[0,0,0],upright=quat(0);
 
   // Every bone at one moment, before anything trails.
@@ -275,8 +278,8 @@ export function clips(all,height){
     const local=[],world=[],spot=[],k=Math.sqrt(1/(f.squash??1)),grow=[k,f.squash??1,k];
     bones.forEach((b,i)=>{
       const {limb}=b,up=b.parent;let q=upright;
-      if(up<0)q=quat(...f.turn??zero);
-      else if(b.chest)q=quat(...f.chest??zero);
+      if(up<0)q=quat(...(f.turn??zero).map(v=>v*f.firm));
+      else if(b.chest)q=quat(...(f.chest??zero).map(v=>v*f.firm));
       else if(limb.kind==='head'&&i===head)q=f.head?quat(...f.head):times(back(world[up]),quat(...f.look??zero));
       else if(limb.kind==='arm'){
         const a=f.arm?.(limb)??{},open=limb.rest?-limb.side*limb.rest*(1-(a.free??0)):0;
@@ -346,8 +349,9 @@ export function clips(all,height){
 
   return library.map(({name,seconds,loop,speed=0,pose})=>{
     const count=Math.max(12,Math.round(seconds*30)),when=Array.from({length:count+1},(_,i)=>i/count*seconds);
-    const frames=when.map((_,i)=>place({u:i/count,beat:Math.max(1,Math.round(seconds/1.4)),...pose(i/count)}));
+    const frames=when.map((_,i)=>place({u:i/count,firm:name==='fall'?1:stiff,beat:Math.max(1,Math.round(seconds/1.4)),...pose(i/count)}));
     follow(frames,seconds,loop,speed);
+    if(raw)return {name,loop,seconds,speed:speed*L,when,frames};
     const tracks=[];
     bones.forEach((b,bone)=>{
       const rows=frames.map(f=>f.local[bone]);
