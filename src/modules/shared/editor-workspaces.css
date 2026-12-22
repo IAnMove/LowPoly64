@@ -34,7 +34,7 @@ body[data-workspace=speech] #main-workspace, body[data-workspace=speech] [data-s
   #editor-topbar h1 { font-size: 13px; letter-spacing: 1px; }
   #editor-topbar .retro-button { padding-inline: 6px; font-size: 9px; }
 }
-@media (max-width: 1050px) {
+@media (max-width: 1180px) {
   /* One row: the file buttons stay and the rest waits behind the menu. */
   #editor-topbar { position: relative; overflow: visible; z-index: 45; }
   #editor-topbar #topbar-more { display: inline-flex; margin-left: auto; min-width: 44px; min-height: 36px; }
