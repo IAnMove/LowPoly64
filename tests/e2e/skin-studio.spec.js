@@ -19,7 +19,7 @@ test('a skeleton in lines becomes a moving character, takes paint and enters the
   await panel.locator('[data-figure] summary').click();
   await panel.getByLabel('Plan de la figura').fill('```json\n'+JSON.stringify({figure:['trunk #1F5563 38x32x26','head #C8552C 34x40x34','legs #274A57 24x11','arms #1F5563 30x9 down hand #C8552C']})+'\n```');
   await panel.getByRole('button',{name:'Construir y animar'}).click();
-  await expect(facts).toContainText('7 movimientos',{timeout:40000});
+  await expect(facts).toContainText('9 movimientos',{timeout:40000});
   await expect(file).toBeEnabled();
   await panel.getByRole('button',{name:'Correr'}).click();
   await expect(panel.getByRole('button',{name:'Correr'})).toHaveAttribute('aria-pressed','true');
@@ -37,7 +37,7 @@ test('a skeleton in lines becomes a moving character, takes paint and enters the
   await expect(panel).toHaveCount(0);
   await expect(page.locator('#object-studio')).toHaveCount(0);
   const clips=await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map(g=>g.userData.animations.map(a=>a.name).sort()));
-  expect(clips).toEqual([['attack','fall','idle','jump','run','walk','wave']]);
+  expect(clips).toEqual([['attack','cheer','fall','idle','jump','run','talk','walk','wave']]);
   expect(errors).toEqual([]);
 });
 
@@ -86,5 +86,18 @@ test('moving a table built by the model carries its objects, and the scene can b
   await game.waitForFunction(()=>window.playable);
   const walk=await game.evaluate(()=>{const at=()=>[playable.me.x,playable.me.z],a=at();const all=['l','r','u','d'].map(k=>{playable.advance(1.5,[k]);return at();});return Math.max(...all.map(b=>Math.hypot(b[0]-a[0],b[1]-a[1])));});
   expect(walk).toBeGreaterThan(.5);
+  // Whoever stands next to a neighbour can read all that they have to say.
+  expect(stats.neighbours).toBeGreaterThan(0);
+  const chat=await game.evaluate(()=>{
+    const [n]=playable.cast,spot=[...Array(16).keys()].map(i=>i*Math.PI/8).map(a=>[n.me.x+Math.sin(a),n.me.z+Math.cos(a)]).find(([x,z])=>playable.free(x,z));
+    playable.stand(...spot);playable.advance(.2);const near=playable.near,lines=[];
+    playable.act('talk');
+    for(let i=0;i<20&&playable.talking;i++){playable.advance(6);lines.push([playable.talking,document.querySelector('#talk span').textContent]);playable.act('talk');}
+    return {near,lines,hidden:document.querySelector('#talk').hidden};
+  });
+  expect(chat.near).toBeTruthy();
+  expect(chat.lines.length).toBeGreaterThan(0);
+  for(const [said,shown] of chat.lines)expect(shown).toBe(said);
+  expect(chat.hidden).toBe(true);
   expect(errors).toEqual([]);
 });

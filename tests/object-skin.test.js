@@ -28,7 +28,7 @@ test('a recorded Flash character becomes one skinned mesh within the PSX budget'
   const { doc, data, attributes } = read(result.glb);
   assert.equal(doc.meshes.length, 1);
   assert.equal(doc.images.length, 1);
-  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk', 'run', 'jump', 'wave', 'attack', 'fall']);
+  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk', 'run', 'jump', 'wave', 'attack', 'fall', 'talk', 'cheer']);
   for (const w of data(attributes.WEIGHTS_0)) assert.ok(Math.abs(w.reduce((a, b) => a + b) - 1) < 1e-4);
   for (const j of data(attributes.JOINTS_0)) assert.ok(j.every(b => b < result.stats.bones));
   for (const n of data(attributes.NORMAL)) assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-3);

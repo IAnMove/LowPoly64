@@ -1,5 +1,6 @@
 // Two models under one camera: the editable pieces and the fused result.
-import { AnimationMixer, Box3, LoopOnce, LoopRepeat, MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { AnimationMixer, Box3, LoopOnce, LoopRepeat, MathUtils, PerspectiveCamera, PMREMGenerator, Vector3 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createPreviewRenderer, previewScene } from './object-preview.js';
 import { disposeObject } from './object-review.js';
@@ -7,7 +8,7 @@ import { disposeObject } from './object-review.js';
 export function skinView(canvas){
   const renderer=createPreviewRenderer(canvas),camera=new PerspectiveCamera(30,1,.05,200),controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  const slots=[undefined,undefined];let mixer,action,last=0,running=true,framed=false;
+  const slots=[undefined,undefined];let room,mixer,action,last=0,running=true,framed=false;
   const draw=()=>{
     const {clientWidth:w,clientHeight:h}=canvas;
     if(!w||!h)return;
@@ -30,7 +31,13 @@ export function skinView(canvas){
     show(i,group,clips){
       clear(i);
       if(!group)return;
-      slots[i]={group,scene:previewScene(group)};
+      const scene=previewScene(group);slots[i]={group,scene};
+      // Metal only shows what it reflects, so those maps need a room around.
+      let maps=false;group.traverse(o=>{if(o.material?.normalMap)maps=true;});
+      if(maps){
+        room??=new PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+        scene.environment=room;scene.environmentIntensity=.55;scene.traverse(o=>{if(o.isHemisphereLight)o.intensity*=.55;});
+      }
       if(i===1){mixer=new AnimationMixer(group);action=undefined;slots[1].clips=clips??[];}
       if(framed&&i===1)return;
       const box=new Box3().setFromObject(group,true),size=box.getSize(new Vector3()),centre=box.getCenter(new Vector3());
@@ -47,6 +54,6 @@ export function skinView(canvas){
       if(action&&action!==next)next.crossFadeFrom(action,.18,false);
       next.play();action=next;
     },
-    dispose(){running=false;controls.dispose();clear(0);clear(1);renderer.dispose();renderer.forceContextLoss();},
+    dispose(){running=false;controls.dispose();clear(0);clear(1);room?.dispose();renderer.dispose();renderer.forceContextLoss();},
   };
 }

@@ -1,5 +1,5 @@
 // Any triangle mesh, for example one made by an image-to-3D model, reduced
-// to a PSX or PS2 budget with one painted atlas. It keeps no skeleton.
+// to a console budget with one painted atlas. It keeps no skeleton.
 import { zlibSync } from 'three/addons/libs/fflate.module.js';
 import { glbWriter } from './glb-writer.js';
 import { rgbPng } from './rgb-png.js';
@@ -7,7 +7,7 @@ import { hit, nearestOnTriangle } from './skin-field.js';
 import { decimate, faceVector, unit } from './skin-mesh.js';
 import { bake, charts, pack, shade } from './skin-atlas.js';
 
-export const retroLooks=Object.freeze({psx:{triangles:900,texture:256,bits:5},ps2:{triangles:2400,texture:512,bits:8}});
+export const retroLooks=Object.freeze({psx:{triangles:900,texture:256,bits:5},ps2:{triangles:2400,texture:512,bits:8},ps3:{triangles:9000,texture:1024,bits:8}});
 
 // Joins corners at the same place. cells limits how many survive, so a mesh
 // of a million triangles reaches the slower quadric pass already small.
@@ -58,7 +58,7 @@ function lookupGrid(tris,lo,span,n=48){
 // tris holds nine numbers per triangle. color(triangle,u,v) returns sRGB bytes.
 export function buildRetroMesh({tris,color,name='retro'},{look:id='psx',triangles,light=.35}={}){
   const look={...retroLooks[id],...(triangles?{triangles}:{})};
-  if(!retroLooks[id])throw Error('Usa psx o ps2.');
+  if(!retroLooks[id])throw Error('Usa psx, ps2 o ps3.');
   if(!tris?.length||tris.length%9||tris.some(v=>!Number.isFinite(v)))throw Error('El modelo no contiene triángulos válidos.');
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<tris.length;i++){lo[i%3]=Math.min(lo[i%3],tris[i]);hi[i%3]=Math.max(hi[i%3],tris[i]);}
@@ -75,12 +75,12 @@ export function buildRetroMesh({tris,color,name='retro'},{look:id='psx',triangle
     return {group:0,v,p,n:v.map(i=>{const n=unit(sum[i]);return n.reduce((d,x,a)=>d+x*face[a],0)>.6?n:face;})};
   });
   const list=charts(out,()=>1),layout=pack(list,look.texture),nearest=lookupGrid(tris,lo,span);
-  const texel=(t,w)=>{
+  const texel=(t,w,out)=>{
     const p=[0,1,2].map(a=>t.p[0][a]*w[0]+t.p[1][a]*w[1]+t.p[2][a]*w[2]),n=unit([0,1,2].map(a=>t.n[0][a]*w[0]+t.n[1][a]*w[1]+t.n[2][a]*w[2]));
     const at=nearest(p,n);
-    return shade(at?[...color(at[0]/9,at[1],at[2])]:[128,128,128],p,n,{lo:lo[1],height:hi[1]-lo[1]||span,amount:light,open:true});
+    shade(at?[...color(at[0]/9,at[1],at[2])]:[128,128,128],p,n,{lo:lo[1],height:hi[1]-lo[1]||span,amount:light}).forEach((v,a)=>{out[a]=v;});
   };
-  const rgb=bake(out,list,layout,look.texture,texel,look.bits);
+  const [rgb]=bake(out,list,layout,look.texture,texel,{bits:look.bits});
   const writer=glbWriter(name),{doc,block,accessor}=writer,index=[],seen=new Map(),d={p:[],n:[],t:[]};
   for(const t of out)for(let k=0;k<3;k++){
     const key=[t.v[k],...t.uv[k].map(v=>v.toFixed(6)),...t.n[k].map(v=>v.toFixed(3))].join();

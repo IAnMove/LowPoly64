@@ -4,6 +4,7 @@ import { buildObject } from './object-preview.js';
 import { figureGuide } from './figure-plan.js';
 import { modelTriangles } from './glb-triangles.js';
 import { rememberCharacter } from './skin-character.js';
+import { runSkin } from './skin-run.js';
 import { skinView } from './skin-view.js';
 import { MAX_GLB_BYTES, parseGlbGroup } from '../viewport/native-gltf.js';
 
@@ -11,21 +12,8 @@ const structure=r=>JSON.stringify([r.parts,r.modules]);
 // The skeleton of a design built here. Colours and finish may change later.
 let skeleton,figureText='';
 
-async function run(job){
-  if(typeof Worker!=='undefined'){
-    const worker=new Worker(new URL('./skin-worker.js',import.meta.url),{type:'module'});
-    try{
-      return await new Promise((resolve,reject)=>{
-        worker.onmessage=e=>resolve(e.data);worker.onmessageerror=reject;
-        worker.onerror=e=>{e.preventDefault();reject(e);};worker.postMessage(job);
-      });
-    }catch{/* A host without module workers uses the same code below. */}finally{worker.terminate();}
-  }
-  return (await import('./skin-task.js')).skinTask(job);
-}
-
-const names={idle:['Reposo','Idle'],walk:['Caminar','Walk'],run:['Correr','Run'],jump:['Saltar','Jump'],wave:['Saludar','Wave'],attack:['Atacar','Attack'],fall:['Caer','Fall']};
-const example=['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head #C8552C 34x40x34 snout 10x15 #E8D9B5','legs #274A57 24x11 foot #3B2418','arms #1F5563 30x9 down hand #C8552C','armL carry','ears #C8552C 20x14 point','tail #C8552C 46x13 up tip #F4F0E4','eyes #F4F0E4 10 pupil #2E6E4B','nose #2A1A1F 5','+ gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26','+ carta #F4EFE2 box @handL+0+6+5 20,13,2'].join('\n');
+const names={idle:['Reposo','Idle'],walk:['Caminar','Walk'],run:['Correr','Run'],jump:['Saltar','Jump'],wave:['Saludar','Wave'],attack:['Atacar','Attack'],fall:['Caer','Fall'],talk:['Hablar','Talk'],cheer:['Celebrar','Cheer']};
+const example=['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head #C8552C 34x40x34 snout 10x15 #E8D9B5','legs #274A57 24x11 foot #3B2418','arms #1F5563 30x9 down hand #C8552C','armL carry','ears #C8552C 20x14 point','tail #C8552C 46x13 up tip #F4F0E4','eyes #F4F0E4 10 pupil #2E6E4B','nose #2A1A1F 5','mouth #5A2028 8 smile','collar #E8D9B5 4','belt #5A3A22 5 buckle #D9B24A','+ gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26','+ carta #F4EFE2 box @handL+0+6+5 20,13,2','say ¡Correo urgente! Traigo una carta para ti.'].join('\n');
 
 // Accepts the JSON a model returns, with or without a fence, or plain lines.
 export function readFigure(text){
@@ -58,7 +46,7 @@ export function openSkinPanel({recipe,onDesign}={}){
     <canvas data-pair aria-label="${lang('Comparación antes y después','Before and after comparison')}"></canvas>
     <div class="sk-row" data-moves></div><p data-facts></p><p data-status role="status"></p>
   </section><section class="sk-tools">
-    <div class="sk-row" role="group" aria-label="${lang('Consola','Console')}"><button data-look="psx" aria-pressed="false">PSX</button><button data-look="ps2" aria-pressed="true">PS2</button></div>
+    <div class="sk-row" role="group" aria-label="${lang('Consola','Console')}"><button data-look="psx" aria-pressed="false">PSX</button><button data-look="ps2" aria-pressed="true">PS2</button><button data-look="ps3" aria-pressed="false">PS3</button></div>
     <div class="sk-row"><button data-main data-insert disabled>＋ ${lang('Añadir a la escena','Add to scene')}</button><button data-file disabled>↓ GLB</button></div>
     <details data-figure><summary>${lang('Esqueleto primero','Skeleton first')}</summary>
       <p>${lang('Una línea por masa, extremidad o rasgo. Copia el prompt a tu modelo y pega aquí su respuesta.','One line per mass, limb or feature. Copy the prompt to your model and paste its reply here.')}</p>
@@ -96,7 +84,7 @@ export function openSkinPanel({recipe,onDesign}={}){
     try{
       const input=kind==='mesh'?source.mesh:kind==='figure'?source.input:source.design;
       const options=kind==='mesh'?{look}:{look,joints:source.joints,...(Object.keys(paint).length?{paint}:{})};
-      const result=await run({kind,input,options});
+      const result=await runSkin({kind,input,options});
       if(mine!==turn||!dialog.open)return;
       if(!result.ok)throw Error(issue(result));
       if(kind==='figure'){

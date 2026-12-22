@@ -112,7 +112,44 @@ function sceneFog(){
 const project=(camera,p)=>{const v=new THREE.Vector3(...p).applyMatrix4(camera.matrixWorldInverse);const front=v.z<-camera.near;v.applyMatrix4(camera.projectionMatrix);return front&&Math.abs(v.x)<.95&&Math.abs(v.y)<.95?v:undefined;};
 const png=async({data,width,height})=>{const c=document.createElement('canvas');c.width=width;c.height=height;c.getContext('2d').putImageData(new ImageData(data,width,height),0,0);return c.toDataURL('image/png');};
 
-export async function capturePlayable({glb,title='Escena jugable',height=1.6,size=[640,480],views=3}){
+// The same view without its lamps, so that a flame can waver between both.
+function unlit(shoot){
+  const lamps=[];
+  state.scene.traverseVisible(l=>{if(l.isPointLight&&l.intensity)lamps.push([l,l.intensity]);});
+  if(!lamps.length)return undefined;
+  try{for(const [l] of lamps)l.intensity=0;return shoot();}finally{for(const [l,v] of lamps)l.intensity=v;}
+}
+
+// Neighbours stand on open floor near the start, large in the picture and by
+// a wall or a table rather than in the way.
+function places(count,{grid,shots,inside,start,eye,height}){
+  // How well a whole body fits in a picture: large, and not at the border.
+  const fit=({camera},[x,y,z],seen)=>{
+    const [feet,head]=[.02,1.1].map(h=>project(camera,[x,y+h*height,z]));
+    return feet&&head?seen-2*Math.max(0,Math.abs(feet.x)-.6,Math.abs(head.x)-.6)-Math.max(0,head.y-feet.y-1):-1;
+  };
+  const [first]=shots,spots=[],all=[];
+  for(const q of inside)if([1,-1,grid.nx,-grid.nx].every(o=>inside.has(q+o))){
+    const at=cellCentre(grid,q),view=Math.max(...shots.map((s,i)=>s.cells.has(q)?fit(s,at,s.cells.get(q))-(i?.35:0):-1));
+    // A body cut by the border, or between the camera and the protagonist,
+    // spoils the first picture even when another view frames it well.
+    const shown=[.5,.95].some(h=>project(first.camera,[at[0],at[1]+h*height,at[2]])),crowd=shown&&fit(first,at,.3)<0||shown&&Math.hypot(at[0]-eye.x,at[2]-eye.z)<Math.hypot(start[0]-eye.x,start[1]-eye.z)-.4;
+    if(view>-1)all.push({q,at,view:view-(crowd?3:0)});
+  }
+  const edge=q=>[3,-3,3*grid.nx,-3*grid.nx].some(o=>!inside.has(q+o));
+  while(spots.length<count){
+    const free=all.filter(({at:[x,,z]})=>{const d=Math.hypot(x-start[0],z-start[1]);return d>1.2&&d<5&&spots.every(s=>Math.hypot(x-s[0],z-s[1])>1.3);});
+    if(!free.length)break;
+    // A step to the side of the line from the camera to the protagonist.
+    const worth=({q,view,at:[x,,z]})=>{const d=Math.hypot(x-start[0],z-start[1]),away=[(x-start[0])/d,(z-start[1])/d],look=[start[0]-eye.x,start[1]-eye.z],l=Math.hypot(...look)||1;
+      return view-Math.abs(d-1.9)*.35-Math.abs(away[0]*look[0]+away[1]*look[1])/l*.5+(edge(q)?.35:0);};
+    const [x,,z]=free.reduce((a,b)=>worth(b)>worth(a)?b:a).at;
+    spots.push([x,z,Math.atan2(start[0]-x,start[1]-z)]);
+  }
+  return spots;
+}
+
+export async function capturePlayable({glb,cast=[],title='Escena jugable',height=1.6,size=[640,480],views=3}){
   if(!state.userObjects.children.length)throw Error('EMPTY_SCENE');
   const base=state.camera,target=(state.orbitControls)?.target?.clone()??new THREE.Vector3(),[W,H]=size;
   // Turn around the subject, and step back and up when the plan is a close-up.
@@ -134,19 +171,21 @@ export async function capturePlayable({glb,title='Escena jugable',height=1.6,siz
       framed.add(q);
       if(v.z*.5+.5<=depthAt(depth,v.x,v.y)+2e-4)cells.set(q,Math.min(1,tall/.3));
     }
-    return {camera,cells,framed};
+    // How much of a body on this cell is in sight, from the shins to the brow.
+    const whole=q=>{const [x,y,z]=cellCentre(grid,q);return [.12,.35,.6,.9].filter(h=>{const v=project(camera,[x,y+h*height,z]);return v&&v.z*.5+.5<=depthAt(depth,v.x,v.y)+4e-4;}).length/4;};
+    return {camera,cells,framed,whole};
   };
-  const places=[.9,-.9,1.7,-1.7,Math.PI,0].flatMap(t=>[[t,1,-2],[t,1.6,.42],[t,2.4,.5]]).filter(([t,far])=>t||far>1).map(survey);
+  const options=[.9,-.9,1.7,-1.7,Math.PI,0].flatMap(t=>[[t,1,-2],[t,1.6,.42],[t,2.4,.5]]).filter(([t,far])=>t||far>1).map(survey);
   let first=survey([0,1,-2]),area=walkable(grid,q=>first.cells.has(q));
   if(!area||area.seen<30){
     // Nobody can walk in a portrait. Use the view that shows most floor.
-    const best=places.map(p=>({p,area:walkable(grid,q=>p.cells.has(q))})).sort((a,b)=>(b.area?.seen??0)-(a.area?.seen??0))[0];
-    if((best.area?.seen??0)>(area?.seen??0)){first=best.p;area=best.area;places.splice(places.indexOf(first),1);}
+    const best=options.map(p=>({p,area:walkable(grid,q=>p.cells.has(q))})).sort((a,b)=>(b.area?.seen??0)-(a.area?.seen??0))[0];
+    if((best.area?.seen??0)>(area?.seen??0)){first=best.p;area=best.area;options.splice(options.indexOf(first),1);}
   }
   if(!area||area.seen<12)throw Error('NO_FLOOR');
   let inside=new Set(area.cells);
   // Add the views that reveal most floor that no earlier view shows.
-  const known=new Set([...first.cells.keys()].filter(q=>inside.has(q))),chosen=[first],rest=places;
+  const known=new Set([...first.cells.keys()].filter(q=>inside.has(q))),chosen=[first],rest=options;
   while(chosen.length<views){
     const gain=rest.map(r=>({r,n:[...r.cells].reduce((s,[q,w])=>s+(inside.has(q)&&!known.has(q)?w:0),0)})).sort((a,b)=>b.n-a.n)[0];
     if(!gain||gain.n<20)break;
@@ -159,22 +198,31 @@ export async function capturePlayable({glb,title='Escena jugable',height=1.6,siz
   try{
     renderer.setPixelRatio(1);renderer.setSize(W,H,false);
     for(const {camera} of chosen){
-      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-      canvas.getContext('2d').drawImage(captureViewportCanvas(W,H,true,camera),0,0,W,H);
+      const shoot=()=>{
+        const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+        canvas.getContext('2d').drawImage(captureViewportCanvas(W,H,true,camera),0,0,W,H);
+        return canvas.toDataURL('image/jpeg',.92);
+      };
       const d=camera.getWorldDirection(new THREE.Vector3());
-      cameras.push({color:canvas.toDataURL('image/jpeg',.92),depth:await png(depthPass(camera,W,H)),
+      const color=shoot(),dim=unlit(shoot);
+      cameras.push({color,...(dim?{dim}:{}),depth:await png(depthPass(camera,W,H)),
         view:camera.matrixWorldInverse.toArray(),projection:camera.projectionMatrix.toArray(),bearing:Math.atan2(d.x,d.z)});
     }
   }finally{renderer.setPixelRatio(ratio);renderer.setSize(old.x,old.y,false);}
-  // Start on open floor, large and near the middle of the first picture.
-  const open=area.cells.filter(q=>first.cells.has(q)&&[1,-1,2,-2,grid.nx,-grid.nx,2*grid.nx,-2*grid.nx].every(o=>inside.has(q+o)));
-  const eye=first.camera.position,score=q=>{
-    const [x,y,z]=cellCentre(grid,q),v=project(first.camera,[x,y+height/2,z]);
-    return Math.abs(v?.x??2)+1.4*(1-(first.cells.get(q)??0));
-  };
-  const [x,,z]=cellCentre(grid,(open.length?open:area.cells).reduce((a,b)=>score(b)<score(a)?b:a));
+  // Start on open floor, in full sight, large and near the middle. The
+  // author's own view wins unless something covers the protagonist there.
+  const open=area.cells.filter(q=>[1,-1,2,-2,grid.nx,-grid.nx,2*grid.nx,-2*grid.nx].every(o=>inside.has(q+o))),opening=chosen.map((shot,i)=>{
+    const score=q=>{const [x,y,z]=cellCentre(grid,q),v=project(shot.camera,[x,y+height/2,z]);return Math.abs(v?.x??2)+1.4*(1-shot.cells.get(q))+2*(1-shot.whole(q))+(i?.6:0);};
+    const list=(open.length?open:area.cells).filter(q=>shot.cells.has(q)).map(q=>({q,i,score:score(q)}));
+    return list.reduce((a,b)=>b.score<a.score?b:a,{q:area.cells[0],i,score:9});
+  }).reduce((a,b)=>b.score<a.score?b:a);
+  // The runtime opens on its first camera.
+  for(const list of [cameras,chosen])list.unshift(...list.splice(opening.i,1));
+  const eye=chosen[0].camera.position,[x,,z]=cellCentre(grid,opening.q);
+  const start=[x,z,Math.atan2(eye.x-x,eye.z-z)],spots=places(cast.length,{grid,shots:chosen,inside,start,eye,height});
   const text=bytes=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
   const {floor,...frame}=grid;
-  return {data:{title,size,cameras,height,glb:text(new Uint8Array(glb)),light:sceneLight(),fog:sceneFog(),start:[x,z,Math.atan2(eye.x-x,eye.z-z)],grid:{...frame,floor:text(new Uint8Array(floor.buffer))}},
-    stats:{views:cameras.length,area:+(area.cells.length*grid.cell**2).toFixed(1)}};
+  return {data:{title,size,cameras,height,glb:text(new Uint8Array(glb)),light:sceneLight(),fog:sceneFog(),start,
+    cast:spots.map((at,i)=>({name:cast[i].name,tall:cast[i].tall,glb:text(new Uint8Array(cast[i].glb)),at})),grid:{...frame,floor:text(new Uint8Array(floor.buffer))}},
+    stats:{views:cameras.length,neighbours:spots.length,area:+(area.cells.length*grid.cell**2).toFixed(1)}};
 }

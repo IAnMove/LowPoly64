@@ -33,7 +33,7 @@ test('names never decide the shape of a figure, and a missing trunk is explained
 
 test('every clip of a character is exported, and the ones that end say so',()=>{
   const {bytes}=skinTask({kind:'figure',input:heroPlan,options:{look:'psx'}}),{animations}=gltf(bytes);
-  assert.deepEqual(animations.map(a=>a.name).sort(),['attack','fall','idle','jump','run','walk','wave']);
+  assert.deepEqual(animations.map(a=>a.name).sort(),['attack','cheer','fall','idle','jump','run','talk','walk','wave']);
   assert.equal(animations.find(a=>a.name==='fall').extras.loop,false);
   assert.notEqual(animations.find(a=>a.name==='run').extras?.loop,false);
 });

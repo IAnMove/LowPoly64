@@ -4,12 +4,15 @@ Todo lo de esta página funciona en local. Ninguna acción llama a un modelo.
 
 ## Fundir y animar
 
-Abre **Objetos con IA** y pulsa **Fundir y animar**. El editor une las piezas en una sola malla con piel, pinta un atlas y crea un esqueleto con siete movimientos: reposo, caminar, correr, saltar, saludar, atacar y caer. A la izquierda queda el montaje de piezas y a la derecha el resultado, con la misma cámara.
+Abre **Objetos con IA** y pulsa **Fundir y animar**. El editor une las piezas en una sola malla con piel, pinta un atlas y crea un esqueleto con nueve movimientos: reposo, caminar, correr, saltar, saludar, atacar, caer, hablar y celebrar. A la izquierda queda el montaje de piezas y a la derecha el resultado, con la misma cámara.
 
 | Formato | Triángulos | Textura |
 |---|---|---|
 | PSX | 900 | 256 px, 5 bits por canal |
-| PS2 | hasta 2400 | 512 px |
+| PS2 | hasta 2800 | 512 px |
+| PS3 | hasta 9000 | 1024 px, con relieve, brillo y metal |
+
+Los extremos redondos de brazos y piernas se convierten en manos, puños, zapatos o patas. Una mano que sujeta una vara se cierra sobre ella. Los ojos y la boca se dibujan sobre la piel con párpado, iris y brillo, y el personaje parpadea y mueve los labios. Cada color se pinta según su material: tela con pliegues y costuras, pelo, cuero, metal, madera, piedra o piel. Todo se decide por la forma, el color y el material de las piezas, nunca por su nombre.
 
 El resultado se descarga como GLB o entra en la escena con sus animaciones. La receta de piezas sigue siendo el original editable. Las máquinas y los objetos duros quedan mejor con el montaje normal.
 
@@ -25,7 +28,23 @@ legs #274A57 24x11 foot #3B2418
 arms #1F5563 30x9 down hand #C8552C
 tail #C8552C 46x13 up tip #F4F0E4
 + gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26
+say ¡Correo urgente! Traigo una carta para ti.
 ```
+
+La ropa y el pelo también caben en una línea y se ajustan solos al cuerpo:
+
+```text
+hair #B5432E 26 long
+beard #2A1C18 18
+collar #E8DEC8 5
+belt #3A2418 6 buckle #D9B24A
+skirt #A8324A 24x52
+cape #A8324A 60x44
+pads #D9B24A:metal 16
+eyes #FFFFFF 9 pupil #3F7FD0 angry
+```
+
+`hair` admite `short`, `long`, `spiky`, `bun`, `ponytail` o `pigtails`. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
 
 Medidas en centímetros. `stance` admite `two`, `four` o `none`. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
 
@@ -35,7 +54,7 @@ Descarga las vistas de frente y espalda, píntalas sin mover la silueta y cárga
 
 ### Traer un modelo de otra IA
 
-**Elegir GLB** reduce una malla ajena al presupuesto de PSX o PS2 y conserva sus colores. No le añade esqueleto.
+**Elegir GLB** reduce una malla ajena al presupuesto de PSX, PS2 o PS3 y conserva sus colores. No le añade esqueleto.
 
 ## Mover una pieza con lo que lleva encima
 
@@ -47,13 +66,16 @@ Los tres bocetos se miden en local: partes sueltas, detalles ocultos, colores y 
 
 ## Escena jugable
 
-**Escena jugable · HTML** exporta lo que hay en el editor a un archivo que se abre sin conexión. Cada cámara guarda una imagen y su profundidad, y solo el personaje se dibuja en vivo, como en los juegos de cámara fija de PSX. El editor:
+**Escena jugable · HTML** exporta lo que hay en el editor a un archivo que se abre sin conexión. Cada cámara guarda una imagen y su profundidad, y solo los personajes se dibujan en vivo, como en los juegos de cámara fija de PSX. El editor:
 
 1. calcula dónde se puede caminar a partir de los triángulos;
 2. elige hasta tres cámaras que muestran suelo nuevo;
-3. usa el último personaje fundido, o un zorro de ejemplo.
+3. usa el último personaje fundido como protagonista, o un zorro de ejemplo;
+4. coloca como vecinos a los otros personajes que hayas fundido en esta visita, hasta tres. Si no hay, añade dos de ejemplo.
 
-Flechas o WASD para moverse, Mayús para correr, Espacio, E y F para saltar, saludar y atacar, y C para cambiar de cámara. En el móvil hay un mando táctil. Las animaciones de la escena quedan congeladas en la imagen.
+Al acercarte a un vecino, te mira y te saluda. Con E se abre el diálogo, con su retrato y sus frases `say`. Las lámparas y los fuegos oscilan, los personajes proyectan sombra y todos los sonidos se generan en el propio archivo.
+
+Flechas o WASD para moverse y Mayús para correr. E habla o saluda, Espacio salta, F ataca, R celebra, C cambia de cámara y M quita el sonido. Si el sistema pide menos movimiento, las luces no oscilan. En el móvil hay un mando táctil. Las animaciones de la escena quedan congeladas en la imagen.
 
 ## Desde Node
 

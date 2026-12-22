@@ -6,12 +6,13 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
-- **Fuse and animate** in the object studio and `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and seven clips (idle, walk, run, jump, wave, attack and fall), in PSX or PS2 budgets. Mechanical objects should keep the current assembly.
-- Skeleton-first characters: one line per mass, limb or feature (`figure` and `figureGuide` in the Node API), with joints that free strokes can hang from.
-- Paint a fused character from two pictures, front and back, and reduce any GLB to PSX or PS2 triangles and texture (`retroMesh`).
+- **Fuse and animate** in the object studio and `skinGLB` in the Node API: fuses an assembly of loose solids into one low-poly skin with a painted atlas, a generated skeleton and nine clips (idle, walk, run, jump, wave, attack, fall, talk and cheer), in PSX, PS2 or PS3 budgets. PS3 adds normal, occlusion, roughness and metal maps. Mechanical objects should keep the current assembly.
+- Fused characters have sculpted hands, fists, shoes and paws, drawn eyes and mouths that blink and talk, and a painter that treats cloth, fur, leather, metal, wood, stone and skin differently.
+- Skeleton-first characters: one line per mass, limb or feature (`figure` and `figureGuide` in the Node API), with joints that free strokes can hang from. Hair, beard, collar, belt, skirt, cape and shoulder pads fit the body from one line each, and `say` gives the character its lines.
+- Paint a fused character from two pictures, front and back, and reduce any GLB to PSX, PS2 or PS3 triangles and texture (`retroMesh`).
 - Moving or resizing a piece in the plan panel carries what stands on it, its chairs and its seated diners, also for tables and bookcases that the model assembled from boxes.
 - The three sketches are measured locally and the most solid one is marked when it leads clearly.
-- Playable scene: exports the current scene to one offline HTML file with fixed cameras, painted backgrounds with depth and a character that walks, runs and jumps.
+- Playable scene: exports the current scene to one offline HTML file with fixed cameras, painted backgrounds with depth, a character that walks, runs and jumps, neighbours to talk to with a portrait and a dialogue box, wavering lamps, cast shadows and generated sound.
 
 ### Fixed
 

@@ -80,13 +80,29 @@ const quat=(x,y=0,z=0)=>{
 };
 // One library of moves for every anatomy. Each move reads only the kind,
 // side and rest direction of a limb, never the name of a character.
-export const moves=Object.freeze(['idle','walk','run','jump','wave','attack','fall']);
+export const moves=Object.freeze(['idle','walk','run','jump','wave','attack','fall','talk','cheer']);
 const wrap=a=>((a+540)%360+360)%360-180;
 // Degrees around Z that turn a resting limb towards a direction seen from the front.
 const aim=({from,to},x,y)=>wrap((Math.atan2(y,x)-Math.atan2(to[1]-from[1],to[0]-from[0]))*180/Math.PI);
 const pulse=(u,a,b)=>smooth((u-a)/(b-a));
 
-export function clips(bones,height){
+// Seconds in which the lids close and the mouth opens during each move.
+const winks={idle:[[1.3,1.42]],wave:[[1.42,1.52]],talk:[[.86,.97]],cheer:[[.18,.42],[.7,.94]],fall:[[.1,.3],[.72,9]]};
+const words={talk:[[.05,.18],[.28,.4],[.47,.68],[.8,.9],[1.02,1.24],[1.36,1.46]],wave:[[.3,1.2]],cheer:[[.12,.96]],attack:[[.24,.46]],fall:[[.04,.34]]};
+function shows(all,name,seconds){
+  return all.map((b,bone)=>({b,bone})).filter(({b})=>b.patch).map(({b,bone})=>{
+    const times=[0],on=[false];
+    for(const [from,to] of (b.patch==='talk'?words:winks)[name]??[]){
+      times.push(from);on.push(true);
+      if(to<seconds){times.push(to);on.push(false);}
+    }
+    if(times.at(-1)<seconds){times.push(seconds);on.push(on.at(-1));}
+    return {bone,times,on};
+  });
+}
+
+export function clips(all,height){
+  const bones=all.filter(b=>!b.patch);
   const uppers=bones.filter(b=>b.upper),legs=uppers.filter(b=>b.limb.kind==='leg').length;
   const arms=uppers.filter(b=>b.limb.kind==='arm').map(b=>b.limb),steps=16,tau=2*Math.PI;
   // The hand that hangs lowest is the free one. It does the waving.
@@ -96,7 +112,7 @@ export function clips(bones,height){
     const [,,k,c]=quat(0,0,b.upper&&b.limb.rest?-b.limb.side*b.limb.rest*(1-free):0);
     return [x*c+y*k,y*c-x*k,z*c+w*k,w*c-z*k];
   };
-  const make=(name,seconds,pose,loop=true)=>({name,loop,times:Array.from({length:steps+1},(_,i)=>i/steps*seconds),
+  const make=(name,seconds,pose,loop=true)=>({name,loop,shows:shows(all,name,seconds),times:Array.from({length:steps+1},(_,i)=>i/steps*seconds),
     tracks:bones.map((b,i)=>{
       const list=Array.from({length:steps+1},(_,j)=>pose(b,j/steps));
       return {bone:i,rotation:list.map(p=>settle(p,b)),lift:list.map(p=>p.lift)};
@@ -155,8 +171,25 @@ export function clips(bones,height){
     if(limb.kind==='wing')return {rotation:quat(0,0,limb.side*-24*down),lift:0};
     return {rotation:quat(-14*knock+10*bump),lift:0};
   },false);
+  const talk=make('talk',1.6,(b,u)=>{
+    const s=Math.sin(u*tau),beat=Math.sin(u*tau*2),{limb}=b;
+    if(!limb)return {rotation:quat(0,2*s),lift:0};
+    if(limb===free)return {rotation:b.upper?quat(-16-8*beat,0,limb.side*(10+4*s)):quat(-62-16*beat,0,0),lift:0,free:.4};
+    if(limb.kind==='head')return {rotation:quat(3*beat,6*s,2*s),lift:0};
+    if(limb.kind==='arm')return {rotation:quat(b.upper?3*s:-8),lift:0};
+    return limb.kind==='tail'?{rotation:quat(0,10*s),lift:0}:still;
+  });
+  const cheer=make('cheer',1.1,(b,u)=>{
+    const hop=Math.abs(Math.sin(u*tau)),{limb}=b;
+    if(!limb)return {rotation:quat(-3*hop),lift:height*.09*hop};
+    const {kind,side}=limb;
+    if(kind==='arm')return {rotation:b.upper?quat(0,0,aim(limb,side*.5,.86)*(.86+.14*hop)):quat(0,0,side*(10+16*hop)),lift:0,free:1};
+    if(kind==='leg')return {rotation:b.upper?quat(-12*hop):quat(26*hop),lift:0};
+    if(kind==='wing')return {rotation:quat(0,0,side*(40*hop-8)),lift:0};
+    return {rotation:kind==='tail'?quat(0,20*Math.sin(u*tau*2)):quat(-7*hop),lift:0};
+  });
   return [idle,
     gait('walk',legs>2?.9:1,{lean:3,stride:26,knee:38,arm:20,elbow:14,bounce:.012}),
     gait('run',legs>2?.5:.6,{lean:9,stride:42,knee:74,arm:44,elbow:62,bounce:.03}),
-    jump,wave,attack,fall];
+    jump,wave,attack,fall,talk,cheer];
 }
