@@ -18,7 +18,14 @@ Los movimientos se calculan para cada esqueleto. El pie apoyado se queda quieto 
 
 El resultado se descarga como GLB o entra en la escena con sus animaciones. La receta de piezas sigue siendo el original editable. Las máquinas y los objetos duros quedan mejor con el montaje normal.
 
-### Esqueleto primero
+### Crear un personaje
+
+Describe el personaje en una frase, como «un tigre karateka». Hay dos formas de pedirlo:
+
+- **Crear con** seguido del nombre de tu modelo envía la frase al servidor de tu perfil local, el de `.retrovisor/.env`, y construye la respuesta. Solo aparece con `npm run dev` y un perfil válido. La clave se queda en Node.
+- **Copiar prompt** copia las instrucciones con tu frase para pegarlas en cualquier otro modelo.
+
+Las instrucciones piden el nombre y las frases en el idioma del editor.
 
 Un personaje se puede pedir por su esqueleto: una línea por masa, extremidad o rasgo. El programa construye el cuerpo, las articulaciones y la piel.
 
@@ -46,12 +53,15 @@ eyewear #26202C glasses
 wings #6A4A9E:leather 46x34 up bat
 cape #A8324A 60x44
 pads #D9B24A:metal 16
+horns #2A2430 14x2 antenna tip #D9B24A
+marks #7E2338 stripes
+shell #3F6B3A 30 round rim #D9B24A
 eyes #FFFFFF 9 pupil #3F7FD0 angry
 ```
 
-`hair` admite `short`, `long`, `spiky`, `bun`, `ponytail`, `pigtails` o `mane`, que en un cuerpo de cuatro patas baja por el cuello. `hat` admite `cap`, `brim`, `cone`, `tall`, `chef`, `crown`, `hood` o `helmet`, y lo que cuelgue de `@headTop` se apoya encima. `eyewear` admite `glasses`, `goggles`, `monocle`, `visor`, `patch` o `mask`: el visor y el parche tapan ojos, y la mascarilla tapa la boca. `wings` admite `feather`, `bat` o `bug`; sin esa palabra, el cuero y la piel dan alas de murciélago y lo demás da plumas. `pincer` al final de `arms` cambia las manos por pinzas. `tail` admite `up`, `down`, `curl` o `fin`, que añade una aleta; con `float`, una cola `down` o `fin` cuelga de las caderas en lugar de las piernas. `ears` admite `point`, `round`, `long` o `down`; en una cara humana salen a los lados de la cabeza. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
+`hair` admite `short`, `long`, `spiky`, `bun`, `ponytail`, `pigtails` o `mane`, que en un cuerpo de cuatro patas baja por el cuello. `hat` admite `cap`, `brim`, `cone`, `tall`, `chef`, `crown`, `hood` o `helmet`, y lo que cuelgue de `@headTop` se apoya encima. `eyewear` admite `glasses`, `goggles`, `monocle`, `visor`, `patch`, `mask` o `mouthmask`: el visor y el parche tapan ojos, `mask` pinta un antifaz alrededor de los ojos y `mouthmask` tapa la boca. `wings` admite `feather`, `bat` o `bug`; sin esa palabra, el cuero y la piel dan alas de murciélago y lo demás da plumas. `pincer` al final de `arms` cambia las manos por pinzas. `horns` admite `curl`, `single`, `antenna` o `antlers`, y `tip` da color a la punta de una antena. `marks` pinta un dibujo sobre el color del cuerpo: `stripes`, `spots`, `patches`, `mosaic` o `checks`. En un animal sigue el pelaje, aunque lleve ropa de otro color, y en una persona estampa la ropa; `clothes` lo lleva a la ropa de un animal. `shell` pone un caparazón `round` o una concha `spiral`, y `rim` es el color del borde. `tail` admite `up`, `down`, `curl` o `fin`, que añade una aleta; con `float`, una cola `down` o `fin` cuelga de las caderas en lugar de las piernas. `ears` admite `point`, `round`, `long` o `down`; en una cara humana salen a los lados de la cabeza. `eyes` admite `calm`, `wide`, `sleepy`, `angry`, `happy` o `sad`. `mouth` admite `smile`, `open` o `frown`. Un color puede llevar su material, como `#9AA4AF:metal`. Cada línea `say` es una frase que el personaje dirá en la escena jugable, y viaja dentro del GLB.
 
-Medidas en centímetros. `stance` admite `two`, `four`, `none` o `float`. Con `float` el cuerpo flota y los trazos que cuelgan de la cadera se mueven como tentáculos. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría. **Copiar prompt** copia las instrucciones para cualquier modelo.
+Medidas en centímetros. `stance` admite `two`, `four`, `none` o `float`. Con `float` el cuerpo flota y los trazos que cuelgan de la cadera se mueven como tentáculos. Una línea que empieza por `+` es un trazo libre, y puede colgarse de `@handL`, `@handR`, `@head`, `@headTop`, `@face`, `@chest`, `@back`, `@hip` o `@tailTip`. El nombre no cambia la geometría.
 
 #### Planes de modelos pequeños
 
@@ -61,6 +71,8 @@ Un modelo pequeño suele escribir el plan casi bien. El estudio lee el texto con
 - Traduce colores por su nombre en español o inglés, tonos de tres cifras, `cm` y sinónimos como `body`, `apron` o `scarf`.
 - Completa el tronco o la cabeza cuando faltan, y alarga un cuerpo de cuatro patas más ancho que largo.
 - Acerca al cuerpo o a la mano los adornos que quedan flotando sin tocar nada.
+- Añade los brazos que faltan cuando el personaje sostiene algo, y quita un rasgo con medida cero.
+- Afina una barra más ancha que el puño que la sujeta.
 - Adelanta el brazo que sostiene algo en vertical, para que no atraviese el hombro.
 - Descarta hasta ocho trazos libres imposibles y conserva el resto del personaje.
 
