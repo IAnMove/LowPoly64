@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { figure, skinGLB } from '../object-api.js';
 import { figureIds, catalogFigure } from '../src/data/figures/index.js';
 import { tidyFigure } from '../src/modules/objects/figure-tidy.js';
+import { buildSkinGLB } from '../src/modules/objects/object-skin.js';
 
 const says=l=>l.startsWith('say ');
 
@@ -84,8 +85,9 @@ test('what covers the face hides only the features behind it',()=>{
   const plan=word=>[...body,face,'eyes #FFFFFF 8 pupil #3A2412','nose #E3B086 4','mouth #8A3A3A 10 smile',...(word?['eyewear #26202C '+word]:[])];
   const kinds=word=>drawn(plan(word)).joints.face.features.map(f=>f.kind).filter(k=>k!=='blush').sort().join(' ');
   assert.equal(kinds(''),'eye eye mouth');
-  for(const word of ['glasses','goggles','monocle'])assert.equal(kinds(word),'eye eye mouth',word);
-  assert.equal(kinds('patch'),'eye mouth');assert.equal(kinds('visor'),'mouth');assert.equal(kinds('mask'),'eye eye');
+  for(const word of ['glasses','goggles','monocle','mask'])assert.equal(kinds(word),'eye eye mouth',word);
+  assert.equal(kinds('patch'),'eye mouth');assert.equal(kinds('visor'),'mouth');assert.equal(kinds('mouthmask'),'eye eye');
+  assert.ok(drawn(plan('mask')).joints.face.mask);
   assert.match(tidyFigure({figure:[...body,face,'eyepatch #111111']}).lines.join('|'),/eyewear #111111 patch/);
 });
 
@@ -122,4 +124,72 @@ test('a loose prong joins the fork beside it',()=>{
   assert.match(repairs.join(' '),/prong/);
   const x=id=>parsed(strokes.find(l=>l.startsWith(id+' '))).points[0][0];
   assert.ok(Math.abs(x('fork')-x('prong'))<4);
+});
+
+test('colours written after a copied c, or glued to a size, are still read',()=>{
+  const {lines,notes}=tidyFigure({figure:['trunk #c8B451:cloth 46x38x30','head #cB22222 38x40x30','legs #c8B451 20x10','eyes #c111111 9','belt #cDAA520 6','arms #cB22222 30x8','+ sword #c:metal path @handR+0+6+3,4 @handR+0+40+3,3']});
+  assert.match(lines.join('|'),/^trunk #8B4510:cloth 46x38x30\|head #B22222 38x40x30/);assert.match(lines.at(-1),/#9AA4AF:metal/);assert.ok(notes.length>1);
+  assert.match(tidyFigure({figure:['trunk #2F5D8A 34x30x26:skin']}).lines[0],/#2F5D8A:skin 34x30x26$/);
+  // Two real colours that start with c are left alone.
+  assert.match(tidyFigure({figure:['trunk #C0392B 34x30x26','head #C8552C 30x30x30']}).lines[0],/#C0392B/);
+});
+
+test('a drawing without its plus sign is kept, and a trait with one is a trait',()=>{
+  const {lines}=tidyFigure({figure:[...body,'+ tail #7A4A2A 40x8 up','lantern #FFD25A:light ball @handL+0-8+4 9,12,9']});
+  assert.ok(lines.includes('tail #7A4A2A 40x8 up'));assert.ok(lines.includes('+ lantern #FFD25A:light ball @handL+0-8+4 9,12,9'));
+});
+
+test('marks print the colour they belong to and nothing else',()=>{
+  const plan=['trunk #E08A2E 36x32x26','head #E08A2E 30x32x28 snout 10x16 #F7E7C8','legs #3A4660 24x11','tail #E08A2E 30x6','eyes #1E1A1C 6'];
+  const dark=lines=>{const r=drawn(lines),built=buildSkinGLB(r.design,{look:'psx',joints:r.joints});assert.equal(built.ok,true,JSON.stringify(built.issues));
+    const {data}=built.sheet(256).back;let n=0;for(let i=0;i<data.length;i+=4)if(data[i+3]&&data[i]<90&&data[i+1]<70&&data[i+2]<60)n++;return n;};
+  const without=dark(plan),striped=dark([...plan,'marks #1E1410 stripes']);
+  assert.ok(striped>without+400,striped+' '+without);
+  // An animal in clothes wears its pattern on the fur, a person on the shirt.
+  const on=lines=>drawn(lines).joints.marks.map(m=>m.on+' '+m.kind+' '+m.loose).join();
+  assert.equal(on(['trunk #26365C 36x32x26','head #E08A2E 30x32x28 snout 10x16','marks #1E1410 spots']),'#E08A2E spots true');
+  assert.equal(on(['trunk #26365C 36x32x26','head #E0A880:skin 30x32x28','marks #F4F1E8 stripes']),'#26365C stripes false');
+  assert.match(tidyFigure({figure:[...body,'stripes #111111','antennae #222222 12','caparazón #336633 snail']}).lines.join('|'),/marks #111111 stripes\|horns #222222 12 antenna\|shell #336633 spiral/);
+});
+
+test('a shell rests on the back and moves the point where a load hangs',()=>{
+  for(const [stance,axis,sign] of [['two',2,-1],['four',1,1]])for(const word of ['round','spiral']){
+    const base=['stance '+stance,'trunk #8FB35A 30x34x60','head #8FB35A 24x24x24'],plain=drawn(base).points.back,worn=drawn([...base,'shell #4A7A3A '+word+' rim #D9B24A']);
+    assert.ok((worn.points.back[axis]-plain[axis])*sign>5,stance+' '+word);
+    assert.ok(worn.strokes.some(l=>l.startsWith('shell ')));
+  }
+});
+
+test('hands, late heads and empty traits are put right',()=>{
+  const {lines}=tidyFigure({figure:['stance float','trunk #E8E4DC 44x36x30','snout 10x14 #C49A6C','head #EDEAE2 34x32x30','wings #C9A46A 0x0','+ tray #C9A25E:metal box @handL+0-14+10 30,2,18']});
+  assert.ok(lines.includes('head #EDEAE2 34x32x30 snout 10x14 #C49A6C'),lines.join('|'));
+  assert.ok(!lines.some(l=>l.startsWith('wings')));assert.ok(lines.includes('arms #E8E4DC hand #EDEAE2')&&lines.includes('armL forward'));
+  const plan=[...body,face,'armR forward','+ stick #8B8B8B:metal path @handR+0-10+3,4 @handR+0+46+3,4','+ jaw* #8B8B8B:metal ball @handR+0+48+3 12,12,12'];
+  assert.ok(drawn(plan,{repair:true}).figure.includes('+ jaw #8B8B8B:metal ball @handR+0+48+3 12,12,12'));
+  const beam=drawn([...body,face,'+ sled #8B6B3A:wood path @handL+0-40+6,26 @handL+0+40+6,26'],{repair:true});
+  assert.ok(beam.figure.includes('+ sled #8B6B3A:wood path @handL+0-40+6,10 @handL+0+40+6,10'),beam.figure.join('|'));
+});
+
+test('rims of glasses stay whole and thin wings never eat the body',()=>{
+  const wide=['trunk #2B1B3A 88x62x56','head #3B2450 44x40x40','arms #2B1B3A 30x9 out','wings #F2D97A:cloth 90x58 bug','eyes #E8B923 12 pupil #1A0E22','eyewear #C9A227 glasses'],r=drawn(wide),built=buildSkinGLB(r.design,{look:'ps2',joints:r.joints});
+  assert.equal(built.ok,true,JSON.stringify(built.issues));
+  for(const id of ['eyewear','eyewear_X','eyewearBridge'])assert.ok(built.skin.kept.some(k=>k===id||k.name===id),id+' '+built.skin.kept);
+  // Half of the picture from the front is still body.
+  const {data}=built.sheet(128).front;let n=0;for(let y=64;y<120;y++)for(let x=48;x<80;x++)if(data[(y*128+x)*4+3])n++;
+  assert.ok(n>900,'body pixels '+n);
+});
+
+test('a sentence goes to the local model without its address or its key',async()=>{
+  const {requestFigure,requestError}=await import('../src/modules/objects/figure-request.js');
+  const device={ticket:'c'.repeat(64),model:'muse-glimmer-1.5',endpoint:'http://192.168.3.8:8080/v1/chat/completions',reasoning:'low',maxTokens:8192},sent=[];
+  const answer=data=>requestFigure(device,'una rana cantante',{send:async(url,options)=>{sent.push([url,options]);return {ok:true,json:async()=>data};}});
+  assert.deepEqual(await answer({value:{figure:['trunk #43A047 30x30x30']}}),{figure:['trunk #43A047 30x30x30']});
+  assert.deepEqual(await answer({error:'length',partial:{figure:['name Rana']}}),{figure:['name Rana']});
+  assert.deepEqual(await answer({error:'reasoning_length'}),{error:'reasoning_length'});
+  assert.deepEqual(await answer({value:{program:[]}}),{error:'invalid'});
+  const [url,{headers,body}]=sent[0],data=JSON.parse(body);
+  assert.equal(url,'/__retrovisor_device/generate');assert.equal(headers['X-Retrovisor-Device'],device.ticket);
+  assert.ok(data.instructions.length<12000&&!body.includes('192.168')&&data.brief.endsWith('in Spanish: una rana cantante'));
+  assert.deepEqual(await requestFigure(device,'x',{send:async()=>{throw Error();}}),{error:'network'});
+  assert.match(requestError('reasoning_length'),/límite/);assert.match(requestError('503',false),/503/);
 });

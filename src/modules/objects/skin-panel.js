@@ -1,7 +1,9 @@
 import './skin-panel.css';
 import { getLang } from '../shared/i18n.js';
 import { buildObject } from './object-preview.js';
+import { deviceProfile } from '../agent/dev-local.js';
 import { figureGuide } from './figure-plan.js';
+import { requestError, requestFigure } from './figure-request.js';
 import { modelTriangles } from './glb-triangles.js';
 import { rememberCharacter } from './skin-character.js';
 import { runSkin } from './skin-run.js';
@@ -10,7 +12,7 @@ import { MAX_GLB_BYTES, parseGlbGroup } from '../viewport/native-gltf.js';
 
 const structure=r=>JSON.stringify([r.parts,r.modules]);
 // The skeleton of a design built here. Colours and finish may change later.
-let skeleton,figureText='';
+let skeleton,figureText='',figureBrief='';
 
 const names={idle:['Reposo','Idle'],walk:['Caminar','Walk'],run:['Correr','Run'],jump:['Saltar','Jump'],wave:['Saludar','Wave'],attack:['Atacar','Attack'],fall:['Caer','Fall'],talk:['Hablar','Talk'],cheer:['Celebrar','Cheer'],hit:['Recibir golpe','Take a hit'],dance:['Bailar','Dance']};
 const example=['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head #C8552C 34x40x34 snout 10x15 #E8D9B5','legs #274A57 24x11 foot #3B2418','arms #1F5563 30x9 down hand #C8552C','armL carry','ears #C8552C 20x14 point','tail #C8552C 46x13 up tip #F4F0E4','eyes #F4F0E4 10 pupil #2E6E4B','nose #2A1A1F 5','mouth #5A2028 8 smile','collar #E8D9B5 4','belt #5A3A22 5 buckle #D9B24A','+ gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26','+ carta #F4EFE2 box @handL+0+6+5 20,13,2','say ¡Correo urgente! Traigo una carta para ti.'].join('\n');
@@ -49,10 +51,12 @@ export function openSkinPanel({recipe,onDesign}={}){
   </section><section class="sk-tools">
     <div class="sk-row" role="group" aria-label="${lang('Consola','Console')}"><button data-look="psx" aria-pressed="false">PSX</button><button data-look="ps2" aria-pressed="true">PS2</button><button data-look="ps3" aria-pressed="false">PS3</button></div>
     <div class="sk-row"><button data-main data-insert disabled>＋ ${lang('Añadir a la escena','Add to scene')}</button><button data-file disabled>↓ GLB</button></div>
-    <details data-figure><summary>${lang('Esqueleto primero','Skeleton first')}</summary>
-      <p>${lang('Una línea por masa, extremidad o rasgo. Copia el prompt a tu modelo y pega aquí su respuesta.','One line per mass, limb or feature. Copy the prompt to your model and paste its reply here.')}</p>
+    <details data-figure><summary>${lang('Crear un personaje','Create a character')}</summary>
+      <label>${lang('Descríbelo en una frase','Describe it in one sentence')}<input data-brief maxlength="300" autocomplete="off" placeholder="${lang('un tigre karateka','a karate tiger')}"></label>
+      <div class="sk-row"><button data-main data-create hidden></button><button data-guide>${lang('Copiar prompt','Copy prompt')}</button></div>
+      <p>${lang('El modelo responde con una línea por masa, extremidad o rasgo. Pega aquí su respuesta o cámbiala a mano.','The model replies with one line per mass, limb or feature. Paste its reply here or change it by hand.')}</p>
       <textarea spellcheck="false" maxlength="12000" aria-label="${lang('Plan de la figura','Figure plan')}"></textarea>
-      <div class="sk-row"><button data-build>${lang('Construir y animar','Build and animate')}</button><button data-guide>${lang('Copiar prompt','Copy prompt')}</button></div>
+      <div class="sk-row"><button data-build>${lang('Construir y animar','Build and animate')}</button></div>
     </details>
     <details data-paint><summary>${lang('Pintar con un modelo de imagen','Paint with an image model')}</summary>
       <p>${lang('Descarga las dos vistas, pide que las pinten sin mover la silueta y tráelas de vuelta.','Download both views, have them painted without moving the silhouette, and bring them back.')}</p>
@@ -122,13 +126,35 @@ export function openSkinPanel({recipe,onDesign}={}){
     }
   }
   all('[data-look]').forEach(b=>{b.onclick=()=>{look=b.dataset.look;all('[data-look]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return build();};});
-  const text=find('textarea');text.value=figureText||example;
+  const text=find('textarea'),brief=find('[data-brief]'),wanted=()=>brief.value.trim();
+  text.value=figureText||example;brief.value=figureBrief;
+  const closed=new AbortController();
+  if(import.meta.env.DEV){
+    // The private profile of the local edition answers without leaving here.
+    const device=deviceProfile(),create=find('[data-create]');
+    if(device){
+      const ready=busy=>{create.disabled=busy||!wanted();};
+      create.hidden=false;create.textContent=lang('Crear con ','Create with ')+device.model;find('[data-figure]').open=true;
+      brief.oninput=()=>ready(false);ready(false);
+      // Only a person starts a request.
+      const ask=async event=>{
+        if(!event.isTrusted||create.disabled)return;
+        ready(true);status.textContent=lang('El modelo está escribiendo tu personaje…','The model is writing your character…');
+        const answer=await requestFigure(device,wanted(),{language:lang('Spanish','English'),signal:closed.signal});
+        if(!dialog.open)return;
+        ready(false);
+        if(answer.error){status.textContent=requestError(answer.error,es);return;}
+        text.value=answer.figure.every(l=>typeof l==='string')?answer.figure.join('\n'):JSON.stringify(answer);find('[data-build]').click();
+      };
+      create.onclick=ask;brief.onkeydown=e=>{if(e.key==='Enter')return ask(e);};
+    }
+  }
   find('[data-build]').onclick=()=>{
     try{const input=readFigure(text.value);if(!input.figure)throw Error(lang('Falta la lista "figure".','The "figure" list is missing.'));source={kind:'figure',input};paint={};notes=[];return build();}
     catch(error){status.textContent=error.message;}
   };
   find('[data-guide]').onclick=async()=>{
-    const prompt=figureGuide(lang('[Describe aquí tu personaje]','[Describe your character here]'));
+    const prompt=figureGuide(wanted()||lang('[Describe aquí tu personaje]','[Describe your character here]'),undefined,lang('Spanish','English'));
     try{await navigator.clipboard.writeText(prompt);status.textContent=lang('Prompt copiado.','Prompt copied.');}
     catch{text.value=prompt;text.select();status.textContent=lang('Copia el texto seleccionado con Ctrl+C.','Copy the selected text with Ctrl+C.');}
   };
@@ -170,7 +196,7 @@ export function openSkinPanel({recipe,onDesign}={}){
   };
   find('[data-close]').onclick=()=>dialog.close();
   dialog.onkeydown=event=>event.stopPropagation();
-  dialog.onclose=()=>{turn++;figureText=text.value;view.dispose();dialog.remove();};
+  dialog.onclose=()=>{turn++;closed.abort();figureText=text.value;figureBrief=brief.value;view.dispose();dialog.remove();};
   buttons();
   if(source){find('[data-before]').textContent=lang('Antes · piezas','Before · pieces');showBefore(buildObject(recipe));build();}
   else find('[data-figure]').open=true;

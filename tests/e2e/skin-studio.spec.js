@@ -57,6 +57,29 @@ test('a faulty plan is mended and explained, and an unusable one keeps the last 
   await expect(panel.locator('[data-file]')).toBeEnabled();
 });
 
+test('the local model turns one sentence into a moving character',async({page})=>{
+  test.setTimeout(120000);
+  await open(page);
+  const ticket='b'.repeat(64),profile={model:'muse-glimmer-1.5',reasoning:'low',maxTokens:16384,endpoint:'http://192.168.3.8:8080/v1/chat/completions',hasKey:true,ticket},seen=[];
+  let reply={error:'network'};
+  await page.route('**/__retrovisor_device/**',route=>{seen.push([route.request().headers()['x-retrovisor-device'],route.request().postDataJSON()]);return route.fulfill({json:reply});});
+  await page.evaluate(async content=>{const meta=document.createElement('meta');meta.name='retrovisor-device';meta.content=content;document.head.append(meta);(await import('/src/modules/objects/skin-panel.js')).openSkinPanel();},Buffer.from(JSON.stringify(profile)).toString('base64'));
+  const panel=page.locator('#skin-studio'),create=panel.getByRole('button',{name:'Crear con muse-glimmer-1.5'}),status=panel.locator('[data-status]');
+  await expect(create).toBeDisabled();
+  await panel.getByLabel('Descríbelo en una frase').fill('un tigre karateka');
+  await create.evaluate(button=>button.click());
+  expect(seen).toEqual([]);
+  await create.click();
+  await expect(status).toContainText('Comprueba que esté encendido');
+  reply={value:{figure:['name Kaito','trunk #F2EBDC 48x38x26','head #E67E22:fur 36x38x34','legs #F2EBDC 30x12','arms #F2EBDC 34x10 forward hand #E67E22','marks #1A1A1A stripes','say ¡Kiai!']}};
+  await panel.getByLabel('Descríbelo en una frase').press('Enter');
+  await expect(panel.locator('[data-facts]')).toContainText('11 movimientos',{timeout:40000});
+  await expect(panel.getByLabel('Plan de la figura')).toHaveValue(/^name Kaito\ntrunk/);
+  expect(seen.map(([t])=>t)).toEqual([ticket,ticket]);
+  expect(Object.keys(seen[1][1]).sort()).toEqual(['brief','instructions','maxTokens','model','reasoning']);
+  expect(seen[1][1].brief).toBe('Write name and say in Spanish: un tigre karateka');
+});
+
 test('moving a table built by the model carries its objects, and the scene can be played',async({page})=>{
   test.setTimeout(180000);
   const errors=[];
