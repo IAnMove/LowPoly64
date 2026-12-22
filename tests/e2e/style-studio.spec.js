@@ -113,3 +113,32 @@ test('the video is recorded and the panel fits a phone', async ({ page }) => {
   await expect(button).toContainText('Grabar');
   expect(errors).toEqual([]);
 });
+
+test('a piece that is a mesh by itself keeps its place in a style', async ({ page }) => {
+  test.setTimeout(150000);
+  const errors = await open(page);
+  await page.evaluate(async () => {
+    const [{ BoxGeometry, Mesh, MeshStandardMaterial }, { state }] = await Promise.all([import('/node_modules/three/build/three.module.js'), import('/src/modules/shared/state.js')]);
+    state.userObjects.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial({ color: '#ff00ff' })));
+    await window.openStyleStudio({ look: 'plain' });
+  });
+  const studio = page.locator('#style-studio');
+  // Without its set, the only magenta in the view is the piece.
+  await studio.locator('[data-layer=light]').evaluate(box => { if (box.checked && !box.disabled) box.click(); });
+  for (const id of ['plain', 'clay', 'tin']) {
+    await studio.locator(`[data-look=${id}]`).click();
+    await expect(studio).toHaveAttribute('data-shown', id, READY);
+    const middle = await studio.locator('canvas').evaluate(async canvas => {
+      await new Promise(requestAnimationFrame);
+      const copy = document.createElement('canvas'), g = copy.getContext('2d');
+      copy.width = copy.height = 32;
+      g.drawImage(canvas, 0, 0, 32, 32);
+      const { data } = g.getImageData(0, 0, 32, 32);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] + 50 && data[i + 2] > data[i + 1] + 50) count++;
+      return count;
+    });
+    expect(middle, id).toBeGreaterThan(40);
+  }
+  expect(errors).toEqual([]);
+});

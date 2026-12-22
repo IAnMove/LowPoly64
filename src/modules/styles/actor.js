@@ -187,7 +187,8 @@ export function createActor(model) {
           skin = new T.SkinnedMesh(geometry, new T.MeshBasicMaterial());
           skin.bind(new T.Skeleton(read.bones, read.inverses), new T.Matrix4());
           skin.visible = false;
-          source.add(skin);
+          // Beside the copy: a piece alone is a mesh, and hiding it would hide this too.
+          holder.add(skin);
         }
         if (!geometry.attributes.aOut) outline(geometry, span, fused ? .07 : .02);
         geometry.computeBoundingBox();
