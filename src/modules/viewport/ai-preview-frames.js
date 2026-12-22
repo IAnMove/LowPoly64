@@ -9,16 +9,23 @@ export function aiPreviewFrames() {
   let previousFirst;
   let previousCount = 0;
   let cost = 0;
+  let measuring = false;
   function invalidate() {
     dirty = true;
     previousFirst = undefined;
   }
-  // How long the last draw took. People who breathe are redrawn at most
-  // every twelfth of a second, and use a sixth of a slow computer.
+  // How long the last draw took, here and until the browser could come back.
+  // People who breathe are redrawn at most every twelfth of a second, and use
+  // a sixth of a slow computer.
   function drawn(milliseconds) {
     cost = milliseconds;
+    measuring = true;
   }
   function needsDraw(time, workspace, state, alive = false) {
+    if (measuring) {
+      measuring = false;
+      cost = Math.max(cost, time - last - 17);
+    }
     if (workspace !== 'ai') {
       invalidate();
       return true;

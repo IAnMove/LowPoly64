@@ -56,9 +56,15 @@ test('the steps of a clip tell how fast its character moves, in proportion to it
 });
 
 test('a slow computer draws the breathing people less often',()=>{
-  const still={userObjects:{children:[{}]},transformControls:{dragging:false}},frames=aiPreviewFrames();
-  assert.equal(frames.needsDraw(0,'ai',still,true),true);
-  frames.drawn(4);assert.equal(frames.needsDraw(60,'ai',still,true),false);assert.equal(frames.needsDraw(90,'ai',still,true),true);
-  frames.drawn(150);assert.equal(frames.needsDraw(600,'ai',still,true),false);assert.equal(frames.needsDraw(1000,'ai',still,true),true);
-  assert.equal(frames.needsDraw(2000,'ai',still),false);assert.equal(frames.needsDraw(2500,'ai',still),true);
+  const still={userObjects:{children:[{}]},transformControls:{dragging:false}};
+  // A quick one comes back at the next frame of the screen.
+  let frames=aiPreviewFrames();const ask=(time,alive=true)=>frames.needsDraw(time,'ai',still,alive);
+  assert.equal(ask(0),true);frames.drawn(4);
+  assert.equal(ask(16),false);assert.equal(ask(60),false);assert.equal(ask(90),true);
+  // Drawing here was short, but the picture took a quarter of a second.
+  frames=aiPreviewFrames();ask(0);frames.drawn(4);
+  assert.equal(ask(267),false);assert.equal(ask(1400),false);assert.equal(ask(1500),true);
+  frames=aiPreviewFrames();ask(0);frames.drawn(100);
+  assert.equal(ask(110),false);assert.equal(ask(500),false);assert.equal(ask(610),true);
+  frames.drawn(4);assert.equal(ask(626,false),false);assert.equal(ask(2000,false),false);assert.equal(ask(2110,false),true);
 });
