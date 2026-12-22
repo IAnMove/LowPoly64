@@ -8,7 +8,7 @@ import { failure } from './object-report.js';
 import { checkData } from './template-source.js';
 
 const hex=/^#[\da-f]{6}(?::[a-z]+)?$/i,measure=/^\d{1,3}(?:\.\d)?(?:x\d{1,3}(?:\.\d)?){0,2}$/;
-const stances=['two','four','none'];
+const stances=['two','four','none','float'];
 // Unit directions of the upper and lower half of the limb on the +X side.
 const poses={
   // Hanging arms are modelled slightly open. A fused armpit cannot be
@@ -61,14 +61,14 @@ export function figureProgram(input){
   }
   const get=k=>by.get(k),trunk=get('trunk');
   if(!trunk?.size||!trunk.color)invalid('/figure','Falta trunk con color y medidas, por ejemplo «trunk #2F5D8A 42x34x28».',undefined,'INVALID_FIGURE');
-  const four=get('stance')?.words[0]==='four',none=get('stance')?.words[0]==='none'||!get('legs');
+  const four=get('stance')?.words[0]==='four',floats=get('stance')?.words[0]==='float',none=floats||get('stance')?.words[0]==='none'||!get('legs');
   const main=trunk.color,strokes=[],put=(id,color,body)=>strokes.push(id+' '+color+' '+body);
   const [H,W=H*.8,D=four?H*2:W*.85]=trunk.size;
-  const legs=get('legs'),[L,T=W*.3]=legs?.size??[four?H:H*.7],base=none?4:L;
+  const legs=get('legs'),[L,T=W*.3]=legs?.size??[four?H:H*.7],base=floats?H*.55:none?4:L;
 
   const mid=base+H/2,top=base+H,limbs=[];
   // Points in metres from the centre of the trunk, for the animated skin.
-  const limb=(kind,side,parts,from,to,front=true,rest=0)=>limbs.push({kind,side,front,parts,rest,...Object.fromEntries([['from',from],['to',to]].map(([k,v])=>[k,[v[0],v[1]-mid,v[2]].map(c=>+(c/100).toFixed(4))]))});
+  const limb=(kind,side,parts,from,to,{front=true,rest=0,toe,...points}={})=>limbs.push({kind,side,front,parts,rest,...(toe?{toe:+(toe/100).toFixed(4)}:{}),...Object.fromEntries(Object.entries({from,to,...points}).map(([k,v])=>[k,[v[0],v[1]-mid,v[2]].map(c=>+(c/100).toFixed(4))]))});
   if(four)put('trunk',main,'Z '+[[-.5,.06,.6,.62],[-.26,0,.94,.94],[.1,.02,.98,1],[.36,.08,.86,.86],[.5,.14,.6,.6]]
     .map(([z,y,w,h])=>at([0,mid+y*H,z*D,w*W,h*H])).join(' '));
   else put('trunk',main,'Y '+[[-.04,.66],[.2,.98],[.52,1],[.84,.86],[1,.48]]
@@ -89,7 +89,7 @@ export function figureProgram(input){
     head:crown,headTop:[0,crown[1]+hh/2,crown[2]],face:face0(0,0)};
   let snout;
   if(head){
-    limb('head',0,['neck','head','cheek','snout','ear','horn','eye','pupil','nose','mouth'],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
+    limb('head',0,['neck','head','cheek','snout','horn','eye','pupil','nose','mouth',...(get('ears')?.words[0]==='round'?['ear']:[])],[0,neck||four?nape[1]:crown[1]-hh*.45,neck||four?nape[2]:0],points.headTop);
     if(!head.color)head.fail('Indica el color de la cabeza.');
     put('head',head.color,'Y '+[[-.5,.36],[-.42,.66],[-.22,.92],[.08,1],[.32,.86],[.45,.58],[.5,.3]].map(([y,s])=>at([0,crown[1]+y*hh,crown[2],s*hw,s*hd])).join(' '));
     const cheek=head.label.cheek;
@@ -106,7 +106,7 @@ export function figureProgram(input){
     const pair=(id,z,bend)=>{
       put(id+'*',color,'path '+at([x*.94,base+.16*H,z,T*1.25])+' '+at([x*.98,base*.78,z+bend*.6,T*1.12])+' '+at([x,base*.5,z+bend,T*.9])+' '+at([x,base*.32,z+bend*.5,T*.96])+' '+at([x,T*.34,z,T*.76]));
       put(id+'Foot*',foot?.color??color,'ball '+at([x,T*.34,z+T*.28])+' '+at([T*1.15,T*.7,T*1.7]));
-      for(const side of [1,-1])limb('leg',side,[id,id+'Foot'],[side*x*.94,base,z],[side*x,0,z],id!=='hindleg');
+      for(const side of [1,-1])limb('leg',side,[id,id+'Foot'],[side*x*.94,base,z],[side*x,0,z],{front:id!=='hindleg',mid:[side*x,base*.52,z+bend],ankle:[side*x,Math.min(T*.72,base*.3),z],toe:T});
     };
     if(four){pair('foreleg',D*.33,T*.12);pair('hindleg',-D*.33,-T*.3);}else pair('leg',0,T*.14);
     points.footL=[x,0,0];points.footR=[-x,0,0];
@@ -124,7 +124,7 @@ export function figureProgram(input){
     const cuff=row.label.cuff??both?.label.cuff;
     if(cuff)put(id+'Cuff'+star,cuff.color??color,'path '+at([...part(elbow,wrist,.68),t*1.24])+' '+at([...part(elbow,wrist,.9),t*1.42]));
     put(id+'Hand'+star,hand?.color??color,'ball '+at(wrist)+' '+at([1.35,1.45,1.35].map(v=>v*t)));
-    for(const s of side?[flip]:[1,-1])limb('arm',s,[id,id+'Hand',id+'Cuff'],side?shoulder:[s*shoulder[0],...shoulder.slice(1)],side?wrist:[s*wrist[0],...wrist.slice(1)],true,pose===poses.down?20:0);
+    for(const s of side?[flip]:[1,-1])limb('arm',s,[id,id+'Hand',id+'Cuff'],side?shoulder:[s*shoulder[0],...shoulder.slice(1)],side?wrist:[s*wrist[0],...wrist.slice(1)],{rest:pose===poses.down?20:pose===poses.out&&!four&&!none?52:0,mid:side?elbow:[s*elbow[0],...elbow.slice(1)]});
     if(side!=='R')points.handL=wrist;
     if(side!=='L')points.handR=side?wrist:[-wrist[0],...wrist.slice(1)];
   };
@@ -139,7 +139,8 @@ export function figureProgram(input){
   if(ears){
     const kind=ears.words[0]??'point',[l,w=l*.62]=ears.size??[hh*.45],p=skull('ears',.62),color=ears.color??head.color;
     if(kind==='round')put('ear*',color,'ball '+at([p[0]*1.18,p[1]+l*.2,p[2]])+' '+at([w*1.5,l,w*.6]));
-    else put('ear*',color,'ribbon '+at([p[0],p[1]-l*.14,p[2],w,w*.6])+' '+at([p[0]*1.12,p[1]+l*.5,p[2]-(kind==='long'?l*.1:0),w*(kind==='long'?1.05:.72),w*.42])+' '+at([p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0),kind==='long'?w*.5:1,1.2]));
+    else for(const side of [1,-1])limb('ear',side,['ear'],[side*p[0],p[1],p[2]],[side*p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0)]);
+    if(kind!=='round')put('ear*',color,'ribbon '+at([p[0],p[1]-l*.14,p[2],w,w*.6])+' '+at([p[0]*1.12,p[1]+l*.5,p[2]-(kind==='long'?l*.1:0),w*(kind==='long'?1.05:.72),w*.42])+' '+at([p[0]*(kind==='long'?1.5:1.24),p[1]+l,p[2]-(kind==='long'?l*.25:0),kind==='long'?w*.5:1,1.2]));
   }
   const horns=get('horns');
   if(horns){
@@ -154,7 +155,7 @@ export function figureProgram(input){
     put('tail',tail.color??main,'path '+at([...from,t*.8])+' '+at([...knots[0],t*1.25])+' '+at([...knots[1],t*.7]));
     if(tail.label.tip?.color)put('tailTip',tail.label.tip.color,'ball '+at(knots[1])+' '+at([t*.95,t*1.1,t*1.05]));
     points.tailTip=knots[1];
-    limb('tail',0,['tail','tailTip'],from,knots[1]);
+    limb('tail',0,['tail','tailTip'],from,knots[1],{mid:knots[0]});
   }
   const wings=get('wings');
   if(wings){
@@ -171,6 +172,7 @@ export function figureProgram(input){
     put('hair',c,slices([[0,cy+.04*hh,cz-.2*hd,.98*hw,.78*hd],[0,cy+.22*hh,cz-.1*hd,1.1*hw,1.02*hd],[0,cy+.4*hh,cz-.05*hd,.98*hw,.98*hd],[0,cy+.54*hh,cz-.05*hd,.66*hw,.68*hd],[0,cy+.6*hh,cz-.05*hd,.3*hw,.3*hd]]));
     if(word==='long'){
       const down=l??hh*1.1;
+      limb('hair',0,['hairBack'],[0,cy+.1*hh,cz-.36*hd],[0,cy+.1*hh-down,cz-.44*hd]);
       put('hairBack',c,slices([[0,cy+.1*hh-down,cz-.44*hd,.66*hw,.24*hd],[0,cy+.1*hh-down*.6,cz-.42*hd,.98*hw,.36*hd],[0,cy+.16*hh,cz-.3*hd,1.08*hw,.6*hd]]));
       put('hairSide*',c,'path '+at([.5*hw,cy+.2*hh,cz+.08*hd,.22*hw])+' '+at([.53*hw,cy-.2*hh,cz+.04*hd,.24*hw])+' '+at([.46*hw,cy-.62*hh,cz+.02*hd,.08*hw]));
     }else if(word==='spiky'){
@@ -178,8 +180,8 @@ export function figureProgram(input){
       [[0,.5,.2,0,.9],[.26,.44,.1,.5,.8],[-.26,.44,.1,-.5,.8],[.36,.24,-.22,.9,.3],[-.36,.24,-.22,-.9,.3],[0,.36,-.4,0,.4]].forEach(([x,y,z,dx,dy],i)=>
         put('spike'+i,c,'path '+at([cx+x*hw,cy+y*hh,cz+z*hd,.4*hw])+' '+at([cx+x*hw+dx*up*.6,cy+y*hh+dy*up*.7,cz+z*hd-up*.25,.24*hw])+' '+at([cx+x*hw+dx*up,cy+y*hh+dy*up*1.1,cz+z*hd-up*.7,1])));
     }else if(word==='bun')put('bun',c,'ball '+at([0,cy+.52*hh,cz-.34*hd])+' '+at([.46*hw,.42*hh,.46*hd]));
-    else if(word==='ponytail'){const d=l??hh*1.2;put('ponytail',c,'path '+at([0,cy+.28*hh,cz-.46*hd,.2*hw])+' '+at([0,cy+.2*hh,cz-.8*hd,.32*hw])+' '+at([0,cy+.2*hh-d*.6,cz-.86*hd,.3*hw])+' '+at([0,cy+.2*hh-d,cz-.7*hd,1.5]));}
-    else if(word==='pigtails'){const d=l??hh*.9;put('pigtail*',c,'path '+at([.46*hw,cy+.12*hh,cz-.16*hd,.16*hw])+' '+at([.72*hw,cy+.04*hh,cz-.16*hd,.28*hw])+' '+at([.74*hw,cy-d*.5,cz-.12*hd,.28*hw])+' '+at([.66*hw,cy-d,cz-.06*hd,1.5]));}
+    else if(word==='ponytail'){const d=l??hh*1.2;limb('hair',0,['ponytail'],[0,cy+.24*hh,cz-.5*hd],[0,cy+.2*hh-d,cz-.7*hd],{mid:[0,cy+.1*hh,cz-.84*hd]});put('ponytail',c,'path '+at([0,cy+.28*hh,cz-.46*hd,.2*hw])+' '+at([0,cy+.2*hh,cz-.8*hd,.32*hw])+' '+at([0,cy+.2*hh-d*.6,cz-.86*hd,.3*hw])+' '+at([0,cy+.2*hh-d,cz-.7*hd,1.5]));}
+    else if(word==='pigtails'){const d=l??hh*.9;for(const side of [1,-1])limb('hair',side,['pigtail'],[side*.5*hw,cy+.1*hh,cz-.16*hd],[side*.66*hw,cy-d,cz-.06*hd],{mid:[side*.74*hw,cy,cz-.15*hd]});put('pigtail*',c,'path '+at([.46*hw,cy+.12*hh,cz-.16*hd,.16*hw])+' '+at([.72*hw,cy+.04*hh,cz-.16*hd,.28*hw])+' '+at([.74*hw,cy-d*.5,cz-.12*hd,.28*hw])+' '+at([.66*hw,cy-d,cz-.06*hd,1.5]));}
   });
   worn('beard',true,(row,[l=hh*.42])=>{
     const y=crown[1]-.3*hh,z=crown[2]+.3*hd;
@@ -194,7 +196,7 @@ export function figureProgram(input){
     const buckle=row.label.buckle;
     if(buckle)put('buckle',(buckle.color??'#D9B24A').slice(0,7)+':metal','box '+at([0,y,D*.55])+' '+at([h*1.5,h*1.3,Math.max(2,h*.4)]));
   });
-  worn('cape',false,(row,[l=H+L*.6,w=W*1.5])=>put('cape',row.color,'ribbon '+at([0,top-.04*H,-.34*D,W*.8,3])+' '+at([0,top-.3*H,-.6*D,(W+w)/2,3])+' '+at([0,top-.6*l,-.72*D,w*.94,3])+' '+at([0,top-l,-.86*D,w,2.5])));
+  worn('cape',false,(row,[l=H+L*.6,w=W*1.5])=>{limb('cape',0,['cape'],[0,top-.06*H,-.36*D],[0,top-l,-.86*D],{mid:[0,top-.4*H,-.64*D]});put('cape',row.color,'ribbon '+at([0,top-.04*H,-.34*D,W*.8,3])+' '+at([0,top-.3*H,-.6*D,(W+w)/2,3])+' '+at([0,top-.6*l,-.72*D,w*.94,3])+' '+at([0,top-l,-.86*D,w,2.5]));});
   worn('pads',false,(row,[h=W*.42,w=h*1.1])=>{
     const s=four?[W*.4,mid+.3*H,D*.36]:[W*.46,base+.86*H,0];
     put('pad*',row.color,'ball '+at([s[0]+w*.14,s[1]+h*.08,s[2]])+' '+at([w,h*.8,w*1.05]));
@@ -247,7 +249,7 @@ export function figureProgram(input){
     const d=(move.match(/[+-][\d.]+/g)??[]).map(Number);
     return at(points[id].map((v,a)=>v+(d[a]??0)));
   }));
-  return {name:(get('name')?.text||source.name||'Figura').slice(0,80),draw:strokes,points,joints:{trunk:'trunk',limbs,...(head?{face}:{}),...(says.length?{says}:{})}};
+  return {name:(get('name')?.text||source.name||'Figura').slice(0,80),draw:strokes,points,joints:{trunk:'trunk',limbs,...(floats?{floats}:{}),...(head?{face}:{}),...(says.length?{says}:{})}};
 }
 
 export function figure(input,options={}){
@@ -265,7 +267,7 @@ export function figure(input,options={}){
 export const figureGuide=(brief,limit=26)=>[
   'Design one original game character from its skeleton. Decide proportions first, then the silhouette, then two or three features nobody would forget. The program builds the body, joints, skin and animation.',
   'Return JSON only {"figure":[strings]}. At most '+limit+' short strings. Centimetres, whole numbers. Sizes are heightxwidthxdepth, limbs are lengthxthickness. Colours are #RRGGBB.',
-  'Masses: "name ...", "stance two|four|none", "trunk #c 42x34x28 belly #c", "neck #c 8x10", "head #c 34x36x32 snout 12x14 #c cheek #c". Only trunk is required.',
+  'Masses: "name ...", "stance two|four|none|float", "trunk #c 42x34x28 belly #c", "neck #c 8x10", "head #c 34x36x32 snout 12x14 #c cheek #c". Only trunk is required.',
   'Limbs: "legs #c 30x12 foot #c", "arms #c 34x9 down|out|up|forward|hips|carry hand #c". Replace one side with armL or armR to break the symmetry.',
   'Features: "ears #c 14x10 point|round|long", "horns #c 16x5 curl", "tail #c 40x9 up|down|curl tip #c", "wings #c 40x22 up", "eyes #c 8 pupil #c calm|wide|sleepy|angry|happy|sad", "nose #c 5", "mouth #c 12 smile|open|frown".',
   'Clothes and hair fit the body on their own: "hair #c 20 short|long|spiky|bun|ponytail|pigtails", "beard #c 14", "collar #c 5", "belt #c 5 buckle #c", "skirt #c 24x52", "cape #c 60x44", "pads #c 15", and "cuff #c" at the end of arms. A colour may carry its material, as in #c:metal, #c:fur, #c:leather, #c:cloth, #c:skin or #c:light.',

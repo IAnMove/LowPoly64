@@ -119,7 +119,7 @@
       n.tick(dt); n.rest -= dt;
       const clip = n.clips[n.me.clip];
       if (talk?.who === n) { if (talk.shown >= talk.lines[talk.line].length) n.play('idle'); }
-      else if (n.me.clip === 'idle' ? n.rest <= 0 : clip && n.me.time > (clip.loop ? 2.4 : clip.end)) { n.play(n.me.clip === 'idle' ? close || Math.random() < .7 ? 'wave' : 'cheer' : 'idle'); n.rest = 9 + 9 * Math.random(); }
+      else if (n.me.clip === 'idle' ? n.rest <= 0 : clip && n.me.time > (clip.loop ? n.me.clip === 'dance' ? 6 : 2.4 : clip.end)) { n.play(n.me.clip === 'idle' ? close || Math.random() < .5 ? 'wave' : Math.random() < .5 && n.clips.dance ? 'dance' : 'cheer' : 'idle'); n.rest = 9 + 9 * Math.random(); }
     }
     if (talk) {
       face(hero, talk.who.me.x, talk.who.me.z, Math.min(1, dt * 8));
@@ -142,6 +142,7 @@
       const f = floorAt(me.x, me.z); if (Number.isFinite(f)) me.y += (f - me.y) * Math.min(1, dt * 14);
     }
     const stride = hero.clips[me.clip]?.end / 2, foot = Math.floor(me.time / stride);
+    hero.pace(moving && !action ? (run ? 3.1 : 1.35) * DATA.height / 1.7 : 0);
     hero.tick(dt);
     // Two footfalls in every cycle.
     if (moving && !action && (me.clip === 'walk' || me.clip === 'run') && Math.floor(me.time / stride) !== foot) sound.foot(run);

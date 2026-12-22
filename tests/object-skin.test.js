@@ -13,7 +13,7 @@ function read(glb) {
   const data = id => {
     const a = doc.accessors[id], v = doc.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type];
     const [size, get] = { 5121: [1, 'readUInt8'], 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'] }[a.componentType];
-    return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => glb[get](start + v.byteOffset + (i * n + k) * size)));
+    return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => glb[get](start + v.byteOffset + (a.byteOffset ?? 0) + (i * n + k) * size)));
   };
   return { doc, data, attributes: doc.meshes[0].primitives[0].attributes };
 }
@@ -28,7 +28,7 @@ test('a recorded Flash character becomes one skinned mesh within the PSX budget'
   const { doc, data, attributes } = read(result.glb);
   assert.equal(doc.meshes.length, 1);
   assert.equal(doc.images.length, 1);
-  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk', 'run', 'jump', 'wave', 'attack', 'fall', 'talk', 'cheer']);
+  assert.deepEqual(doc.animations.map(a => a.name), ['idle', 'walk', 'run', 'jump', 'wave', 'attack', 'fall', 'talk', 'cheer', 'hit', 'dance']);
   for (const w of data(attributes.WEIGHTS_0)) assert.ok(Math.abs(w.reduce((a, b) => a + b) - 1) < 1e-4);
   for (const j of data(attributes.JOINTS_0)) assert.ok(j.every(b => b < result.stats.bones));
   for (const n of data(attributes.NORMAL)) assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-3);
@@ -38,8 +38,9 @@ test('a recorded Flash character becomes one skinned mesh within the PSX budget'
 test('the clips loop without a jump', () => {
   const { doc, data } = read(skinGLB(fox()).glb);
   for (const a of doc.animations) if (a.extras.loop) for (const s of a.samplers) {
-    const v = data(s.output);
-    v[0].forEach((x, i) => assert.ok(Math.abs(x - v.at(-1)[i]) < 1e-5));
+    // A turn and its negative are the same turn.
+    const v = data(s.output), last = v.at(-1), sign = last.length === 4 && v[0].reduce((n, x, i) => n + x * last[i], 0) < 0 ? -1 : 1;
+    v[0].forEach((x, i) => assert.ok(Math.abs(x - sign * last[i]) < 1e-5, a.name));
   }
 });
 

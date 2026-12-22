@@ -17,7 +17,7 @@ function read(bytes){
   const glb=Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength),json=glb.readUInt32LE(12),doc=JSON.parse(glb.subarray(20,20+json)),start=28+json;
   const data=id=>{
     const a=doc.accessors[id],v=doc.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],[size,get]={5121:[1,'readUInt8'],5123:[2,'readUInt16LE'],5125:[4,'readUInt32LE'],5126:[4,'readFloatLE']}[a.componentType];
-    return Array.from({length:a.count},(_,i)=>Array.from({length:n},(_,k)=>glb[get](start+v.byteOffset+(i*n+k)*size)));
+    return Array.from({length:a.count},(_,i)=>Array.from({length:n},(_,k)=>glb[get](start+v.byteOffset+(a.byteOffset??0)+(i*n+k)*size)));
   };
   return {doc,data,primitive:doc.meshes[0].primitives[0]};
 }

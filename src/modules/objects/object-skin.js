@@ -10,7 +10,8 @@ import { capsule, eachCell, fieldGrid, lookup, near, sample, signedField, skinPi
 import { decimate, faceVector, surfaceNets, unit } from './skin-mesh.js';
 import { bake, charts, pack } from './skin-atlas.js';
 import { sheetFrame, skinSheet } from './skin-paint.js';
-import { clips, limbs, limbWeights, skeleton, supportTree } from './skin-rig.js';
+import { clips } from './skin-motion.js';
+import { limbs, limbWeights, skeleton, supportTree, trunkWeights } from './skin-rig.js';
 import { findEyes, hand, paw, shoe, solid } from './skin-sculpt.js';
 import { dress, surfacePainter } from './skin-surface.js';
 
@@ -262,6 +263,7 @@ function patches({grid,height},field,face,look){
 
 // Limbs are found before the skin is made, so their ends can be reshaped.
 function anatomy(state,joints){
+  state.floats=joints?.floats;
   const {base,made,contact,root,height,ground,pieces,side}=state;
   // Joining capsules take part as if they were pieces of the model.
   const link=(a,b)=>{
@@ -274,8 +276,31 @@ function anatomy(state,joints){
   };
   const loose=pieces.filter(p=>!base.includes(p));
   const tree=supportTree(base,link,root),low=p=>Math.min(p.lo[1],...loose.filter(q=>q.lo[1]<p.lo[1]&&contact(p,q)).map(q=>q.lo[1]));
-  state.limbs=joints?declaredLimbs(joints,base,tree,root):limbs(base,tree,root,height,ground,low);
+  state.limbs=joints?declaredLimbs(joints,base,tree,root,pieces):limbs(base,tree,root,height,ground,low);
   state.owner=new Map();for(const l of state.limbs)for(const p of l.pieces)state.owner.set(p,l);
+  if(joints)strands(state);
+}
+
+// A soft thin stroke that is held by one end swings on its own: a tentacle,
+// an antenna, the ends of a scarf. Rods, metal and wood stay stiff.
+function strands(state){
+  const {pieces,contact,owner,limbs:parts,root,height}=state,head=parts.find(l=>l.kind==='head');
+  for(const p of pieces){
+    const {path,shape,material}=p.part;
+    if(shape!=='sweep'||path?.length<2||owner.get(p)&&owner.get(p)!==head||/metal|wood|steel|gold/.test(material??''))continue;
+    const flip=p.part.mirror&&centre(p)[0]*path.reduce((s,q)=>s+q[0],0)<0?-1:1,line=path.map(([x,y,z])=>[x*flip,y,z]);
+    const box=[0,1,2].map(a=>(Math.min(...line.map(q=>q[a]))+Math.max(...line.map(q=>q[a])))/2),at=line.map(q=>q.map((v,a)=>v+centre(p)[a]-box[a]));
+    const gap=(a,b)=>Math.hypot(...a.map((v,k)=>v-b[k])),long=at.slice(1).reduce((s,q,i)=>s+gap(q,at[i]),0),thick=path.reduce((s,q)=>s+q[3],0)/path.length;
+    const held=pieces.filter(q=>q!==p).map(q=>({q,c:contact(p,q)})).filter(x=>x.c),near=held.map(({c})=>gap(c.point,at[0])<gap(c.point,at.at(-1)));
+    if(!held.length||long<.13*height||near.some(v=>v!==near[0]))continue;
+    const [start,end]=near[0]?[at[0],at.at(-1)]:[at.at(-1),at[0]],host=held.sort((a,b)=>b.c.strength-a.c.strength)[0].q;
+    if(held.some(({c})=>gap(c.point,start)>.4*long))continue;
+    const top=head&&host===head.pieces.find(q=>q.part.name==='head');
+    if(!(top?thick<.14*long:host===root&&thick<.3*long&&path.length>2))continue;
+    const limb={kind:top?'antenna':'strand',side:Math.abs(centre(p)[0]-centre(root)[0])<.03*height?0:Math.sign(centre(p)[0]-centre(root)[0]),front:true,parts:[],pieces:[p],from:start,to:end,mid:at.length>2?at[Math.floor(at.length/2)]:undefined,order:parts.length};
+    const old=owner.get(p);if(old)old.pieces.splice(old.pieces.indexOf(p),1);
+    parts.push(limb);owner.set(p,limb);
+  }
 }
 
 // The longest direction of a slender piece, or nothing for a compact one.
@@ -377,10 +402,10 @@ function paintAtlas(state,tris,look,images,face){
 
 // A plan that starts from the skeleton already knows its limbs. Its points
 // are relative to the trunk. Loose extras still follow their support.
-function declaredLimbs({limbs},base,{parent},root){
-  const mid=centre(root),owner=new Map();
-  const parts=limbs.map(l=>({...l,from:l.from.map((v,a)=>v+mid[a]),to:l.to.map((v,a)=>v+mid[a]),
-    pieces:base.filter(p=>l.parts.includes(p.part.name.replace(/_X$/,''))&&(!l.side||(centre(p)[0]-mid[0])*l.side>0))})).filter(l=>l.pieces.length);
+function declaredLimbs({limbs},base,{parent},root,pieces){
+  const mid=centre(root),owner=new Map(),place=v=>v?.map((c,a)=>c+mid[a]),hung=new Set(['cape','hair','ear']);
+  const parts=limbs.map(l=>({...l,from:place(l.from),to:place(l.to),mid:place(l.mid),ankle:place(l.ankle),
+    pieces:(hung.has(l.kind)?pieces:base).filter(p=>l.parts.includes(p.part.name.replace(/_X$/,''))&&(!l.side||(centre(p)[0]-mid[0])*l.side>0))})).filter(l=>l.pieces.length);
   for(const l of parts)for(const p of l.pieces)owner.set(p,l);
   for(const p of base)if(p!==root&&!owner.has(p)){
     let up=parent.get(p);
@@ -391,7 +416,7 @@ function declaredLimbs({limbs},base,{parent},root){
 }
 
 function rig(state,tris){
-  const {base,made,contact,root,span,kept,ends,limbs:parts,owner,grid,patches:faces}=state,bones=skeleton(root,parts);
+  const {base,made,contact,root,span,kept,ends,limbs:parts,owner,grid,patches:faces}=state,bones=skeleton(root,parts,state.ground);
   const skull=Math.max(0,bones.findIndex(b=>b.limb?.kind==='head')),names=new Set();
   for(const p of faces){let name=p.name;for(let i=2;names.has(name);i++)name=p.name+'_'+i;names.add(name);p.bone=bones.push({name,at:p.at,parent:skull,patch:p.name.split('_')[0],hide:p.hide})-1;}
   const memo=new Map(),band=.035*span;
@@ -403,32 +428,65 @@ function rig(state,tris){
       return near(grid,q.near,...p);
     });
     const links=made.map(m=>m.distance(...p)),low=Math.min(...d,...links),out=[];
-    const spread=(limb,v)=>{const w=Math.max(0,1-(v-low)/band)**2;if(w)limb?limbWeights(limb,p,w,out):out.push([0,w]);};
-    if(low===Infinity)out.push([0,1]);
+    const spread=(limb,v)=>{const w=Math.max(0,1-(v-low)/band)**2;if(w)limb?limbWeights(limb,p,w,out):trunkWeights(bones,p,w,out);};
+    if(low===Infinity)trunkWeights(bones,p,1,out);
     else{d.forEach((v,i)=>spread(owner.get(base[i]),v));made.forEach((m,i)=>spread(owner.get(m.from),links[i]));}
     const sum=new Map();for(const [b,w] of out)sum.set(b,(sum.get(b)??0)+w);
     const top=[...sum].sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((s,x)=>s+x[1],0);
     const r=top.map(([b,w])=>[b,w/total]);memo.set(key,r);return r;
   };
   // Hard accessories stay rigid. They follow the piece that supports them.
-  const ride=new Map(),solidBase=[...base,...ends];
+  // Cloth and hair bend along their own links.
+  const ride=new Map(),flex=new Map(),solidBase=[...base,...ends],size=p=>Math.hypot(...p.hi.map((v,a)=>v-p.lo[a]));
+  const seat=(p,bone,limb)=>{
+    ride.set(p,[[bone,1]]);
+    // What a hand holds decides which one strikes.
+    if(limb?.kind==='arm'&&bone===limb.end3)limb.load=(limb.load??0)+size(p);
+    const {stride}=bones;
+    if(!limb&&p.soft&&stride&&p.lo[1]<stride.y-.25*stride.long&&p.hi[0]-p.lo[0]>.8*(root.hi[0]-root.lo[0]))flex.set(p,v=>{const w=[];trunkWeights(bones,v,1,w);return w;});
+  };
+  const waiting=[];
   for(const p of kept){
-    if(p.smooth){const out=[];limbWeights(owner.get(p),owner.get(p).to,1,out);ride.set(p,[[out.at(-1)[0],1]]);continue;}
-    const declared=p.part.attach?.to??p.part.on,side=centre(p);
-    const away=q=>Math.hypot(...centre(q).map((v,a)=>v-side[a]));
-    let host=solidBase.filter(q=>q.part.name===declared).sort((a,b)=>away(a)-away(b))[0];
-    // Straps and buckles touch arms too, but they belong to the trunk.
-    host??=solidBase.map(q=>({q,s:(contact(p,q)?.strength??0)*(q===root?8:1)})).filter(x=>x.s).sort((a,b)=>b.s-a.s)[0]?.q;
-    // So does a bag that a passing hand happens to brush.
-    if(!declared&&host&&host!==root&&p.volume>host.volume&&contact(p,root))host=root;
-    if(!host){const other=kept.find(q=>q.part.name===declared&&ride.has(q));if(other){ride.set(p,ride.get(other));continue;}}
-    host??=[...solidBase].sort((a,b)=>away(a)*(a===root?.55:1)-away(b)*(b===root?.55:1))[0];
-    const limb=owner.get(host),out=[];
-    if(limb&&limb.end===host)limbWeights(limb,limb.to,1,out);
-    else if(limb)limbWeights(limb,side,1,out);
-    ride.set(p,out.length?[[out.sort((a,b)=>b[1]-a[1])[0][0],1]]:[[0,1]]);
+    const own=owner.get(p);
+    if(own?.chain){flex.set(p,v=>{const out=[];limbWeights(own,v,1,out);return out;});ride.set(p,[[own.bone,1]]);continue;}
+    if(p.smooth){ride.set(p,[[own.end3??own.bone,1]]);continue;}
+    // A cuff belongs to the forearm that wears it, not to the hand.
+    const worn=!own&&parts.find(l=>l.parts?.includes(p.part.name.replace(/_X$/,''))&&(!l.side||(centre(p)[0]-centre(root)[0])*l.side>0));
+    if(worn){const out=[];limbWeights(worn,centre(p),1,out);ride.set(p,[[out.sort((a,b)=>b[1]-a[1])[0][0],1]]);continue;}
+    waiting.push(p);
   }
-  for(const t of tris)t.w=t.patch?[0,1,2].map(()=>[[t.patch.bone,1]]):t.piece?[0,1,2].map(()=>ride.get(t.piece)):t.p.map(at);
+  const from=(p,host)=>{
+    const limb=owner.get(host),out=[];
+    if(limb&&limb.end===host)out.push([limb.end3??limb.bone,1]);
+    else if(limb)limbWeights(limb,centre(p),1,out);
+    else trunkWeights({...bones,stride:undefined},centre(p),1,out);
+    seat(p,out.sort((a,b)=>b[1]-a[1])[0][0],limb);
+  };
+  // First what touches the body, then what hangs from something that does:
+  // the head of a hammer follows its handle and the handle follows the hand.
+  while(waiting.length){
+    const before=waiting.length;
+    for(const last of [false,true]){
+      for(const p of [...waiting]){
+        const declared=p.part.attach?.to??p.part.on,mid=centre(p),away=q=>Math.hypot(...centre(q).map((v,a)=>v-mid[a]));
+        let host=solidBase.filter(q=>q.part.name===declared).sort((a,b)=>away(a)-away(b))[0];
+        // Straps and buckles touch arms too, but they belong to the trunk.
+        host??=solidBase.map(q=>({q,s:(contact(p,q)?.strength??0)*(q===root?8:1)})).filter(x=>x.s).sort((a,b)=>b.s-a.s)[0]?.q;
+        // So does a bag that a passing hand happens to brush.
+        if(!declared&&host&&host!==root&&p.volume>host.volume&&contact(p,root))host=root;
+        const other=kept.filter(q=>q!==p&&ride.has(q)&&!flex.has(q)).map(q=>({q,s:q.part.name===declared?1e9:contact(p,q)?.strength??0})).filter(x=>x.s).sort((a,b)=>b.s-a.s)[0]?.q;
+        if(host)from(p,host);
+        else if(other){const bone=ride.get(other)[0][0];seat(p,bone,bones[bone].limb);}
+        else if(last&&waiting.length===before)from(p,[...solidBase].sort((a,b)=>away(a)*(a===root?.55:1)-away(b)*(b===root?.55:1))[0]);
+        else continue;
+        waiting.splice(waiting.indexOf(p),1);
+      }
+      if(waiting.length<before)break;
+    }
+  }
+  for(const l of parts)if(l.kind==='arm')l.load=(l.load??0)+l.pieces.filter(p=>p!==l.end&&!p.smooth&&!l.parts?.includes(p.part.name.replace(/_X$/,''))&&centre(p).every((v,a)=>Math.abs(v-l.to[a])<.5*size(p))&&size(p)>.35*state.height).reduce((n,p)=>n+size(p),0);
+  for(const t of tris)t.w=t.patch?[0,1,2].map(()=>[[t.patch.bone,1]]):flex.has(t.piece)?t.p.map(flex.get(t.piece)):t.piece?[0,1,2].map(()=>ride.get(t.piece)):t.p.map(at);
+  bones.floats=!!state.floats;
   return bones;
 }
 
@@ -488,20 +546,22 @@ function write({name,says},tris,[rgb,normal,orm],look,bones,motion){
     const matrices=doc.accessors.push({bufferView:view,componentType:5126,count:bones.length,type:'MAT4'})-1;
     doc.skins=[{joints:bones.map((_,i)=>first+i),inverseBindMatrices:matrices,skeleton:first}];
     body.skin=0;doc.scenes[0].nodes.push(first);
-    doc.animations=motion.map(({name:id,loop,times,tracks,shows})=>{
-      const input=accessor(times,1,undefined,true),channels=[],samplers=[];
-      const put=(node,path,values,size,own)=>{samplers.push({input:own??input,output:accessor(values,size),interpolation:own===undefined?'LINEAR':'STEP'});channels.push({sampler:samplers.length-1,target:{node,path}});};
-      for(const t of tracks){
-        put(first+t.bone,'rotation',t.rotation.flat(),4);
-        if(t.lift.some(Boolean))put(first+t.bone,'translation',t.lift.flatMap(y=>doc.nodes[first+t.bone].translation.map((v,a)=>a===1?v+y:v)),3);
+    const keys=writer.pool();
+    doc.animations=motion.map(({name:id,loop,speed,tracks,shows})=>{
+      const channels=[],samplers=[];
+      const put=(node,path,values,size,own,step)=>{samplers.push({input:keys.add(own,1,true),output:keys.add(values,size),interpolation:step?'STEP':'LINEAR'});channels.push({sampler:samplers.length-1,target:{node,path}});};
+      for(const {bone,path,times,values} of tracks){
+        const rest=doc.nodes[first+bone].translation;
+        put(first+bone,path,(path==='translation'?values.map(v=>v.map((c,a)=>c+rest[a])):values).flat(),path==='rotation'?4:3,times);
       }
       // A patch is either in place or hidden. There is nothing in between.
       for(const {bone,times:when,on} of shows){
         const b=bones[bone],from=bones[b.parent].at,place=b.at.map((v,a)=>v-from[a]);
-        put(first+bone,'translation',on.flatMap(x=>place.map((v,a)=>x?v:v+b.hide[a])),3,accessor(when,1,undefined,true));
+        put(first+bone,'translation',on.flatMap(x=>place.map((v,a)=>x?v:v+b.hide[a])),3,when,true);
       }
-      return {name:id,channels,samplers,extras:{loop}};
+      return {name:id,channels,samplers,extras:{loop,...(speed?{speed}:{})}};
     });
+    keys.close();
   }
   doc.meshes.push({name:'skin',primitives:[{attributes,indices:accessor(index,1,34963),material:0}]});
   doc.scenes[0].nodes.push(doc.nodes.push(body)-1);

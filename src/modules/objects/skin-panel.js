@@ -12,7 +12,7 @@ const structure=r=>JSON.stringify([r.parts,r.modules]);
 // The skeleton of a design built here. Colours and finish may change later.
 let skeleton,figureText='';
 
-const names={idle:['Reposo','Idle'],walk:['Caminar','Walk'],run:['Correr','Run'],jump:['Saltar','Jump'],wave:['Saludar','Wave'],attack:['Atacar','Attack'],fall:['Caer','Fall'],talk:['Hablar','Talk'],cheer:['Celebrar','Cheer']};
+const names={idle:['Reposo','Idle'],walk:['Caminar','Walk'],run:['Correr','Run'],jump:['Saltar','Jump'],wave:['Saludar','Wave'],attack:['Atacar','Attack'],fall:['Caer','Fall'],talk:['Hablar','Talk'],cheer:['Celebrar','Cheer'],hit:['Recibir golpe','Take a hit'],dance:['Bailar','Dance']};
 const example=['name Zorro cartero','trunk #1F5563 38x32x26 belly #E8D9B5','head #C8552C 34x40x34 snout 10x15 #E8D9B5','legs #274A57 24x11 foot #3B2418','arms #1F5563 30x9 down hand #C8552C','armL carry','ears #C8552C 20x14 point','tail #C8552C 46x13 up tip #F4F0E4','eyes #F4F0E4 10 pupil #2E6E4B','nose #2A1A1F 5','mouth #5A2028 8 smile','collar #E8D9B5 4','belt #5A3A22 5 buckle #D9B24A','+ gorra #1F5563 Y @headTop+0-7+0,36,32 @headTop+0+3+0,30,26','+ carta #F4EFE2 box @handL+0+6+5 20,13,2','say ¡Correo urgente! Traigo una carta para ti.'].join('\n');
 
 // Accepts the JSON a model returns, with or without a fence, or plain lines.

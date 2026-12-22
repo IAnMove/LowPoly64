@@ -39,7 +39,7 @@ const loadActor = async (gl, base64, height) => {
   const parent = new Map(); doc.nodes.forEach((n, i) => n.children?.forEach((c) => parent.set(c, i)));
   const clips = Object.fromEntries((doc.animations ?? []).map((a) => {
     const channels = a.channels.map((c) => { const s = a.samplers[c.sampler]; return { ...c.target, step: s.interpolation === 'STEP', times: read(s.input), values: read(s.output) }; });
-    return [a.name, { loop: a.extras?.loop !== false, end: Math.max(...channels.map((c) => c.times.at(-1))), channels }];
+    return [a.name, { loop: a.extras?.loop !== false, speed: a.extras?.speed ?? 0, end: Math.max(...channels.map((c) => c.times.at(-1))), channels }];
   }));
   const image = doc.bufferViews[doc.images[0].bufferView], sharp = doc.samplers?.[0]?.magFilter !== 9729;
   const coat = kit.texture(gl, await kit.picture(URL.createObjectURL(new Blob([raw.slice(start + image.byteOffset, start + image.byteOffset + image.byteLength)], { type: 'image/png' }))), sharp ? gl.NEAREST : gl.LINEAR, !sharp);
@@ -60,7 +60,7 @@ const loadActor = async (gl, base64, height) => {
   const index = Uint32Array.from(read(indices)); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
 
-  const me = { x: 0, y: 0, z: 0, yaw: 0, clip: 'idle', before: 'idle', time: 0, beforeTime: 0, blend: 1 };
+  const me = { x: 0, y: 0, z: 0, yaw: 0, clip: 'idle', before: 'idle', time: 0, beforeTime: 0, blend: 1, rate: 1 };
   const play = (name) => { if (me.clip === name || !clips[name]) return; Object.assign(me, { before: me.clip, beforeTime: me.time, clip: name, time: 0, blend: 0 }); };
   const pose = () => {
     const values = new Map();
@@ -83,7 +83,7 @@ const loadActor = async (gl, base64, height) => {
     const matrix = (i) => {
       if (world.has(i)) return world.get(i);
       const n = doc.nodes[i], q = values.get(i + 'rotation') ?? n.rotation ?? [0, 0, 0, 1], l = Math.hypot(...q);
-      const m = compose(values.get(i + 'translation') ?? n.translation ?? [0, 0, 0], q.map((x) => x / l), n.scale), up = parent.get(i);
+      const m = compose(values.get(i + 'translation') ?? n.translation ?? [0, 0, 0], q.map((x) => x / l), values.get(i + 'scale') ?? n.scale), up = parent.get(i);
       const r = up === undefined ? m : mul(matrix(up), m); world.set(i, r); return r;
     };
     const out = new Float32Array(16 * Math.max(1, joints.length)); if (!joints.length) out.set(compose([0, 0, 0], [0, 0, 0, 1]));
@@ -93,7 +93,9 @@ const loadActor = async (gl, base64, height) => {
   const extras = doc.scenes?.[0]?.extras ?? {};
   return {
     me, clips, play, coat, vao, count: index.length, bones: Math.max(1, joints.length), radius: Math.max(.24, reach * scale), lines: extras.says ?? [],
-    tick(dt) { me.time += dt; me.beforeTime += dt; me.blend = Math.min(1, me.blend + dt / .14); me.matrices = undefined; },
+    // The feet keep pace with the ground: speed is how fast the clip walks.
+    pace(speed) { const own = (clips[me.clip]?.speed ?? 0) * scale; me.rate = own && speed ? Math.max(.6, Math.min(1.7, speed / own)) : 1; },
+    tick(dt) { me.time += dt * me.rate; me.beforeTime += dt; me.blend = Math.min(1, me.blend + dt / .14); me.matrices = undefined; },
     get pose() { return me.matrices ??= pose(); },
     get place() { return mul(compose([me.x, me.y, me.z], kit.turn(me.yaw), [scale, scale, scale]), compose([0, -low, 0], [0, 0, 0, 1])); },
     // Head and shoulders, in the space of the model itself.
