@@ -1,0 +1,65 @@
+{
+ "id": "es-ogro",
+ "idea": "Un ogro con dos cabezas y cuatro brazos",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Un ogro con dos cabezas y cuatro brazos",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Ogro de dos cabezas\",\"brief\":\"Un ogro con dos cabezas y cuatro brazos\",\"size\":2.5,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 46,
+    "prompt_tokens": 458,
+    "total_tokens": 504,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Un ogro con dos cabezas y cuatro brazos",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"nombre\":\"Bruto y Berto\",\"que\":\"Ogro de dos cabezas\",\"altura\":2.6,\"frase\":\"Yo como primero y él piensa después. O al revés, ya no me acuerdo.\",\"voz\":\"muy grave\",\"colores\":{\"piel\":\"#6f9a52\",\"dos\":\"#b9d18a\",\"ropa\":\"#7a4a2a\",\"ropa2\":\"#c9a24a\",\"pelo\":\"#2a1a10\",\"ojos\":\"#e8c040\",\"acento\":\"#c0302a\"},\"piel\":{\"tipo\":\"lisa\",\"patron\":\"manchas\"},\"cuerpo\":{\"forma\":\"barril\",\"postura\":\"de pie\",\"alto\":1.1,\"ancho\":1.4,\"barriga\":1.6,\"joroba\":1,\"vientre\":true},\"cabezas\":[{\"forma\":\"cuadrada\",\"tamano\":1.1,\"ancho\":1.1,\"alto\":1.1,\"ojos\":{\"cuantos\":2,\"tamano\":0.9,\"mirada\":\"enfadada\",\"pupila\":\"redonda\"},\"cejas\":true,\"nariz\":{\"tipo\":\"ganchuda\",\"tamano\":1.2},\"orejas\":{\"tipo\":\"punta\",\"tamano\":1.2},\"boca\":{\"gesto\":\"picara\",\"ancho\":0.9,\"dientes\":\"colmillos\"},\"barba\":\"corta\",\"pelo\":{\"tipo\":\"cresta\",\"largo\":0.6},\"ceno\":1,\"verrugas\":true},{\"forma\":\"redonda\",\"tamano\":1,\"ancho\":1,\"alto\":1,\"ojos\":{\"cuantos\":2,\"tamano\":1.1,\"tipo\":\"saltones\",\"mirada\":\"sorprendida\",\"pupila\":\"redonda\"},\"nariz\":{\"tipo\":\"bola\",\"tamano\":1},\"orejas\":{\"tipo\":\"caidas\",\"tamano\":1.1},\"boca\":{\"gesto\":\"asombro\",\"ancho\":0.7,\"dientes\":\"sueltos\",\"lengua\":\"corta\"},\"pelo\":{\"tipo\":\"despeinado\",\"largo\":0.5},\"mofletes\":1.5}],\"brazos\":{\"cuantos\":4,\"largo\":1.3,\"grosor\":1.4,\"mano\":\"manopla\",\"pose\":\"jarras\",\"lleva\":[\"maza\",null]},\"piernas\":{\"cuantas\":2,\"tipo\":\"gruesa\",\"largo\":0.8,\"grosor\":1.4,\"pie\":\"pie\"},\"ropa\":[{\"tipo\":\"chaleco\",\"color\":\"#7a4a2a\"},{\"tipo\":\"cinturon\",\"color\":\"#c9a24a\"},{\"tipo\":\"bermudas\",\"color\":\"#4a3a2a\"}],\"extras\":[{\"pieza\":\"puas\",\"en\":\"hombro\",\"tamano\":0.8,\"color\":\"#d8d0b0\"},{\"pieza\":\"cadena\",\"en\":\"pecho\",\"tamano\":0.9,\"color\":\"#c9a24a\"}]}",
+   "uso": {
+    "completion_tokens": 711,
+    "prompt_tokens": 3663,
+    "total_tokens": 4374,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 3584
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 4.055,
+ "segundos": 14,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Ogro de dos cabezas · personaje",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 4121 tokens de entrada y 757 de salida",
+ "objetos": [
+  "Bruto y Berto [dibujo]"
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "en-chair",
+ "en": 1,
+ "idea": "A pirate treasure chest full of gold",
+ "tipo": "object",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A pirate treasure chest full of gold",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Baú do tesouro do pirata\",\"plan\":[\"front (lid opening side) to the viewer; whole x -60..60, y 0..92, z -36..44\",\"chest body x -54..54 y 0..44 z -34..34\",\"lid x -52..52 y 42..70 z -34..34, arched top\",\"lid front face x -50..50 y 46..66 z 34..40, overlaps body top\",\"gold heap balls y 60..80, x -44..44, z -28..28, sunk into lid top\",\"metal bands y 0..72 at x -36 and x 36, thin, wrap around body and lid\",\"feet y 0..6 under body corners\",\"lock plate x -9..9 y 26..44 z 34..38, on the front face\"],\"palette\":{\"w\":\"#6B3F1F wood\",\"d\":\"#4A2A14 wood\",\"m\":\"#C9A44A metal\",\"g\":\"#F2C230 metal\",\"y\":\"#FFE066 metal\",\"k\":\"#2B2B2B metal\",\"l\":\"#E8B84A metal\"},\"draw\":[\"body w box 0,22,0 108,44,68 | border m 6,0\",\"bodybottom d box 0,4,0 108,8,68\",\"lid w box 0,56,0 104,28,68\",\"lidtop w cyl 0,56,0 104,30,68 90,0,0\",\"lidband m box 0,58,0 106,4,70\",\"bandL m box -36,22,0 8,44,70\",\"bandR m box 36,22,0 8,44,70\",\"bandLidL m box -36,56,0 8,28,70\",\"bandLidR m box 36,56,0 8,28,70\",\"foot* d box 41,3,25 16,6,16\",\"gold1 y ball -26,66,0 28,22,30\",\"gold2 g ball 0,70,4 32,26,32\",\"gold3 l ball 26,66,-2 28,22,28\",\"gold4 g ball -12,72,-14 22,18,22\",\"gold5 y ball 14,72,-14 22,18,22\",\"gold6 l ball 0,74,16 24,18,24\",\"gold7 g ball -32,64,14 16,14,16\",\"gold8 y ball 32,64,14 16,14,16\",\"coinA g cyl -34,58,0 10,3,10 90,0,0\",\"coinB y cyl 34,58,0 10,3,10 90,0,0\",\"coinC g cyl -18,78,6 9,3,9 90,0,0\",\"coinD l cyl 20,78,6 9,3,9 90,0,0\",\"lock k box 0,34,36 18,18,4\",\"locksh m box 0,34,38 12,10,2\",\"lockhole d ball 0,32,39 5,5,2\",\"hinge* m cyl 28,66,34 8,14,4 90,0,0\",\"lidline m box 0,45,34 100,3,4\",\"side* m box 52,34,0 4,32,60\"]}",
+   "uso": {
+    "completion_tokens": 791,
+    "prompt_tokens": 2255,
+    "total_tokens": 3046,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.104,
+ "segundos": 6,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "A pirate treasure chest full of gold · object",
+   "done"
+  ]
+ ],
+ "coste": "1 request · 2,255 tokens in and 791 out",
+ "objetos": [
+  "Baú do tesouro do pirata"
+ ]
+}

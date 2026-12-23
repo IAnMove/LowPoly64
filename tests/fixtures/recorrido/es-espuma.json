@@ -1,0 +1,69 @@
+{
+ "id": "es-espuma",
+ "idea": "Un presentador de noticias gruñón con bigote enorme",
+ "estilo": "marioneta-espuma",
+ "voz": "Que soy guapisimo.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Un presentador de noticias gruñón con bigote enorme",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Presentador gruñón\",\"brief\":\"Presentador de noticias gruñón con bigote enorme\",\"size\":1.8,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 43,
+    "prompt_tokens": 303,
+    "total_tokens": 346,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "The puppet to build: Un presentador de noticias gruñón con bigote enorme",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Don Ceño\",\"what\":\"Presentador gruñón\",\"say\":\"Buenas noches. Y no, no voy a sonreír.\",\"voice\":\"low\",\"pace\":30,\"head\":{\"shape\":\"tall\",\"size\":[96,118,92],\"color\":\"#E9C9A8\",\"fabric\":\"fleece\",\"face\":\"#F4DCC4\"},\"mouth\":{\"at\":44,\"size\":\"medium\",\"smile\":-0.7},\"eyes\":{\"count\":2,\"size\":26,\"gap\":6,\"mood\":\"angry\",\"pupil\":30,\"lid\":\"#8A6A52\"},\"nose\":{\"shape\":\"long\",\"size\":28,\"color\":\"#D9A98A\"},\"hair\":{\"style\":\"tuft\",\"color\":\"#3A3A3A\",\"length\":22},\"wear\":[{\"kind\":\"moustache\",\"color\":\"#3A3A3A\"},{\"kind\":\"necktie\",\"color\":\"#1F4FA0\",\"color2\":\"#E04A3A\"}],\"body\":{\"shape\":\"box\",\"width\":104,\"color\":\"#24406E\",\"fabric\":\"fleece\",\"belly\":\"#F2F0E6\",\"pattern\":\"stripes\"},\"arms\":{\"color\":\"#24406E\",\"fabric\":\"fleece\",\"hand\":\"#E9C9A8\",\"thick\":14}}",
+   "uso": {
+    "completion_tokens": 300,
+    "prompt_tokens": 1851,
+    "total_tokens": 2151,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 3.091,
+ "segundos": 8,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Presentador gruñón · personaje",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 2154 tokens de entrada y 343 de salida",
+ "objetos": [
+  "Personaje [marioneta-espuma]"
+ ],
+ "glb": "es-espuma.glb",
+ "nombreGlb": "don-ceno.glb",
+ "exportar": 2,
+ "nota": "Descargado: 16 animaciones, 5.9 MB."
+}

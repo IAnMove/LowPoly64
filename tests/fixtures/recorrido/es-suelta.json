@@ -1,0 +1,64 @@
+{
+ "id": "es-suelta",
+ "idea": "Una marioneta de un pirata viejo con un loro",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Una marioneta de un pirata viejo con un loro",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Pirata viejo marioneta\",\"brief\":\"Una marioneta de un pirata viejo con un loro\",\"size\":0.6,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 47,
+    "prompt_tokens": 303,
+    "total_tokens": 350,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Una marioneta de un pirata viejo con un loro",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"nombre\":\"Capitán \"}",
+   "uso": {
+    "completion_tokens": 9,
+    "prompt_tokens": 3663,
+    "total_tokens": 3672,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 3584
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 6.489,
+ "segundos": 8,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Pirata viejo marioneta · personaje",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 3966 tokens de entrada y 56 de salida",
+ "objetos": [
+  "Capitán  [dibujo]"
+ ]
+}

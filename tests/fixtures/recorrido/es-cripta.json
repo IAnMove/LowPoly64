@@ -1,0 +1,70 @@
+{
+ "id": "es-cripta",
+ "idea": "Un farero fantasma que colecciona relojes",
+ "estilo": "marioneta-cripta",
+ "voz": "Que soy guapisimo.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Un farero fantasma que colecciona relojes",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Farero fantasma\",\"brief\":\"Un farero fantasma que colecciona relojes\",\"size\":1.8,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 42,
+    "prompt_tokens": 302,
+    "total_tokens": 344,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Un farero fantasma que colecciona relojes",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\n  \"plan\": [\"cabeza de reloj de pie con esfera y agujas\", \"túnica de faro con franjas y un farol colgante\", \"brazos largos y dedos de araña\"],\n  \"nombre\": \"Eulogio Sinhora\",\n  \"que\": \"Farero de los relojes perdidos\",\n  \"frase\": \"Las doce menos nunca llegan. Yo las guardo todas.\",\n  \"voz\": {\"tono\": 80, \"onda\": 0.55, \"ritmo\": 0.15},\n  \"materias\": {\n    \"cristal\": {\"tipo\": \"cristal\", \"color\": \"#a8c8d0\", \"dos\": \"#203840\"},\n    \"madera\": {\"tipo\": \"corteza\", \"color\": \"#3a2e28\", \"dos\": \"#1e1612\", \"patron\": \"rayas\", \"n\": 6},\n    \"laton\": {\"tipo\": \"metal\", \"color\": \"#b89c50\", \"dos\": \"#504020\"},\n    \"tela\": {\"tipo\": \"tela\", \"color\": \"#c8b8a0\", \"dos\": \"#5a4a38\", \"patron\": \"rayas\", \"n\": 8},\n    \"hueso\": {\"tipo\": \"hueso\", \"color\": \"#d8d0b8\", \"dos\": \"#8a8068\"},\n    \"negro\": {\"tipo\": \"metal\", \"color\": \"#141820\"},\n    \"luz\": {\"tipo\": \"cera\", \"color\": \"#e8e070\", \"dos\": \"#b08020\"},\n    \"cuero\": {\"tipo\": \"cuero\", \"color\": \"#4a3828\", \"dos\": \"#2a1e14\"}\n  },\n  \"tronco\": {\n    \"formas\": [\n      {\"t\": \"copa\", \"p\": [0, -1.2, 0], \"r\": [0.45, 0.9], \"alto\": 1.7, \"mat\": \"tela\", \"pliegues\": {\"n\": 14, \"alto\": 0.04}},\n      {\"t\": \"copa\", \"p\": [0, -0.5, 0], \"r\": [0.7, 0.6], \"alto\": 0.9, \"mat\": \"tela\", \"k\": 0.12},\n      {\"t\": \"anillo\", \"p\": [0, -1.6, 0], \"R\": 0.44, \"r\": 0.05, \"eje\": \"y\", \"mat\": \"laton\", \"k\": 0.02},\n      {\"t\": \"anillo\", \"p\": [0, -0.9, 0], \"R\": 0.62, \"r\": 0.04, \"eje\": \"y\", \"mat\": \"laton\", \"k\": 0.02},\n      {\"t\": \"anillo\", \"p\": [0, -0.25, 0], \"R\": 0.68, \"r\": 0.04, \"eje\": \"y\", \"mat\": \"laton\", \"k\": 0.02}\n    ]\n  },\n  \"piezas\": [\n    {\"t\": \"farol\", \"en\": [0, -0.9, 0.55], \"r\": 0.18, \"color\": \"#f0e080\"},\n    {\"t\": \"cadena\", \"arco\": [-0.6, 0.6], \"y\": -0.9, \"cae\": 0.1, \"r\": 0.02, \"mat\": \"laton\"},\n    {\"t\": \"jirones\", \"filas\": 4, \"n\": 10, \"y0\": 0.15, \"y1\": -0.15, \"largo\": 0.25, \"ancho\": 0.08, \"colores\": [\"#c8b8a0\", \"#9a8a70\"], \"roto\": 0.6, \"ribete\": \"#b89c50\"}\n  ],\n  \"cabezas\": [\n    {\n      \"en\": [0, 0.3, 0.1],\n      \"escala\": 0.85,\n      \"formas\": [\n        {\"t\": \"caja\", \"p\": [0, 0.65, 0], \"r\": [0.36, 0.4, 0.32], \"redondo\": 0.1, \"mat\": \"madera\"},\n        {\"t\": \"bola\", \"p\": [0, 0.65, 0.35], \"r\": [0.3, 0.3, 0.05], \"mat\": \"cristal\", \"k\": 0.02},\n        {\"t\": \"anillo\", \"p\": [0, 0.65, 0.38], \"R\": 0.3, \"r\": 0.025, \"eje\": \"z\", \"mat\": \"laton\", \"k\": 0.01}\n      ],\n      \"boca\": {\"y\": 0.35, \"z\": 0.15, \"a\": 0.1, \"curva\": -0.3, \"max\": 0.5},\n      \"ojos\": [],\n      \"cuello\": {\"nace\": [0, -0.2, -0.05], \"largo\": 0.4, \"r\": [0.2, 0.15], \"mat\": \"hueso\", \"surcos\": {\"n\": 6, \"alto\": 0.01}},\n      \"piezas\": [\n        {\"t\": \"cuerno\", \"dir\": [0, 0.9, 0], \"largo\": 0.4, \"r\": 0.04, \"hacia\": [0, 1, 0], \"curva\": 0.2, \"mat\": \"laton\", \"fijo\": true},\n        {\"t\": \"cuerno\", \"dir\": [0, 0.95, 0.1], \"largo\": 0.5, \"r\": 0.05, \"hacia\": [0, 1, 0.2], \"curva\": 0.4, \"mat\": \"laton\", \"fijo\": true},\n        {\"t\": \"cuerno\", \"dir\": [0.1, 0.85, 0], \"largo\": 0.35, \"r\": 0.03, \"hacia\": [0.2, 1, 0], \"curva\": 0.3, \"mat\": \"laton\", \"fijo\": true}\n      ]\n    }\n  ],\n  \"miembros\": [\n    {\n      \"nace\": [0.55, -0.4, 0.1],\n      \"reposo\": [0.9, -0.9, 0.2],\n      \"codo\": [0.3, -0.2, 0],\n      \"largo\": 1.3,\n      \"r\": [0.08, 0.06, 0.04],\n      \"mat\": \"hueso\",\n      \"matMano\": \"hueso\",\n      \"fin\": \"mano\",\n      \"dedos\": 4,\n      \"dedo\": 0.6,\n      \"garra\": 0.04,\n      \"espejo\": true\n    }\n  ]\n}",
+   "uso": {
+    "completion_tokens": 1682,
+    "prompt_tokens": 4306,
+    "total_tokens": 5988,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 6.495,
+ "segundos": 15,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Farero fantasma · personaje",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 4608 tokens de entrada y 1724 de salida",
+ "objetos": [
+  "Eulogio Sinhora [marioneta-cripta]"
+ ],
+ "glb": "es-cripta.glb",
+ "nombreGlb": "eulogio-sinhora.glb",
+ "exportar": 5,
+ "nota": "Descargado: 16 animaciones, 8.4 MB."
+}

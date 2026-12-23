@@ -1,0 +1,107 @@
+{
+ "id": "en-dragon",
+ "en": 1,
+ "idea": "A three-headed dragon in a ruined castle",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A three-headed dragon in a ruined castle",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"scene\",\"name\":\"Ruined castle\",\"brief\":\"A ruined castle: broken stone walls, crumbling towers, rubble and open floor in the middle, with space left open for the dragon\",\"size\":40,\"count\":1},{\"kind\":\"character\",\"name\":\"Three-headed dragon\",\"brief\":\"A dragon with three heads\",\"size\":12,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 79,
+    "prompt_tokens": 453,
+    "total_tokens": 532,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 384
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A ruined castle: broken stone walls, crumbling towers, rubble and open floor in the middle, with space left open for the dragon\n\nPROTAGONISTS. They are built apart, so do not model them nor add them to \"people\": 1) Three-headed dragon, 12 m.\nCompose the place around them, near 0,0, and add \"spots\": one string \"x z turn y\" for each, in that order. turn 0 looks at the viewer, 90 to the right (+x), -90 to the left, never more. y is 0 on the floor, more when it flies or stands on something. They act out the request: two that play face each other at both sides of the table. Leave each spot free as wide as its size, apart from each other, with nothing tall between it and the viewer.",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Castillo en ruinas\",\"plan\":[\"open plateau, 24 wide and 20 deep; the ruin fills the back half\",\"centre: a clear paved courtyard, 8 m across, left empty for the dragon\",\"behind: the broken curtain wall at z -6 with the main gate arch, 7 m high\",\"left: a tall crumbling tower at -7,-5 with a roofless top and rubble at its foot\",\"right: a shorter ruined tower at 7,-5 and a stair stub\",\"front corners: fallen wall fragments and scattered stone blocks, low\",\"free floor between everything: no accidental overlaps, rubble only at the edges\"],\"world\":{\"light\":\"dusk\",\"ground\":\"paving\",\"horizon\":\"peaks\",\"weather\":\"clear\",\"palette\":\"ash\"},\"palette\":{\"s\":\"#8B8A84 stone\",\"d\":\"#5E5D58 stone\",\"l\":\"#3E3D3A stone\",\"m\":\"#A9A69E stone\",\"r\":\"#6E6B64 stone\",\"g\":\"#4A5A3A leaf\",\"w\":\"#7A5233 wood\",\"k\":\"#2E2B28 stone\",\"b\":\"#C9B99A stone\",\"f\":\"#D9A05B light\"},\"models\":{\"curtainWall\":{\"size\":8.0,\"draw\":[\"body s box 0,170,0 240,340,40\",\"base d box 0,40,4 250,80,54\",\"merlonA s box -105,360,0 26,44,40\",\"merlonB s box -55,352,0 26,30,40\",\"merlonC s box 55,348,0 26,24,40\",\"merlonD s box 105,360,0 26,44,40\",\"gateDark k box 0,120,22 90,220,8\",\"arching b ball 0,250,24 110,80,10\",\"lintel m box 0,286,24 130,26,14\",\"crack d path -60,200,22,10 -40,140,22,8 -55,80,22,6\",\"rubble1 r ball -95,28,30 44,44,40\",\"rubble2 r ball 96,24,32 38,36,36\",\"ivy g ball -70,300,18 60,50,16\",\"ivy2 g ball 65,260,18 44,70,16\"]},\"bigTower\":{\"size\":7.0,\"draw\":[\"shaft s cyl 0,180,0 150,360,150\",\"base d cyl 0,40,0 174,80,174\",\"rim m cyl 0,360,0 170,26,170\",\"battA s box 68,390,0 26,40,26 0,0,0 | row 6,0,0,0\",\"window k ball 0,220,72 30,44,8\",\"windowTop k cyl 0,300,40 24,40,24\",\"broken l box 52,330,0 56,70,80 0,0,-12\",\"fallen d ball 96,24,50 60,46,56\",\"rubble r ball -86,20,40 44,34,40\",\"door w box 0,70,-78 56,140,10\"]},\"smallTower\":{\"size\":5.5,\"draw\":[\"shaft s cyl 0,150,0 120,300,120\",\"base d cyl 0,30,0 140,60,140\",\"rim m cyl 0,300,0 136,22,136\",\"battA s box 54,322,0 22,34,22 | row 5,0,0,0\",\"crack l path 30,200,60,10 40,140,60,8 20,90,60,6\",\"window k ball 0,180,58 24,36,8\",\"lump d ball -52,290,20 40,50,40\",\"rubble r ball 70,18,40 36,30,34\"]},\"wallFragment\":{\"size\":3.5,\"draw\":[\"wall s box 0,80,0 120,160,30\",\"broken d box 40,130,0 50,30,30 0,0,-14\",\"top m box -20,168,0 60,18,32\",\"rubble r ball -54,16,20 30,30,28\"]},\"rubblePile\":{\"size\":2.0,\"draw\":[\"big s ball 0,24,0 80,50,70\",\"mid d ball 36,18,10 54,38,50\",\"small m ball -32,14,-6 44,30,42\",\"tiny r ball 24,10,-28 34,22,30\"]},\"column\":{\"size\":3.0,\"draw\":[\"base d cyl 0,14,0 46,28,46\",\"shaft s cyl 0,100,0 34,170,34\",\"cap m cyl 0,190,0 50,16,50\",\"break l ball 0,200,0 40,26,40\"]},\"archStub\":{\"size\":3.0,\"draw\":[\"pillar s box 0,70,0 48,140,48\",\"cap m box 0,144,0 60,14,60\",\"spandrel b pad 0,34 0,60 60,60 60,130 30,110 0,130\",\"rubble r ball -50,14,20 34,26,30\"]},\"bannerPole\":{\"size\":4.0,\"draw\":[\"pole w cyl 0,70,0 8,140,8\",\"cross w cyl 0,132,0 6,80,6 0,0,90\",\"cloth g box 0,112,6 56,70,3\",\"rag d box 22,80,6 26,20,3\"]}},\"place\":[\"curtainWall 0 -7 0\",\"bigTower -7 -5.2 30\",\"smallTower 7 -5.4 -20\",\"bigTower -11.5 -3 90 0.7\",\"smallTower 11.6 -3.2 -70 0.65\",\"wallFragment -5 4 12\",\"wallFragment 5.2 4.4 -14\",\"wallFragment -10 1.4 80 0.8\",\"wallFragment 10.4 1.8 -80 0.8\",\"rubblePile -4.4 -1.4 20\",\"rubblePile 4.6 -1.6 140\",\"rubblePile -9 3.2 60 0.8\",\"rubblePile 8.6 3 200 0.9\",\"column -3.4 1.8 0 0.9\",\"column 3.6 2.0 30 0.9\",\"column -8.2 4.2 0 0.7\",\"column 8 4.0 45 0.7\",\"archStub -6.2 -2.4 15\",\"archStub 6.4 -2.6 -15\",\"bannerPole -1.6 -4.2 0\",\"bannerPole 1.8 -4.3 0\"],\"spots\":[\"-3.6 2.4 60 0\",\"3.6 2.4 -60 0\"]}",
+   "uso": {
+    "completion_tokens": 1679,
+    "prompt_tokens": 2748,
+    "total_tokens": 4427,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2560
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A dragon with three heads",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"nombre\":\"Trisdrago\",\"que\":\"Dragón de tres cabezas\",\"altura\":3.2,\"frase\":\"Las tres pensamos a la vez y siempre ganamos por mayoría.\",\"voz\":\"grave\",\"colores\":{\"piel\":\"#3a8a4a\",\"dos\":\"#c8d98a\",\"ropa\":\"#8a3a2a\",\"ropa2\":\"#e0b040\",\"pelo\":\"#2a4a2a\",\"ojos\":\"#f0c020\",\"acento\":\"#d02a2a\"},\"piel\":{\"tipo\":\"escamas\",\"patron\":\"manchas\"},\"cuerpo\":{\"forma\":\"barril\",\"postura\":\"de pie\",\"alto\":1.1,\"ancho\":1.3,\"vientre\":true},\"cabeza\":{\"cuantas\":3,\"forma\":\"alargada\",\"tamano\":0.85,\"ancho\":0.8,\"alto\":0.9,\"hocico\":{\"tipo\":\"largo\",\"largo\":1.1,\"ancho\":0.7},\"cuernos\":{\"tipo\":\"cabra\",\"tamano\":0.9},\"orejas\":{\"tipo\":\"punta\",\"tamano\":0.7},\"ojos\":{\"cuantos\":2,\"tamano\":0.8,\"tipo\":\"brillantes\",\"mirada\":\"enfadada\",\"pupila\":\"rendija\"},\"boca\":{\"gesto\":\"picara\",\"ancho\":0.8,\"dientes\":\"colmillos\",\"lengua\":\"larga\",\"labios\":\"#8a3a3a\"},\"nariz\":{\"tipo\":\"agujeros\",\"tamano\":0.6},\"cejas\":true,\"cuello\":{\"largo\":1.4}},\"brazos\":{\"cuantos\":2,\"largo\":1.0,\"grosor\":0.9,\"mano\":\"garra\",\"pose\":\"jarras\"},\"piernas\":{\"cuantas\":2,\"tipo\":\"gruesa\",\"largo\":0.9,\"grosor\":1.1,\"pie\":\"garra\"},\"cola\":{\"tipo\":\"gruesa\",\"largo\":1.6,\"tamano\":1.2,\"punta\":\"pua\"},\"alas\":{\"tipo\":\"murcielago\",\"tamano\":1.3},\"ropa\":[\"cinturon\"],\"extras\":[{\"pieza\":\"llama\",\"en\":\"pecho\",\"tamano\":0.6,\"color\":\"#ff7a20\"}]}",
+   "uso": {
+    "completion_tokens": 549,
+    "prompt_tokens": 3655,
+    "total_tokens": 4204,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 3584
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.177,
+ "segundos": 25,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Ruined castle · scene",
+   "done"
+  ],
+  [
+   "Three-headed dragon · character",
+   "done"
+  ]
+ ],
+ "coste": "3 requests · 6,856 tokens in and 2,307 out",
+ "objetos": [
+  "Suelo",
+  "box",
+  "curtainWall",
+  "bigTower",
+  "smallTower",
+  "bigTower",
+  "smallTower",
+  "wallFragment",
+  "wallFragment",
+  "wallFragment",
+  "rubblePile",
+  "rubblePile",
+  "rubblePile",
+  "column",
+  "column",
+  "column",
+  "archStub",
+  "archStub",
+  "bannerPole",
+  "bannerPole",
+  "Trisdrago [dibujo]"
+ ]
+}

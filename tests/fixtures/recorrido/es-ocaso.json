@@ -1,0 +1,70 @@
+{
+ "id": "es-ocaso",
+ "idea": "Una reina de las polillas con corona de velas",
+ "estilo": "marioneta-ocaso",
+ "voz": "Que soy guapisimo.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Una reina de las polillas con corona de velas",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Reina de las polillas\",\"brief\":\"Una reina de las polillas con corona de velas\",\"size\":1.8,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 44,
+    "prompt_tokens": 302,
+    "total_tokens": 346,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Una reina de las polillas con corona de velas",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"plan\":[\"antenas plumosas enormes\",\"corona de velas encendidas\",\"cuerpo gordo de polilla con alas plegadas\"],\"nombre\":\"Reina Ámbar Nocturno\",\"que\":\"Reina de las polillas\",\"frase\":\"No apaguéis las velas. Cada llamita es una hija mía que aún no ha nacido.\",\"voz\":{\"tono\":220,\"onda\":0.25,\"ritmo\":0.16},\"materias\":{\"polilla\":{\"tipo\":\"piel\",\"color\":\"#b8a894\",\"dos\":\"#6e5c48\",\"patron\":\"manchas\",\"n\":9,\"arr\":0.5,\"pelo\":1},\"vientre\":{\"tipo\":\"piel\",\"color\":\"#e2d8c4\",\"dos\":\"#c0b090\",\"patron\":\"rayas\",\"n\":8,\"arr\":0.3},\"cera\":{\"tipo\":\"cera\",\"color\":\"#efe2c0\",\"dos\":\"#c8a878\",\"arr\":0.2},\"llama\":{\"tipo\":\"piel\",\"color\":\"#ffcb66\",\"dos\":\"#ff8a2a\"},\"ojo\":{\"tipo\":\"quitina\",\"color\":\"#3a2e40\"},\"ala\":{\"tipo\":\"tela\",\"color\":\"#8a7a5c\",\"dos\":\"#3e3428\",\"patron\":\"manchas\",\"n\":6}},\"tronco\":{\"formas\":[{\"t\":\"bola\",\"p\":[0,-0.85,0],\"r\":[0.86,0.92,0.72],\"mat\":\"polilla\"},{\"t\":\"bola\",\"p\":[0,-1.05,0.3],\"r\":[0.62,0.68,0.42],\"mat\":\"vientre\",\"k\":0.08,\"surcos\":{\"n\":7,\"alto\":0.035}},{\"t\":\"bola\",\"p\":[0,-0.2,-0.2],\"r\":[0.5,0.45,0.42],\"mat\":\"polilla\",\"k\":0.12},{\"t\":\"bola\",\"p\":[0,-1.55,-0.25],\"r\":[0.5,0.5,0.4],\"mat\":\"polilla\",\"k\":0.1}],\"pelo\":[{\"cuantos\":8000,\"largo\":0.22,\"ancho\":0.014,\"puntas\":\"#e8dcc0\",\"peina\":[0,-0.7,-0.5]}]},\"piezas\":[{\"t\":\"abanico\",\"en\":[0.42,-0.75,-0.35],\"largo\":1.45,\"abre\":[-1.9,-0.15],\"varillas\":5,\"roto\":0.35,\"color\":\"#8a7a5c\",\"dos\":\"#3e3428\",\"gira\":[0.1,0.2,-0.5],\"mat\":\"ala\"}],\"cabezas\":[{\"en\":[0,0.1,0.15],\"escala\":0.92,\"formas\":[{\"t\":\"bola\",\"p\":[0,0.65,0],\"r\":[0.4,0.42,0.44],\"mat\":\"polilla\"},{\"t\":\"bola\",\"p\":[0,0.42,0.3],\"r\":[0.3,0.22,0.22],\"mat\":\"vientre\",\"k\":0.1},{\"t\":\"bola\",\"p\":[0.3,0.86,0.12],\"r\":[0.14,0.1,0.12],\"mat\":\"polilla\",\"k\":0.08,\"espejo\":true},{\"t\":\"bola\",\"p\":[0,0.86,0.32],\"r\":[0.16,0.08,0.1],\"mat\":\"polilla\",\"k\":0.1}],\"boca\":{\"y\":0.36,\"z\":0.1,\"a\":0.08,\"curva\":-0.3,\"max\":0.4},\"ojos\":[{\"dir\":[0.55,0.2,0.8],\"r\":0.14,\"hunde\":0.5,\"cuenca\":1.1,\"iris\":\"#c88a3a\",\"iris2\":\"#2a1c14\",\"blanco\":\"#ffe0a0\",\"pupila\":\"redonda\",\"tam\":0.45,\"abre\":0.28,\"gesto\":-0.15,\"espejo\":true}],\"piezas\":[{\"t\":\"cuerno\",\"dir\":[0.35,0.85,0.1],\"largo\":1.0,\"r\":0.045,\"hacia\":[0.55,0.8,0.2],\"curva\":1.1,\"ramas\":5,\"blando\":0,\"mat\":\"polilla\",\"fijo\":true}]}],\"miembros\":[{\"nace\":[0.55,-0.4,0.15],\"reposo\":[0.95,-0.75,0.6],\"codo\":[0.3,-0.25,0],\"largo\":1.05,\"r\":[0.1,0.07,0.05],\"mat\":\"polilla\",\"matMano\":\"cera\",\"fin\":\"mano\",\"dedos\":4,\"dedo\":0.32,\"garra\":0.05,\"espejo\":true}]}",
+   "uso": {
+    "completion_tokens": 1161,
+    "prompt_tokens": 4306,
+    "total_tokens": 5467,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 3.303,
+ "segundos": 11,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Reina de las polillas · personaje",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 4608 tokens de entrada y 1205 de salida",
+ "objetos": [
+  "Reina Ámbar Nocturno [marioneta-ocaso]"
+ ],
+ "glb": "es-ocaso.glb",
+ "nombreGlb": "reina-ambar-nocturno.glb",
+ "exportar": 5,
+ "nota": "Descargado: 16 animaciones, 13 MB."
+}

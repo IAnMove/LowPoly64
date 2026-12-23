@@ -1,0 +1,90 @@
+{
+ "id": "es-mercado",
+ "idea": "Un mercado nocturno con lluvia",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Un mercado nocturno con lluvia",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"scene\",\"name\":\"Mercado nocturno lluvioso\",\"brief\":\"Un mercado nocturno con lluvia: puestos de mercado, suelo mojado y reflejos, luz de farolillos y lluvia cayendo\",\"size\":30,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 67,
+    "prompt_tokens": 454,
+    "total_tokens": 521,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 384
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Un mercado nocturno con lluvia",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Mercado nocturno bajo la lluvia\",\"plan\":[\"Open plaza 16 wide and 13 deep, wet paving, night rain with a modern city horizon\",\"Centre: a striped market stall lit by warm lanterns at 0,-0.5\",\"Left: a second produce stall at -3.6,0.8 and a lamp at -5.8,-1\",\"Right: a food cart with umbrella at 3.6,1.2 and a lamp at 6,-1.2\",\"Behind: a short row of stalls and lamps along z -4 to -6\",\"Front: puddles, crates and a low bench at the edges, leaving the centre clear\"],\"world\":{\"light\":\"night\",\"ground\":\"paving\",\"horizon\":\"city\",\"weather\":\"rain\",\"palette\":\"neon\"},\"palette\":{\"a\":\"#B8322A cloth\",\"c\":\"#E8D9B8 cloth\",\"w\":\"#7A5233 wood\",\"k\":\"#3B2A20 wood\",\"d\":\"#8E4322 cloth\",\"f\":\"#FFD27A light\",\"g\":\"#4E7A46 leaf\",\"o\":\"#D9773A paint\",\"m\":\"#3E6E8E metal\",\"s\":\"#8A8C8F stone\",\"b\":\"#2B2B30 rubber\"},\"models\":{\"stall\":{\"size\":2.8,\"draw\":[\"base w box 0,34,0 118,68,82\",\"counter c box 0,70,4 124,10,88\",\"roof a pad -4,24 -64,40 -64,84 64,84 64,40\",\"roof2 w cyl 0,86,0 6,118,6 0,0,90\",\"post* k cyl 56,60,-34 7,120,7\",\"post2* k cyl 56,60,34 7,120,7\",\"lantern f ball -38,78,36 14,18,14\",\"lantern2 f ball 0,82,36 14,18,14\",\"lantern3 f ball 38,78,36 14,18,14\",\"crate w box -32,82,0 30,24,34\",\"crate2 w box 0,82,0 30,24,34\",\"crate3 w box 32,82,0 30,24,34\",\"vegA g ball -32,96,0 18,10,18\",\"vegB g ball -2,96,2 18,10,18\",\"vegC o ball 34,96,0 18,10,18\",\"bag c box 66,18,0 18,28,26\",\"sign c box 0,104,0 76,14,4\"]},\"foodcart\":{\"size\":2.4,\"draw\":[\"body m box 0,68,0 60,96,44\",\"top w box 0,118,0 68,10,50\",\"wheel* b cyl 44,32,-30 28,10,28 90,0,0\",\"wheel2 b cyl -44,32,-30 28,10,28 90,0,0\",\"handle k path -30,106,22,4 26,116,22,4\",\"pot s cyl 0,126,0 24,18,24\",\"steam d ball 0,140,0 16,14,16\",\"plate w box 0,76,24 48,4,14\",\"bowl o cyl -14,80,26 14,12,14\",\"bowl2 o cyl 14,80,26 14,12,14\",\"lantern f ball 0,150,0 12,16,12\"]},\"lamp\":{\"size\":3.6,\"draw\":[\"base b cyl 0,10,0 26,20,26\",\"pole m cyl 0,60,0 10,110,10\",\"arm k box 10,112,0 24,6,6\",\"head m cone 0,128,0 30,26,30 180,0,0\",\"globe f ball 0,140,0 22,26,22\",\"glow f ball 0,128,0 36,20,36\"]},\"umbrella\":{\"size\":2.0,\"draw\":[\"pole k cyl 0,54,0 6,108,6\",\"canopy o cone 0,122,0 118,46,118\",\"tier f cone 0,136,0 80,30,80\",\"tip m cyl 0,150,0 4,14,4\"]},\"crate\":{\"size\":0.8,\"draw\":[\"box w box 0,30,0 86,60,86\",\"lid k box 0,62,0 92,6,92\",\"stripe s box 0,32,43 78,6,4\",\"stripe2 s box 43,32,0 6,6,78\",\"handle k path -16,66,0,3 16,66,0,3\"]},\"puddle\":{\"size\":1.6,\"draw\":[\"water m padxz 2 0,0 -40,-8 -20,-30 14,-34 38,-16 36,10 12,28 -18,26\",\"shine f box 0,2,-4 18,2,8\",\"edge s box -30,2,-14 4,2,18 0,0,20\",\"edge2 s box 28,2,10 4,2,20 0,0,-30\"]},\"bench\":{\"size\":2.0,\"draw\":[\"seat w box 0,58,0 118,10,34\",\"leg* k box 46,30,0 10,60,30\",\"back w box 0,86,-15 118,12,8\",\"arm m box 54,68,0 6,8,36\",\"arm2 m box -54,68,0 6,8,36\"]},\"plant\":{\"size\":1.2,\"draw\":[\"pot o cyl 0,18,0 34,36,34\",\"rim o cyl 0,36,0 40,6,40\",\"leafA g ball 0,64,0 46,42,46\",\"leafB g ball 18,56,14 30,32,30\",\"leafC g ball -16,58,-12 30,30,30\",\"stem k cyl 0,48,0 5,24,5\"]},\"sign\":{\"size\":1.4,\"draw\":[\"board w box 0,60,0 104,40,6\",\"frame k box 0,60,-3 108,44,4\",\"post* k cyl 40,30,0 6,60,6\",\"lamp f ball 0,90,0 20,10,10\",\"bulb f ball -30,88,4 8,8,8\",\"bulb2 f ball 30,88,4 8,8,8\"]}},\"place\":[\"stall 0 -0.5 0\",\"stall -3.8 0.9 10 0.95\",\"foodcart 3.9 1.1 -12\",\"stall 3.2 -4.6 5 1.05\",\"stall -3.2 -4.8 -8\",\"lamp -6 -1 0\",\"lamp 6 -1.2 15\",\"lamp -2.4 -6 0 1.1\",\"lamp 2.8 -6 20 0.9\",\"umbrella 6.4 3 0 0.9\",\"umbrella 3.6 1.5 20 1.05 1.6\",\"crate -5.8 2.6 10\",\"crate -4.9 3.2 -15 0.9\",\"crate 6.6 2.2 30 0.8\",\"crate 5.6 4.4 0 0.7\",\"puddle -1.8 4.2 0 1.2\",\"puddle 2.2 4.8 70 1.0\",\"puddle -5 4.8 -20 0.8\",\"bench -7 3.6 10\",\"bench 7.2 1.8 -20 0.9\",\"plant -7.4 1.4 0 1.1\",\"plant 7.4 3.8 40 1.0\",\"plant -6.6 -4 0 1.2\",\"plant 6.2 -4.6 30 0.9\",\"sign 0 -7.2 0 1.0\"]}",
+   "uso": {
+    "completion_tokens": 1934,
+    "prompt_tokens": 2578,
+    "total_tokens": 4512,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.579,
+ "segundos": 29,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Mercado nocturno lluvioso · escena",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 3032 tokens de entrada y 2001 de salida",
+ "objetos": [
+  "Suelo",
+  "box",
+  "stall",
+  "stall",
+  "foodcart",
+  "stall",
+  "stall",
+  "lamp",
+  "lamp",
+  "lamp",
+  "lamp",
+  "umbrella",
+  "umbrella",
+  "crate",
+  "crate",
+  "crate",
+  "crate",
+  "puddle",
+  "puddle",
+  "puddle",
+  "bench",
+  "bench",
+  "plant",
+  "plant",
+  "plant",
+  "plant",
+  "sign"
+ ]
+}

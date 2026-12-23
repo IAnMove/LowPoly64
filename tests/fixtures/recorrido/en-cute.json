@@ -1,0 +1,72 @@
+{
+ "id": "en-cute",
+ "en": 1,
+ "idea": "A shy dragon who sells ice cream",
+ "estilo": "marioneta-cute",
+ "voz": "Gorgeous I know.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A shy dragon who sells ice cream",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Shy Dragon Vendor\",\"brief\":\"A shy dragon who sells ice cream\",\"size\":2.5,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 37,
+    "prompt_tokens": 297,
+    "total_tokens": 334,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A shy dragon who sells ice cream",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"plan\":[\"cono de helado grande en la espalda\",\"dragón redondo con alas pequeñas\",\"bola de helado con cucurucho\"],\"nombre\":\"Heladón\",\"que\":\"Dragón heladero tímido\",\"frase\":\"¿Quieres un helado? Solo tengo de nube... y me da vergüenza cobrarte.\",\"voz\":{\"tono\":280,\"onda\":0.45,\"ritmo\":0.17},\"materias\":{\"piel\":{\"tipo\":\"peluche\",\"color\":\"#8fd6c8\"},\"vientre\":{\"tipo\":\"peluche\",\"color\":\"#fff1c9\"},\"ala\":{\"tipo\":\"fieltro\",\"color\":\"#ffb36b\"},\"helado\":{\"tipo\":\"peluche\",\"color\":\"#ffd9ef\",\"dos\":\"#ffffff\",\"patron\":\"lunares\",\"n\":6},\"cono\":{\"tipo\":\"galleta\",\"color\":\"#e0a35a\"},\"cuerno\":{\"tipo\":\"fieltro\",\"color\":\"#fff1c9\"},\"lengua\":{\"tipo\":\"fieltro\",\"color\":\"#ff8a9a\"}},\"tronco\":{\"formas\":[{\"t\":\"bola\",\"p\":[0,0,-0.05],\"r\":[0.4,0.36,0.44],\"mat\":\"piel\"},{\"t\":\"bola\",\"p\":[0,-0.02,0.28],\"r\":[0.26,0.28,0.16],\"mat\":\"vientre\",\"k\":0.03},{\"t\":\"copa\",\"p\":[0,0.58,-0.18],\"r\":[0.07,0.17],\"alto\":0.4,\"redondo\":0.04,\"mat\":\"cono\",\"k\":0.02},{\"t\":\"bola\",\"p\":[0,1.0,-0.18],\"r\":[0.21,0.19,0.21],\"mat\":\"helado\",\"k\":0.02},{\"t\":\"bola\",\"p\":[0.07,1.12,-0.16],\"r\":0.09,\"mat\":\"helado\",\"k\":0.03}]},\"piezas\":[{\"en\":\"espalda\",\"espejo\":true,\"gira\":[0,-28,14],\"formas\":[{\"t\":\"silueta\",\"fig\":\"ala\",\"p\":[0,0.12,0],\"r\":0.3,\"grosor\":0.05,\"mat\":\"ala\"}],\"blando\":0.8}],\"cabezas\":[{\"escala\":0.95,\"delante\":0.12,\"formas\":[{\"t\":\"bola\",\"p\":[0,0.42,0],\"r\":[0.47,0.43,0.44],\"mat\":\"piel\"},{\"t\":\"bola\",\"p\":[0,0.3,0.36],\"r\":[0.24,0.17,0.15],\"mat\":\"vientre\",\"k\":0.04}],\"boca\":{\"forma\":\"sonrisa\",\"y\":0.3,\"ancho\":0.08,\"curva\":0.55},\"ojos\":[{\"dir\":[0.52,0.0,0.85],\"r\":0.12,\"iris\":\"#ffb36b\",\"iris2\":\"#2a1a10\",\"abre\":0.72,\"espejo\":true}],\"rubor\":{\"dir\":[0.68,-0.22,0.7],\"r\":0.09,\"color\":\"#ff9aa8\"},\"piezas\":[{\"en\":\"coronilla\",\"espejo\":true,\"gira\":[0,0,18],\"formas\":[{\"t\":\"hueso\",\"a\":[0,0,0],\"b\":[0.02,0.2,-0.06],\"r\":[0.07,0.02],\"mat\":\"cuerno\"}],\"blando\":0.4}]}],\"miembros\":[{\"pieza\":\"brazo\",\"largo\":0.26,\"r\":[0.08,0.07],\"mat\":\"piel\",\"matMano\":\"piel\",\"fin\":\"manopla\",\"pose\":\"frente\"},{\"pieza\":\"pierna\",\"alto\":0.15,\"r\":[0.1,0.09],\"mat\":\"piel\",\"matMano\":\"piel\",\"fin\":\"pie\"},{\"pieza\":\"cola\",\"largo\":0.5,\"r\":[0.09,0.04],\"mat\":\"piel\",\"matPunta\":\"ala\",\"fin\":\"pompon\"}]}",
+   "uso": {
+    "completion_tokens": 967,
+    "prompt_tokens": 3691,
+    "total_tokens": 4658,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 3584
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.28,
+ "segundos": 14,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Shy Dragon Vendor · character",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 3,988 tokens in and 1,004 out",
+ "objetos": [
+  "Heladón [marioneta-cute]"
+ ],
+ "glb": "en-cute.glb",
+ "nombreGlb": "heladon.glb",
+ "exportar": 4,
+ "nota": "Downloaded: 16 animations, 12.8 MB."
+}

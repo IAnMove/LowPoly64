@@ -1,0 +1,64 @@
+{
+ "id": "en-ogre",
+ "en": 1,
+ "idea": "An ogre with two heads and four arms",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "An ogre with two heads and four arms",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Two-headed ogre\",\"brief\":\"An ogre with two heads and four arms\",\"size\":2.5,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 39,
+    "prompt_tokens": 454,
+    "total_tokens": 493,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "An ogre with two heads and four arms",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"nombre\":\"Bruto Doble\",\"que\":\"Ogro de dos cabezas\",\"altura\":2.6,\"frase\":\"Una cabeza piensa en la cena y la otra también. Por eso tenemos cuatro manos: para pedir y para repetir.\",\"voz\":\"muy grave\",\"colores\":{\"piel\":\"#6a8f4a\",\"dos\":\"#d9c98a\",\"ropa\":\"#7a4a2a\",\"ropa2\":\"#c0392b\",\"pelo\":\"#2a1e14\",\"ojos\":\"#f0c030\",\"acento\":\"#c0392b\"},\"piel\":{\"tipo\":\"cuero\",\"patron\":\"manchas\"},\"cuerpo\":{\"forma\":\"forzudo\",\"postura\":\"de pie\",\"alto\":1.1,\"ancho\":1.5,\"barriga\":0.6},\"cabeza\":{\"forma\":\"cuadrada\",\"tamano\":1,\"ancho\":1.2,\"alto\":1.1,\"cuantas\":2,\"ojos\":{\"cuantos\":2,\"tamano\":0.8,\"tipo\":\"hundidos\",\"mirada\":\"enfadada\",\"pupila\":\"redonda\"},\"nariz\":{\"tipo\":\"chata\",\"tamano\":1.3},\"orejas\":{\"tipo\":\"punta\",\"tamano\":1.2},\"boca\":{\"gesto\":\"picara\",\"ancho\":1.3,\"dientes\":\"colmillos\",\"labios\":\"#4a5a30\"},\"cejas\":true,\"barba\":\"corta\",\"mofletes\":true,\"verrugas\":true},\"brazos\":{\"cuantos\":4,\"largo\":1,\"grosor\":1.3,\"mano\":\"mano\",\"pose\":\"jarras\"},\"piernas\":{\"cuantas\":2,\"tipo\":\"gruesa\",\"largo\":0.7,\"grosor\":1.2,\"pie\":\"pie\"},\"ropa\":[{\"tipo\":\"chaleco\",\"color\":\"#7a4a2a\"},{\"tipo\":\"cinturon\",\"color\":\"#c0392b\"},{\"tipo\":\"bermudas\",\"color\":\"#4a3a2a\"}],\"extras\":[{\"pieza\":\"libre\",\"que\":\"maza de piedra\",\"en\":\"mano\",\"tamano\":1.1,\"formas\":[{\"t\":\"hueso\",\"a\":[0,-0.7,0],\"b\":[0,0.2,0],\"r\":[0.08,0.08],\"color\":\"#6b4a2a\",\"tipo\":\"madera\"},{\"t\":\"bola\",\"p\":[0,0.4,0],\"r\":[0.35,0.35,0.35],\"color\":\"#8a8a8a\",\"tipo\":\"piedra\"},{\"t\":\"anillo\",\"p\":[0,0.15,0],\"R\":0.12,\"r\":0.04,\"eje\":\"y\",\"color\":\"#c0392b\",\"tipo\":\"metal\"}]}]}",
+   "uso": {
+    "completion_tokens": 660,
+    "prompt_tokens": 3659,
+    "total_tokens": 4319,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 3584
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 1.981,
+ "segundos": 11,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Two-headed ogre · character",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 4,113 tokens in and 699 out",
+ "objetos": [
+  "Bruto Doble [dibujo]"
+ ]
+}

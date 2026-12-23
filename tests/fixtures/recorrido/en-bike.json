@@ -1,0 +1,65 @@
+{
+ "id": "en-bike",
+ "en": 1,
+ "idea": "A rusty flying motorbike",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A rusty flying motorbike",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"object\",\"name\":\"Rusty flying motorbike\",\"brief\":\"A motorbike with a rusty surface that flies, with flying mechanism\",\"size\":2.2,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 47,
+    "prompt_tokens": 451,
+    "total_tokens": 498,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A rusty flying motorbike",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Rusty flying motorbike\",\"plan\":[\"side to the viewer, front at +x; whole x -66..66, y 0..46, z -22..22\",\"chassis x -56..40, y 12..26, z -16..16\",\"front forks and nose x 36..66, y 6..44\",\"fuel tank x -8..30, y 26..42, z -14..14\",\"seat and saddle x -54..-6, y 26..36\",\"rear wheel and front wheel y 0..30, joined to chassis\",\"jet pods x -60..-20, y 14..32, z 16..26 both sides, on the chassis\",\"handlebar x 30..40, y 42..46, z -22..22\"],\"palette\":{\"r\":\"#8B4513 paint\",\"o\":\"#C97B3A paint\",\"d\":\"#5A3820 metal\",\"k\":\"#222222 rubber\",\"m\":\"#9AA0A6 metal\",\"g\":\"#7FB2CC glass\",\"y\":\"#D9B24A metal\"},\"draw\":[\"wheelR k cyl -36,15,0 30,10,30 90,0,0\",\"hubR m cyl -36,15,0 12,14,12 90,0,0\",\"wheelF k cyl 44,15,0 30,10,30 90,0,0\",\"hubF m cyl 44,15,0 12,14,12 90,0,0\",\"frame r box -8,20,0 92,12,22\",\"belly d box 4,14,0 60,10,18\",\"fork* m box 42,26,14 8,36,6 0,0,12\",\"handle m box 34,44,0 30,4,26 0,0,0\",\"grip* k box 34,44,20 10,5,8\",\"tank o ball 6,34,0 40,18,26\",\"tanker r box -18,30,0 26,16,22\",\"seat d pad -30,28,0 -34,34 -26,38 12,38 16,30 6,26 -22,26\",\"exhaust m cyl -20,18,14 44,8,8 0,0,90\",\"muffler* d cyl -42,18,14 26,10,10 0,0,90\",\"jet* d cyl -44,22,20 36,12,12 0,0,90\",\"jetTip* y cyl -62,22,20 10,8,8 0,0,90\",\"wing* o pad -6,14 30,18 24,28 -6,30 -30,28 -38,20 | row 1,0,0,0\",\"nose o cone 52,22,0 26,26,20 90,0,0\",\"lamp y ball 60,24,0 10,10,10\",\"panel g box 12,34,10 16,6,2 | border m 3,1\",\"rust r box -46,22,0 10,4,18\",\"rust2 r box 24,14,8 14,4,2\",\"bolt* m ball 42,30,18 5,5,5\",\"bolt2 m ball -20,26,16 5,5,5\",\"pipe m path 20,30,-12,3 -10,40,-16,3 -34,34,-18,3\",\"tankCap y cyl 4,42,0 8,3,8\"]}",
+   "uso": {
+    "completion_tokens": 816,
+    "prompt_tokens": 2254,
+    "total_tokens": 3070,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2048
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.423,
+ "segundos": 10,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Rusty flying motorbike · object",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 2,705 tokens in and 863 out",
+ "objetos": [
+  "Rusty flying motorbike"
+ ]
+}

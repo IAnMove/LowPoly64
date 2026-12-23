@@ -1,0 +1,71 @@
+{
+ "id": "en-crypt",
+ "en": 1,
+ "idea": "A grumpy vampire librarian",
+ "estilo": "marioneta-cripta",
+ "voz": "Gorgeous I know.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A grumpy vampire librarian",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"grumpy vampire librarian\",\"brief\":\"A grumpy vampire librarian\",\"size\":1.8,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 35,
+    "prompt_tokens": 295,
+    "total_tokens": 330,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A grumpy vampire librarian",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"plan\":[\"libro enorme abierto como pecho\",\"aletas de murciélago plegadas como capa\",\"ojos hundidos con colmillos y monóculo\"],\"nombre\":\"Doña Clemencia Codón\",\"que\":\"Bibliotecaria veterana del turno noche\",\"frase\":\"Silencio. Y devuelve el tomo antes del alba, o lo devuelvo yo por ti.\",\"voz\":{\"tono\":88,\"onda\":0.22,\"ritmo\":0.15},\"materias\":{\"piel\":{\"tipo\":\"piel\",\"color\":\"#c9c2b6\",\"dos\":\"#8a7f74\",\"patron\":\"manchas\",\"n\":5,\"arr\":0.7},\"capa\":{\"tipo\":\"tela\",\"color\":\"#3a1f3c\",\"dos\":\"#1c1020\",\"patron\":\"rayas\",\"n\":7,\"arr\":0.2},\"pagina\":{\"tipo\":\"hueso\",\"color\":\"#e6dcc0\",\"dos\":\"#b9a77c\",\"arr\":0.5},\"cuero\":{\"tipo\":\"cuero\",\"color\":\"#5a2a24\",\"dos\":\"#2a1412\",\"arr\":0.4},\"colmillo\":{\"tipo\":\"hueso\",\"color\":\"#f0ead6\",\"dos\":\"#b8ae90\"},\"laton\":{\"tipo\":\"metal\",\"color\":\"#8a7440\",\"dos\":\"#4a3c1c\"},\"ojo\":{\"tipo\":\"humeda\",\"color\":\"#7a2230\"}},\"tronco\":{\"formas\":[{\"t\":\"caja\",\"p\":[0,-1.0,0],\"r\":[0.7,0.55,0.35],\"mat\":\"cuero\",\"redondo\":0.08},{\"t\":\"caja\",\"p\":[0,-1.0,0.34],\"r\":[0.62,0.48,0.06],\"mat\":\"pagina\",\"k\":0.02},{\"t\":\"hueso\",\"a\":[-0.6,-1.0,0.42],\"b\":[0.6,-1.0,0.42],\"r\":[0.05,0.05],\"mat\":\"cuero\",\"k\":0.02},{\"t\":\"caja\",\"p\":[0,-0.72,-0.2],\"r\":[0.68,0.42,0.1],\"mat\":\"capa\",\"k\":0.06}],\"brocado\":0.5,\"dibujo\":1,\"hilo\":\"#8a7440\"},\"piezas\":[{\"t\":\"abanico\",\"en\":[0.1,-0.35,-0.35],\"largo\":1.6,\"abre\":[0.15,2.6],\"varillas\":9,\"roto\":1,\"color\":\"#3a1f3c\",\"dos\":\"#140c18\",\"gira\":[0.2,0,-0.5]},{\"t\":\"jirones\",\"filas\":3,\"n\":7,\"y0\":-0.6,\"y1\":-1.85,\"largo\":0.7,\"ancho\":0.16,\"colores\":[\"#3a1f3c\",\"#1c1020\",\"#2a1630\"],\"roto\":1,\"ribete\":\"#8a7440\"}],\"cabezas\":[{\"en\":[0,0.15,0.1],\"escala\":0.92,\"vuelve\":0,\"humedo\":0.15,\"formas\":[{\"t\":\"bola\",\"p\":[0,0.65,0],\"r\":[0.4,0.42,0.44],\"mat\":\"piel\"},{\"t\":\"bola\",\"p\":[0,0.3,0.12],\"r\":[0.3,0.28,0.3],\"mat\":\"piel\",\"k\":0.1},{\"t\":\"bola\",\"p\":[0.16,0.76,0.3],\"r\":[0.14,0.06,0.1],\"mat\":\"piel\",\"espejo\":true,\"k\":0.06},{\"t\":\"hueso\",\"a\":[0.1,0.62,0.36],\"b\":[0.13,0.5,0.5],\"r\":[0.05,0.04],\"mat\":\"piel\",\"espejo\":true,\"k\":0.08},{\"t\":\"caja\",\"p\":[0,0.16,0.2],\"r\":[0.14,0.1,0.1],\"mat\":\"piel\",\"redondo\":0.1,\"k\":0.08}],\"boca\":{\"y\":0.3,\"z\":0.08,\"a\":0.1,\"curva\":-0.5,\"max\":0.5},\"dientes\":[{\"n\":2,\"ancho\":0.06,\"largo\":0.18,\"r\":0.022,\"mat\":\"colmillo\",\"abajo\":false}],\"ojos\":[{\"dir\":[0.55,0.2,0.8],\"r\":0.11,\"hunde\":1.6,\"cuenca\":1.9,\"iris\":\"#b04a2a\",\"iris2\":\"#3a1020\",\"blanco\":\"#2a2420\",\"pupila\":\"rendija\",\"tam\":0.45,\"brillo\":0.2,\"abre\":0.22,\"gesto\":-0.4,\"espejo\":true}],\"cuello\":{\"nace\":[0,-0.25,-0.05],\"largo\":0.7,\"r\":[0.2,0.16],\"mat\":\"piel\",\"surcos\":{\"n\":6,\"alto\":0.012}},\"piezas\":[{\"t\":\"anillo\",\"en\":[0.42,0.68,0.36],\"R\":0.13,\"r\":0.022,\"eje\":\"z\",\"mat\":\"laton\",\"fijo\":true}]},{\"en\":[0,0.2,0],\"escala\":1,\"formas\":[{\"t\":\"copa\",\"p\":[0,0.1,0],\"r\":[0.62,0.3],\"alto\":0.5,\"mat\":\"capa\",\"gira\":[0.25,0,0]}],\"boca\":{\"y\":0.1,\"z\":0,\"a\":0.05,\"curva\":0,\"max\":0.3},\"ojos\":[],\"piezas\":[]}],\"miembros\":[{\"nace\":[0.65,-0.3,0.1],\"reposo\":[0.9,-0.7,0.75],\"codo\":[0.25,-0.25,0],\"largo\":1.25,\"r\":[0.12,0.08,0.055],\"mat\":\"capa\",\"matMano\":\"piel\",\"fin\":\"mano\",\"dedos\":4,\"dedo\":0.36,\"garra\":0.1,\"espejo\":true,\"lleva\":{\"formas\":[{\"t\":\"caja\",\"p\":[0,-0.15,0],\"r\":[0.16,0.24,0.05],\"mat\":\"cuero\",\"gira\":[0,0.3,0.2]},{\"t\":\"caja\",\"p\":[0.02,-0.15,0.02],\"r\":[0.14,0.22,0.05],\"mat\":\"pagina\",\"gira\":[0,0.3,0.2],\"k\":0.02},{\"t\":\"hueso\",\"a\":[0.1,-0.32,0.05],\"b\":[0.03,-0.05,0.05],\"r\":[0.022,0.015],\"mat\":\"laton\",\"gira\":[0,0.3,0.2],\"k\":0.01}]}}] }",
+   "uso": {
+    "completion_tokens": 1686,
+    "prompt_tokens": 4299,
+    "total_tokens": 5985,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 4224
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.015,
+ "segundos": 15,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "grumpy vampire librarian · character",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 4,594 tokens in and 1,721 out",
+ "objetos": [
+  "Doña Clemencia Codón [marioneta-cripta]"
+ ],
+ "glb": "en-crypt.glb",
+ "nombreGlb": "dona-clemencia-codon.glb",
+ "exportar": 7,
+ "nota": "Downloaded: 16 animations, 9.2 MB."
+}

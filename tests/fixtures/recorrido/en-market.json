@@ -1,0 +1,90 @@
+{
+ "id": "en-market",
+ "en": 1,
+ "idea": "A night market in the rain",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A night market in the rain",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"scene\",\"name\":\"Rainy night market\",\"brief\":\"A night market in the rain: wet stalls, awnings, puddles, lanterns and warm lights in the dark, with rain falling and open space under the awnings\",\"size\":40,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 66,
+    "prompt_tokens": 451,
+    "total_tokens": 517,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 384
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "A night market in the rain",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Mercado nocturno bajo la lluvia\",\"plan\":[\"open air, 16 wide and 12 deep; the street runs front to back\",\"centre: a lit food stall at 0,-1 with steam and its red awning\",\"left: a row of three stalls with striped awnings at x -4.5, z 0..-5\",\"right: two stalls and stacked crates at x 4.5, z 0..-4\",\"behind: string of lanterns across the street at z -6 and a lamp post at each side\",\"front: low crates and a puddle puddle, nothing tall to hide the central stall\",\"na\",\"na\"],\"world\":{\"light\":\"night\",\"ground\":\"wood\",\"horizon\":\"city\",\"weather\":\"rain\",\"palette\":\"neon\"},\"palette\":{\"w\":\"#6B4A32 wood\",\"k\":\"#3A2A20 wood\",\"r\":\"#C9332C paint\",\"y\":\"#E8B93A cloth\",\"b\":\"#2B4C7E paint\",\"c\":\"#9AA0A6 metal\",\"g\":\"#5A5F63 stone\",\"o\":\"#E0702A light\",\"p\":\"#FFD27A light\",\"s\":\"#2E6E6A paint\",\"f\":\"#8A5A3A wood\"},\"models\":{\"stall\":{\"size\":3.2,\"draw\":[\"legL w cyl -46,40,0 7,80,7\",\"legR w cyl 46,40,0 7,80,7\",\"legBL w cyl -46,40,-44 7,80,7\",\"legBR w cyl 46,40,-44 7,80,7\",\"counter w box 0,82,28 104,8,52\",\"base k box 0,42,30 100,72,40\",\"awning r box 0,104,0 116,8,96 0,0,0\",\"awningFront r box 0,94,50 116,22,4 20,0,0\",\"stripe y box 0,106,-40 116,3,10\",\"stripe2 y box 0,106,10 116,3,10\",\"shelf w box 0,116,-40 100,4,16\",\"pot c cyl -28,100,20 26,26,26\",\"pot2 c cyl 6,100,20 26,26,26\",\"pot3 c cyl 38,100,14 22,26,22\",\"steam p Y 0,116,20,12,12 0,128,24,30,40 0,136,36,22,22\",\"lamp o ball 0,122,-30 16,16,16\",\"lampR o ball -50,100,0 10,10,10\",\"lampL o ball 50,100,0 10,10,10\",\"crate f box -70,12,0 34,24,34\",\"crate2 f box -70,36,0 34,24,34\"]},\"stall2\":{\"size\":2.8,\"draw\":[\"legL w cyl -40,36,0 6,72,6\",\"legR w cyl 40,36,0 6,72,6\",\"legBL w cyl -40,36,-40 6,72,6\",\"legBR w cyl 40,36,-40 6,72,6\",\"counter w box 0,74,24 92,8,48\",\"base k box 0,38,26 88,66,36\",\"awning b box 0,94,0 104,8,88\",\"awningFront b box 0,84,46 104,20,4 20,0,0\",\"stripe y box 0,96,-34 104,3,10\",\"stripe2 y box 0,96,12 104,3,10\",\"lamp o ball 0,108,-26 14,14,14\",\"crate f box -58,11,0 30,22,30\",\"crate2 f box -58,33,0 30,22,30\"]},\"lantern\":{\"size\":0.5,\"draw\":[\"body p ball 0,32,0 44,50,44\",\"cap r cyl 0,58,0 30,8,30\",\"cap2 r cyl 0,64,0 14,6,14\",\"hook c cyl 0,70,0 5,10,5\",\"ring c ring 0,76,0 8,8,4\"]},\"lamp\":{\"size\":4.6,\"draw\":[\"post c cyl 0,58,0 8,116,8\",\"base g cyl 0,5,0 22,10,22\",\"arm c box 14,112,0 30,5,5\",\"lamp o ball 26,100,0 18,20,18\",\"lamp2 o ball 26,100,0 10,12,10\",\"top c cone 0,118,0 10,10,10\"]},\"string\":{\"size\":1.6,\"draw\":[\"wire c cyl 0,40,0 3,120,3 0,0,90\",\"lampA o ball -40,30,0 20,24,20\",\"lampB p ball -14,26,0 20,24,20\",\"lampC o ball 14,26,0 20,24,20\",\"lampD p ball 40,30,0 20,24,20\",\"capA r cyl -40,43,0 10,5,10\",\"capB r cyl 40,43,0 10,5,10\"]},\"crate\":{\"size\":0.8,\"draw\":[\"box f box 0,30,0 80,60,80\",\"band k box 0,30,0 84,8,84\",\"band2 k box 0,30,0 84,8,84 0,0,0\",\"slat w box 0,58,0 82,4,82\"]},\"barrel\":{\"size\":0.9,\"draw\":[\"body w cyl 0,35,0 70,70,70\",\"hoop c cyl 0,16,0 76,6,76\",\"hoop2 c cyl 0,54,0 76,6,76\",\"lid k cyl 0,71,0 68,4,68\"]},\"puddle\":{\"size\":1.4,\"draw\":[\"a g cyl 0,1,0 120,2,80\",\"b c cyl 0,1.5,-10 60,3,40\",\"c o ball 0,2,10 18,3,10\"]},\"umbrella\":{\"size\":2.0,\"draw\":[\"pole w cyl 0,40,0 5,80,5\",\"canopy s cone 0,92,0 104,40,104\",\"rim s ring 0,74,0 100,10,10\",\"rib c cyl 0,82,0 3,60,3 0,0,40\",\"tip c ball 0,112,0 8,8,8\"]}},\"place\":[\"stall 0 -1 0\",\"stall2 -4.6 -3.5 15\",\"stall2 4.6 -3.2 -12\",\"stall2 -5 -0.2 8 1\",\"stall2 5.4 -0.6 -8 1\",\"lamp -6.4 1.6 0\",\"lamp 6.6 1.8 180\",\"string 0 -6 0 1\",\"string -2.2 -6.2 0 1 1.4\",\"string 2.2 -6.2 0 1 1.4\",\"lantern -2.6 -6.6 0 1 2.6\",\"lantern 2.6 -6.6 0 1 2.6\",\"lantern 0 -6.7 0 1 2.8\",\"crate 3.6 2.8 20\",\"crate 4.4 2.4 -15 1 0\",\"crate 3.9 2.6 70 0.8 0.5\",\"barrel -4.2 3.2 0\",\"barrel -3.4 3.4 40 0.9\",\"puddle 0.8 2.2 0 1 0\",\"puddle -2.4 1.6 120 0.7 0\",\"umbrella 2.6 3.4 0\"],\"people\":[{\"x\":0.9,\"z\":0.9,\"yaw\":195,\"outfit\":\"overcoat\",\"color\":\"#7A4B4B\",\"pants\":\"#2E2E3A\",\"hat\":\"hood\",\"pose\":\"offer\"},{\"x\":-1.4,\"z\":1.6,\"yaw\":160,\"outfit\":\"knit\",\"color\":\"#3F6C6A\",\"pants\":\"#33343F\",\"hat\":\"beanie\",\"pose\":\"stand\"},{\"x\":4.8,\"z\":0.6,\"yaw\":20,\"outfit\":\"jacket\",\"color\":\"#B0A04A\",\"pants\":\"#3A3230\",\"hat\":\"cap\",\"pose\":\"walk\"},{\"x\":-4.9,\"z\":-1.4,\"yaw\":-10,\"outfit\":\"work\",\"color\":\"#5E6E52\",\"pants\":\"#2F322C\",\"hat\":\"cap\",\"pose\":\"offer\"}]}",
+   "uso": {
+    "completion_tokens": 2138,
+    "prompt_tokens": 2575,
+    "total_tokens": 4713,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2560
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.073,
+ "segundos": 24,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Rainy night market · scene",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 3,026 tokens in and 2,204 out",
+ "objetos": [
+  "Suelo",
+  "Personaje · young",
+  "Personaje · beard",
+  "Personaje · beard",
+  "Personaje · young",
+  "stall",
+  "stall2",
+  "stall2",
+  "stall2",
+  "stall2",
+  "lamp",
+  "lamp",
+  "string",
+  "string",
+  "string",
+  "lantern",
+  "lantern",
+  "lantern",
+  "crate",
+  "crate",
+  "crate",
+  "barrel",
+  "barrel",
+  "puddle",
+  "puddle",
+  "umbrella"
+ ]
+}

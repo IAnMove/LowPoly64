@@ -1,0 +1,71 @@
+{
+ "id": "en-foam",
+ "en": 1,
+ "idea": "A blue monster chef with a tiny hat",
+ "estilo": "marioneta-espuma",
+ "voz": "Gorgeous I know.wav",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "A blue monster chef with a tiny hat",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Blue monster chef\",\"brief\":\"A blue monster chef with a tiny hat\",\"size\":1.8,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 37,
+    "prompt_tokens": 298,
+    "total_tokens": 335,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "The puppet to build: A blue monster chef with a tiny hat",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Suds\",\"what\":\"Monster line cook\",\"say\":\"Soup of the day: yesterday's soup, with extra yesterday.\",\"voice\":\"low\",\"pace\":55,\"head\":{\"shape\":\"top-heavy\",\"size\":[118,100,96],\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"tips\":\"#9CC7FF\"},\"mouth\":{\"at\":40,\"size\":\"huge\",\"smile\":0.3,\"teeth\":\"fangs\",\"cheeks\":\"#F06A8B\"},\"eyes\":{\"count\":2,\"size\":32,\"gap\":6,\"mood\":\"wide\",\"pupil\":38},\"body\":{\"shape\":\"round\",\"width\":135,\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"belly\":\"#D9ECFF\"},\"arms\":{\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"hand\":\"#D9ECFF\",\"thick\":24},\"wear\":[{\"kind\":\"chefhat\",\"color\":\"#FFF8E6\",\"color2\":\"#F2C14E\"}],\"parts\":[{\"shape\":\"curl\",\"on\":\"top\",\"at\":[40,0],\"mirror\":true,\"size\":[22,40,22],\"tilt\":30,\"color\":\"#1B4DA8\",\"pattern\":{\"kind\":\"stripes\",\"color\":\"#9CC7FF\"}}]}",
+   "uso": {
+    "completion_tokens": 293,
+    "prompt_tokens": 1846,
+    "total_tokens": 2139,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 1792
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 2.272,
+ "segundos": 8,
+ "estado": "Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.",
+ "pasos": [
+  [
+   "Blue monster chef · character",
+   "done"
+  ]
+ ],
+ "coste": "2 requests · 2,144 tokens in and 330 out",
+ "objetos": [
+  "Personaje [marioneta-espuma]"
+ ],
+ "glb": "en-foam.glb",
+ "nombreGlb": "suds.glb",
+ "exportar": 3,
+ "nota": "Downloaded: 16 animations, 21 MB."
+}

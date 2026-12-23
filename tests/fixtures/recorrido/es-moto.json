@@ -1,0 +1,63 @@
+{
+ "id": "es-moto",
+ "idea": "Una moto voladora oxidada",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Una moto voladora oxidada",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"object\",\"name\":\"Moto voladora oxidada\",\"brief\":\"Una moto voladora oxidada\",\"size\":2.2,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 39,
+    "prompt_tokens": 452,
+    "total_tokens": 491,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 384
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Una moto voladora oxidada",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Moto voladora oxidada\",\"plan\":[\"side to the viewer, front wheel at +x; whole x -60..62, y 0..92, z -26..26\",\"wheels y 0..40, centres x 40 front and -38 rear\",\"frame and body x -46..30 y 18..58 z -18..18, sits on both wheels\",\"tank and seat x -20..22 y 56..72, on the frame\",\"handlebars x 20..28 y 72..82 z -25..25\",\"rotors x -50..50 y 82..92, mounted on wing arms above the frame\",\"rust patches thin on the body sides\"],\"palette\":{\"r\":\"#8A3B24 paint\",\"d\":\"#5C3B26 metal\",\"k\":\"#22252A rubber\",\"m\":\"#B8BDC4 metal\",\"s\":\"#1B1D20 paint\",\"g\":\"#9AA4AC metal\",\"w\":\"#C9CDD2 metal\"},\"draw\":[\"wheelF k cyl 40,20,0 40,12,40 90,0,0\",\"rimF g cyl 40,20,0 24,14,24 90,0,0\",\"wheelR k cyl -38,20,0 40,12,40 90,0,0\",\"rimR g cyl -38,20,0 24,14,24 90,0,0\",\"frame d box -8,34,0 84,16,16\",\"engine d box 6,26,0 40,22,22\",\"tank r box 2,64,0 44,18,26\",\"seat s box -26,62,0 34,10,18\",\"fork g box 30,46,0 8,44,10 0,0,-18\",\"bar w cyl 26,78,0 6,50,6 90,0,0\",\"grip* s cyl 26,78,22 8,8,8 90,0,0\",\"mudF r box 44,44,0 30,6,18 0,0,20\",\"mudR r box -42,46,0 28,6,18 0,0,-20\",\"wing d box 0,46,0 96,8,20\",\"rotorA m cyl 40,86,0 44,4,44\",\"rotorB m cyl -40,86,0 44,4,44\",\"rotorC m cyl 0,88,0 30,4,30\",\"wash r box -10,56,13 30,8,2\",\"wash2 r box 18,36,11 18,6,2\",\"bolt w box 30,52,5 3,3,3 | row 3,0,-10,0\"]}",
+   "uso": {
+    "completion_tokens": 631,
+    "prompt_tokens": 2255,
+    "total_tokens": 2886,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2176
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 3.026,
+ "segundos": 10,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Moto voladora oxidada · objeto",
+   "done"
+  ]
+ ],
+ "coste": "2 peticiones · 2707 tokens de entrada y 670 de salida",
+ "objetos": [
+  "Moto voladora oxidada"
+ ]
+}

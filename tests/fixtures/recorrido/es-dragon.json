@@ -1,0 +1,100 @@
+{
+ "id": "es-dragon",
+ "idea": "Un dragón de tres cabezas en un castillo en ruinas",
+ "respuestas": [
+  {
+   "estado": 200,
+   "texto": "Un dragón de tres cabezas en un castillo en ruinas",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"parts\":[{\"kind\":\"scene\",\"name\":\"Castillo en ruinas\",\"brief\":\"Un castillo en ruinas, con muros derrumbados, torres dañadas y un patio o sala amplia con suelo libre en el centro\",\"size\":40,\"count\":1},{\"kind\":\"character\",\"name\":\"Dragón de tres cabezas\",\"brief\":\"Un dragón de tres cabezas\",\"size\":12,\"count\":1}]}",
+   "uso": {
+    "completion_tokens": 95,
+    "prompt_tokens": 460,
+    "total_tokens": 555,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Un castillo en ruinas, con muros derrumbados, torres dañadas y un patio o sala amplia con suelo libre en el centro\n\nPROTAGONISTS. They are built apart, so do not model them nor add them to \"people\": 1) Dragón de tres cabezas, 12 m.\nCompose the place around them, near 0,0, and add \"spots\": one string \"x z turn y\" for each, in that order. turn 0 looks at the viewer, 90 to the right (+x), -90 to the left, never more. y is 0 on the floor, more when it flies or stands on something. They act out the request: two that play face each other at both sides of the table. Leave each spot free as wide as its size, apart from each other, with nothing tall between it and the viewer.",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"name\":\"Castillo en ruinas\",\"plan\":[\"open air ruin yard, 16 wide and 14 deep, paving\",\"centre: free paved courtyard around 0,0 for the dragon\",\"left: the tallest broken keep tower at -6,-4\",\"right: a fallen curtain wall and a short damaged tower at 6,-4\",\"behind: a collapsed gate wall closing the yard at z -6\",\"front: two low rubble heaps at the corners, nothing tall\",\"side fragments of wall at x -7 and 7 near z 0\",\"a lone broken turret at the back right corner\"],\"world\":{\"light\":\"dusk\",\"ground\":\"paving\",\"horizon\":\"pines\",\"weather\":\"mist\",\"palette\":\"ash\"},\"palette\":{\"s\":\"#8A8578 stone\",\"d\":\"#5F5B52 stone\",\"m\":\"#A39C8C stone\",\"r\":\"#7B6A55 stone\",\"k\":\"#3E3A33 stone\",\"w\":\"#6B4E33 wood\",\"g\":\"#4F5D45 leaf\",\"f\":\"#FFB35C light\",\"b\":\"#2B2B2E metal\",\"t\":\"#5A4A38 wood\"},\"models\":{\"keep\":{\"size\":11,\"draw\":[\"base d box 0,24,0 92,48,92\",\"shaft s cyl 0,70,0 74,100,74\",\"gap d box 22,70,10 20,40,80\",\"top m cyl 0,122,0 82,16,82\",\"top2 s cyl 18,132,0 46,12,46\",\"bat k cyl 40,134,-6 10,18,10 0,0,30\",\"rim m box 0,128,28 82,8,10\",\"rim2 m box 0,128,-28 82,8,10\",\"win f box 0,86,38 16,24,4\",\"win2 f box 0,56,46 12,20,4\",\"door t box 0,22,47 24,44,5\",\"crack k box -20,50,36 6,40,6 0,0,14\",\"band b box 0,60,0 96,6,96\",\"moss g box 30,112,20 20,14,18\",\"moss2 g box -32,40,26 18,30,16\",\"rubble r ball 46,10,34 34,20,30\",\"rubble2 r ball -44,8,30 26,16,24\"]},\"wallTall\":{\"size\":8,\"draw\":[\"body s box 0,44,0 118,88,26\",\"cem d box 0,96,0 122,14,30\",\"step k box 24,104,0 40,18,28 0,0,12\",\"step2 m box 46,104,0 18,12,28 0,0,8\",\"brick d box -34,70,14 18,10,4\",\"brick2 m box -10,84,14 14,8,4\",\"win f box 18,52,14 14,26,4\",\"win2 f box -22,46,14 12,22,4\",\"buttress r box -46,40,0 16,80,40\",\"buttress2 r box 44,40,0 16,80,40\",\"moss g box -30,92,10 26,16,20\",\"crack k box 8,90,15 5,22,5 0,0,20\",\"rubble r ball 54,8,18 28,16,26\"]},\"wallLow\":{\"size\":7,\"draw\":[\"body s box 0,26,0 120,52,24\",\"cap d box -18,58,0 60,14,28 0,0,4\",\"cap2 m box 34,52,0 36,12,28 0,0,-6\",\"win f box 0,26,13 18,20,4\",\"moss g box -40,44,8 24,18,20\",\"loose r ball 50,8,10 26,16,24\",\"loose2 r ball -52,6,12 20,12,20\",\"buttress b box 32,20,0 12,44,34\"]},\"towerBroken\":{\"size\":9,\"draw\":[\"base d box 0,20,0 70,40,70\",\"shaft s cyl 0,60,0 58,84,58\",\"hole k box 18,66,8 22,46,64\",\"wall m box -30,74,0 16,60,66\",\"cap d box -22,104,0 40,16,70\",\"stub s cyl 22,86,0 24,40,24\",\"beam w cyl 0,118,8 8,54,8 0,0,60\",\"door t box 0,20,36 22,40,4\",\"win f box -8,64,30 14,22,4\",\"rubble r ball 32,8,28 30,16,28\",\"rubble2 r ball 12,6,42 22,12,20\",\"moss g box -26,96,18 18,16,20\"]},\"turret\":{\"size\":6,\"draw\":[\"base d cyl 0,14,0 50,28,50\",\"shaft s cyl 0,44,0 42,60,42\",\"top m cyl 0,76,0 50,12,50\",\"top2 s cyl 10,84,0 28,10,28\",\"win f box 0,52,22 12,18,4\",\"slit k box -18,50,8 5,26,5\",\"door t box 0,20,24 14,30,4\",\"moss g box 14,74,10 16,12,16\"]},\"gate\":{\"size\":7,\"draw\":[\"pillarL s box -34,40,0 28,80,28\",\"pillarR s box 34,40,0 28,80,28\",\"lintel d box 0,84,0 96,16,30\",\"arch k box 0,64,14 40,32,4\",\"port t box 0,30,15 34,60,5\",\"crest m box 0,96,0 30,14,26\",\"broken k box 22,96,0 24,12,24 0,0,-10\",\"rubble r ball -30,8,18 26,16,22\",\"moss g box -44,70,10 18,16,18\"]},\"rubbleHeap\":{\"size\":2,\"draw\":[\"a r ball 0,14,0 74,30,60\",\"b m ball -26,10,18 44,24,44\",\"c d ball 26,10,-14 46,22,46\",\"d s ball 10,28,-6 32,20,32\",\"e k box -8,34,4 22,8,18 0,0,22\"]},\"archFrag\":{\"size\":3,\"draw\":[\"a s box -30,24,0 22,48,26\",\"b s box 30,24,0 22,48,26\",\"c m box 0,54,0 74,14,28\",\"d r box 0,66,0 40,12,24 0,0,8\",\"e k box 0,36,13 26,24,4\"]},\"stump\":{\"size\":2,\"draw\":[\"trunk t cyl 0,18,0 40,36,40\",\"cut w cyl 0,37,0 34,4,34\",\"root k ball 22,8,10 24,16,24\",\"root2 k ball -20,8,-8 22,14,22\"]}},\"place\":[\"keep -6 -4 0\",\"wallTall -7.2 1.2 0\",\"wallLow 0 -6 0\",\"towerBroken 6 -4 0\",\"turret 7.2 -1.2 -20 0.9\",\"gate 0.4 -7 -4 1\",\"archFrag -2.5 3.4 12 0.7\",\"rubbleHeap -4.2 3.6 20\",\"rubbleHeap 4.4 3.8 -30 1.1\",\"rubbleHeap 2.6 -2.8 60 0.7\",\"stump -5.4 -1.8 30\",\"stump 5.2 -1.6 70 0.8\",\"archFrag 2.6 3.2 -8 0.65\"],\"spots\":[\"0 0 -90 0\"]}",
+   "uso": {
+    "completion_tokens": 1987,
+    "prompt_tokens": 2759,
+    "total_tokens": 4746,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2560
+    }
+   }
+  },
+  {
+   "estado": 200,
+   "texto": "Un dragón de tres cabezas",
+   "modelo": "deepseek-v4-flash",
+   "fin": "stop",
+   "r": "{\"nombre\":\"Tritón\",\"que\":\"Dragón de tres cabezas\",\"altura\":2.4,\"frase\":\"Una cabeza decide, otra discute y la tercera siempre tiene hambre. ¿En qué orden quedamos?\",\"voz\":\"grave\",\"colores\":{\"piel\":\"#3f8f4a\",\"dos\":\"#d8c86a\",\"ropa\":\"#b8452e\",\"ropa2\":\"#2a2a3a\",\"pelo\":\"#c9a03a\",\"ojos\":\"#ffd24a\",\"acento\":\"#d94a2e\"},\"piel\":{\"tipo\":\"escamas\",\"patron\":\"manchas\"},\"cuerpo\":{\"forma\":\"barril\",\"postura\":\"a cuatro patas\",\"alto\":1,\"ancho\":1.3,\"barriga\":0.8,\"joroba\":0.6,\"vientre\":true},\"cabeza\":{\"cuantas\":3,\"forma\":\"alargada\",\"tamano\":0.9,\"ancho\":0.9,\"alto\":1.1,\"cuello\":{\"largo\":1.6},\"ojos\":{\"cuantos\":2,\"tamano\":0.9,\"tipo\":\"brillantes\",\"mirada\":\"enfadada\",\"pupila\":\"rendija\"},\"cejas\":true,\"boca\":{\"gesto\":\"picara\",\"ancho\":1.2,\"dientes\":\"colmillos\",\"lengua\":\"bifida\",\"labios\":\"#7a2a3a\"},\"hocico\":{\"tipo\":\"largo\",\"largo\":1.1,\"ancho\":0.8},\"cuernos\":{\"tipo\":\"cabra\",\"tamano\":1.1},\"orejas\":{\"tipo\":\"punta\",\"tamano\":0.8},\"mofletes\":1,\"verrugas\":true},\"brazos\":{\"cuantos\":2,\"largo\":0.9,\"grosor\":0.9,\"mano\":\"garra\",\"pose\":\"adelante\"},\"piernas\":{\"cuantas\":4,\"tipo\":\"gruesa\",\"largo\":0.7,\"grosor\":0.9,\"pie\":\"garra\"},\"cola\":{\"tipo\":\"gruesa\",\"largo\":1.6,\"tamano\":1.1,\"punta\":\"pua\"},\"alas\":{\"tipo\":\"murcielago\",\"tamano\":1.1},\"extras\":[{\"pieza\":\"puas\",\"en\":\"espalda\",\"tamano\":1,\"color\":\"#d94a2e\"}]}",
+   "uso": {
+    "completion_tokens": 556,
+    "prompt_tokens": 3658,
+    "total_tokens": 4214,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ],
+ "errores": [
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "pedido": 3.025,
+ "segundos": 28,
+ "estado": "Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.",
+ "pasos": [
+  [
+   "Castillo en ruinas · escena",
+   "done"
+  ],
+  [
+   "Dragón de tres cabezas · personaje",
+   "done"
+  ]
+ ],
+ "coste": "3 peticiones · 6877 tokens de entrada y 2638 de salida",
+ "objetos": [
+  "Suelo",
+  "box",
+  "keep",
+  "wallTall",
+  "wallLow",
+  "towerBroken",
+  "turret",
+  "gate",
+  "archFrag",
+  "rubbleHeap",
+  "rubbleHeap",
+  "stump",
+  "stump",
+  "Tritón [dibujo]"
+ ]
+}
