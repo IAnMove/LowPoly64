@@ -389,8 +389,9 @@ export function sampleBody(a){
 
 export function makeActor(map,options,attach,contacts=[]) {
   const a={face:'smile',outfit:'tracksuit',world:map.world,era:map.era,...options};
-  a.headScale=headFactor(a);
   dressArt(a,map.world);
+  // The drawn faces ask for a larger head, and that choice comes first.
+  a.headScale=headFactor(a);
   if(a.faceArt==='atlas')delete a.faceArt;
   const idx=a.face==='custom'?1:faces.indexOf(a.face);
   const skin=skinColor(idx,a.skin,a.skinColor), hair=a.hairColor??hairColors[a.hair??(idx===3?'grey':'brown')];
