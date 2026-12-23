@@ -6,7 +6,7 @@ import { startSceneSession } from '../agent/scene-session.js';
 import { pushAction } from '../shared/undo.js';
 import { disposeObject } from '../objects/object-review.js';
 import { compileObject } from '../objects/object-design.js';
-import { buildGroupFromDefinition } from './templates.js';
+import { buildGroupFromDefinition } from './definition-build.js';
 import { applySceneFinish } from '../texture/psx-map.js';
 import { restoreSceneSettings } from './scene-settings.js';
 import { makeTerrainMesh } from './terrain-mesh.js';

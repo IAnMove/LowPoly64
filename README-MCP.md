@@ -98,6 +98,12 @@ cliente. No lo incluyas en Git. `npm run agent:dev` inicia:
 Abre `http://127.0.0.1:5176` y mantén la pestaña visible. El indicador del panel
 `AGENT` debe mostrar que el puente local está conectado.
 
+La primera vez, cada navegador se vincula con un código. La terminal muestra una
+línea como `http://127.0.0.1:5176/#vincular=ABCD-2345`. Ábrela, o escribe el código
+en **AI → Chat local**. El código sirve una sola vez y cambia tras cinco intentos
+fallidos. Para olvidar todos los navegadores, para el servicio y borra
+`.retrovisor/paired-browsers.json`. Los clientes MCP siguen usando el token.
+
 También se pueden iniciar los procesos por separado:
 
 ```powershell
@@ -256,8 +262,9 @@ Operación destructiva:
 
 - `delete_objects` exige `confirm: true` y está anotada como destructiva.
 - El panel interno siempre pausa para un clic humano de aprobar o denegar.
-- En un cliente externo, la aprobación visible depende también de la política
-  de permisos de ese cliente.
+- Si lo pide un cliente externo, el editor muestra un aviso con los objetos y
+  espera tu respuesta. Sin respuesta no se borra nada.
+- `undo` recupera lo borrado mientras la página siga abierta.
 
 No existen herramientas MCP de filesystem, shell, túneles, navegación arbitraria
 ni evaluación de JavaScript.
@@ -369,15 +376,13 @@ prioritaria es un libro local de consumo en el companion con:
 Orden sugerido:
 
 1. Telemetría y presupuesto local para el panel interno.
-2. Aprobación destructiva de dos pasos también para clientes externos, mediante
-   una solicitud visible y de un solo uso en Retrovisor.
-3. Prueba de compatibilidad automatizada contra Codex, Grok y Kimi reales.
-4. Comando transaccional por lotes con modo `dry_run` y diff previo.
-5. Registro auditable de acciones del agente y sus undo/redo.
-6. Herramientas de cámara y capturas antes/después más pequeñas.
-7. Ampliar el catálogo a texturas, animación, huesos y ajustes de render.
-8. Adaptador opcional para un modelo local en loopback, sin tráfico externo.
-9. Evals repetibles que midan éxito, llamadas, latencia, correcciones visuales,
+2. Prueba de compatibilidad automatizada contra Codex, Grok y Kimi reales.
+3. Comando transaccional por lotes con modo `dry_run` y diff previo.
+4. Registro auditable de acciones del agente y sus undo/redo.
+5. Herramientas de cámara y capturas antes/después más pequeñas.
+6. Ampliar el catálogo a texturas, animación, huesos y ajustes de render.
+7. Adaptador opcional para un modelo local en loopback, sin tráfico externo.
+8. Evals repetibles que midan éxito, llamadas, latencia, correcciones visuales,
    errores, reversiones y tamaño de contexto.
 
 ## Verificación del repositorio

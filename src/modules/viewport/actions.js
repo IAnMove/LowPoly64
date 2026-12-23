@@ -283,79 +283,77 @@ export function centerCameraOnSelected() {
   state.orbitControls.target.copy(pos);
 }
 
+// Exact parent and local transform of an object, so an undo puts it back where
+// it was instead of recomputing a world position.
+function placementOf(object) {
+  return {
+    object,
+    parent: object.parent || state.userObjects,
+    position: object.position.clone(),
+    quaternion: object.quaternion.clone(),
+    scale: object.scale.clone(),
+  };
+}
+
+function restorePlacement({ object, parent, position, quaternion, scale }) {
+  parent.add(object);
+  object.position.copy(position);
+  object.quaternion.copy(quaternion);
+  object.scale.copy(scale);
+}
+
+function disposeObjects(objects) {
+  objects.forEach((object) => object.traverse((node) => {
+    if (!node.isMesh) return;
+    node.geometry?.dispose();
+    [node.material].flat().forEach((material) => material?.dispose?.());
+  }));
+}
+
 export function resetScene() {
   deselectAll();
-  while (state.userObjects.children.length > 0) {
-    const child = state.userObjects.children[0];
-    state.userObjects.remove(child);
-    child.traverse((obj) => {
-      if (obj.isMesh) {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) obj.material.dispose();
-      }
-    });
-  }
+  const objects = [...state.userObjects.children];
+  if (objects.length === 0) return;
+  const clear = () => {
+    deselectAll();
+    objects.forEach((object) => state.userObjects.remove(object));
+  };
+  clear();
+  let cleared = true;
+  pushAction({
+    type: t('reset'),
+    undo: () => { objects.forEach((object) => state.userObjects.add(object)); cleared = false; },
+    redo: () => { clear(); cleared = true; },
+    // Free GPU memory only when the emptied scene can no longer be restored.
+    dispose: () => { if (cleared) disposeObjects(objects); },
+  });
 }
 
 export function groupSelected() {
-  // Gather all objects to group
-  const objects = [];
-  if (state.selectedMeshes.size >= 2) {
-    state.selectedMeshes.forEach((m) => objects.push(m));
-  } else {
-    return; // Need at least 2 objects
-  }
+  if (state.selectedMeshes.size < 2) return; // Need at least 2 objects
+  const objects = [...state.selectedMeshes];
 
   deselectAll();
 
+  const before = objects.map(placementOf);
   const group = new THREE.Group();
   group.userData.name = 'CUSTOM GROUP';
-
-  objects.forEach((obj) => {
-    // Save world position/rotation/scale before reparenting
-    const worldPos = new THREE.Vector3();
-    const worldQuat = new THREE.Quaternion();
-    const worldScale = new THREE.Vector3();
-    obj.getWorldPosition(worldPos);
-    obj.getWorldQuaternion(worldQuat);
-    obj.getWorldScale(worldScale);
-
-    if (obj.parent) obj.parent.remove(obj);
-
-    obj.position.copy(worldPos);
-    obj.quaternion.copy(worldQuat);
-    obj.scale.copy(worldScale);
-    group.add(obj);
-  });
-
   state.userObjects.add(group);
+  objects.forEach((object) => group.attach(object));
+  const after = objects.map(placementOf);
   selectMesh(group);
 
   pushAction({
     type: t('actionGroup'),
     undo: () => {
       deselectAll();
-      const children = [...group.children];
-      children.forEach((child) => {
-        const wp = new THREE.Vector3(); const wq = new THREE.Quaternion(); const ws = new THREE.Vector3();
-        child.getWorldPosition(wp); child.getWorldQuaternion(wq); child.getWorldScale(ws);
-        group.remove(child);
-        child.position.copy(wp); child.quaternion.copy(wq); child.scale.copy(ws);
-        state.userObjects.add(child);
-      });
+      before.forEach(restorePlacement);
       state.userObjects.remove(group);
     },
     redo: () => {
       deselectAll();
-      const children = [...state.userObjects.children.filter(c => objects.includes(c))];
-      children.forEach((child) => {
-        const wp = new THREE.Vector3(); const wq = new THREE.Quaternion(); const ws = new THREE.Vector3();
-        child.getWorldPosition(wp); child.getWorldQuaternion(wq); child.getWorldScale(ws);
-        state.userObjects.remove(child);
-        child.position.copy(wp); child.quaternion.copy(wq); child.scale.copy(ws);
-        group.add(child);
-      });
       state.userObjects.add(group);
+      after.forEach(restorePlacement);
       selectMesh(group);
     },
   });
@@ -376,51 +374,29 @@ export function ungroupSelected() {
 
   deselectAll();
 
+  const groupParent = group.parent;
   const children = [...group.children];
-  // Capture world transforms before ungroup
-  const childTransforms = children.map(c => {
-    const wp = new THREE.Vector3(); const wq = new THREE.Quaternion(); const ws = new THREE.Vector3();
-    c.getWorldPosition(wp); c.getWorldQuaternion(wq); c.getWorldScale(ws);
-    return { child: c, pos: wp, quat: wq, scale: ws };
-  });
-
-  childTransforms.forEach(({ child, pos, quat, scale }) => {
-    group.remove(child);
-    child.position.copy(pos);
-    child.quaternion.copy(quat);
-    child.scale.copy(scale);
-    state.userObjects.add(child);
-  });
-
-  state.userObjects.remove(group);
+  const before = children.map(placementOf);
+  children.forEach((child) => state.userObjects.attach(child));
+  const after = children.map(placementOf);
+  groupParent.remove(group);
 
   if (children.length > 0) {
-    const first = children[0].isMesh ? children[0] : children.find(c => c.isMesh) || children[0];
-    selectMesh(first);
+    selectMesh(children.find((child) => child.isMesh) || children[0]);
   }
 
   pushAction({
     type: t('actionUngroup'),
     undo: () => {
       deselectAll();
-      children.forEach((child) => {
-        state.userObjects.remove(child);
-        group.add(child);
-      });
-      state.userObjects.add(group);
+      groupParent.add(group);
+      before.forEach(restorePlacement);
       selectMesh(group);
     },
     redo: () => {
       deselectAll();
-      const kids = [...group.children];
-      kids.forEach((child) => {
-        const wp = new THREE.Vector3(); const wq = new THREE.Quaternion(); const ws = new THREE.Vector3();
-        child.getWorldPosition(wp); child.getWorldQuaternion(wq); child.getWorldScale(ws);
-        group.remove(child);
-        child.position.copy(wp); child.quaternion.copy(wq); child.scale.copy(ws);
-        state.userObjects.add(child);
-      });
-      state.userObjects.remove(group);
+      after.forEach(restorePlacement);
+      groupParent.remove(group);
     },
   });
 }
@@ -449,42 +425,18 @@ export function detachBone() {
 
   const rootGroup = findRootGroup(pivot);
 
-  // Save world position before detaching
-  pivot.updateWorldMatrix(true, false);
-  rootGroup.updateWorldMatrix(true, false);
-  const worldPos = new THREE.Vector3();
-  pivot.getWorldPosition(worldPos);
-
-  // Move to root group
-  oldParent.remove(pivot);
-  rootGroup.add(pivot);
-  // Convert world → root group local
-  rootGroup.worldToLocal(worldPos);
-  pivot.position.copy(worldPos);
+  // attach() keeps the world position, rotation and scale of the bone
+  const before = placementOf(pivot);
+  rootGroup.attach(pivot);
+  const after = placementOf(pivot);
 
   selectMesh(pivot);
   showToast(t('boneDetached'));
 
-  const savedPos = pivot.position.clone();
   pushAction({
     type: t('actionDetachBone'),
-    undo: () => {
-      rootGroup.remove(pivot);
-      oldParent.add(pivot);
-      // Recompute local position relative to old parent
-      oldParent.updateWorldMatrix(true, false);
-      const wp = savedPos.clone();
-      rootGroup.localToWorld(wp);
-      oldParent.worldToLocal(wp);
-      pivot.position.copy(wp);
-      selectMesh(pivot);
-    },
-    redo: () => {
-      oldParent.remove(pivot);
-      rootGroup.add(pivot);
-      pivot.position.copy(savedPos);
-      selectMesh(pivot);
-    },
+    undo: () => { restorePlacement(before); selectMesh(pivot); },
+    redo: () => { restorePlacement(after); selectMesh(pivot); },
   });
 }
 
@@ -516,39 +468,17 @@ export function attachBone(targetParent) {
     return;
   }
 
-  const oldParent = pivot.parent;
-  const oldLocalPos = pivot.position.clone();
-
-  // Get world position before re-parenting
-  pivot.updateWorldMatrix(true, false);
-  targetParent.updateWorldMatrix(true, false);
-  const worldPos = new THREE.Vector3();
-  pivot.getWorldPosition(worldPos);
-
-  // Re-parent
-  oldParent.remove(pivot);
-  targetParent.add(pivot);
-  // Convert world → new parent local
-  targetParent.worldToLocal(worldPos);
-  pivot.position.copy(worldPos);
+  // attach() keeps the world position, rotation and scale of the bone
+  const before = placementOf(pivot);
+  targetParent.attach(pivot);
+  const after = placementOf(pivot);
 
   selectMesh(pivot);
   showToast(t('boneAttachedTo') + (targetParent.userData.name || 'grupo'));
 
-  const newLocalPos = pivot.position.clone();
   pushAction({
     type: t('actionAttachBone'),
-    undo: () => {
-      targetParent.remove(pivot);
-      oldParent.add(pivot);
-      pivot.position.copy(oldLocalPos);
-      selectMesh(pivot);
-    },
-    redo: () => {
-      oldParent.remove(pivot);
-      targetParent.add(pivot);
-      pivot.position.copy(newLocalPos);
-      selectMesh(pivot);
-    },
+    undo: () => { restorePlacement(before); selectMesh(pivot); },
+    redo: () => { restorePlacement(after); selectMesh(pivot); },
   });
 }

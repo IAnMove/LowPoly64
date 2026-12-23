@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { callCompanionCommand } from '../../server/agent/command-client.js';
+import { pairPage } from './helpers/companion.js';
 
 const PORT = 47831;
 const TOKEN = 'playwright-agent-token-with-enough-entropy';
@@ -26,6 +27,8 @@ test.beforeAll(async () => {
   });
   await companion.listen();
 });
+
+test.beforeEach(({ page }) => pairPage(page, TOKEN));
 
 test.afterAll(async () => {
   await companion?.close();
@@ -203,7 +206,14 @@ test('agent inspects, edits, captures, corrects, and uses undo/redo on the real 
 
   await expect(command('delete_objects', { ids: [id], confirm: false }))
     .rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
-  const deleted = await command('delete_objects', { ids: [id], confirm: true });
+  // The model says confirm=true, but the person at the editor decides.
+  const refused = command('delete_objects', { ids: [id], confirm: true });
+  await page.getByRole('button', { name: 'No borrar' }).or(page.getByRole('button', { name: 'Keep' })).click();
+  await expect(refused).resolves.toMatchObject({ ok: false, error: { code: 'USER_DENIED' } });
+  expect((await command('get_object', { id, detail: 'compact' })).ok).toBe(true);
+  const deleting = command('delete_objects', { ids: [id], confirm: true });
+  await page.locator('.rv-ask button[value=ok]').click();
+  const deleted = await deleting;
   expect(deleted.ok).toBe(true);
 
   await command('undo');

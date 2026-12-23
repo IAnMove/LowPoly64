@@ -29,6 +29,25 @@ export function flashVariantConfig(variant){
   return {provider:{[provider]:{models:{[id]:{variants:{quick}}}}}};
 }
 
+// A list of what may pass, not of what must be removed: a new key in the
+// user's environment stays out without anyone remembering to add it here.
+const WORKER_VARIABLES = new Set([
+  'PATH', 'PATHEXT', 'COMSPEC', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'OS', 'PROCESSOR_ARCHITECTURE',
+  'NUMBER_OF_PROCESSORS', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'APPDATA', 'LOCALAPPDATA',
+  'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'HOME', 'USER', 'USERNAME', 'LOGNAME', 'SHELL',
+  'TEMP', 'TMP', 'TMPDIR', 'TERM', 'TZ', 'LANG', 'LANGUAGE',
+  'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR',
+  'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
+  'OPENCODE_API_KEY',
+]);
+
+export function workerEnvironment(source = process.env) {
+  return Object.fromEntries(Object.entries(source).filter(([name]) => {
+    const key = name.toUpperCase();
+    return WORKER_VARIABLES.has(key) || key.startsWith('LC_');
+  }));
+}
+
 // Reuse the local OpenCode login. The worker starts outside the project with
 // only Retrovisor MCP tools and receives no project instructions or shell access.
 export function launchFlash({ url, token, prompt, cwd, variant = 'low' }) {
@@ -43,13 +62,9 @@ export function launchFlash({ url, token, prompt, cwd, variant = 'low' }) {
   };
   const args = ['run', '--pure', '--format', 'json', '--model', FLASH_MODEL, '--variant', variant,
     '--dir', cwd, '--title', 'Retrovisor Flash MCP', '--', prompt];
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) {
-    if (/^(RETROVISOR_|VITE_|OPENAI_API_KEY$|XAI_API_KEY$|OPENCODE_CONFIG$)/i.test(key)) delete env[key];
-  }
   return spawn(executable, args, {
     windowsHide: true, cwd, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...env, XDG_CONFIG_HOME: cwd, OPENCODE_CONFIG_DIR: cwd,
+    env: { ...workerEnvironment(), XDG_CONFIG_HOME: cwd, OPENCODE_CONFIG_DIR: cwd,
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config), OPENCODE_DISABLE_PROJECT_CONFIG: 'true',
       OPENCODE_DISABLE_CLAUDE_CODE: 'true', OPENCODE_DISABLE_EXTERNAL_SKILLS: 'true',
       OPENCODE_DISABLE_AUTOUPDATE: 'true', OPENCODE_DISABLE_LSP_DOWNLOAD: 'true', OPENCODE_DISABLE_SHARE: 'true' },

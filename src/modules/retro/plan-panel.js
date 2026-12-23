@@ -13,6 +13,7 @@ import { downloadPlan } from './plan-file.js';
 import { mountFits } from './fit-panel.js';
 import { mountSwing } from './swing-panel.js';
 import { mountTexturePanel } from './texture-panel.js';
+import { carryDependents, shiftRow } from './carry.js';
 import { on } from '../../event-bus.js';
 import './wardrobe.css';
 
@@ -80,6 +81,15 @@ export function mountPlan(panel,busy,onResult) {
       <label>Plano<select name="shot"><option value="bust">Medio</option><option value="portrait">Primer plano</option><option value="full">Cuerpo entero</option></select></label>
     </div>
     <label class="ai-part">Mostrar en el editor<select name="part"></select></label>
+    <div class="ai-swing ai-shift" hidden>
+      <span>Mover esta pieza y lo que lleva encima</span>
+      <div class="ai-slide">
+        <label>X (m)<input type="number" name="shiftX" step=".1" value="0"></label>
+        <label>Z (m)<input type="number" name="shiftZ" step=".1" value="0"></label>
+        <label>Giro (°)<input type="number" name="shiftYaw" step="5" value="0"></label>
+      </div>
+      <button type="button" data-shift>Mover en la escena</button>
+    </div>
     <label class="ai-part">Cámara de escena<select name="view">
       <option value="">Del plano</option><option value="level">A la altura del sujeto</option>
       <option value="front">Frontal</option><option value="three">Tres cuartos</option>
@@ -136,7 +146,7 @@ export function mountPlan(panel,busy,onResult) {
   on('scene:lighting',refreshTextures);
   on('scene:objects-changed',refreshTextures);
   const parse=()=>JSON.parse(source.value);
-  const swing=mountSwing(panel.querySelector('.ai-swing'),part,parse,args=>write(args),message,busy);
+  const swing=mountSwing(panel.querySelector('details.ai-swing'),part,parse,args=>write(args),message,busy);
   const fits=mountFits(panel.querySelector('.ai-fits'),message,
     ()=>busy()||!!state.generationId||button.disabled||state.animationMode,(snap,shot)=>{
       const args=parse();
@@ -182,7 +192,24 @@ export function mountPlan(panel,busy,onResult) {
   };
   const world=mountWorld(panel.querySelector('.ai-atmos'),parse,write,message);
   const wardrobe=mountWardrobe(panel.querySelector('.ai-wardrobe'),part,parse,write,message);
-  let command,initialSnap,fromFlash;
+  let command,initialSnap,fromFlash,built;
+  const shift=panel.querySelector('.ai-shift');
+  const canShift=()=>{shift.hidden=command!=='compose_set'||!/^(items|actors)-/.test(part.value);};
+  panel.querySelector('[data-shift]').onclick=async()=>{
+    const inputs=['shiftX','shiftZ','shiftYaw'].map(n=>shift.querySelector('[name='+n+']'));
+    const [x,z,yaw]=inputs.map(i=>i.valueAsNumber||0);
+    if(!x&&!z&&!yaw){message.textContent='Escribe cuánto quieres mover o girar la pieza.';return;}
+    let previous;
+    try{
+      previous=parse();
+      write(shiftRow(previous,part.value,{x,z,yaw}));
+    }catch(error){message.textContent=error instanceof SyntaxError?'Corrige primero el JSON del plano.':error.message;return;}
+    // Show the whole scene, not the isolated piece.
+    const id=part.value;part.value='';
+    if(await apply())inputs.forEach(i=>{i.value=0;});
+    else{const error=message.textContent;write(previous);message.textContent=error;}
+    part.value=id;canShift();
+  };
   panel.querySelector('[data-save-plan]').onclick=()=>{
     try{
       downloadPlan({command,args:parse()});
@@ -216,6 +243,7 @@ export function mountPlan(panel,busy,onResult) {
   }
   part.onchange=()=>{
     fits.hide();
+    canShift();
     try {
       wardrobe(parse(),command==='design_actor');
       world(parse(),command==='design_actor',!!part.value);
@@ -248,7 +276,8 @@ export function mountPlan(panel,busy,onResult) {
     swing.reset();
     message.textContent='Construyendo…';
     try {
-      const args=parse();
+      const edited=parse(),{plan:args,moved}=command==='compose_set'?carryDependents(built,edited):{plan:edited,moved:[]};
+      const carried=structuredClone(args);
       let portraitIndex,detailIndex;
       // A manual inspection camera takes precedence for this preview only.
       if(shot||view.value&&!view.parentElement.hidden){
@@ -268,6 +297,8 @@ export function mountPlan(panel,busy,onResult) {
         }else args.camera=orbitView(completeCamera(args),view.value);
       }
       const data=await replay(part.value?isolate(args,part.value):{command,args},part.value?undefined:portraitIndex,detailIndex);
+      if(moved.length)write(carried);
+      if(!part.value)built=carried;
       onResult(data);
       swing.applied();
       if(!part.value)fits.show(command,parse(),shot,initialSnap);
@@ -290,7 +321,7 @@ export function mountPlan(panel,busy,onResult) {
       const frame=data.framing;
       const framing=frame?.detail&&!frame.changed?' No se ha encontrado una vista despejada del motivo.':frame?.tried?' '+(frame.changed?'Reencuadre local.':'Se conserva el encuadre.')+
         ' Cámaras evaluadas '+frame.tried+'.':frame?' Se conservó la cámara original por el tamaño de la escena.':'';
-      message.textContent=(fromFlash?'Aplicado sin llamar a Flash.':'Aplicado en local sin llamar al modelo.')+framing+fixes+cargo+filled+room+rail+note+turn;
+      message.textContent=(fromFlash?'Aplicado sin llamar a Flash.':'Aplicado en local sin llamar al modelo.')+(moved.length?' Con la pieza se '+(moved.length===1?'ha movido 1 más.':'han movido '+moved.length+' más.'):'')+framing+fixes+cargo+filled+room+rail+note+turn;
       return true;
     }catch(e){message.textContent=e.message;return false;}
     finally{button.disabled=false;}
@@ -303,7 +334,9 @@ export function mountPlan(panel,busy,onResult) {
     panel.querySelector('[name=snap] [value=false]').textContent=flash?'Literal de Flash':'Posiciones originales';
     command=plan.command;
     initialSnap=plan.args.snap;
+    built=structuredClone(plan.args);
     part.selectedIndex=0;
+    canShift();
     write(plan.args);
     choices(plan.args,true,original?.args);
     fits.show(command,plan.args);

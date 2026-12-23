@@ -2,82 +2,421 @@
   "id": "QUADRUPED_MONSTER",
   "archetype": "QUADRUPED",
   "bones": [
-    { "name": "ROOT", "parent": null, "position": [0, 0, 0] },
-    { "name": "BODY_FRONT", "parent": "ROOT", "position": [0, 2.25, -0.08] },
-    { "name": "BODY_REAR", "parent": "ROOT", "position": [0, 2.0, 0.84] },
-    { "name": "NECK", "parent": "BODY_FRONT", "position": [0, 0.34, -0.66] },
-    { "name": "HEAD", "parent": "NECK", "position": [0, 0.14, -0.88] },
-    { "name": "ARM_L", "parent": "BODY_FRONT", "position": [-0.78, -0.68, -0.18] },
-    { "name": "ARM_R", "parent": "BODY_FRONT", "position": [0.78, -0.68, -0.18] },
-    { "name": "LEG_L", "parent": "BODY_REAR", "position": [-0.82, -0.72, 0.02] },
-    { "name": "LEG_R", "parent": "BODY_REAR", "position": [0.82, -0.72, 0.02] },
-    { "name": "TAIL_BASE", "parent": "BODY_REAR", "position": [0, -0.08, 0.8] },
-    { "name": "TAIL_TIP", "parent": "TAIL_BASE", "position": [0, 0.02, 0.84] },
-    { "name": "WING_L", "parent": "BODY_FRONT", "position": [-0.62, 0.16, 0.34] },
-    { "name": "WING_R", "parent": "BODY_FRONT", "position": [0.62, 0.16, 0.34] }
+    {
+      "name": "ROOT",
+      "parent": null,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "BODY_FRONT",
+      "parent": "ROOT",
+      "position": [
+        0,
+        2.25,
+        -0.08
+      ]
+    },
+    {
+      "name": "BODY_REAR",
+      "parent": "BODY_FRONT",
+      "position": [
+        0,
+        -0.25,
+        0.92
+      ]
+    },
+    {
+      "name": "NECK",
+      "parent": "BODY_FRONT",
+      "position": [
+        0,
+        0.34,
+        -0.66
+      ]
+    },
+    {
+      "name": "HEAD",
+      "parent": "NECK",
+      "position": [
+        0,
+        0.14,
+        -0.88
+      ]
+    },
+    {
+      "name": "ARM_L",
+      "parent": "BODY_FRONT",
+      "position": [
+        -0.78,
+        -0.68,
+        -0.18
+      ]
+    },
+    {
+      "name": "ARM_R",
+      "parent": "BODY_FRONT",
+      "position": [
+        0.78,
+        -0.68,
+        -0.18
+      ]
+    },
+    {
+      "name": "LEG_L",
+      "parent": "BODY_REAR",
+      "position": [
+        -0.82,
+        -0.72,
+        0.02
+      ]
+    },
+    {
+      "name": "LEG_R",
+      "parent": "BODY_REAR",
+      "position": [
+        0.82,
+        -0.72,
+        0.02
+      ]
+    },
+    {
+      "name": "TAIL_BASE",
+      "parent": "BODY_REAR",
+      "position": [
+        0,
+        -0.08,
+        0.8
+      ]
+    },
+    {
+      "name": "TAIL_TIP",
+      "parent": "TAIL_BASE",
+      "position": [
+        0,
+        0.02,
+        0.84
+      ]
+    },
+    {
+      "name": "WING_L",
+      "parent": "BODY_FRONT",
+      "position": [
+        -0.62,
+        0.16,
+        0.34
+      ]
+    },
+    {
+      "name": "WING_R",
+      "parent": "BODY_FRONT",
+      "position": [
+        0.62,
+        0.16,
+        0.34
+      ]
+    }
   ],
   "defaultBindings": {
-    "HEAD": ["NECK", "HEAD"],
-    "TORSO": ["BODY_FRONT", "BODY_REAR"],
-    "ARM_L": ["ARM_L"],
-    "ARM_R": ["ARM_R"],
-    "LEG_L": ["LEG_L"],
-    "LEG_R": ["LEG_R"],
-    "TAIL": ["TAIL_BASE", "TAIL_TIP"],
-    "WING_L": ["WING_L"],
-    "WING_R": ["WING_R"]
+    "HEAD": [
+      "NECK",
+      "HEAD"
+    ],
+    "TORSO": [
+      "BODY_FRONT",
+      "BODY_REAR"
+    ],
+    "ARM_L": [
+      "ARM_L"
+    ],
+    "ARM_R": [
+      "ARM_R"
+    ],
+    "LEG_L": [
+      "LEG_L"
+    ],
+    "LEG_R": [
+      "LEG_R"
+    ],
+    "TAIL": [
+      "TAIL_BASE",
+      "TAIL_TIP"
+    ],
+    "WING_L": [
+      "WING_L"
+    ],
+    "WING_R": [
+      "WING_R"
+    ]
   },
   "animations": [
     {
       "name": "idle",
-      "duration": 2.1,
+      "duration": 4.8,
       "loop": true,
       "tracks": [
         {
           "target": "BODY_FRONT",
           "property": "position",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0, 2.25, -0.08] },
-            { "time": 1.05, "value": [0, 2.34, -0.12] },
-            { "time": 2.1, "value": [0, 2.25, -0.08] }
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.001, "value": [0, -0.047, 0] },
+            { "time": 0.6, "value": [-0.035, -0.031, 0.001] },
+            { "time": 1.2, "value": [-0.05, -0.047, 0] },
+            { "time": 1.833, "value": [-0.033, -0.063, -0.001] },
+            { "time": 2.867, "value": [0.028, -0.032, 0.001] },
+            { "time": 3.433, "value": [0.048, -0.04, 0] },
+            { "time": 4.167, "value": [0.037, -0.063, -0.001] },
+            { "time": 4.8, "value": [0, -0.047, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 4.8, "value": [0, 0, 0] }
           ]
         },
         {
           "target": "NECK",
           "property": "rotation",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0.04, 0, 0] },
-            { "time": 1.05, "value": [-0.05, 0.08, 0] },
-            { "time": 2.1, "value": [0.04, 0, 0] }
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.967, "value": [0.01, -0.006, -0.023] },
+            { "time": 1.3, "value": [-0.007, 0.166, -0.024] },
+            { "time": 2.2, "value": [-0.009, 0.151, -0.007] },
+            { "time": 2.433, "value": [-0.002, 0.053, 0.001] },
+            { "time": 2.567, "value": [-0.051, 0.005, 0.005] },
+            { "time": 2.667, "value": [-0.081, -0.003, 0.009] },
+            { "time": 3.167, "value": [-0.078, -0.025, 0.023] },
+            { "time": 3.467, "value": [0.004, -0.151, 0.023] },
+            { "time": 4.133, "value": [-0.018, -0.12, 0.02] },
+            { "time": 4.467, "value": [-0.013, -0.002, 0.01] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.967, "value": [0.012, -0.007, -0.028] },
+            { "time": 1.3, "value": [-0.008, 0.204, -0.029] },
+            { "time": 2.2, "value": [-0.011, 0.184, -0.008] },
+            { "time": 2.433, "value": [-0.002, 0.065, 0.001] },
+            { "time": 2.567, "value": [-0.062, 0.006, 0.006] },
+            { "time": 2.667, "value": [-0.1, -0.004, 0.011] },
+            { "time": 3.167, "value": [-0.096, -0.031, 0.027] },
+            { "time": 3.467, "value": [0.005, -0.185, 0.028] },
+            { "time": 4.133, "value": [-0.022, -0.147, 0.024] },
+            { "time": 4.467, "value": [-0.016, -0.002, 0.013] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 1.2, "value": [0.008, -0.014, 0.036] },
+            { "time": 3.433, "value": [-0.005, 0.014, -0.035] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 1.367, "value": [-0.011, -0.014, 0.035] },
+            { "time": 3.6, "value": [0.008, 0.014, -0.036] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 1.233, "value": [0.001, 0, 0.027] },
+            { "time": 3.467, "value": [-0.002, 0, -0.026] },
+            { "time": 4.8, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 1.4, "value": [0.003, 0, 0.026] },
+            { "time": 3.633, "value": [0.001, 0, -0.027] },
+            { "time": 4.8, "value": [0, 0, 0] }
           ]
         },
         {
           "target": "TAIL_BASE",
           "property": "rotation",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0.08, 0.16, 0] },
-            { "time": 1.05, "value": [0.18, -0.2, 0] },
-            { "time": 2.1, "value": [0.08, 0.16, 0] }
+            { "time": 0, "value": [-0.07, 0, 0] },
+            { "time": 0.2, "value": [-0.07, 0.212, 0] },
+            { "time": 0.333, "value": [-0.07, 0.241, 0] },
+            { "time": 0.467, "value": [-0.07, 0.157, 0] },
+            { "time": 0.767, "value": [-0.07, -0.187, 0] },
+            { "time": 0.933, "value": [-0.07, -0.241, 0] },
+            { "time": 1.067, "value": [-0.07, -0.157, 0] },
+            { "time": 1.367, "value": [-0.07, 0.187, 0] },
+            { "time": 1.533, "value": [-0.07, 0.241, 0] },
+            { "time": 1.667, "value": [-0.07, 0.157, 0] },
+            { "time": 1.967, "value": [-0.07, -0.187, 0] },
+            { "time": 2.1, "value": [-0.07, -0.244, 0] },
+            { "time": 2.233, "value": [-0.07, -0.187, 0] },
+            { "time": 2.533, "value": [-0.07, 0.157, 0] },
+            { "time": 2.7, "value": [-0.07, 0.244, 0] },
+            { "time": 2.833, "value": [-0.07, 0.187, 0] },
+            { "time": 3.133, "value": [-0.07, -0.157, 0] },
+            { "time": 3.3, "value": [-0.07, -0.244, 0] },
+            { "time": 3.433, "value": [-0.07, -0.187, 0] },
+            { "time": 3.733, "value": [-0.07, 0.157, 0] },
+            { "time": 3.9, "value": [-0.07, 0.244, 0] },
+            { "time": 4.033, "value": [-0.07, 0.187, 0] },
+            { "time": 4.333, "value": [-0.07, -0.157, 0] },
+            { "time": 4.467, "value": [-0.07, -0.241, 0] },
+            { "time": 4.6, "value": [-0.07, -0.212, 0] },
+            { "time": 4.8, "value": [-0.07, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, -0.07] },
+            { "time": 0.667, "value": [0, 0, -0.139] },
+            { "time": 1.833, "value": [0, 0, 0] },
+            { "time": 3, "value": [0, 0, -0.14] },
+            { "time": 4.133, "value": [0, 0, -0.001] },
+            { "time": 4.8, "value": [0, 0, -0.07] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0.07] },
+            { "time": 0.6, "value": [0, 0, 0.14] },
+            { "time": 1.767, "value": [0, 0, 0] },
+            { "time": 2.967, "value": [0, 0, 0.139] },
+            { "time": 4.133, "value": [0, 0, 0.001] },
+            { "time": 4.8, "value": [0, 0, 0.07] }
           ]
         }
       ]
     },
     {
       "name": "walk",
-      "duration": 0.92,
+      "duration": 1.088,
       "loop": true,
       "tracks": [
+        {
+          "target": "BODY_FRONT",
+          "property": "position",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.001, "value": [0.03, -0.099, 0] },
+            { "time": 0.099, "value": [-0.006, -0.107, -0.002] },
+            { "time": 0.231, "value": [-0.048, -0.071, -0.001] },
+            { "time": 0.363, "value": [-0.064, -0.049, 0.002] },
+            { "time": 0.494, "value": [-0.044, -0.083, 0.001] },
+            { "time": 0.626, "value": [0, -0.109, -0.002] },
+            { "time": 0.824, "value": [0.058, -0.056, 0] },
+            { "time": 0.923, "value": [0.063, -0.051, 0.002] },
+            { "time": 1.088, "value": [0.03, -0.099, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [-0.007, 0.01, 0.004] },
+            { "time": 1.088, "value": [-0.007, 0.01, 0.004] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.007, -0.01, 0.007] },
+            { "time": 0.33, "value": [0.001, 0.031, -0.021] },
+            { "time": 0.824, "value": [-0.006, -0.03, 0.02] },
+            { "time": 1.088, "value": [0.007, -0.01, 0.007] }
+          ]
+        },
+        {
+          "target": "NECK",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.032, -0.004, -0.002] },
+            { "time": 0.231, "value": [-0.034, 0.02, -0.003] },
+            { "time": 0.494, "value": [0.034, 0.01, 0.001] },
+            { "time": 0.791, "value": [-0.034, -0.021, 0.003] },
+            { "time": 1.088, "value": [0.032, -0.004, -0.002] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.039, -0.005, -0.002] },
+            { "time": 0.231, "value": [-0.042, 0.024, -0.003] },
+            { "time": 0.494, "value": [0.042, 0.012, 0.001] },
+            { "time": 0.791, "value": [-0.042, -0.025, 0.003] },
+            { "time": 1.088, "value": [0.039, -0.005, -0.002] }
+          ]
+        },
         {
           "target": "ARM_L",
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0.55, 0, 0] },
-            { "time": 0.46, "value": [-0.55, 0, 0] },
-            { "time": 0.92, "value": [0.55, 0, 0] }
+            { "time": 0, "value": [0.134, -0.012, -0.026] },
+            { "time": 0.231, "value": [-0.237, 0.007, 0.028] },
+            { "time": 0.494, "value": [-0.481, 0.001, 0.044] },
+            { "time": 0.527, "value": [-0.436, 0.001, 0.04] },
+            { "time": 0.56, "value": [-0.312, 0.003, 0.032] },
+            { "time": 0.659, "value": [0.259, 0.001, 0] },
+            { "time": 0.692, "value": [0.396, -0.003, -0.008] },
+            { "time": 0.725, "value": [0.477, -0.008, -0.013] },
+            { "time": 0.758, "value": [0.502, -0.011, -0.017] },
+            { "time": 0.824, "value": [0.457, -0.018, -0.025] },
+            { "time": 1.088, "value": [0.134, -0.012, -0.026] }
           ]
         },
         {
@@ -85,9 +424,17 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [-0.55, 0, 0] },
-            { "time": 0.46, "value": [0.55, 0, 0] },
-            { "time": 0.92, "value": [-0.55, 0, 0] }
+            { "time": 0, "value": [-0.385, -0.002, -0.037] },
+            { "time": 0.132, "value": [0.332, 0.001, 0.004] },
+            { "time": 0.165, "value": [0.444, 0.005, 0.01] },
+            { "time": 0.198, "value": [0.496, 0.01, 0.015] },
+            { "time": 0.264, "value": [0.469, 0.016, 0.023] },
+            { "time": 0.428, "value": [0.295, 0.02, 0.035] },
+            { "time": 0.758, "value": [-0.216, -0.007, -0.024] },
+            { "time": 0.956, "value": [-0.428, -0.005, -0.047] },
+            { "time": 1.022, "value": [-0.48, -0.002, -0.044] },
+            { "time": 1.055, "value": [-0.467, -0.001, -0.042] },
+            { "time": 1.088, "value": [-0.385, -0.002, -0.037] }
           ]
         },
         {
@@ -95,9 +442,18 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [-0.58, 0, 0] },
-            { "time": 0.46, "value": [0.58, 0, 0] },
-            { "time": 0.92, "value": [-0.58, 0, 0] }
+            { "time": 0, "value": [0.587, -0.016, -0.041] },
+            { "time": 0.132, "value": [0.414, -0.009, 0.015] },
+            { "time": 0.363, "value": [-0.027, -0.016, 0.078] },
+            { "time": 0.527, "value": [-0.316, -0.012, 0.052] },
+            { "time": 0.758, "value": [-0.615, 0.031, -0.035] },
+            { "time": 0.791, "value": [-0.596, 0.037, -0.052] },
+            { "time": 0.824, "value": [-0.483, 0.039, -0.073] },
+            { "time": 0.923, "value": [0.244, 0, -0.098] },
+            { "time": 0.956, "value": [0.435, -0.012, -0.088] },
+            { "time": 0.989, "value": [0.557, -0.017, -0.076] },
+            { "time": 1.022, "value": [0.608, -0.019, -0.064] },
+            { "time": 1.088, "value": [0.587, -0.016, -0.041] }
           ]
         },
         {
@@ -105,38 +461,155 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0.58, 0, 0] },
-            { "time": 0.46, "value": [-0.58, 0, 0] },
-            { "time": 0.92, "value": [0.58, 0, 0] }
+            { "time": 0, "value": [-0.341, 0.01, -0.047] },
+            { "time": 0.198, "value": [-0.6, -0.027, 0.028] },
+            { "time": 0.231, "value": [-0.614, -0.034, 0.043] },
+            { "time": 0.264, "value": [-0.554, -0.039, 0.062] },
+            { "time": 0.297, "value": [-0.384, -0.036, 0.082] },
+            { "time": 0.396, "value": [0.347, 0.007, 0.093] },
+            { "time": 0.428, "value": [0.505, 0.015, 0.083] },
+            { "time": 0.461, "value": [0.59, 0.018, 0.07] },
+            { "time": 0.494, "value": [0.612, 0.018, 0.058] },
+            { "time": 0.56, "value": [0.569, 0.015, 0.035] },
+            { "time": 0.659, "value": [0.44, 0.009, -0.007] },
+            { "time": 0.89, "value": [0.005, 0.015, -0.077] },
+            { "time": 1.088, "value": [-0.341, 0.01, -0.047] }
           ]
         },
         {
-          "target": "BODY_FRONT",
-          "property": "position",
-          "interpolation": "smooth",
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0, 2.25, -0.08] },
-            { "time": 0.23, "value": [0, 2.34, -0.04] },
-            { "time": 0.46, "value": [0, 2.25, -0.08] },
-            { "time": 0.69, "value": [0, 2.34, -0.04] },
-            { "time": 0.92, "value": [0, 2.25, -0.08] }
+            { "time": 0, "value": [-0.07, 0, 0] },
+            { "time": 0.132, "value": [-0.07, 0.193, 0] },
+            { "time": 0.264, "value": [-0.07, 0.279, 0] },
+            { "time": 0.396, "value": [-0.07, 0.211, 0] },
+            { "time": 0.659, "value": [-0.07, -0.173, 0] },
+            { "time": 0.791, "value": [-0.07, -0.276, 0] },
+            { "time": 0.923, "value": [-0.07, -0.227, 0] },
+            { "time": 1.088, "value": [-0.07, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, -0.07] },
+            { "time": 0.132, "value": [0, 0, -0.122] },
+            { "time": 0.396, "value": [0, 0, -0.018] },
+            { "time": 0.659, "value": [0, 0, -0.121] },
+            { "time": 0.923, "value": [0, 0, -0.02] },
+            { "time": 1.088, "value": [0, 0, -0.07] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0.07] },
+            { "time": 0.165, "value": [0, 0, 0.119] },
+            { "time": 0.428, "value": [0, 0, 0.019] },
+            { "time": 0.692, "value": [0, 0, 0.122] },
+            { "time": 0.956, "value": [0, 0, 0.018] },
+            { "time": 1.088, "value": [0, 0, 0.07] }
           ]
         }
       ]
     },
     {
       "name": "run",
-      "duration": 0.72,
+      "duration": 0.535,
       "loop": true,
       "tracks": [
+        {
+          "target": "BODY_FRONT",
+          "property": "position",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.001, "value": [0, -0.151, 0.003] },
+            { "time": 0.1, "value": [0.002, 0.096, 0.015] },
+            { "time": 0.134, "value": [0.003, 0.156, 0.015] },
+            { "time": 0.167, "value": [0.002, 0.187, 0.013] },
+            { "time": 0.201, "value": [0.002, 0.186, 0.008] },
+            { "time": 0.234, "value": [0.001, 0.151, 0.003] },
+            { "time": 0.268, "value": [0, 0.088, -0.003] },
+            { "time": 0.368, "value": [-0.002, -0.16, -0.012] },
+            { "time": 0.401, "value": [-0.003, -0.22, -0.012] },
+            { "time": 0.435, "value": [-0.002, -0.251, -0.011] },
+            { "time": 0.468, "value": [-0.002, -0.249, -0.007] },
+            { "time": 0.502, "value": [-0.001, -0.214, -0.003] },
+            { "time": 0.535, "value": [0, -0.151, 0.003] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [-0.08, 0, 0] },
+            { "time": 0.167, "value": [0.071, 0, -0.01] },
+            { "time": 0.234, "value": [0.09, 0, -0.004] },
+            { "time": 0.435, "value": [-0.071, 0, 0.01] },
+            { "time": 0.535, "value": [-0.08, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.09, 0, 0] },
+            { "time": 0.067, "value": [0.072, 0, 0] },
+            { "time": 0.268, "value": [-0.09, 0, 0] },
+            { "time": 0.334, "value": [-0.072, 0, 0] },
+            { "time": 0.535, "value": [0.09, 0, 0] }
+          ]
+        },
+        {
+          "target": "NECK",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.054, 0, 0] },
+            { "time": 0.201, "value": [-0.07, 0, 0.003] },
+            { "time": 0.435, "value": [0.062, 0, -0.004] },
+            { "time": 0.535, "value": [0.054, 0, 0] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.066, 0, 0] },
+            { "time": 0.201, "value": [-0.086, 0, 0.004] },
+            { "time": 0.268, "value": [-0.066, 0, 0] },
+            { "time": 0.435, "value": [0.076, 0, -0.005] },
+            { "time": 0.535, "value": [0.066, 0, 0] }
+          ]
+        },
         {
           "target": "ARM_L",
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0.9, 0, 0] },
-            { "time": 0.36, "value": [-0.9, 0, 0] },
-            { "time": 0.72, "value": [0.9, 0, 0] }
+            { "time": 0, "value": [-0.898, 0, 0] },
+            { "time": 0.033, "value": [-0.815, -0.004, 0.004] },
+            { "time": 0.067, "value": [-0.428, -0.005, 0.011] },
+            { "time": 0.1, "value": [0.059, 0, 0.014] },
+            { "time": 0.134, "value": [0.378, 0.005, 0.014] },
+            { "time": 0.167, "value": [0.548, 0.006, 0.011] },
+            { "time": 0.201, "value": [0.625, 0.005, 0.007] },
+            { "time": 0.234, "value": [0.646, 0.003, 0.004] },
+            { "time": 0.301, "value": [0.595, -0.003, -0.004] },
+            { "time": 0.334, "value": [0.367, -0.004, -0.009] },
+            { "time": 0.401, "value": [-0.362, 0.004, -0.013] },
+            { "time": 0.435, "value": [-0.643, 0.007, -0.011] },
+            { "time": 0.535, "value": [-0.898, 0, 0] }
           ]
         },
         {
@@ -144,9 +617,19 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [-0.9, 0, 0] },
-            { "time": 0.36, "value": [0.9, 0, 0] },
-            { "time": 0.72, "value": [-0.9, 0, 0] }
+            { "time": 0, "value": [-0.602, 0, 0] },
+            { "time": 0.033, "value": [0.048, 0, 0.007] },
+            { "time": 0.067, "value": [0.473, 0.004, 0.01] },
+            { "time": 0.1, "value": [0.644, 0.007, 0.011] },
+            { "time": 0.134, "value": [0.69, 0.008, 0.011] },
+            { "time": 0.234, "value": [0.564, 0.003, 0.004] },
+            { "time": 0.268, "value": [0.328, 0, 0] },
+            { "time": 0.334, "value": [-0.332, 0.002, -0.009] },
+            { "time": 0.368, "value": [-0.616, 0.006, -0.011] },
+            { "time": 0.401, "value": [-0.774, 0.008, -0.01] },
+            { "time": 0.468, "value": [-0.942, 0.008, -0.007] },
+            { "time": 0.502, "value": [-0.942, 0.005, -0.004] },
+            { "time": 0.535, "value": [-0.602, 0, 0] }
           ]
         },
         {
@@ -154,9 +637,19 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [-1.0, 0, 0] },
-            { "time": 0.36, "value": [1.0, 0, 0] },
-            { "time": 0.72, "value": [-1.0, 0, 0] }
+            { "time": 0, "value": [0.919, 0, 0] },
+            { "time": 0.033, "value": [0.59, 0.003, 0.006] },
+            { "time": 0.1, "value": [-0.354, -0.004, 0.015] },
+            { "time": 0.134, "value": [-0.67, -0.008, 0.013] },
+            { "time": 0.167, "value": [-0.838, -0.009, 0.011] },
+            { "time": 0.268, "value": [-1.003, 0, 0] },
+            { "time": 0.301, "value": [-0.822, 0.005, -0.007] },
+            { "time": 0.334, "value": [-0.147, 0.002, -0.019] },
+            { "time": 0.368, "value": [0.712, -0.01, -0.019] },
+            { "time": 0.401, "value": [1.047, -0.013, -0.013] },
+            { "time": 0.435, "value": [1.129, -0.012, -0.01] },
+            { "time": 0.468, "value": [1.1, -0.009, -0.007] },
+            { "time": 0.535, "value": [0.919, 0, 0] }
           ]
         },
         {
@@ -164,62 +657,885 @@
           "property": "rotation",
           "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [1.0, 0, 0] },
-            { "time": 0.36, "value": [-1.0, 0, 0] },
-            { "time": 0.72, "value": [1.0, 0, 0] }
+            { "time": 0, "value": [0.327, 0, 0] },
+            { "time": 0.033, "value": [-0.239, -0.001, 0.007] },
+            { "time": 0.067, "value": [-0.649, -0.006, 0.01] },
+            { "time": 0.1, "value": [-0.886, -0.009, 0.01] },
+            { "time": 0.201, "value": [-1.024, -0.009, 0.008] },
+            { "time": 0.234, "value": [-0.872, -0.005, 0.006] },
+            { "time": 0.268, "value": [-0.358, 0, 0] },
+            { "time": 0.301, "value": [0.411, -0.002, -0.008] },
+            { "time": 0.334, "value": [0.869, -0.008, -0.01] },
+            { "time": 0.368, "value": [1.054, -0.011, -0.01] },
+            { "time": 0.401, "value": [1.098, -0.012, -0.01] },
+            { "time": 0.468, "value": [1, -0.008, -0.007] },
+            { "time": 0.502, "value": [0.779, -0.004, -0.005] },
+            { "time": 0.535, "value": [0.327, 0, 0] }
+          ]
+        },
+        {
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0.475, 0, 0] },
+            { "time": 0.067, "value": [0.336, 0, 0] },
+            { "time": 0.167, "value": [0.028, 0, 0] },
+            { "time": 0.234, "value": [-0.069, 0, 0] },
+            { "time": 0.301, "value": [-0.003, 0, 0] },
+            { "time": 0.468, "value": [0.458, 0, 0] },
+            { "time": 0.535, "value": [0.475, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, -0.244] },
+            { "time": 0.067, "value": [0, 0, -0.565] },
+            { "time": 0.1, "value": [0, 0, -0.664] },
+            { "time": 0.134, "value": [0, 0, -0.698] },
+            { "time": 0.167, "value": [0, 0, -0.664] },
+            { "time": 0.201, "value": [0, 0, -0.565] },
+            { "time": 0.301, "value": [0, 0, -0.071] },
+            { "time": 0.368, "value": [0, 0, 0.175] },
+            { "time": 0.401, "value": [0, 0, 0.209] },
+            { "time": 0.435, "value": [0, 0, 0.175] },
+            { "time": 0.468, "value": [0, 0, 0.077] },
+            { "time": 0.535, "value": [0, 0, -0.244] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0.244] },
+            { "time": 0.067, "value": [0, 0, 0.565] },
+            { "time": 0.1, "value": [0, 0, 0.664] },
+            { "time": 0.134, "value": [0, 0, 0.698] },
+            { "time": 0.167, "value": [0, 0, 0.664] },
+            { "time": 0.201, "value": [0, 0, 0.565] },
+            { "time": 0.301, "value": [0, 0, 0.071] },
+            { "time": 0.368, "value": [0, 0, -0.175] },
+            { "time": 0.401, "value": [0, 0, -0.209] },
+            { "time": 0.435, "value": [0, 0, -0.175] },
+            { "time": 0.468, "value": [0, 0, -0.077] },
+            { "time": 0.535, "value": [0, 0, 0.244] }
           ]
         }
       ]
     },
     {
       "name": "hurt",
-      "duration": 0.46,
+      "duration": 0.62,
       "loop": false,
       "tracks": [
         {
           "target": "BODY_FRONT",
           "property": "position",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
-            { "time": 0, "value": [0, 2.25, -0.08] },
-            { "time": 0.16, "value": [0, 2.38, -0.28] },
-            { "time": 0.46, "value": [0, 2.25, -0.08] }
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [-0.025, -0.033, 0.103] },
+            { "time": 0.065, "value": [-0.067, -0.087, 0.275] },
+            { "time": 0.098, "value": [-0.079, -0.102, 0.324] },
+            { "time": 0.131, "value": [-0.073, -0.095, 0.301] },
+            { "time": 0.228, "value": [-0.041, -0.054, 0.17] },
+            { "time": 0.326, "value": [0.001, -0.003, -0.005] },
+            { "time": 0.359, "value": [0.009, -0.02, -0.036] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.098, "value": [0.09, 0.097, -0.002] },
+            { "time": 0.359, "value": [-0.01, -0.011, 0] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.098, "value": [-0.049, -0.062, -0.003] },
+            { "time": 0.359, "value": [0.005, 0.007, 0] },
+            { "time": 0.62, "value": [0, 0, 0] }
           ]
         },
         {
           "target": "NECK",
           "property": "rotation",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
             { "time": 0, "value": [0, 0, 0] },
-            { "time": 0.16, "value": [-0.36, 0.18, 0] },
-            { "time": 0.46, "value": [0, 0, 0] }
+            { "time": 0.098, "value": [0.112, 0.114, -0.054] },
+            { "time": 0.359, "value": [-0.013, -0.012, 0.007] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.065, "value": [0.118, 0.117, -0.059] },
+            { "time": 0.098, "value": [0.138, 0.138, -0.068] },
+            { "time": 0.359, "value": [-0.016, -0.015, 0.009] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.065, "value": [0.136, -0.076, 0.071] },
+            { "time": 0.098, "value": [0.161, -0.087, 0.086] },
+            { "time": 0.359, "value": [-0.017, 0.011, -0.007] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.098, "value": [0.05, -0.092, 0.081] },
+            { "time": 0.359, "value": [-0.005, 0.011, -0.008] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0.076, -0.01, 0.014] },
+            { "time": 0.065, "value": [0.215, -0.024, 0.043] },
+            { "time": 0.098, "value": [0.257, -0.027, 0.052] },
+            { "time": 0.359, "value": [-0.026, 0.004, -0.004] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.065, "value": [0.17, -0.025, 0.043] },
+            { "time": 0.098, "value": [0.204, -0.028, 0.052] },
+            { "time": 0.359, "value": [-0.02, 0.004, -0.004] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.065, "value": [-0.207, 0.148, 0] },
+            { "time": 0.098, "value": [-0.243, 0.174, 0] },
+            { "time": 0.359, "value": [0.027, -0.019, 0] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, 0, -0.166] },
+            { "time": 0.065, "value": [0, 0, -0.443] },
+            { "time": 0.098, "value": [0, 0, -0.521] },
+            { "time": 0.228, "value": [0, 0, -0.274] },
+            { "time": 0.326, "value": [0, 0, 0.007] },
+            { "time": 0.359, "value": [0, 0, 0.058] },
+            { "time": 0.62, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, 0, 0.166] },
+            { "time": 0.065, "value": [0, 0, 0.443] },
+            { "time": 0.098, "value": [0, 0, 0.521] },
+            { "time": 0.228, "value": [0, 0, 0.274] },
+            { "time": 0.326, "value": [0, 0, -0.007] },
+            { "time": 0.359, "value": [0, 0, -0.058] },
+            { "time": 0.62, "value": [0, 0, 0] }
           ]
         }
       ]
     },
     {
       "name": "die",
-      "duration": 1.0,
+      "duration": 1.4,
       "loop": false,
       "tracks": [
         {
           "target": "BODY_FRONT",
-          "property": "rotation",
-          "interpolation": "smooth",
+          "property": "position",
+          "interpolation": "linear",
           "keyframes": [
             { "time": 0, "value": [0, 0, 0] },
-            { "time": 0.45, "value": [0.44, 0.1, 0.34] },
-            { "time": 1.0, "value": [1.34, 0.18, 0.96] }
+            { "time": 0.167, "value": [0.041, -0.044, 0] },
+            { "time": 0.2, "value": [0.062, -0.067, 0] },
+            { "time": 0.267, "value": [0.141, -0.157, 0] },
+            { "time": 0.367, "value": [0.318, -0.382, 0] },
+            { "time": 0.5, "value": [0.558, -0.764, 0] },
+            { "time": 0.6, "value": [0.677, -1.005, 0] },
+            { "time": 0.667, "value": [0.715, -1.093, 0] },
+            { "time": 0.7, "value": [0.72, -1.105, 0] },
+            { "time": 0.8, "value": [0.684, -1.021, 0] },
+            { "time": 0.833, "value": [0.686, -1.025, 0] },
+            { "time": 0.933, "value": [0.719, -1.105, 0] },
+            { "time": 1.4, "value": [0.72, -1.105, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.133, "value": [0.139, -0.007, -0.051] },
+            { "time": 0.233, "value": [0.127, -0.022, -0.175] },
+            { "time": 0.333, "value": [0.091, -0.044, -0.472] },
+            { "time": 0.533, "value": [0.012, -0.027, -1.224] },
+            { "time": 0.6, "value": [0.003, -0.011, -1.413] },
+            { "time": 0.667, "value": [0, -0.001, -1.521] },
+            { "time": 0.7, "value": [0, 0, -1.536] },
+            { "time": 0.8, "value": [0, 0, -1.432] },
+            { "time": 0.933, "value": [0, 0, -1.535] },
+            { "time": 1.4, "value": [0, 0, -1.536] }
           ]
         },
         {
           "target": "BODY_REAR",
           "property": "rotation",
-          "interpolation": "smooth",
+          "interpolation": "linear",
           "keyframes": [
             { "time": 0, "value": [0, 0, 0] },
-            { "time": 1.0, "value": [0.74, -0.08, 0.48] }
+            { "time": 0.133, "value": [-0.139, 0, 0.002] },
+            { "time": 0.667, "value": [-0.001, 0, 0.069] },
+            { "time": 1.4, "value": [0, 0, 0.07] }
+          ]
+        },
+        {
+          "target": "NECK",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.167, "value": [0.108, 0, -0.005] },
+            { "time": 0.667, "value": [-0.03, -0.002, -0.093] },
+            { "time": 1.4, "value": [-0.031, -0.002, -0.094] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.1, "value": [0.107, 0, -0.002] },
+            { "time": 0.167, "value": [0.132, 0, -0.006] },
+            { "time": 0.667, "value": [-0.037, -0.002, -0.114] },
+            { "time": 1.4, "value": [-0.038, -0.002, -0.115] }
+          ]
+        },
+        {
+          "target": "ARM_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.133, "value": [-0.187, -0.003, 0.052] },
+            { "time": 0.2, "value": [-0.163, -0.004, 0.111] },
+            { "time": 0.333, "value": [-0.037, 0.025, 0.321] },
+            { "time": 0.4, "value": [0.022, 0.057, 0.361] },
+            { "time": 0.467, "value": [0.063, 0.087, 0.33] },
+            { "time": 0.667, "value": [0.111, 0.117, 0.095] },
+            { "time": 0.8, "value": [0.093, 0.093, 0.146] },
+            { "time": 0.933, "value": [0.111, 0.117, 0.086] },
+            { "time": 1.4, "value": [0.111, 0.117, 0.086] }
+          ]
+        },
+        {
+          "target": "ARM_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.133, "value": [-0.191, -0.003, 0.054] },
+            { "time": 0.2, "value": [-0.172, -0.005, 0.117] },
+            { "time": 0.367, "value": [-0.026, 0.034, 0.442] },
+            { "time": 0.433, "value": [0.04, 0.081, 0.481] },
+            { "time": 0.5, "value": [0.088, 0.116, 0.378] },
+            { "time": 0.6, "value": [0.124, 0.122, 0.059] },
+            { "time": 0.667, "value": [0.131, 0.117, -0.069] },
+            { "time": 0.7, "value": [0.131, 0.116, -0.086] },
+            { "time": 0.8, "value": [0.109, 0.098, 0.036] },
+            { "time": 0.933, "value": [0.131, 0.116, -0.085] },
+            { "time": 1.4, "value": [0.131, 0.116, -0.086] }
+          ]
+        },
+        {
+          "target": "LEG_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.167, "value": [0.012, 0.001, 0.091] },
+            { "time": 0.333, "value": [0.044, 0.019, 0.368] },
+            { "time": 0.4, "value": [0.042, 0.025, 0.404] },
+            { "time": 0.467, "value": [0.026, 0.02, 0.359] },
+            { "time": 0.667, "value": [-0.06, -0.058, 0.095] },
+            { "time": 0.8, "value": [-0.053, -0.05, 0.15] },
+            { "time": 0.933, "value": [-0.064, -0.062, 0.086] },
+            { "time": 1.4, "value": [-0.064, -0.062, 0.086] }
+          ]
+        },
+        {
+          "target": "LEG_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.1, "value": [0.004, 0, 0.039] },
+            { "time": 0.2, "value": [0.017, 0.002, 0.144] },
+            { "time": 0.367, "value": [0.041, 0.027, 0.606] },
+            { "time": 0.4, "value": [0.038, 0.031, 0.66] },
+            { "time": 0.433, "value": [0.033, 0.03, 0.659] },
+            { "time": 0.5, "value": [0.012, 0.011, 0.48] },
+            { "time": 0.6, "value": [-0.041, -0.035, 0.08] },
+            { "time": 0.667, "value": [-0.07, -0.058, -0.066] },
+            { "time": 0.733, "value": [-0.071, -0.059, -0.056] },
+            { "time": 0.8, "value": [-0.062, -0.053, 0.053] },
+            { "time": 0.833, "value": [-0.063, -0.054, 0.047] },
+            { "time": 0.933, "value": [-0.074, -0.061, -0.085] },
+            { "time": 1.4, "value": [-0.074, -0.061, -0.086] }
+          ]
+        },
+        {
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.133, "value": [-0.173, 0.01, 0] },
+            { "time": 0.267, "value": [-0.152, 0.053, 0] },
+            { "time": 0.667, "value": [-0.002, 0.311, 0] },
+            { "time": 1.4, "value": [0, 0.314, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.233, "value": [0, 0, 0.048] },
+            { "time": 0.533, "value": [0, 0, 0.334] },
+            { "time": 0.667, "value": [0, 0, 0.415] },
+            { "time": 1.4, "value": [0, 0, 0.419] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.233, "value": [0, 0, -0.048] },
+            { "time": 0.533, "value": [0, 0, -0.334] },
+            { "time": 0.667, "value": [0, 0, -0.415] },
+            { "time": 1.4, "value": [0, 0, -0.419] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "attack",
+      "duration": 0.95,
+      "loop": false,
+      "tracks": [
+        {
+          "target": "BODY_FRONT",
+          "property": "position",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, -0.011, 0.02] },
+            { "time": 0.066, "value": [0, -0.038, 0.073] },
+            { "time": 0.197, "value": [0, -0.197, 0.374] },
+            { "time": 0.229, "value": [0, -0.217, 0.413] },
+            { "time": 0.328, "value": [0, -0.23, 0.438] },
+            { "time": 0.36, "value": [0, -0.207, 0.321] },
+            { "time": 0.393, "value": [0, -0.121, -0.195] },
+            { "time": 0.426, "value": [0, -0.114, -0.545] },
+            { "time": 0.459, "value": [0, -0.127, -0.606] },
+            { "time": 0.491, "value": [0, -0.131, -0.625] },
+            { "time": 0.59, "value": [0, -0.125, -0.6] },
+            { "time": 0.655, "value": [0, -0.114, -0.545] },
+            { "time": 0.688, "value": [0, -0.098, -0.47] },
+            { "time": 0.786, "value": [0, -0.032, -0.156] },
+            { "time": 0.819, "value": [0, -0.014, -0.068] },
+            { "time": 0.852, "value": [0, -0.003, -0.012] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.197, "value": [0.088, 0, 0] },
+            { "time": 0.328, "value": [0.103, 0, 0] },
+            { "time": 0.36, "value": [0.074, 0, 0] },
+            { "time": 0.426, "value": [-0.138, 0, 0] },
+            { "time": 0.491, "value": [-0.158, 0, 0] },
+            { "time": 0.655, "value": [-0.138, 0, 0] },
+            { "time": 0.819, "value": [-0.017, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.328, "value": [-0.066, 0, 0] },
+            { "time": 0.36, "value": [-0.049, 0, 0] },
+            { "time": 0.426, "value": [0.079, 0, 0] },
+            { "time": 0.491, "value": [0.09, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "NECK",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.328, "value": [0.069, 0, 0] },
+            { "time": 0.459, "value": [-0.054, -0.002, -0.058] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.328, "value": [0.085, 0, 0] },
+            { "time": 0.36, "value": [0.067, 0, -0.006] },
+            { "time": 0.426, "value": [-0.06, -0.002, -0.063] },
+            { "time": 0.459, "value": [-0.066, -0.002, -0.07] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.066, "value": [0.027, 0, 0] },
+            { "time": 0.197, "value": [0.163, 0, 0] },
+            { "time": 0.295, "value": [0.193, 0, 0] },
+            { "time": 0.328, "value": [0.29, 0, 0] },
+            { "time": 0.36, "value": [0.455, 0, 0] },
+            { "time": 0.426, "value": [0.267, 0, 0] },
+            { "time": 0.524, "value": [0.248, 0, 0] },
+            { "time": 0.688, "value": [0.29, 0, 0] },
+            { "time": 0.721, "value": [0.252, 0, 0] },
+            { "time": 0.819, "value": [0.019, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.066, "value": [0.027, 0, 0] },
+            { "time": 0.197, "value": [0.163, 0, 0] },
+            { "time": 0.295, "value": [0.193, 0, 0] },
+            { "time": 0.328, "value": [0.29, 0, 0] },
+            { "time": 0.36, "value": [0.455, 0, 0] },
+            { "time": 0.426, "value": [0.267, 0, 0] },
+            { "time": 0.524, "value": [0.248, 0, 0] },
+            { "time": 0.688, "value": [0.29, 0, 0] },
+            { "time": 0.721, "value": [0.252, 0, 0] },
+            { "time": 0.819, "value": [0.019, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.066, "value": [0.054, 0, 0] },
+            { "time": 0.229, "value": [0.363, 0, 0] },
+            { "time": 0.328, "value": [0.388, 0, 0] },
+            { "time": 0.36, "value": [0.293, 0, 0] },
+            { "time": 0.393, "value": [-0.113, 0, 0] },
+            { "time": 0.426, "value": [-0.331, 0, 0] },
+            { "time": 0.459, "value": [-0.366, 0, 0] },
+            { "time": 0.655, "value": [-0.331, 0, 0] },
+            { "time": 0.819, "value": [-0.04, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.066, "value": [0.054, 0, 0] },
+            { "time": 0.229, "value": [0.363, 0, 0] },
+            { "time": 0.328, "value": [0.388, 0, 0] },
+            { "time": 0.36, "value": [0.293, 0, 0] },
+            { "time": 0.393, "value": [-0.113, 0, 0] },
+            { "time": 0.426, "value": [-0.331, 0, 0] },
+            { "time": 0.459, "value": [-0.366, 0, 0] },
+            { "time": 0.655, "value": [-0.331, 0, 0] },
+            { "time": 0.819, "value": [-0.04, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.197, "value": [0.188, 0, 0] },
+            { "time": 0.328, "value": [0.22, 0, 0] },
+            { "time": 0.36, "value": [0.172, 0, 0] },
+            { "time": 0.393, "value": [-0.036, 0, 0] },
+            { "time": 0.426, "value": [-0.164, 0, 0] },
+            { "time": 0.459, "value": [-0.183, 0, 0] },
+            { "time": 0.655, "value": [-0.164, 0, 0] },
+            { "time": 0.819, "value": [-0.02, 0, 0] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, 0, -0.036] },
+            { "time": 0.066, "value": [0, 0, -0.128] },
+            { "time": 0.197, "value": [0, 0, -0.658] },
+            { "time": 0.229, "value": [0, 0, -0.726] },
+            { "time": 0.328, "value": [0, 0, -0.769] },
+            { "time": 0.36, "value": [0, 0, -0.622] },
+            { "time": 0.393, "value": [0, 0, 0.008] },
+            { "time": 0.426, "value": [0, 0, 0.361] },
+            { "time": 0.459, "value": [0, 0, 0.402] },
+            { "time": 0.655, "value": [0, 0, 0.361] },
+            { "time": 0.819, "value": [0, 0, 0.045] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, 0, 0.036] },
+            { "time": 0.066, "value": [0, 0, 0.128] },
+            { "time": 0.197, "value": [0, 0, 0.658] },
+            { "time": 0.229, "value": [0, 0, 0.726] },
+            { "time": 0.328, "value": [0, 0, 0.769] },
+            { "time": 0.36, "value": [0, 0, 0.622] },
+            { "time": 0.393, "value": [0, 0, -0.008] },
+            { "time": 0.426, "value": [0, 0, -0.361] },
+            { "time": 0.459, "value": [0, 0, -0.402] },
+            { "time": 0.655, "value": [0, 0, -0.361] },
+            { "time": 0.819, "value": [0, 0, -0.045] },
+            { "time": 0.95, "value": [0, 0, 0] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "jump",
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "target": "BODY_FRONT",
+          "property": "position",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.033, "value": [0, -0.055, 0.018] },
+            { "time": 0.1, "value": [0, -0.331, 0.111] },
+            { "time": 0.133, "value": [0, -0.444, 0.151] },
+            { "time": 0.167, "value": [0, -0.466, 0.166] },
+            { "time": 0.2, "value": [0, -0.361, 0.151] },
+            { "time": 0.233, "value": [0, -0.044, 0.119] },
+            { "time": 0.267, "value": [0, 0.545, 0.055] },
+            { "time": 0.3, "value": [0, 0.868, 0.049] },
+            { "time": 0.333, "value": [0, 1.094, 0.046] },
+            { "time": 0.367, "value": [0, 1.265, 0.038] },
+            { "time": 0.4, "value": [0, 1.386, 0.027] },
+            { "time": 0.433, "value": [0, 1.461, 0.016] },
+            { "time": 0.467, "value": [0, 1.495, 0.007] },
+            { "time": 0.5, "value": [0, 1.491, 0] },
+            { "time": 0.533, "value": [0, 1.449, -0.006] },
+            { "time": 0.567, "value": [0, 1.362, -0.011] },
+            { "time": 0.6, "value": [0, 1.233, -0.016] },
+            { "time": 0.633, "value": [0, 1.064, -0.02] },
+            { "time": 0.667, "value": [0, 0.857, -0.022] },
+            { "time": 0.7, "value": [0, 0.615, -0.024] },
+            { "time": 0.733, "value": [0, 0.341, -0.024] },
+            { "time": 0.767, "value": [0, 0.041, -0.018] },
+            { "time": 0.8, "value": [0, -0.214, 0.035] },
+            { "time": 0.833, "value": [0, -0.368, 0.101] },
+            { "time": 0.867, "value": [0, -0.376, 0.111] },
+            { "time": 0.9, "value": [0, -0.286, 0.085] },
+            { "time": 0.967, "value": [0, -0.048, 0.015] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_FRONT",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.167, "value": [-0.016, 0, 0] },
+            { "time": 0.3, "value": [0.108, 0, 0] },
+            { "time": 0.7, "value": [-0.087, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "BODY_REAR",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.2, "value": [0.055, 0, 0] },
+            { "time": 0.7, "value": [-0.037, 0, 0] },
+            { "time": 0.867, "value": [0.026, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "NECK",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.467, "value": [0.032, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "HEAD",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.467, "value": [0.039, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.067, "value": [0.067, 0, 0] },
+            { "time": 0.133, "value": [0.194, 0, 0] },
+            { "time": 0.167, "value": [0.202, 0, 0] },
+            { "time": 0.267, "value": [0.011, 0, 0] },
+            { "time": 0.333, "value": [0.124, 0, 0] },
+            { "time": 0.5, "value": [0.551, 0, 0] },
+            { "time": 0.6, "value": [0.637, 0, 0] },
+            { "time": 0.667, "value": [0.522, 0, 0] },
+            { "time": 0.767, "value": [0.133, 0, 0] },
+            { "time": 0.8, "value": [0.118, 0, 0] },
+            { "time": 0.833, "value": [0.176, 0, 0] },
+            { "time": 0.867, "value": [0.172, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "ARM_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.067, "value": [0.067, 0, 0] },
+            { "time": 0.133, "value": [0.194, 0, 0] },
+            { "time": 0.167, "value": [0.202, 0, 0] },
+            { "time": 0.267, "value": [0.011, 0, 0] },
+            { "time": 0.333, "value": [0.124, 0, 0] },
+            { "time": 0.5, "value": [0.551, 0, 0] },
+            { "time": 0.6, "value": [0.637, 0, 0] },
+            { "time": 0.667, "value": [0.522, 0, 0] },
+            { "time": 0.767, "value": [0.133, 0, 0] },
+            { "time": 0.8, "value": [0.118, 0, 0] },
+            { "time": 0.833, "value": [0.176, 0, 0] },
+            { "time": 0.867, "value": [0.172, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.067, "value": [0.05, 0, 0] },
+            { "time": 0.133, "value": [0.163, 0, 0] },
+            { "time": 0.167, "value": [0.161, 0, 0] },
+            { "time": 0.2, "value": [0.046, 0, 0] },
+            { "time": 0.267, "value": [-0.378, 0, 0] },
+            { "time": 0.3, "value": [-0.533, 0, 0] },
+            { "time": 0.333, "value": [-0.641, 0, 0] },
+            { "time": 0.367, "value": [-0.695, 0, 0] },
+            { "time": 0.433, "value": [-0.64, 0, 0] },
+            { "time": 0.533, "value": [-0.419, 0, 0] },
+            { "time": 0.7, "value": [0.02, 0, 0] },
+            { "time": 0.767, "value": [0.128, 0, 0] },
+            { "time": 0.833, "value": [0.183, 0, 0] },
+            { "time": 0.867, "value": [0.167, 0, 0] },
+            { "time": 0.933, "value": [0.055, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "LEG_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.067, "value": [0.05, 0, 0] },
+            { "time": 0.133, "value": [0.163, 0, 0] },
+            { "time": 0.167, "value": [0.161, 0, 0] },
+            { "time": 0.2, "value": [0.046, 0, 0] },
+            { "time": 0.267, "value": [-0.378, 0, 0] },
+            { "time": 0.3, "value": [-0.533, 0, 0] },
+            { "time": 0.333, "value": [-0.641, 0, 0] },
+            { "time": 0.367, "value": [-0.695, 0, 0] },
+            { "time": 0.433, "value": [-0.64, 0, 0] },
+            { "time": 0.533, "value": [-0.419, 0, 0] },
+            { "time": 0.7, "value": [0.02, 0, 0] },
+            { "time": 0.767, "value": [0.128, 0, 0] },
+            { "time": 0.833, "value": [0.183, 0, 0] },
+            { "time": 0.867, "value": [0.167, 0, 0] },
+            { "time": 0.933, "value": [0.055, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "TAIL_BASE",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.133, "value": [-0.162, 0, 0] },
+            { "time": 0.2, "value": [-0.147, 0, 0] },
+            { "time": 0.233, "value": [-0.058, 0, 0] },
+            { "time": 0.267, "value": [0.115, 0, 0] },
+            { "time": 0.333, "value": [0.27, 0, 0] },
+            { "time": 0.433, "value": [0.395, 0, 0] },
+            { "time": 0.5, "value": [0.419, 0, 0] },
+            { "time": 0.567, "value": [0.395, 0, 0] },
+            { "time": 0.667, "value": [0.27, 0, 0] },
+            { "time": 0.833, "value": [-0.119, 0, 0] },
+            { "time": 0.867, "value": [-0.126, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_L",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.2, "value": [0, 0, 0] },
+            { "time": 0.233, "value": [0, 0, -0.363] },
+            { "time": 0.267, "value": [0, 0, -0.838] },
+            { "time": 0.3, "value": [0, 0, -0.363] },
+            { "time": 0.333, "value": [0, 0, 0.522] },
+            { "time": 0.367, "value": [0, 0, 0.817] },
+            { "time": 0.4, "value": [0, 0, 0.186] },
+            { "time": 0.433, "value": [0, 0, -0.655] },
+            { "time": 0.467, "value": [0, 0, -0.755] },
+            { "time": 0.533, "value": [0, 0, 0.755] },
+            { "time": 0.567, "value": [0, 0, 0.655] },
+            { "time": 0.6, "value": [0, 0, -0.186] },
+            { "time": 0.633, "value": [0, 0, -0.817] },
+            { "time": 0.667, "value": [0, 0, -0.522] },
+            { "time": 0.7, "value": [0, 0, 0.363] },
+            { "time": 0.733, "value": [0, 0, 0.838] },
+            { "time": 0.767, "value": [0, 0, 0.363] },
+            { "time": 0.8, "value": [0, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
+          ]
+        },
+        {
+          "target": "WING_R",
+          "property": "rotation",
+          "interpolation": "linear",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0] },
+            { "time": 0.2, "value": [0, 0, 0] },
+            { "time": 0.233, "value": [0, 0, 0.363] },
+            { "time": 0.267, "value": [0, 0, 0.838] },
+            { "time": 0.3, "value": [0, 0, 0.363] },
+            { "time": 0.333, "value": [0, 0, -0.522] },
+            { "time": 0.367, "value": [0, 0, -0.817] },
+            { "time": 0.4, "value": [0, 0, -0.186] },
+            { "time": 0.433, "value": [0, 0, 0.655] },
+            { "time": 0.467, "value": [0, 0, 0.755] },
+            { "time": 0.533, "value": [0, 0, -0.755] },
+            { "time": 0.567, "value": [0, 0, -0.655] },
+            { "time": 0.6, "value": [0, 0, 0.186] },
+            { "time": 0.633, "value": [0, 0, 0.817] },
+            { "time": 0.667, "value": [0, 0, 0.522] },
+            { "time": 0.7, "value": [0, 0, -0.363] },
+            { "time": 0.733, "value": [0, 0, -0.838] },
+            { "time": 0.767, "value": [0, 0, -0.363] },
+            { "time": 0.8, "value": [0, 0, 0] },
+            { "time": 1, "value": [0, 0, 0] }
           ]
         }
       ]

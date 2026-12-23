@@ -21,7 +21,7 @@ Mario es una interpretación geométrica inspirada en Super Mario 64, creada med
 - Receta canónica: `docs/examples/character-design/mario64.recipe.json`.
 - Cloud preservado: `docs/examples/character-design/cloud-hero.recipe.json`.
 - Assets y capturas: `artifacts/mario64-speech-lab/`.
-- Archivos accesibles desde la página: `public/character-examples/mario64/`.
+- Copias guardadas en el repositorio: `docs/examples/mario64/`. La web publicada no las sirve.
 - Catálogo para el agente: `studio:mario64`. Usa el mismo flujo de borrador, corrección, revisión y confirmación de personajes que Cloud.
 
 La receta de Cloud se conserva byte por byte: SHA-256 `5D44920515A9C228A582C6666C2FF2A431123813A32DBCEF7EA38B7DAF611588`.

@@ -379,12 +379,8 @@ export function injectTextureHTML() {
                 </div>
                 <div id="cfg-section-openai" class="flex flex-col gap-3">
                     <div class="border border-[#aa00ff]/30 rounded p-3 flex flex-col gap-3">
-                        <p class="text-zinc-500 text-[8px] leading-relaxed">API key is saved only in your browser (localStorage). It is never sent to any server other than api.openai.com.</p>
-                        <div>
-                            <label class="text-zinc-500 text-[9px] block mb-1">API KEY</label>
-                            <input type="password" id="cfg-openai-key" placeholder="sk-..."
-                                   class="w-full bg-zinc-800 border border-[#aa00ff]/50 text-[10px] text-white px-2 py-1.5 font-mono">
-                        </div>
+                        <p class="text-zinc-500 text-[8px] leading-relaxed">The key stays in this tab only, inside an isolated frame. It is sent only to api.openai.com and is forgotten when you close or reload the page.</p>
+                        <div id="cfg-openai-key-slot"></div>
                         <div>
                             <label class="text-zinc-500 text-[9px] block mb-1">MODEL</label>
                             <input type="text" id="cfg-openai-model" value="gpt-image-1-mini"

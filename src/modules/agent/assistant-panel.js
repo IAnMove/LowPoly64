@@ -1,11 +1,10 @@
 
 import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
 import { localAgentEnabled } from './agent-origin.js';
+import { CONFIG_URL, askForPairing, companionConfig, companionHeaders } from './companion-link.js';
 import { mountFlashWorkspace } from './flash-workspace.js';
 
 const OLLAMA_SETTINGS = 'retrovisor.agent.ollama.v1';
-const CONFIG_URL = import.meta.env.VITE_RETROVISOR_AGENT_URL
-  || 'http://127.0.0.1:47831/agent/config';
 
 function element(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -148,7 +147,7 @@ export function initAssistantPanel(options = {}) {
   panel.append(header, config, generators, messages, actions);
   const host = document.getElementById('ai-workspace');
   const dock = host && mountFlashWorkspace(host, panel, {
-    connect: () => connect(), chatBusy: () => Boolean(controller || probeController),
+    connect: (ask) => connect(ask), chatBusy: () => Boolean(controller || probeController),
   });
   if (!dock) document.body.append(panel, launcher);
   const closePanel = () => {
@@ -299,13 +298,23 @@ export function initAssistantPanel(options = {}) {
     showNote(defaultHint);
   };
 
-  const connect = async () => {
+  // Ask for the code only after the user presses something that needs it.
+  const connect = async (ask = false) => {
     try {
-      const configResponse = await fetch(options.configUrl || CONFIG_URL, { cache: 'no-store' });
-      if (!configResponse.ok) throw new Error('servicio local no disponible');
-      const localConfig = await configResponse.json();
+      const configUrl = options.configUrl || CONFIG_URL;
+      const localConfig = await companionConfig({ configUrl });
+      if (localConfig.paired === false && !(ask && await askForPairing(configUrl))) {
+        assistantBase = null;
+        dock?.setStatus(null, { unpaired: true });
+        probe.disabled = false;
+        status.textContent = 'SIN VINCULAR';
+        status.title = 'Pulsa COMPROBAR y escribe el código que aparece en la terminal.';
+        checked = null;
+        renderCapabilities(null);
+        return;
+      }
       assistantBase = localConfig.assistantUrl;
-      const statusResponse = await fetch(assistantBase + '/status', { cache: 'no-store' });
+      const statusResponse = await fetch(assistantBase + '/status', { cache: 'no-store', headers: companionHeaders() });
       if (!statusResponse.ok) throw new Error('estado del asistente no disponible');
       const body = await statusResponse.json();
       dock?.setStatus(assistantBase, body.flash);
@@ -338,7 +347,7 @@ export function initAssistantPanel(options = {}) {
       probeController.abort();
       return;
     }
-    if (!assistantBase) await connect();
+    if (!assistantBase) await connect(true);
     if (!assistantBase) return;
     let endpoint;
     try { endpoint = endpointOptions(); }
@@ -360,7 +369,7 @@ export function initAssistantPanel(options = {}) {
     try {
       const response = await fetch(assistantBase + '/probe', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: companionHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ provider: selectedProvider, model: selectedModel, timeoutMs, ...endpoint,
           ...(listOnly ? { checks: ['connection'] } : {}) }),
         signal: localController.signal,
@@ -434,7 +443,7 @@ export function initAssistantPanel(options = {}) {
   const resolveApproval = async (approvalId, approved, container) => {
     const response = await fetch(assistantBase + '/approvals/' + encodeURIComponent(approvalId), {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: companionHeaders({ 'content-type': 'application/json' }),
       body: JSON.stringify({ approved }),
     });
     container.textContent = approved ? 'Acción destructiva aprobada.' : 'Acción destructiva rechazada.';
@@ -496,7 +505,7 @@ export function initAssistantPanel(options = {}) {
 
   const submit = async () => {
     if (!input.value.trim() || controller || probeController) return;
-    if (!assistantBase) await connect();
+    if (!assistantBase) await connect(true);
     const text = input.value.trim();
     if (!assistantBase || !text || controller) return;
     let endpoint;
@@ -530,7 +539,7 @@ export function initAssistantPanel(options = {}) {
     try {
       const response = await fetch(assistantBase + '/chat', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: companionHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({
           provider: provider.value,
           model: model.value.trim() || null,
@@ -664,5 +673,6 @@ export function initAssistantPanel(options = {}) {
   window.addEventListener('retrovisor:agent-status', (event) => {
     if (event.detail?.connected) void connect();
   });
+  window.addEventListener('retrovisor:paired', () => void connect());
   void connect();
 }

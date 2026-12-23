@@ -1,0 +1,31 @@
+.rv-scenes{width:min(680px,calc(100vw - 24px));max-height:min(760px,calc(100dvh - 24px));padding:20px;border:2px solid #ffcc00;background:#15171e;color:#f5f6fa;font:15px/1.5 system-ui,sans-serif;box-shadow:8px 8px 0 rgba(0,0,0,.6);overflow:auto}
+.rv-scenes::backdrop{background:rgba(5,6,10,.7)}
+.rv-scenes header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rv-scenes h2{margin:0;color:#ffcc00;font:700 19px/1.35 system-ui,sans-serif}
+.rv-scenes h3{margin:20px 0 0;font:700 16px/1.35 system-ui,sans-serif}
+.rv-scenes p{margin:4px 0 12px;color:#c7cad6}
+.rv-scenes ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rv-scenes li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border:1px solid #3b3e4c;background:#1d2028}
+.rv-scenes li[aria-current]{border-color:#7fe9d8}
+.rv-scenes li.rv-scenes-empty{display:block;color:#c7cad6}
+.rv-scenes :is(img,.rv-scenes-blank){width:96px;height:60px;object-fit:cover;background:#0d0e13}
+.rv-scenes strong{display:block;overflow-wrap:anywhere}
+.rv-scenes small{display:block;color:#b4b8c6;font-size:13px}
+.rv-scenes em{color:#7fe9d8;font:600 13px system-ui,sans-serif}
+.rv-scenes-main,.rv-scenes-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rv-scenes-main{margin-bottom:14px}
+.rv-scenes .rv-scenes-note{margin:18px 0 0;font-size:13px}
+.rv-scenes button,.rv-recover button{min-height:40px;padding:6px 12px;border:1px solid #52525b;background:#27272a;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+.rv-scenes button:hover,.rv-recover button:hover{border-color:#ffcc00}
+.rv-scenes .rv-scenes-primary,.rv-recover button:first-of-type{background:#ffcc00;border-color:#ffcc00;color:#14121a}
+.rv-scenes .rv-scenes-delete{color:#fca5a5}
+.rv-scenes :focus-visible,.rv-recover :focus-visible{outline:3px solid #7fe9d8;outline-offset:2px}
+.rv-scenes [hidden]{display:none}
+.rv-recover{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border:2px solid #ffcc00;background:#15171e;color:#f5f6fa;font:14px/1.4 system-ui,sans-serif}
+.rv-recover p{margin:0 6px 0 0}
+@media(max-width:600px){
+  .rv-scenes{padding:14px}
+  .rv-scenes li{grid-template-columns:72px minmax(0,1fr)}
+  .rv-scenes :is(img,.rv-scenes-blank){width:72px;height:48px}
+  .rv-scenes-actions{grid-column:1/-1}
+}

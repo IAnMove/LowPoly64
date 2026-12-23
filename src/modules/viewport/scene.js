@@ -4,11 +4,14 @@ import { initSceneSettings } from './scene-settings.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { state } from '../shared/state.js';
 import { updatePropertiesPanel, updateMultiSelectionPanel } from './ui.js';
+import { beginMultiTransform } from './multi-transform.js';
 import { pushAction } from '../shared/undo.js';
 import { updateAnimationMixer } from '../animation/animation.js';
 import { retroRender } from './retro-effects.js';
 import { aiPreviewFrames } from './ai-preview-frames.js';
 import { emit, on } from '../../event-bus.js';
+import { livingPeople } from '../retro/living.js';
+import { livingFigures } from '../animation/living-figures.js';
 
 export function initScene() {
   // Scene
@@ -44,11 +47,20 @@ export function initScene() {
   canvas.addEventListener('webglcontextrestored', preview.invalidate);
   // Toolbar toggles (wireframe, flat shading, etc.) can change materials
   // without moving the camera or replacing an object.
-  document.addEventListener('click', preview.invalidate, true);
-  document.addEventListener('change', preview.invalidate, true);
+  for (const name of ['pointerdown', 'pointerup', 'click', 'change', 'drop'])
+    document.addEventListener(name, preview.stir, true);
+  // Writing a request changes nothing in the scene. Sliders and colours do.
+  document.addEventListener('input', event => {
+    if (event.target?.matches?.('input:is([type=range],[type=color],[type=number])')) preview.stir();
+  }, true);
   document.addEventListener('keydown', event => {
-    if (!event.target?.closest?.('input,textarea,[contenteditable]')) preview.invalidate();
+    if (!event.target?.closest?.('input,textarea,[contenteditable]')) preview.stir();
   });
+  document.addEventListener('visibilitychange', preview.stir);
+  for (const name of ['scene:objects-changed', 'scene:lighting', 'history:changed']) on(name, preview.stir);
+  // Textures arrive after the edit that asked for them.
+  const { onLoad } = THREE.DefaultLoadingManager;
+  THREE.DefaultLoadingManager.onLoad = () => { onLoad?.(); preview.stir(); };
 
   // Grid
   const grid = new THREE.GridHelper(50, 50, 0xffcc00, 0x444444);
@@ -84,9 +96,7 @@ export function initScene() {
 
   // Multi-selection tracking
   let multiBeforeSnapshots = null; // Map<obj, {pos, rot, scale}>
-  let proxyLastPos = null;
-  let proxyLastRot = null;
-  let proxyLastScale = null;
+  let applyMultiTransform = null;
 
   state.transformControls.addEventListener('dragging-changed', (event) => {
     state.orbitControls.enabled = !event.value;
@@ -109,9 +119,7 @@ export function initScene() {
         state.selectedMeshes.forEach((m) => {
           multiBeforeSnapshots.set(m, { pos: m.position.clone(), rot: m.rotation.clone(), scale: m.scale.clone() });
         });
-        proxyLastPos = obj.position.clone();
-        proxyLastRot = obj.rotation.clone();
-        proxyLastScale = obj.scale.clone();
+        applyMultiTransform = beginMultiTransform(state.selectedMeshes, obj);
         boneEditInfo = null;
       } else {
         // Single selection
@@ -146,7 +154,7 @@ export function initScene() {
           snapAfter.set(m, { pos: m.position.clone(), rot: m.rotation.clone(), scale: m.scale.clone() });
         });
         pushAction({
-          type: 'Transformar grupo',
+          type: 'Transform group',
           undo: () => {
             snapBefore.forEach((snap, m) => { m.position.copy(snap.pos); m.rotation.copy(snap.rot); m.scale.copy(snap.scale); });
             emit('proxy:update-position');
@@ -159,8 +167,9 @@ export function initScene() {
           },
         });
         multiBeforeSnapshots = null;
+        applyMultiTransform = null;
         // Reposition proxy to new center
-        updateProxyPosition();
+        emit('proxy:update-position');
       } else if (beforeTransform && beforeTransform.obj === obj) {
         const before = beforeTransform;
         const after = { pos: obj.position.clone(), rot: obj.rotation.clone(), scale: obj.scale.clone() };
@@ -169,7 +178,7 @@ export function initScene() {
           const meshBefore = boneEditInfo.origMeshPos.clone();
           const meshAfter = mesh.position.clone();
           pushAction({
-            type: 'Mover pivote',
+            type: 'Move pivot',
             undo: () => {
               obj.position.copy(before.pos); obj.rotation.copy(before.rot); obj.scale.copy(before.scale);
               mesh.position.copy(meshBefore);
@@ -184,7 +193,7 @@ export function initScene() {
           boneEditInfo = null;
         } else {
           pushAction({
-            type: 'Transformar',
+            type: 'Transform',
             undo: () => { obj.position.copy(before.pos); obj.rotation.copy(before.rot); obj.scale.copy(before.scale); if (state.selectedMesh === obj) updatePropertiesPanel(); },
             redo: () => { obj.position.copy(after.pos); obj.rotation.copy(after.rot); obj.scale.copy(after.scale); if (state.selectedMesh === obj) updatePropertiesPanel(); },
           });
@@ -206,52 +215,8 @@ export function initScene() {
       boneEditInfo.mesh.position.copy(boneEditInfo.origMeshPos).sub(delta);
     }
 
-    // Multi-selection: apply proxy delta to all selected objects
     if (obj.userData.isProxy && state.selectedMeshes.size > 1 && state.transformControls.dragging) {
-      const mode = state.transformControls.mode;
-
-      if (mode === 'translate' && proxyLastPos) {
-        const delta = obj.position.clone().sub(proxyLastPos);
-        state.selectedMeshes.forEach((m) => m.position.add(delta));
-        proxyLastPos.copy(obj.position);
-      }
-
-      if (mode === 'rotate' && proxyLastRot) {
-        // Compute rotation delta as quaternion
-        const qBefore = new THREE.Quaternion().setFromEuler(proxyLastRot);
-        const qAfter = new THREE.Quaternion().setFromEuler(obj.rotation);
-        const qDelta = qAfter.clone().multiply(qBefore.invert());
-        const proxyPos = obj.position;
-
-        state.selectedMeshes.forEach((m) => {
-          // Rotate position around proxy center
-          const offset = m.position.clone().sub(proxyPos);
-          offset.applyQuaternion(qDelta);
-          m.position.copy(proxyPos).add(offset);
-          // Apply rotation to the object itself
-          const mQuat = new THREE.Quaternion().setFromEuler(m.rotation);
-          mQuat.premultiply(qDelta);
-          m.rotation.setFromQuaternion(mQuat);
-        });
-        proxyLastRot.copy(obj.rotation);
-      }
-
-      if (mode === 'scale' && proxyLastScale) {
-        const sx = proxyLastScale.x !== 0 ? obj.scale.x / proxyLastScale.x : 1;
-        const sy = proxyLastScale.y !== 0 ? obj.scale.y / proxyLastScale.y : 1;
-        const sz = proxyLastScale.z !== 0 ? obj.scale.z / proxyLastScale.z : 1;
-        const proxyPos = obj.position;
-
-        state.selectedMeshes.forEach((m) => {
-          m.scale.set(m.scale.x * sx, m.scale.y * sy, m.scale.z * sz);
-          // Scale position offset from proxy center
-          const offset = m.position.clone().sub(proxyPos);
-          offset.set(offset.x * sx, offset.y * sy, offset.z * sz);
-          m.position.copy(proxyPos).add(offset);
-        });
-        proxyLastScale.copy(obj.scale);
-      }
-
+      applyMultiTransform?.(state.transformControls.mode);
       updateMultiSelectionPanel();
     }
 
@@ -409,6 +374,17 @@ function updateBones() {
 }
 
 const preview = aiPreviewFrames();
+// The people of a composed scene move only in what is drawn here.
+const people = livingPeople();
+const figures = livingFigures(state.livingClips);
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+on('scene:objects-changed', () => people.watch(state.userObjects.children));
+const held = actor => {
+  const playing = state.animationPlaying && state.animationMixer?.getRoot();
+  for (let node = playing && actor; node; node = node.parent) if (node === playing) return true;
+  for (let node = state.selectedMesh; node; node = node.parent) if (node === actor) return true;
+  return false;
+};
 const clock = new THREE.Timer();
 if (typeof document !== 'undefined') {
   clock.connect(document);
@@ -428,15 +404,35 @@ function animate(timestamp) {
   // Avoid drawing the editor behind an independent stage or object preview.
   if (document.body.dataset.workspace === 'speech'
     || document.getElementById('object-studio')?.open
+    || document.getElementById('style-studio')?.open
+    || document.getElementById('puppet-studio')?.open
     || document.getElementById('cast-studio')?.open
     || document.getElementById('console-templates')?.open) {
     preview.invalidate();
     return;
   }
   state.orbitControls.update();
-  if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state)) return;
+  // Reduced motion stops the breathing nobody asked for. A clip that somebody
+  // started on a figure keeps going.
+  const idle = !state.generationId && !state.animationMode, breathing = idle && !calm.matches && people.size > 0;
+  const alive = breathing || idle && figures.active(state.userObjects);
+  if (!preview.needsDraw(timestamp ?? 0, document.body.dataset.workspace, state, alive)) return;
   updateAnimationMixer(delta);
   updateBones();
-  state.stage.shadows.update(state.stage.lighting);
-  retroRender();
+  if (alive) {
+    if (breathing) {
+      people.prepare();
+      people.pose((timestamp ?? 0) / 1000, held);
+    }
+    figures.pose((timestamp ?? 0) / 1000, state.userObjects, held);
+  }
+  try {
+    const began = performance.now();
+    state.stage.shadows.update(state.stage.lighting);
+    retroRender();
+    preview.drawn(performance.now() - began);
+  } finally {
+    people.rest();
+    figures.rest();
+  }
 }

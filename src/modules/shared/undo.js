@@ -1,4 +1,6 @@
 import { showToast } from './ui-helpers.js';
+import { say, t } from './i18n.js';
+import { emit } from '../../event-bus.js';
 
 const MAX_HISTORY = 50;
 let undoStack = [];
@@ -37,6 +39,7 @@ export function pushAction(action) {
   }
   // New action clears redo stack
   disposeStack(redoStack);
+  emit('history:changed');
 }
 
 // Keep an agent's intermediate undos inside its own turn. An aborted run
@@ -72,7 +75,8 @@ export function undo() {
   const action = undoStack.pop();
   action.undo();
   redoStack.push(action);
-  showToast(`Deshacer: ${action.type}`);
+  emit('history:changed');
+  showToast(`${t('actionUndo')}: ${say(action.type)}`);
   return action.type;
 }
 
@@ -93,7 +97,8 @@ export function redo() {
   const action = redoStack.pop();
   action.redo();
   undoStack.push(action);
-  showToast(`Rehacer: ${action.type}`);
+  emit('history:changed');
+  showToast(`${t('actionRedo')}: ${say(action.type)}`);
   return action.type;
 }
 

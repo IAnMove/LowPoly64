@@ -13,6 +13,7 @@ import { assetExamples } from '../objects/game-examples.js';
 import { paintTrials, portraitTrials, sceneTrials, shotTrials, surfaceLabels } from './direct-appearance.js';
 import { reviewButtons, showCorrections } from './direct-improve.js';
 import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
+import { companionHeaders } from './companion-link.js';
 import './flash-workspace.css';
 
 const streetPrompt = 'Una calle de Hong Kong de noche con lluvia y un deportivo plateado.';
@@ -306,7 +307,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const movement=['flash-mercado','flash-teatro','flash-anden','flash-vitrina'].includes(demo);
   const trial=worldDemo||movement||['flash-alfarera','flash-mecanico','flash-molino'].includes(demo);
   const preview=objectDemo||trial||['flash-reparto','flash-cabina','flash-cartero','flash-maquinista','flash-relojera','flash-actor','flash-rail','flash-cafe','flash-slide','flash-dj','flash-carrusel','flash-faroles'].includes(demo);
-  let controller, base, available, supportsPsx, supportsRetro, supportsObject, chosen = streetPreview||preview||Object.hasOwn(briefs,style);
+  let controller, base, unpaired, available, supportsPsx, supportsRetro, supportsObject, chosen = streetPreview||preview||Object.hasOwn(briefs,style);
   const planPanel=el('.ai-plan'), objectPanel=el('.ai-object-plan');
   let opening=false;
   const showPlan=mountPlan(planPanel,()=>opening||controller||chatBusy(),data=>{
@@ -559,12 +560,14 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       : (count ? 'Se editará esta pestaña. Puedes deshacer toda la generación con Ctrl+Z.' : 'Primero abre una escena o elige Nueva escena.');
     if (direct && !running) el('.ai-preserve').textContent = count
       ? 'Se abrirá una escena nueva. Ctrl+Z recupera la anterior.' : '';
+    retry.textContent = unpaired ? 'Vincular' : 'Volver a conectar';
     retry.hidden = direct || running || Boolean(available && connected && !needsUpdate);
     keyFlow.update({show:direct, profile, running, visible:document.body.dataset.workspace==='ai',
       available:!opening && !chatBusy() && !state.generationId});
     if (!running && !direct) {
       connection.dataset.ready = String(Boolean(available && connected && !needsUpdate));
-      connection.textContent = !base ? 'Arranca el servicio local con npm run agent:dev.'
+      connection.textContent = unpaired ? 'Falta vincular este navegador con el programa local. Solo se hace una vez.'
+        : !base ? 'Arranca el servicio local con npm run agent:dev.'
         : !available ? 'Necesitas OpenCode con una sesión de OpenCode Go y acceso a Flash. Reinicia el servicio si acabas de actualizar.'
         : needsUpdate ? 'Reinicia npm run agent:dev para activar este modo en el servicio local.'
         : !connected ? 'Esperando conexión con la escena…' : 'Editor conectado · OpenCode Go';
@@ -603,7 +606,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     form.scrollIntoView({block:'start'});
   };
   back.onclick = () => window.openSceneWorkspace();
-  retry.onclick = () => void connect();
+  retry.onclick = () => void connect(true);
   stop.onclick = () => controller?.abort();
   keep.onclick = () => controller?.abort('keep');
   // Group callbacks can run before redo has restored its history cursor.
@@ -646,7 +649,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
       job.signal.throwIfAborted();
       session = startSceneSession(mode.value === 'edit' ? 'edit' : 'new');
       const response = await fetch(base + '/scene', {
-        method: 'POST', signal: job.signal, headers: { 'content-type': 'application/json' },
+        method: 'POST', signal: job.signal, headers: companionHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ sessionId, generationId: session.id, prompt: prompt.value.trim(), mode: mode.value }),
       });
       await readEvents(response, event => {
@@ -723,6 +726,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     showChat() { chosen = true; show('chat'); },
     setStatus(url, info) {
       base = url;
+      unpaired = Boolean(info?.unpaired);
       available = Boolean(info?.installed);
       supportsPsx = Boolean(info?.psx);
       supportsRetro = Boolean(info?.retro);

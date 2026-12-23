@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { backdrop } from './backdrop.js';
 import { consoleTemplates } from './templates.js';
+import { dust, face, flock, neighbour, player, strideSpeed } from './life.js';
 
 const keys = {
   ArrowUp: [0, -1],
@@ -28,7 +29,11 @@ function shadow(scene, x, z, radius) {
   return group;
 }
 
-export function mountGame(surface, { recipe, actor, stage, clips }, { progress, retro, itemLabel }) {
+export function mountGame(
+  surface,
+  { recipe, actor, stage, clips, friend },
+  { progress, retro, itemLabel, lang = 0 },
+) {
   const id = recipe.console,
     info = consoleTemplates[id],
     night = id === 'ps1';
@@ -38,9 +43,13 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
     sky = backdrop(id, recipe.variant);
   scene.add(sky.root, stage, actor);
   const camera = new T.PerspectiveCamera(35, 16 / 9, 0.08, 146);
-  camera.position.set(0, night ? 4.1 : 4.7, 12.25);
-  camera.lookAt(0, night ? 1.46 : 1.52, 0);
-  camera.updateMatrixWorld();
+  // The camera leans after the hero, so near and far things slide apart.
+  function frameHero(x, z) {
+    camera.position.set(x * 0.2, (night ? 4.1 : 4.7) + (z - 1.05) * 0.06, 12.25 + (z - 1.05) * 0.1);
+    camera.lookAt(x * 0.11, night ? 1.46 : 1.52, 0);
+    camera.updateMatrixWorld();
+  }
+  frameHero(0, 1.05);
   const canvas = surface.querySelector('canvas');
   const renderer = new T.WebGLRenderer({ canvas, antialias: !night, preserveDrawingBuffer: true });
   function resolution(low) {
@@ -67,25 +76,39 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
   for (let i = 0; i < 10; i++) sparks.add(new T.Mesh(twinkle, glint));
   scene.add(sparks);
   let burst = 1;
-  const mixer = new T.AnimationMixer(actor);
-  const actions = new Map(clips.map((clip) => [clip.name, mixer.clipAction(clip)]));
-  let action;
-  function motion(name) {
-    const next = actions.get(name);
-    if (!next || action === next) return;
-    action?.fadeOut(0.13);
-    action = next.reset().fadeIn(0.13).play();
-    surface.dataset.motion = name;
+  const strides = Object.fromEntries(
+    ['walk', 'run'].map((name) => [name, strideSpeed(actor, clips.find((clip) => clip.name === name))]),
+  );
+  const body = player(actor, clips);
+  // A step covers the ground that the hero covers, so the feet do not slide.
+  function motion(name, speed = 0) {
+    const action = body.play(name, 0.13);
+    if (action && strides[name] && speed)
+      action.setEffectiveTimeScale(T.MathUtils.clamp(speed / strides[name], 0.7, 1.7));
+    if (action) surface.dataset.motion = name;
+  }
+  const birds = flock(scene, info.birds, info.limits);
+  const smoke = dust(scene, night ? 0x9fb0d8 : 0xfff0c4);
+  let mate = null;
+  if (friend) {
+    scene.add(friend.actor);
+    const { x, z } = friend.actor.position;
+    if (!info.friend.seated) shadow(scene, x, z, 0.5);
+    mate = neighbour(friend, { ...info.friend, lines: info.friend.lines.map((line) => line[lang]) }, surface);
   }
   const start = actor.position.clone(),
     heading = actor.rotation.y;
   const [left, right, back, front] = info.limits;
   const pressed = new Set();
   const velocity = new T.Vector2();
+  const view = new T.Vector2(actor.position.x, actor.position.z);
   const target = new T.Vector2();
   let navigating = false,
     score = 0,
     elapsed = 0,
+    pace = 0,
+    steps = 0,
+    party = 0,
     jumpTime = 1;
   function jump() {
     if (jumpTime < 1) return;
@@ -98,9 +121,6 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
     button.className = 'rv-pickup';
     button.setAttribute('aria-label', itemLabel + ' ' + (index + 1));
     button.dataset.pickup = index;
-    const p = new T.Vector3(x, 0.636, z).project(camera);
-    button.style.left = 50 * (1 + p.x) + '%';
-    button.style.top = 50 * (1 - p.y) + '%';
     surface.append(button);
     button.onclick = () => {
       target.set(x, z);
@@ -110,11 +130,25 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
     return { node, button, x, z, base: node.position.y, shade: shadow(scene, x, z, 0.257) };
   });
 
+  const spot = new T.Vector3();
+  function placeButtons() {
+    for (const { button, x, z } of items) {
+      if (button.hidden) continue;
+      spot.set(x, 0.636, z).project(camera);
+      button.style.left = (50 * (1 + spot.x)).toFixed(2) + '%';
+      button.style.top = (50 * (1 - spot.y)).toFixed(2) + '%';
+    }
+  }
+
   function reset() {
     actor.position.copy(start);
     actor.rotation.y = heading;
     score = 0;
     jumpTime = 1;
+    pace = 0;
+    party = 0;
+    birds.reset();
+    mate?.reset();
     burst = 1;
     navigating = false;
     pressed.clear();
@@ -188,7 +222,10 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
     }
     const distance = velocity.length();
     const walking = navigating && distance < 0.64;
-    const step = Math.min(navigating ? distance : Infinity, dt * (walking ? 2.26 : 4.42));
+    // It takes a moment to reach full speed, and a moment to stop.
+    const goal = distance > 0.015 ? (walking ? 2.26 : 4.42) : 0;
+    pace += (goal - pace) * (1 - Math.exp(-dt * (goal ? 11 : 22)));
+    const step = Math.min(navigating ? distance : Infinity, dt * pace);
     if (distance > 0.015) {
       velocity.normalize();
       pos.x = T.MathUtils.clamp(pos.x + velocity.x * step, left, right);
@@ -217,20 +254,42 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
     }
     const moving = distance > 0.018;
     const won = score === items.length;
-    const angle = moving ? Math.PI + Math.atan2(velocity.x, velocity.y) : won ? Math.PI : actor.rotation.y;
-    const diff = angle - actor.rotation.y;
-    actor.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 16));
+    if (moving) face(actor, pos.x + velocity.x, pos.z + velocity.y, dt, 16);
+    else if (won) face(actor, pos.x, pos.z + 1, dt, 16);
     // The clip crouches at 0.2s and lands at 0.8s. Add the flight arc
     // only between those marks, keeping the ground shadow under the player.
+    const airborne = jumpTime < 0.8;
     jumpTime = Math.min(1, jumpTime + dt);
+    if (airborne && jumpTime >= 0.8)
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + 0.4;
+        smoke.puff(pos.x + 0.2 * Math.sin(a), pos.z + 0.2 * Math.cos(a), 1.5 * Math.sin(a), 1.5 * Math.cos(a), 0.9);
+      }
     const flight = T.MathUtils.clamp((jumpTime - 0.2) / 0.6, 0, 1);
     const lift = 4 * flight * (1 - flight);
     pos.y = start.y + 0.57 * lift;
     playerShadow.scale.setScalar(1 - 0.32 * lift);
-    if (jumpTime === 1) motion(moving ? (walking ? 'walk' : 'run') : won ? 'cheer' : 'idle');
+    party = won && !moving ? party + dt : 0;
+    if (jumpTime === 1)
+      motion(moving ? (walking ? 'walk' : 'run') : won ? (party < 2.6 ? 'cheer' : 'dance') : 'idle', pace);
+    if (moving && !walking && jumpTime === 1) {
+      steps += step;
+      if (steps > 0.95) {
+        steps = 0;
+        smoke.puff(pos.x - velocity.x * 0.2, pos.z - velocity.y * 0.2, -velocity.x * 0.7, -velocity.y * 0.7, 0.7);
+      }
+    }
     playerShadow.position.x = pos.x;
     playerShadow.position.z = pos.z;
-    mixer.update(dt);
+    const follow = 1 - Math.exp(-dt * 2.6);
+    view.x += (pos.x - view.x) * follow;
+    view.y += (pos.z - view.y) * follow;
+    frameHero(view.x, view.y);
+    placeButtons();
+    birds.update(dt, pos);
+    mate?.update(dt, pos, camera, won);
+    smoke.update(dt);
+    body.mixer.update(dt);
     renderer.render(scene, camera);
   }
   reset();
@@ -252,8 +311,8 @@ export function mountGame(surface, { recipe, actor, stage, clips }, { progress, 
       cancelAnimationFrame(frame);
       abort.abort();
       for (const item of items) item.button.remove();
-      mixer.stopAllAction();
-      mixer.uncacheRoot(actor);
+      body.stop();
+      mate?.dispose();
       const resources = new Set();
       scene.traverse((node) => {
         if (node.geometry) resources.add(node.geometry);

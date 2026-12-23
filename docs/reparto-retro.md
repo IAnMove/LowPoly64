@@ -17,6 +17,8 @@ Muévete con WASD, las flechas o tocando el suelo. También puedes tocar una pie
 
 **IA y JSON** permite escribir una descripción, probar **Ejemplo** y pulsar **Sin IA**. Si has seleccionado un modelo de Ollama en **AGENT**, también puedes usar **Generar con IA**. El texto cambia la receta del cuadro inferior. Pulsa **Probar en 3D** para verla. Con otro modelo usa **Copiar guía IA**, añade tu encargo y pega su respuesta en el mismo cuadro.
 
+En el visor hay compañía. Una vecina espera junto al molino y otro viajero en el banco del andén. Dicen una frase cuando te acercas y otra cuando terminas la colección. Los pájaros levantan el vuelo si pasas cerca y vuelven después. El paso del protagonista se ajusta a la velocidad a la que avanza y la cámara lo acompaña un poco. Todo eso pertenece al visor, igual que el clima y el fondo lejano: el GLB y **Añadir escena** llevan el nivel y el personaje.
+
 Para un modelo pequeño basta con indicar la consola. Las claves opcionales `variant` y `cast` permiten variar la escena y el personaje. Si omites `base`, el editor parte del protagonista de esa consola.
 
 ```json
@@ -29,7 +31,7 @@ Para un modelo pequeño basta con indicar la consola. Las claves opcionales `var
 
 Para N64 usa `spring` o `autumn`. Para PS1 usa `rain` o `snow`. El cambio de ambiente sustituye la paleta y las piezas estacionales. Cualquier base del catálogo puede recorrer ambos escenarios.
 
-**Añadir escena** inserta dos grupos editables juntos. Puedes deshacer la inserción en un paso. **JSON** guarda la receta que acepta **Importar JSON**. **GLB** guarda el escenario y el personaje con 13 animaciones. El movimiento de las aspas y del tren, el clima, el fondo lejano y la recogida de objetos pertenecen al visor. Guarda el proyecto completo para conservar los retoques manuales de las piezas.
+**Añadir escena** inserta dos grupos editables juntos. Puedes deshacer la inserción en un paso. **JSON** guarda la receta que acepta **Importar JSON**. **GLB** guarda el escenario y el personaje con 16 animaciones. El movimiento de las aspas y del tren, el clima, el fondo lejano y la recogida de objetos pertenecen al visor. Guarda el proyecto completo para conservar los retoques manuales de las piezas.
 
 Las [ocho recetas de prueba](examples/console-llms.json) contienen la petición, el modelo, los campos reconocidos y los tokens de salida. Copia solo el objeto `recipe` para abrir una de ellas. En modo guiado el editor identifica el ambiente, fija los rasgos pedidos y delega las decisiones restantes en el modelo. Para evaluar la guía por separado puedes repetir los encargos sin esa ayuda.
 
@@ -86,7 +88,7 @@ Los valores válidos se generan desde [el catálogo del editor](../src/modules/c
 
 ## Exportar
 
-- **GLB** incluye la geometría y las 13 animaciones. Prueba la marcha, el salto y el saludo para comprobar si los accesorios se cruzan con la ropa.
+- **GLB** incluye la geometría y las 16 animaciones. Prueba la marcha, el salto y el saludo para comprobar si los accesorios se cruzan con la ropa.
 - **PNG 8×8** genera una imagen transparente de 1024 × 1024 píxeles. Cada celda mide 128 × 128. Las columnas avanzan por ocho instantes de la animación elegida y las filas giran la cámara 45° desde la vista frontal. Para un ciclo reproduce una fila de izquierda a derecha.
 - **JSON** guarda las decisiones del diseño. El importador admite el archivo `.cast.json`, el objeto corto con `base` y el grupo completo. Para conservar cambios en los vértices, exporta el grupo completo o guarda la escena.
 

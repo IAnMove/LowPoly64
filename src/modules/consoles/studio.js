@@ -5,7 +5,7 @@ import { requestStudioDesign, savedOllama } from '../agent/design-client.js';
 import { prepareConsoleBrief } from './brief.js';
 import { getLang } from '../shared/i18n.js';
 import { disposeCast } from '../character-studio/cast/builder.js';
-import { buildConsole, installConsole } from './build.js';
+import { buildConsole, buildFriend, installConsole } from './build.js';
 import { mountConsole } from './viewer.js';
 
 export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {}) {
@@ -26,7 +26,7 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
     id,
     es: getLang() === 'es',
     plan,
-    load: buildConsole,
+    load: (recipe) => ({ ...buildConsole(recipe), friend: buildFriend(recipe.console) }),
     close,
     parse: (text) => parseConsoleRecipe(parseModelJSON(text)),
     model: connection?.model,

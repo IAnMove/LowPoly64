@@ -92,7 +92,7 @@ test('Mario creates from the catalog and survives JSON and GLB import with its r
   });
   expect(report.jsonSuccess).toBe(true);
   for (const shape of [report.original, report.json, report.glb]) {
-    expect(shape).toMatchObject({ body: 'plumber', head: 'plumber', clips: 13, moved: true, faceParent: 'HEAD', glove: 'f1eddd', bib: '2464bf', back: true });
+    expect(shape).toMatchObject({ body: 'plumber', head: 'plumber', clips: 16, moved: true, faceParent: 'HEAD', glove: 'f1eddd', bib: '2464bf', back: true });
   }
   expect(report.recipe.hair.style).toBe('plumber_cap');
   await fs.writeFile('artifacts/mario64-speech-lab/mario-verification.json', JSON.stringify(report, null, 2));
@@ -130,7 +130,7 @@ test('speech lab stays silent on load, accepts local audio/cues and exports thre
     return { U, M, silence, exports };
   });
   expect(report).toMatchObject({ U: 'U', M: 'M', silence: 0 });
-  for (const entry of report.exports) { expect(entry.clips).toBe(14); expect(entry.changed).toBe(true); expect(entry.finite).toBe(true); expect(entry.bytes).toBeGreaterThan(10000); }
+  for (const entry of report.exports) { expect(entry.clips).toBe(17); expect(entry.changed).toBe(true); expect(entry.finite).toBe(true); expect(entry.bytes).toBeGreaterThan(10000); }
   expect(report.exports[0].textured).toBe(8);
   await page.locator('#file').setInputFiles('public/speech-demo/phrase.wav');
   await expect(page.locator('#status')).toContainText('Preparado: phrase.wav', { timeout: 20000 });

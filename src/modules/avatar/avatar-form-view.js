@@ -12,7 +12,7 @@ import {
   AVATAR_PALETTES,
 } from '../../data/avatar/catalog.js';
 import { AVATAR_HERO_PRESETS } from '../../data/avatar/catalog/forge-hero-presets.js';
-import { getLang, t } from '../shared/i18n.js';
+import { getLang, t, say } from '../shared/i18n.js';
 import {
   AVATAR_COLOR_FIELDS,
   AVATAR_FEATURE_PLACEMENT_CONTROLS,
@@ -553,7 +553,7 @@ function syncHeadParamControlsFromRecipe(recipe) {
   const resolved = resolveAvatarRecipe(recipe);
   const enabled = !!resolved.headMold?.generatedPresetId;
   const noteEl = getElement('avatar-head-param-note');
-  if (noteEl) noteEl.textContent = enabled ? 'GEN' : 'LOCKED';
+  if (noteEl) noteEl.textContent = say(enabled ? 'GEN' : 'LOCKED');
 
   AVATAR_HEAD_PARAM_CONTROLS.forEach((config) => {
     const value = Number.isFinite(resolved.recipe.headParams?.[config.key])
@@ -598,7 +598,7 @@ export function renderAvatarCharacterSheet(recipe) {
 
   const resolved = resolveAvatarRecipe(recipe);
   if (!resolved.ok) {
-    sheet.textContent = 'Invalid avatar recipe';
+    sheet.textContent = say('Invalid avatar recipe');
     return;
   }
 

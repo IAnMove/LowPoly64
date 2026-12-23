@@ -2,37 +2,20 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
 import { showToast } from '../shared/ui-helpers.js';
-import { t } from '../shared/i18n.js';
-import { stopAnimation, playAnimation, togglePlayPause, seekAnimation, hasPlaybackClip, compileAnimation } from './animation.js';
-import { nativeClipAt, nativeFrameTimes, readNativeFrame, writeNativeFrame } from './native-clip-editor.js';
+import { t, say } from '../shared/i18n.js';
+import { stopAnimation, handOver, playAnimation, togglePlayPause, compileAnimation } from './animation.js';
+import { nativeClipAt, writeNativeFrame } from './native-clip-editor.js';
 import { importAnimationToGroup } from './animation-import.js';
-import {
-  convertAnimationDefinitionToFastPoserAsset,
-} from './animateur-animation-import.js';
-import {
-  buildRigPreviewHelper,
-  computeSkeletonWorldPositions,
-} from './anim-mode-rig-preview.js';
-import {
-  collectAnimationFrameTimes,
-  sampleTrackValue,
-  upsertVectorTrackKeyframe,
-} from './anim-mode-timeline-utils.js';
+import { convertAnimationDefinitionToFastPoserAsset } from './animateur-animation-import.js';
+import { buildRigPreviewHelper, computeSkeletonWorldPositions } from './anim-mode-rig-preview.js';
+import { upsertVectorTrackKeyframe } from './anim-mode-timeline-utils.js';
 import {
   buildNamedNodeLookup,
   captureGroupLocalPoseSnapshot,
   ensureAnimModeRestPoseSnapshot,
   restoreGroupLocalPoseSnapshot,
 } from './anim-mode-node-utils.js';
-import {
-  applyAnimModeSectionState as applyAnimModeLayoutSectionState,
-  ensureAnimationModeLayout as ensureAnimationModePanelLayout,
-  isAnimModeSplitPreviewActive,
-  restoreDefaultAnimationModeLayout,
-  scheduleAnimModeLayoutResize as scheduleAnimationModeLayoutResize,
-  syncAnimModeSectionStates as syncAnimModeLayoutSectionStates,
-  syncAnimModeSplitClasses as syncAnimModeLayoutSplitClasses,
-} from './anim-mode-layout.js';
+import { restoreDefaultAnimationModeLayout } from './anim-mode-layout.js';
 import {
   clearReferenceVideo,
   ensureReferenceVideoBindings,
@@ -65,124 +48,38 @@ import {
 import { resolveImportEligibility } from './motion-ripper-target-config.js';
 import { selectMesh } from '../viewport/selection.js';
 import { centerCameraOnSelected } from '../viewport/actions.js';
+import {
+  rigPreview,
+  getRigPreviewDom,
+  setRigPreviewMessage,
+  resizeRigPreviewViewport,
+  frameRigPreviewCamera,
+  disposeRigPreviewHelper,
+  disposeRigPreviewRuntime,
+  updateRigPreviewPose,
+  updateRigPreviewSelectionVisuals,
+  getRigPreviewEntryForTarget,
+  pickRigPreviewEntry,
+  startRigPreviewLoop,
+} from './rig-preview.js';
+import {
+  cloneAnimationDef,
+  animEditorState,
+  getAnimEditorDom,
+  getEditablePointEntries,
+  setAnimEditorStatus,
+  findAnimationTargetNode,
+  applyAnimationDefinitionAtTime,
+  getCurrentAnimationEditorContext,
+  getAnimSelectIdx,
+} from './anim-editor-context.js';
+import { getStandardClipLibrary, setLibraryClipStatus, syncLibraryClipControls, upsertLibraryClip } from './clip-library-ui.js';
+import { syncAnimModeSplitClasses, ensureAnimationModeLayout, scheduleAnimModeLayoutResize } from './anim-mode-sections.js';
+export { animModeToggleSection, animModeToggleRigViewport } from './anim-mode-sections.js';
+export { getAnimModeRigPreviewDiagnostics } from './rig-preview.js';
+export { getAnimSelectIdx } from './anim-editor-context.js';
 
 const hiddenDuringEdit = new Map();
-const rigPreview = {
-  renderer: null,
-  scene: null,
-  camera: null,
-  controls: null,
-  helperGroup: null,
-  boneEntries: [],
-  lineEntries: [],
-  targetMap: {},
-  nodeLookup: new Map(),
-  skeleton: null,
-  group: null,
-  focusCenter: new THREE.Vector3(0, 1.8, 0),
-  frameId: 0,
-  selectedBoneName: '',
-  selectedTargetName: '',
-  raycaster: new THREE.Raycaster(),
-  pointer: new THREE.Vector2(),
-  dragActive: false,
-  dragMoved: false,
-  dragBoneName: '',
-  dragTargetName: '',
-  dragTargetNode: null,
-  dragPlane: new THREE.Plane(),
-  dragOffset: new THREE.Vector3(),
-  dragPointWorld: new THREE.Vector3(),
-  bindingsReady: false,
-};
-
-function cloneAnimationDef(animDef) {
-  return {
-    ...animDef,
-    tracks: (animDef?.tracks || []).map((track) => ({
-      ...track,
-      keyframes: (track?.keyframes || []).map((keyframe) => ({
-        ...keyframe,
-        value: Array.isArray(keyframe?.value) ? [...keyframe.value] : keyframe?.value,
-      })),
-    })),
-  };
-}
-
-function getStandardClipLibrary() {
-  const skeleton = getSkeletonById('HUMANOID_STANDARD');
-  return Array.isArray(skeleton?.animations) ? skeleton.animations : [];
-}
-
-function setLibraryClipStatus(message, tone = 'neutral') {
-  const status = document.getElementById('anim-mode-library-status');
-  if (!status) return;
-  const palette = {
-    neutral: 'text-zinc-500',
-    ok: 'text-[#00ff88]',
-    error: 'text-red-400',
-  };
-  status.className = `${palette[tone] || palette.neutral} text-[9px] leading-relaxed min-h-[1em]`;
-  status.textContent = message || '';
-}
-
-function syncLibraryClipControls() {
-  const select = document.getElementById('anim-mode-library-clip-select');
-  const applyButton = document.getElementById('anim-mode-library-apply');
-  if (!select || !applyButton) return;
-
-  const clips = getStandardClipLibrary();
-  const previousValue = select.value;
-  select.replaceChildren();
-
-  clips.forEach((clip) => {
-    const option = document.createElement('option');
-    option.value = clip.name;
-    option.textContent = clip.name;
-    select.appendChild(option);
-  });
-
-  if ([...select.options].some((option) => option.value === previousValue)) {
-    select.value = previousValue;
-  } else if ([...select.options].some((option) => option.value === 'walk')) {
-    select.value = 'walk';
-  }
-
-  const object = state.animationModeObject;
-  const eligibility = object ? resolveImportEligibility(object) : { ok: false, error: t('selectGroupForAnimMode') };
-  applyButton.disabled = clips.length === 0;
-  applyButton.classList.toggle('opacity-50', !eligibility.ok);
-  setLibraryClipStatus(
-    eligibility.ok
-      ? t('standardClipLibraryReady', { count: String(clips.length) })
-      : eligibility.error,
-    eligibility.ok ? 'neutral' : 'error'
-  );
-}
-
-function upsertLibraryClip(group, animationDef, clip) {
-  const existing = Array.isArray(group.userData.animations) ? group.userData.animations : [];
-  const existingClips = Array.isArray(group.userData.animationClips) ? group.userData.animationClips : [];
-  const existingIndex = existing.findIndex((anim) => anim?.name === animationDef.name);
-
-  if (existingIndex >= 0) {
-    existing[existingIndex] = animationDef;
-    existingClips[existingIndex] = clip;
-  } else {
-    existing.push(animationDef);
-    existingClips.push(clip);
-  }
-
-  group.userData.animations = existing;
-  group.userData.animationClips = existingClips.filter(Boolean);
-  return existingIndex >= 0 ? existingIndex : existing.length - 1;
-}
-
-const animEditorState = {
-  trackKey: '',
-  keyframeIndex: 0,
-  cursor: null,
-};
 
 const framePointGizmo = {
   proxy: null,
@@ -191,92 +88,6 @@ const framePointGizmo = {
   dragActive: false,
   bindingsReady: false,
 };
-
-const animModeSectionState = {
-  rig: false,
-  reference: false,
-  pose: false,
-  import: false,
-  export: false,
-};
-
-const animModeViewportState = {
-  rigHidden: false,
-};
-
-function getRigPreviewDom() {
-  return {
-    viewport: document.getElementById('anim-mode-rig-viewport'),
-    canvas: document.getElementById('anim-mode-rig-canvas'),
-    empty: document.getElementById('anim-mode-rig-empty'),
-    status: document.getElementById('anim-mode-rig-status'),
-  };
-}
-
-function setRigPreviewMessage(message, mode = 'idle') {
-  const { empty, status } = getRigPreviewDom();
-  if (status) {
-    status.textContent = message;
-    status.className = mode === 'live'
-      ? 'text-[#00ff88] text-[8px]'
-      : mode === 'error'
-        ? 'text-rose-300 text-[8px]'
-        : 'text-zinc-500 text-[8px]';
-  }
-  if (empty) {
-    empty.classList.toggle('hidden', mode === 'live');
-    if (mode !== 'live') {
-      empty.textContent = message;
-    }
-  }
-}
-
-function resizeRigPreviewViewport() {
-  const { viewport, canvas } = getRigPreviewDom();
-  if (!viewport || !canvas || !rigPreview.renderer || !rigPreview.camera) return false;
-
-  const width = Math.max(viewport.clientWidth || 0, 1);
-  const height = Math.max(viewport.clientHeight || 0, 1);
-  const resized = canvas.width !== width || canvas.height !== height;
-
-  if (resized) {
-    canvas.width = width;
-    canvas.height = height;
-    rigPreview.renderer.setSize(width, height, false);
-    rigPreview.camera.aspect = width / height;
-    rigPreview.camera.updateProjectionMatrix();
-  }
-
-  return resized;
-}
-
-function frameRigPreviewCamera(object3D, fallbackCenter = new THREE.Vector3(0, 1.8, 0)) {
-  if (!rigPreview.camera || !rigPreview.controls) return;
-
-  const box = object3D ? new THREE.Box3().setFromObject(object3D) : null;
-  if (!box || box.isEmpty()) {
-    rigPreview.focusCenter.copy(fallbackCenter);
-    rigPreview.controls.target.copy(fallbackCenter);
-    rigPreview.camera.position.copy(fallbackCenter).add(new THREE.Vector3(6, 5, 8));
-    rigPreview.camera.lookAt(fallbackCenter);
-    rigPreview.controls.update();
-    return;
-  }
-
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const maxSize = Math.max(size.x, size.y, size.z, 1);
-  const fitHeight = maxSize / (2 * Math.tan(THREE.MathUtils.degToRad(rigPreview.camera.fov / 2)));
-  const fitWidth = fitHeight / Math.max(rigPreview.camera.aspect, 0.1);
-  const distance = Math.max(fitHeight, fitWidth, 4) * 1.35;
-  const offset = new THREE.Vector3(1.05, 0.8, 1.1).normalize().multiplyScalar(distance);
-
-  rigPreview.focusCenter.copy(center);
-  rigPreview.controls.target.copy(center);
-  rigPreview.camera.position.copy(center).add(offset);
-  rigPreview.camera.lookAt(center);
-  rigPreview.controls.update();
-}
 
 function ensureRigPreviewRuntime() {
   const { canvas } = getRigPreviewDom();
@@ -303,40 +114,6 @@ function ensureRigPreviewRuntime() {
   ensureRigPreviewBindings();
 }
 
-function disposeRigPreviewHelper() {
-  if (rigPreview.helperGroup && rigPreview.scene) {
-    rigPreview.scene.remove(rigPreview.helperGroup);
-  }
-  rigPreview.helperGroup = null;
-  rigPreview.boneEntries = [];
-  rigPreview.lineEntries = [];
-  rigPreview.targetMap = {};
-  rigPreview.nodeLookup = new Map();
-  rigPreview.skeleton = null;
-  rigPreview.group = null;
-  rigPreview.selectedBoneName = '';
-  rigPreview.selectedTargetName = '';
-}
-
-function disposeRigPreviewRuntime() {
-  if (rigPreview.frameId) {
-    cancelAnimationFrame(rigPreview.frameId);
-    rigPreview.frameId = 0;
-  }
-  rigPreview.dragActive = false;
-  rigPreview.dragMoved = false;
-  rigPreview.dragBoneName = '';
-  rigPreview.dragTargetName = '';
-  rigPreview.dragTargetNode = null;
-  disposeRigPreviewHelper();
-  rigPreview.controls?.dispose?.();
-  rigPreview.renderer?.dispose?.();
-  rigPreview.renderer = null;
-  rigPreview.scene = null;
-  rigPreview.camera = null;
-  rigPreview.controls = null;
-}
-
 function sanitizeFileStem(value, fallback = 'animation') {
   const normalized = String(value || fallback)
     .trim()
@@ -354,56 +131,6 @@ function downloadJsonFile(data, filename) {
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
-}
-
-function syncRigPreviewCameraToMainViewport() {
-  if (!state.camera || !rigPreview.camera) return;
-
-  rigPreview.camera.fov = state.camera.fov;
-  rigPreview.camera.near = state.camera.near;
-  rigPreview.camera.far = state.camera.far;
-  rigPreview.camera.zoom = state.camera.zoom;
-  rigPreview.camera.up.copy(state.camera.up);
-  rigPreview.camera.position.copy(state.camera.position);
-  rigPreview.camera.quaternion.copy(state.camera.quaternion);
-  rigPreview.camera.updateProjectionMatrix();
-}
-
-function syncAnimModeSplitClasses() {
-  syncAnimModeLayoutSplitClasses(animModeViewportState);
-}
-
-function applyAnimModeSectionState(sectionKey) {
-  applyAnimModeLayoutSectionState(animModeSectionState, sectionKey);
-}
-
-function syncAnimModeSectionStates() {
-  syncAnimModeLayoutSectionStates(animModeSectionState);
-}
-
-function ensureAnimationModeLayout() {
-  ensureAnimationModePanelLayout({
-    animModeSectionState,
-    animModeViewportState,
-    resizeRigPreviewViewport,
-  });
-}
-
-function scheduleAnimModeLayoutResize() {
-  scheduleAnimationModeLayoutResize(resizeRigPreviewViewport);
-}
-
-export function animModeToggleSection(sectionKey) {
-  if (!(sectionKey in animModeSectionState)) return;
-  animModeSectionState[sectionKey] = !animModeSectionState[sectionKey];
-  applyAnimModeSectionState(sectionKey);
-  scheduleAnimModeLayoutResize();
-}
-
-export function animModeToggleRigViewport() {
-  animModeViewportState.rigHidden = !animModeViewportState.rigHidden;
-  syncAnimModeSplitClasses();
-  scheduleAnimModeLayoutResize();
 }
 
 function ensureFramePointProxy() {
@@ -480,167 +207,6 @@ function ensureFramePointGizmoBindings() {
   framePointGizmo.bindingsReady = true;
 }
 
-function getAnimEditorDom() {
-  return {
-    panel: document.getElementById('anim-mode-editor'),
-    trackSelect: document.getElementById('anim-mode-track-select'),
-    frameSlider: document.getElementById('anim-mode-keyframe-slider'),
-    frameLabel: document.getElementById('anim-mode-editor-frame-label'),
-    xInput: document.getElementById('anim-mode-keyframe-x'),
-    yInput: document.getElementById('anim-mode-keyframe-y'),
-    zInput: document.getElementById('anim-mode-keyframe-z'),
-    status: document.getElementById('anim-mode-editor-status'),
-  };
-}
-
-function getEditablePointEntries(group = state.animationModeObject) {
-  if (!group?.isGroup) return [];
-
-  if (group.userData.nativeGltf) {
-    const named = [];
-    group.traverse(node => {
-      if (node.name && node !== group) named.push({ boneName: node.name, targetName: node.name, label: node.name });
-    });
-    if (named.length) return named;
-  }
-  const entries = [];
-  const seenTargets = new Set();
-  const sourceEntries = rigPreview.group === group && rigPreview.boneEntries.length
-    ? rigPreview.boneEntries
-    : [];
-
-  sourceEntries.forEach((entry) => {
-    const targetName = rigPreview.targetMap?.[entry.bone.name] || entry.targetName || '';
-    if (!targetName || seenTargets.has(targetName)) return;
-    seenTargets.add(targetName);
-    entries.push({
-      boneName: entry.bone.name,
-      targetName,
-      label: targetName,
-    });
-  });
-
-  if (entries.length > 0) {
-    return entries;
-  }
-
-  const nodeLookup = buildNamedNodeLookup(group);
-  return Array.from(nodeLookup.keys()).filter(key => nodeLookup.get(key) !== group).map((targetName) => ({
-    boneName: targetName,
-    targetName,
-    label: targetName,
-  }));
-}
-
-function setAnimEditorStatus(message, mode = 'idle') {
-  const { status } = getAnimEditorDom();
-  if (!status) return;
-  status.textContent = message;
-  status.className = mode === 'error'
-    ? 'text-rose-300 text-[9px] leading-relaxed mt-2 min-h-[1em]'
-    : mode === 'success'
-      ? 'text-[#00ff88] text-[9px] leading-relaxed mt-2 min-h-[1em]'
-      : 'text-zinc-500 text-[9px] leading-relaxed mt-2 min-h-[1em]';
-}
-
-function findAnimationTargetNode(group, targetName) {
-  if (!group || !targetName) return null;
-  let node = null;
-  group.traverse((child) => {
-    if (node) return;
-    const name = String(child?.userData?.name || child?.name || '').trim();
-    if (name === targetName || child.name === targetName) {
-      node = child;
-    }
-  });
-  return node;
-}
-
-function applyAnimationDefinitionAtTime(group, animationDef, time) {
-  if (!group || !animationDef) return;
-
-  const index = group.userData.animations.indexOf(animationDef);
-  if (!hasPlaybackClip(group, index)) {
-    stopAnimation();
-    restoreGroupLocalPoseSnapshot(group);
-  }
-  seekAnimation(group, index, time);
-}
-
-function getCurrentAnimationEditorContext() {
-  const object = state.animationModeObject;
-  const animationIndex = getAnimSelectIdx();
-  const animationDef = object?.userData?.animations?.[animationIndex] || null;
-  if (!object || !animationDef) {
-    return {
-      object: null,
-      animationIndex: -1,
-      animationDef: null,
-      frameTimes: [0],
-      selectedTime: 0,
-      pointEntries: [],
-      selectedPointEntry: null,
-      selectedPointNode: null,
-      selectedPositionTrack: null,
-      selectedValue: [0, 0, 0],
-    };
-  }
-  const nativeClip = nativeClipAt(object, animationIndex);
-  const frameTimes = nativeClip ? nativeFrameTimes(nativeClip) : collectAnimationFrameTimes(animationDef);
-  if (animEditorState.cursor?.clip === animationDef) {
-    const time = animEditorState.cursor.time;
-    if (!frameTimes.some(t => Math.abs(t - time) < 1e-6)) {
-      frameTimes.push(time);
-      frameTimes.sort((a,b) => a-b);
-    }
-  }
-  const channel = document.getElementById('anim-mode-channel')?.value || 'position';
-  animEditorState.keyframeIndex = THREE.MathUtils.clamp(
-    animEditorState.keyframeIndex,
-    0,
-    Math.max(frameTimes.length - 1, 0)
-  );
-  const selectedTime = frameTimes[animEditorState.keyframeIndex] ?? 0;
-  const pointEntries = getEditablePointEntries(object);
-  const preferredPointEntry = pointEntries.find(entry => entry.targetName === animationDef.tracks?.[0]?.target)
-    || pointEntries.find((entry) => ['CHEST', 'TORSO', 'HEAD', 'NECK', 'PELVIS'].includes(entry.targetName))
-    || pointEntries[0]
-    || null;
-  const selectedPointEntry = pointEntries.find((entry) => entry.targetName === animEditorState.trackKey)
-    || preferredPointEntry
-    || pointEntries.find((entry) => entry.targetName === rigPreview.selectedTargetName)
-    || null;
-
-  if (selectedPointEntry) {
-    animEditorState.trackKey = selectedPointEntry.targetName;
-  } else {
-    animEditorState.trackKey = '';
-  }
-
-  const selectedPointNode = selectedPointEntry ? findAnimationTargetNode(object, selectedPointEntry.targetName) : null;
-  const rest = ensureAnimModeRestPoseSnapshot(object).get(selectedPointEntry?.targetName);
-  const track = animationDef.tracks?.find(t => t.target === selectedPointEntry?.targetName && t.property === channel);
-  const restValue = channel === 'rotation' && rest?.quaternion
-    ? new THREE.Euler().setFromQuaternion(rest.quaternion).toArray().slice(0, 3)
-    : rest?.[channel]?.toArray() || selectedPointNode?.[channel]?.toArray().slice(0, 3) || [0, 0, 0];
-  const selectedValue = nativeClip && selectedPointNode
-    ? readNativeFrame(nativeClip, selectedPointNode, channel, selectedTime, rest)
-    : sampleTrackValue(track, selectedTime) || restValue;
-
-  return {
-    object,
-    animationIndex,
-    animationDef,
-    frameTimes,
-    selectedTime,
-    pointEntries,
-    selectedPointEntry,
-    selectedPointNode,
-    channel, nativeClip, restValue,
-    selectedValue,
-  };
-}
-
 function refreshAnimModeEditor({ previewFrame = true } = {}) {
   const dom = getAnimEditorDom();
   if (!dom.panel) return;
@@ -661,7 +227,7 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
     if (pointEntries.length === 0) {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = 'SELECT POINT';
+      option.textContent = say('SELECT POINT');
       dom.trackSelect.appendChild(option);
     } else {
       pointEntries.forEach((entry) => {
@@ -685,9 +251,9 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
 
   if (dom.frameLabel) {
     if (frameCount > 0) {
-      dom.frameLabel.textContent = `FRAME ${animEditorState.keyframeIndex + 1}/${frameCount} @ ${selectedTime.toFixed(2)}s`;
+      dom.frameLabel.textContent = say(`FRAME ${animEditorState.keyframeIndex + 1}/${frameCount} @ ${selectedTime.toFixed(2)}s`);
     } else {
-      dom.frameLabel.textContent = 'NO FRAME';
+      dom.frameLabel.textContent = say('NO FRAME');
     }
   }
 
@@ -719,58 +285,6 @@ function refreshAnimModeEditor({ previewFrame = true } = {}) {
   setAnimEditorStatus(`Editing point ${selectedPointEntry.targetName} at ${selectedTime.toFixed(2)}s.`);
 }
 
-function updateRigPreviewPose() {
-  if (!rigPreview.group || !rigPreview.helperGroup) return;
-
-  const worldPosition = new THREE.Vector3();
-  const accumulatedCenter = new THREE.Vector3();
-  let visibleCount = 0;
-  rigPreview.group.updateWorldMatrix(true, true);
-
-  rigPreview.boneEntries.forEach((entry) => {
-    const boneName = entry.bone.name;
-    const targetName = rigPreview.targetMap[boneName];
-    const targetNode = targetName ? rigPreview.nodeLookup.get(targetName) : null;
-
-    if (targetNode) {
-      targetNode.getWorldPosition(worldPosition);
-      entry.node.position.copy(worldPosition);
-      entry.node.visible = true;
-      accumulatedCenter.add(worldPosition);
-      visibleCount += 1;
-      return;
-    }
-
-    entry.node.position.copy(rigPreview.group.localToWorld(entry.restPosition.clone()));
-    entry.node.visible = true;
-    accumulatedCenter.add(entry.node.position);
-    visibleCount += 1;
-  });
-
-  rigPreview.lineEntries.forEach(({ parentEntry, childEntry, line }) => {
-    const positions = line.geometry.attributes.position;
-    positions.setXYZ(0, parentEntry.node.position.x, parentEntry.node.position.y, parentEntry.node.position.z);
-    positions.setXYZ(1, childEntry.node.position.x, childEntry.node.position.y, childEntry.node.position.z);
-    positions.needsUpdate = true;
-    line.geometry.computeBoundingSphere();
-    line.visible = parentEntry.node.visible && childEntry.node.visible;
-  });
-
-  updateRigPreviewSelectionVisuals();
-  if (visibleCount > 0) {
-    rigPreview.focusCenter.copy(accumulatedCenter.multiplyScalar(1 / visibleCount));
-  }
-}
-
-function updateRigPreviewSelectionVisuals() {
-  rigPreview.boneEntries.forEach((entry) => {
-    const isSelected = !!rigPreview.selectedTargetName && entry.targetName === rigPreview.selectedTargetName;
-    entry.sphere.material.color.setHex(isSelected ? 0xffcc00 : 0x00ffff);
-    entry.sphere.material.wireframe = !isSelected;
-    entry.sphere.scale.setScalar(isSelected ? 1.35 : 1);
-  });
-}
-
 function setRigPreviewSelection(entry, { syncEditor = true } = {}) {
   rigPreview.selectedBoneName = entry?.bone?.name || '';
   rigPreview.selectedTargetName = entry?.targetName || '';
@@ -789,38 +303,10 @@ function setRigPreviewSelection(entry, { syncEditor = true } = {}) {
 
   const hint = document.getElementById('anim-mode-rig-hint');
   if (hint) {
-    hint.textContent = rigPreview.selectedTargetName
+    hint.textContent = say(rigPreview.selectedTargetName
       ? `Selected ${rigPreview.selectedTargetName}. Move it with the viewport gizmo or tweak X/Y/Z below.`
-      : 'Click a point to edit it. Move it with the viewport gizmo to record that frame.';
+      : 'Click a point to edit it. Move it with the viewport gizmo to record that frame.');
   }
-}
-
-function getRigPreviewEntryForTarget(targetName) {
-  return rigPreview.boneEntries.find((entry) => entry.targetName === targetName) || null;
-}
-
-function setRigPreviewPointerFromEvent(event) {
-  const { canvas } = getRigPreviewDom();
-  if (!canvas || !rigPreview.camera) return false;
-  const rect = canvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return false;
-
-  rigPreview.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  rigPreview.pointer.y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
-  rigPreview.raycaster.setFromCamera(rigPreview.pointer, rigPreview.camera);
-  return true;
-}
-
-function pickRigPreviewEntry(event) {
-  if (!setRigPreviewPointerFromEvent(event)) return null;
-  const intersections = rigPreview.raycaster.intersectObjects(
-    rigPreview.boneEntries.map((entry) => entry.sphere),
-    false
-  );
-  if (!intersections.length) return null;
-
-  const hitSphere = intersections[0].object;
-  return rigPreview.boneEntries.find((entry) => entry.sphere === hitSphere) || null;
 }
 
 function commitAnimationEditorClip(successMessage = '') {
@@ -901,31 +387,6 @@ function ensureRigPreviewBindings() {
   rigPreview.bindingsReady = true;
 }
 
-function startRigPreviewLoop() {
-  if (rigPreview.frameId) return;
-
-  const animate = () => {
-    if (!state.animationMode || !rigPreview.renderer || !rigPreview.scene || !rigPreview.camera) {
-      rigPreview.frameId = 0;
-      return;
-    }
-
-    rigPreview.frameId = requestAnimationFrame(animate);
-    resizeRigPreviewViewport();
-    updateRigPreviewPose();
-    if (isAnimModeSplitPreviewActive()) {
-      rigPreview.controls.enabled = false;
-      syncRigPreviewCameraToMainViewport();
-    } else {
-      rigPreview.controls.enabled = true;
-      rigPreview.controls?.update();
-    }
-    rigPreview.renderer.render(rigPreview.scene, rigPreview.camera);
-  };
-
-  animate();
-}
-
 function refreshRigPreview(group = state.animationModeObject) {
   const desiredTargetName = rigPreview.selectedTargetName || animEditorState.trackKey || '';
   ensureRigPreviewRuntime();
@@ -985,44 +446,11 @@ function refreshRigPreview(group = state.animationModeObject) {
   startRigPreviewLoop();
 }
 
-export function getAnimModeRigPreviewDiagnostics() {
-  const { viewport, canvas, empty, status } = getRigPreviewDom();
-  const splitHost = document.getElementById('anim-mode-preview-split');
-  const modelStage = document.getElementById('anim-mode-model-stage');
-  const rigStage = document.getElementById('anim-mode-rig-stage');
-  return {
-    animationMode: !!state.animationMode,
-    groupTemplateId: rigPreview.group?.userData?.templateId || null,
-    skeletonId: rigPreview.skeleton?.id || null,
-    hasRenderer: !!rigPreview.renderer,
-    hasScene: !!rigPreview.scene,
-    hasCamera: !!rigPreview.camera,
-    helperAttached: !!(rigPreview.helperGroup && rigPreview.scene?.children?.includes(rigPreview.helperGroup)),
-    boneCount: rigPreview.boneEntries.length,
-    lineCount: rigPreview.lineEntries.length,
-    mappedBoneCount: Object.keys(rigPreview.targetMap || {}).length,
-    selectedTargetName: rigPreview.selectedTargetName || '',
-    splitHidden: !!splitHost?.classList.contains('hidden'),
-    modelStageHidden: !!modelStage?.classList.contains('hidden'),
-    rigStageHidden: !!rigStage?.classList.contains('hidden'),
-    viewportSize: viewport
-      ? { width: viewport.clientWidth || 0, height: viewport.clientHeight || 0 }
-      : { width: 0, height: 0 },
-    canvasSize: canvas
-      ? {
-          clientWidth: canvas.clientWidth || 0,
-          clientHeight: canvas.clientHeight || 0,
-          width: canvas.width || 0,
-          height: canvas.height || 0,
-        }
-      : { clientWidth: 0, clientHeight: 0, width: 0, height: 0 },
-    statusText: status?.textContent || '',
-    emptyHidden: !!empty?.classList.contains('hidden'),
-  };
-}
-
 export function showTimelineForGroup(group) {
-  if (state.animationMixer && state.animationMixer.getRoot() !== group) stopAnimation();
+  if (state.animationMixer && state.animationMixer.getRoot() !== group) {
+    handOver();
+    stopAnimation();
+  }
   const timeline = document.getElementById('animation-timeline');
   if (!timeline) return;
   if (!group || !group.userData?.animationClips?.length) {
@@ -1052,11 +480,6 @@ export function getAnimGroup() {
   return state.animationMode ? state.animationModeObject : state.selectedMesh;
 }
 
-export function getAnimSelectIdx() {
-  const select = document.getElementById('anim-select');
-  return select ? parseInt(select.value, 10) || 0 : 0;
-}
-
 export function playAnim() {
   const group = getAnimGroup();
   if (!group || !group.userData?.animationClips?.length) return;
@@ -1068,6 +491,7 @@ export function playAnim() {
 
 export function stopAnim() {
   stopAnimation();
+  state.livingClips.delete(getAnimGroup());
   if (state.animationMode) {
     animEditorState.cursor = null;
     animEditorState.keyframeIndex = 0;
@@ -1245,7 +669,7 @@ export function refreshAnimationList() {
 
     const playButton = document.createElement('button');
     playButton.className = 'retro-button bg-[#ffcc00] text-black px-2 py-0.5 text-[10px] font-bold';
-    playButton.textContent = 'PLAY';
+    playButton.textContent = say('PLAY');
     playButton.addEventListener('click', (event) => {
       event.stopPropagation();
       animModePlayClip(index);
@@ -1254,7 +678,7 @@ export function refreshAnimationList() {
     const exportButton = document.createElement('button');
     exportButton.className = 'retro-button bg-zinc-800 text-[#00d0ff] border border-[#00d0ff] px-2 py-0.5 text-[10px]';
     exportButton.textContent = 'FP';
-    exportButton.title = 'EXPORT FAST POSER';
+    exportButton.title = say('EXPORT FAST POSER');
     exportButton.addEventListener('click', (event) => {
       event.stopPropagation();
       animModeExportFastPoserClip(index);

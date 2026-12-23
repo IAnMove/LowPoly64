@@ -151,6 +151,7 @@ export function openObjectStudio(options = {}) {
         <div class="os-actions" data-export><button data-add disabled>＋ ${lang('Añadir a la escena', 'Add to scene')}</button>
         <button data-svg disabled>↓ ${lang('Plano SVG', 'SVG plan')}</button>
         <button data-glb disabled>↓ GLB</button>
+        <button data-skin>${lang('Fundir y animar', 'Fuse and animate')}</button>
         ${gameLODPicker(getLang()==='es')}
         <button data-game-glb hidden disabled title="${lang('Un material y una malla por conjunto móvil', 'One material and one mesh per moving assembly')}">↓ ${lang('GLB para juego','Game GLB')}</button></div>
       </section>
@@ -782,6 +783,10 @@ export function openObjectStudio(options = {}) {
   }
   glb.onclick = () => exportObject(false);
   packed.onclick = () => exportObject(true);
+  find('[data-skin]').onclick = async () => {
+    const { openSkinPanel } = await import('./skin-panel.js');
+    openSkinPanel({ recipe, onDesign: (design) => applyChecked(design, null) });
+  };
   add.onclick = () => {
     insertObjectRecipe(recipe);
     dialog.close();

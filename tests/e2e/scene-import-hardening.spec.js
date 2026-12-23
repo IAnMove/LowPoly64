@@ -9,27 +9,27 @@ test('preserves the current scene when saved or imported scene JSON is invalid',
   await waitForUi(page);
 
   const result = await page.evaluate(async () => {
-    const [{ state }, { buildGroupFromDefinition }, { loadFromLocalStorage, importSceneJSON }] = await Promise.all([
+    const [{ state }, { buildGroupFromDefinition }, { importSceneJSON }, { openFromLibrary }] = await Promise.all([
       import('/src/modules/shared/state.js'),
       import('/src/modules/viewport/templates.js'),
       import('/src/modules/viewport/persistence.js'),
+      import('/src/modules/scenes/open-scene.js'),
     ]);
     const baseline = buildGroupFromDefinition({
       name: 'PERSISTENCE_SENTINEL',
       pieces: [{ name: 'ROOT', geometry: { type: 'cube', params: { width: 1, height: 1, depth: 1 } }, position: [0, 0, 0] }],
     });
     state.userObjects.add(baseline);
-    window.confirm = () => true;
 
     const snapshot = () => state.userObjects.children.map((entry) => entry.userData?.name || entry.name);
     const toastTexts = () => [...document.querySelectorAll('#toast-container > div')].map((entry) => entry.textContent || '');
 
     localStorage.setItem('lowpoly64-scene', '{not json');
-    await loadFromLocalStorage();
+    await openFromLibrary('main');
     const malformedLocal = { objects: snapshot(), toasts: toastTexts() };
 
     localStorage.setItem('lowpoly64-scene', JSON.stringify({ version: 1, objects: 'invalid' }));
-    await loadFromLocalStorage();
+    await openFromLibrary('main');
     const incompatibleLocal = { objects: snapshot(), toasts: toastTexts() };
 
     const malformedFileResult = await importSceneJSON(new File(['{broken'], 'broken-scene.json', { type: 'application/json' }));

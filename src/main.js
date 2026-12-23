@@ -10,6 +10,7 @@ import { onKeyDown } from './modules/viewport/shortcuts.js';
 import { setupTextureDragDrop } from './modules/shared/textures.js';
 import { updateColorFromPanel, updateExportButtonText } from './modules/viewport/ui.js';
 import { getAnimationProgress, seekAnimation } from './modules/animation/animation.js';
+import { sceneIsClean, watchOpenScene } from './modules/scenes/open-scene.js';
 import { state } from './modules/shared/state.js';
 import { initEditorWorkspaces } from './modules/shared/editor-workspaces.js';
 import { initI18n, onLangChange } from './modules/shared/i18n.js';
@@ -24,7 +25,7 @@ import { injectAvatarHTML } from './modules/avatar/avatar-html.js';
 import { refreshSceneObjectList } from './bindings.js';
 
 async function renderTemplateList(templateList) {
-  const { generateTemplateListUI } = await import('./modules/viewport/templates.js');
+  const { generateTemplateListUI } = await import('./modules/viewport/template-list.js');
   generateTemplateListUI(templateList);
 }
 
@@ -47,16 +48,32 @@ document.addEventListener('DOMContentLoaded', () => {
   if (localAgentEnabled()) void import('./modules/agent/browser-bridge.js')
     .then(({ startAgentBrowserBridge }) => startAgentBrowserBridge())
     .catch(error => console.warn('Retrovisor scene bridge', error));
-  void import('./modules/agent/assistant-panel.js')
-    .then(({ initAssistantPanel }) => initAssistantPanel())
-    .catch(error => console.warn('Retrovisor assistant panel', error));
+  let assistant;
+  const loadAssistant = () => {
+    assistant ??= import('./modules/agent/assistant-panel.js')
+      .then(({ initAssistantPanel }) => initAssistantPanel())
+      .catch(error => { assistant = undefined; console.warn('Retrovisor assistant panel', error); });
+  };
+  // With the local companion the chat button is part of the editor. Without
+  // it, everything the assistant has is inside the AI tab.
+  if (localAgentEnabled()) loadAssistant();
+  else window.addEventListener('retrovisor:workspace', ({ detail }) => { if (detail === 'ai') loadAssistant(); });
   initI18n();
   initEditorWorkspaces();
   initSceneWorkbench();
+  watchOpenScene();
+  if (localStorage.getItem('lp64_openai_key')) void import('./modules/texture/texture-key.js').then(({ moveOldKey }) => moveOldKey());
+  void import('./modules/scenes/scenes-dialog.js').then(({ offerRecovery }) => offerRecovery())
+    .catch(error => console.warn('Retrovisor recovery copies', error));
   const params = new URLSearchParams(window.location.search);
   const studio = params.get('studio');
   if (studio === 'n64' || studio === 'ps1') {
     void window.openConsoleTemplate(studio).catch(error => console.error('Console template', error));
+  } else if (studio === 'styles') {
+    const figure = params.get('figure');
+    void window.openStyleStudio({ ...(params.get('style') ? { look: params.get('style') } : {}), ...(figure ? { source: 'figure:' + figure } : {}) }).catch(error => console.error('Style studio', error));
+  } else if (studio === 'puppets') {
+    void window.openPuppetStudio({ puppet: params.get('puppet') }).catch(error => console.error('Puppet studio', error));
   } else if (studio === 'speech') {
     void window.openSpeechStudio().catch(error => console.error('Speech studio:', error));
   } else {
@@ -65,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (['neon','flash-psx','flash-compact','flash-street'].includes(demo)) {
       void import('./modules/viewport/neon-demo.js').then(({openNeonDemo}) => {
         openNeonDemo(demo);
+        sceneIsClean();
         refreshObjectList();
         refreshSceneObjectList();
         updateExportButtonText();
@@ -77,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { deserializeScene } = await import('./modules/viewport/persistence.js');
         if (state.userObjects.children.length || state.generationId) return;
         await deserializeScene(data);
+        sceneIsClean();
         refreshObjectList();
         refreshSceneObjectList();
       }).catch(error => console.error('Retrovisor demo', error));

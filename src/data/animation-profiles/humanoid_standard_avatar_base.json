@@ -14,7 +14,10 @@
     "shovel",
     "sit",
     "sleep",
-    "cheer"
+    "cheer",
+    "attack",
+    "talk",
+    "dance"
   ],
   "style": {
     "walkSpeed": 0.95,

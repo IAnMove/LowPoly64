@@ -1,4 +1,5 @@
 import { previewFocus, sameOutline, sketchBounds } from './sketch-previews.js';
+import { rankDrafts } from './draft-rank.js';
 import { keyHint, resemblesSecret } from './direct-target.js';
 
 export const sketchControls = `
@@ -41,7 +42,7 @@ export const sketchControls = `
   </div>`;
 
 const format=n=>n.toLocaleString('es-ES',{useGrouping:'always'});
-function notes({plan,features,similar,intended,size}){
+function notes({check,plan,features,similar,intended,size}){
   const summary=[];
   if(similar)summary.push('Contorno casi idéntico a '+similar+' en las cuatro vistas');
   if(intended&&size.some((n,k)=>Math.abs(n/intended[k]-1)>.35))
@@ -51,6 +52,8 @@ function notes({plan,features,similar,intended,size}){
   const covered=features.filter(id=>hidden.includes(id)||plan.free.visibility?.obscuredFromFront?.includes(id));
   if(covered.length)summary.push('Revisa de frente · '+covered.join(', '));
   else if(hidden.length)summary.push('Ocultas · '+hidden.length);
+  if(check?.best)summary.push('El mejor construido · '+check.score+' de 100');
+  else if(check?.reasons.length)summary.push('Construcción '+check.score+' de 100 · '+check.reasons.join(', '));
   if(plan.changes.length)summary.push('Ajustes locales · '+plan.changes.length);
   return summary;
 }
@@ -141,6 +144,8 @@ export function sketchBoard(el,changed,open){
     reset();
     group={...compiled};
     if(remote)account(usage);
+    const {list:ranked,best}=rankDrafts(group.valid);
+    for(const {draft,score,reasons} of ranked)draft.check={score,reasons,best:draft===best};
     for(const [i,entry] of group.valid.entries()){
       entry.similar=group.valid.slice(0,i).find(item=>sameOutline(item.images,entry.images))?.letter;
       const button=document.createElement('button');
@@ -150,6 +155,7 @@ export function sketchBoard(el,changed,open){
       button.querySelector('strong').textContent=label;
       const subtitle=entry.similar?'Similar a '+entry.similar:entry.plan.free.strokes+' trazos';
       button.querySelector('small').textContent=subtitle;
+      if(entry.check.best)button.querySelector('small').append(' · Más sólido');
       button.setAttribute('aria-label','Elegir '+label+' · '+subtitle);
       button.setAttribute('aria-pressed','false');
       button.onclick=event=>{

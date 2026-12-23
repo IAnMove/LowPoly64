@@ -54,6 +54,13 @@ Convención de lados: **+X = izquierda del personaje** (`Left_*` en x positiva),
    interpreta como delta desde reposo. Todos los demás huesos usan `rotation`
    sobre la pose canónica; no hay retargeting de rotaciones.
 
+6. **Regenerar los clips:** `node scripts/forge-standard-clips.mjs` calcula los clips
+   de los humanoides, los cuadrúpedos y las aves con el mismo motor que anima las
+   figuras de una sola piel (`src/modules/objects/skin-motion.js`) y escribe los JSON.
+   Después pasa `node scripts/check-standard-clips.mjs`. No edites esos clips a mano.
+   Una pista de `position` empieza siempre en `[0,0,0]`, que es el reposo. Si el clip
+   arranca con la cadera en otro sitio, la segunda clave está en `0.001` s.
+
 ## Nombres de pieza (nodos visuales) por hueso
 
 Nombres canónicos que el normalizador (`HUMANOID_NODE_ALIASES` en

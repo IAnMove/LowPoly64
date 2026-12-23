@@ -1,3 +1,4 @@
+import { say } from '../shared/i18n.js';
 import * as THREE from 'three';
 import {
   applyTextureTransform,
@@ -33,7 +34,7 @@ export function createTextureSpriteStripController({
     nav.innerHTML = '';
 
     if (spriteStrip.length === 0) {
-      nav.innerHTML = '<span class="text-zinc-600 text-[8px] self-center px-1">Generate or paint a base sprite, then add variations</span>';
+      nav.innerHTML = '<span class="text-zinc-600 text-[8px] self-center px-1">' + say('Generate or paint a base sprite, then add variations') + '</span>';
       return;
     }
 

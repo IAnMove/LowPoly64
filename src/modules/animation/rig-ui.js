@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { state } from '../shared/state.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import { getSkeletonsByArchetype, getSkeletonById } from './skeleton-registry.js';
 import { compileAnimation } from './animation.js';
 import { getSlots } from './archetype-system.js';
@@ -665,7 +665,7 @@ function populateBindings() {
       if (selectedSlot) {
         const hint = document.createElement('span');
         hint.className = 'text-zinc-600 text-[9px]';
-        hint.textContent = '← click en 3D para asignar';
+        hint.textContent = '← clic en 3D para asignar';
         pieceTitle.appendChild(hint);
       }
       pieceSection.appendChild(pieceTitle);
@@ -675,7 +675,7 @@ function populateBindings() {
 
       const slotColorLabel = document.createElement('span');
       slotColorLabel.className = 'text-zinc-500 text-[8px]';
-      slotColorLabel.textContent = 'SLOT COLOR';
+      slotColorLabel.textContent = say('SLOT COLOR');
 
       const slotColorInput = document.createElement('input');
       slotColorInput.type = 'color';
@@ -688,7 +688,7 @@ function populateBindings() {
 
       const slotColorHint = document.createElement('span');
       slotColorHint.className = 'text-zinc-600 text-[8px] flex-1 leading-relaxed';
-      slotColorHint.textContent = 'Aplica color a las piezas asignadas a este slot.';
+      slotColorHint.textContent = 'Aplica color a las piezas asignadas a esta zona.';
 
       slotColorRow.appendChild(slotColorLabel);
       slotColorRow.appendChild(slotColorInput);
@@ -752,7 +752,7 @@ function populateBindings() {
 
         const bonesTitle = document.createElement('div');
         bonesTitle.className = 'text-[#00ffcc] text-[9px] mb-1';
-        bonesTitle.textContent = 'BONES DEL ESQUELETO';
+        bonesTitle.textContent = 'HUESOS DEL ESQUELETO';
         bonesSection.appendChild(bonesTitle);
 
         const boneWrap = document.createElement('div');

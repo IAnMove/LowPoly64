@@ -266,6 +266,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1580, height: 1000 } });
   page.on('pageerror', (e) => console.error('Editor:', e.message.slice(0, 180)));
+  await page.addInitScript((key) => localStorage.setItem('retrovisor.companion.key.v1', key), companion.config.token);
   await page.goto(origin, { timeout: 60000 });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__, null, { timeout: 60000 });
   for (let i = 0; i < 150 && companion.registry.sessions.size !== 1; i++) await delay(100);

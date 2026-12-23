@@ -114,8 +114,9 @@ test('standard clips apply 1:1 across molds with stature-scaled position deltas'
         sourceTrackCounts: Object.fromEntries(
           Object.entries(clips).map(([name, def2]) => [name, def2?.tracks?.length || 0])
         ),
-        walkPositionTrackCount: (translated.walk?.tracks || []).filter((track) => track.property === 'position').length,
-        runPositionTrackCount: (translated.run?.tracks || []).filter((track) => track.property === 'position').length,
+        locomotion: ['walk', 'run'].flatMap((name) => (translated[name]?.tracks || [])
+          .filter((track) => track.property === 'position')
+          .map((track) => ({ name, hips: track.target === boneToTarget.Hips, travel: maxPositionDelta(track) }))),
         jumpHipsDelta: jumpHips ? maxPositionDelta(jumpHips) : null,
         waveRotationsUntouched: waveArm
           ? JSON.stringify(waveArm.keyframes.map((kf) => kf.value))
@@ -142,10 +143,10 @@ test('standard clips apply 1:1 across molds with stature-scaled position deltas'
       jump: true,
     });
     expect(entry.translatedTrackCounts, detail).toEqual(entry.sourceTrackCounts);
-    // Walk/run have no vertical position tracks, so applying locomotion cannot
-    // sink the root below its authored rest height.
-    expect(entry.walkPositionTrackCount, detail).toBe(0);
-    expect(entry.runPositionTrackCount, detail).toBe(0);
+    // Walk/run bend the knees over planted feet: only the hips travel, once per
+    // clip, and by a small part of the stature.
+    expect(entry.locomotion.map(({ name, hips }) => [name, hips]), detail).toEqual([['walk', true], ['run', true]]);
+    for (const { travel } of entry.locomotion) expect(travel, detail).toBeLessThan(0.4 * entry.positionScale);
     // Position deltas are scaled by stature...
     expect(entry.jumpHipsDelta, detail).toBeCloseTo(sourceJumpAmplitude * entry.positionScale, 2);
     // ...while rotations are copied 1:1, never adapted.

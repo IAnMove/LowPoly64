@@ -128,6 +128,7 @@ export async function bootstrapApp(page, target = '/', options = {}) {
     requireEditorModals = true,
     requireBindings = true,
     requireRuntime = true,
+    storage = {},
   } = options;
 
   if (!trackedPageErrors.has(page)) {
@@ -138,7 +139,7 @@ export async function bootstrapApp(page, target = '/', options = {}) {
     trackedPageErrors.set(page, pageErrors);
   }
 
-  await page.addInitScript(() => {
+  await page.addInitScript((entries) => {
     const styleId = '__playwright-capture-surface__';
 
     const applyDarkBootSurface = () => {
@@ -175,6 +176,7 @@ export async function bootstrapApp(page, target = '/', options = {}) {
 
     try {
       localStorage.clear();
+      for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
     } catch {}
     window.confirm = () => true;
     window.alert = () => {};
@@ -188,7 +190,7 @@ export async function bootstrapApp(page, target = '/', options = {}) {
     }
 
     navigator.clipboard.writeText = async () => {};
-  });
+  }, storage);
   await prepareDarkBlankPage(page);
 
   const maxAttempts = target === '/help.html' ? 1 : 2;

@@ -1,3 +1,4 @@
+import { say } from '../shared/i18n.js';
 import * as THREE from 'three';
 import { EDITABLE_LANDMARK_INDICES } from './motion-ripper-constants.js';
 import { getContainedVideoRect } from './motion-ripper-overlay.js';
@@ -30,7 +31,7 @@ export function createMotionRipperOverlayController(context) {
     const canEditArea = !frameEditState.active;
     if (ui.selectAreaBtn) {
       ui.selectAreaBtn.disabled = !canEditArea;
-      ui.selectAreaBtn.textContent = captureCropState.selecting ? 'DRAW AREA...' : 'SELECT AREA';
+      ui.selectAreaBtn.textContent = say(captureCropState.selecting ? 'DRAW AREA...' : 'SELECT AREA');
       ui.selectAreaBtn.className = captureCropState.selecting && canEditArea
         ? 'retro-button bg-[#00d0ff] text-black py-2 text-[9px] font-bold border-2 border-[#00d0ff]'
         : canEditArea
@@ -45,14 +46,14 @@ export function createMotionRipperOverlayController(context) {
     }
     if (ui.areaLabel) {
       if (captureCropState.selecting) {
-        ui.areaLabel.textContent = 'Capture area: drag on the video to isolate the dancer you want.';
+        ui.areaLabel.textContent = say('Capture area: drag on the video to isolate the dancer you want.');
         ui.areaLabel.className = 'text-[8px] leading-relaxed text-[#00d0ff]';
       } else if (hasCustomRegion) {
         const { width, height } = captureCropState.region;
-        ui.areaLabel.textContent = `Capture area: custom ${(width * 100).toFixed(0)}% x ${(height * 100).toFixed(0)}%.`;
+        ui.areaLabel.textContent = say(`Capture area: custom ${(width * 100).toFixed(0)}% x ${(height * 100).toFixed(0)}%.`);
         ui.areaLabel.className = 'text-[8px] leading-relaxed text-[#ffcc00]';
       } else {
-        ui.areaLabel.textContent = 'Capture area: full frame.';
+        ui.areaLabel.textContent = say('Capture area: full frame.');
         ui.areaLabel.className = 'text-[8px] leading-relaxed text-zinc-500';
       }
     }
@@ -75,10 +76,10 @@ export function createMotionRipperOverlayController(context) {
       ui.editStatus.classList.toggle('hidden', !frameEditState.active);
       if (frameEditState.active) {
         const currentFrame = frameEditState.frameIndex >= 0 ? frameEditState.frameIndex + 1 : 0;
-        ui.editStatus.textContent = `Edit frame ${currentFrame}. Drag joints above. Lower preview stays frozen as reference.`;
+        ui.editStatus.textContent = say(`Edit frame ${currentFrame}. Drag joints above. Lower preview stays frozen as reference.`);
         ui.editStatus.className = 'text-[#00d0ff] text-[8px] leading-relaxed mt-1';
       } else {
-        ui.editStatus.textContent = 'Edit frame mode.';
+        ui.editStatus.textContent = say('Edit frame mode.');
         ui.editStatus.className = 'hidden text-zinc-500 text-[8px] leading-relaxed mt-1';
       }
     }

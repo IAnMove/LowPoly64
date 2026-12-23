@@ -388,7 +388,7 @@ test('/assistant/probe keeps origin checks and returns clear unsupported-provide
 
   const unsupported = await fetch(baseUrl + '/assistant/probe', {
     method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
+    headers: { origin, authorization: 'Bearer ' + companion.config.token, 'content-type': 'application/json' },
     body: JSON.stringify({ provider: 'not-a-provider' }),
   });
   assert.equal(unsupported.status, 400);

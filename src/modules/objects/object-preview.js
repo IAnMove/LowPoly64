@@ -2,7 +2,7 @@ import { useGameMaterial } from '../shared/game-material.js';
 import { createMaterial } from '../shared/materials.js';
 import { componentStyle } from './object-styles.js';
 import * as THREE from 'three';
-import { buildGroupFromDefinition } from '../viewport/templates.js';
+import { buildGroupFromDefinition } from '../viewport/definition-build.js';
 import { buildObject as build, disposeObject } from './object-review.js';
 import { configureTexture, rememberTextureTransform, setRetroFilter } from '../shared/textures.js';
 import { printPixels } from './print-art.js';

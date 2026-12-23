@@ -1,6 +1,6 @@
 # SPRITE_SPECIFICATIONS.md — Especificaciones detalladas para el atlas v2
 
-Generado para tasks.md **H5.3** (Ampliación del atlas de sprites). Estas especificaciones sirven para que un LLM genere los sprites con máxima precisión. El método es idéntico al set v1 que funciona: pixel art limpio, contorno `#111111` de 1px, fondo transparente, placeholders de tinte EXACTOS.
+Generado para [tasks.md](docs/historia/tasks.md) **H5.3** (Ampliación del atlas de sprites). Estas especificaciones sirven para que un LLM genere los sprites con máxima precisión. El método es idéntico al set v1 que funciona: pixel art limpio, contorno `#111111` de 1px, fondo transparente, placeholders de tinte EXACTOS.
 
 ---
 

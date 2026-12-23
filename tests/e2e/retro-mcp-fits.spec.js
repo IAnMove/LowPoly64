@@ -4,6 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { pairPage } from './helpers/companion.js';
 
 // Exercise the real MCP catalogue, retry transport and WebSocket on a
 // private ephemeral companion. No external model or existing editor is used.
@@ -27,7 +28,8 @@ test('a compact set client can discover a bevel, repair one field and inspect th
     expect(items.items.properties.finish.properties.pattern.enum).toContain('fold');
     expect(actors.items.properties.twist.minimum).toBe(-55);
     expect(actors.items.properties.outfit.enum).toContain('overalls');
-    const config=await page.request.get(base+'/agent/config',{headers:{origin}});
+    const config=await page.request.get(base+'/agent/config',{headers:{origin,authorization:'Bearer '+token}});
+    await pairPage(page,token);
     await page.route('**/agent/config',route=>route.fulfill({response:config}));
     await limitSoftwareRendering(page);
     await page.goto('/',{waitUntil:'domcontentloaded'});

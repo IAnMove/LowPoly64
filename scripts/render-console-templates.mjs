@@ -34,15 +34,25 @@ try {
   await page.waitForFunction(() => window.__LOWPOLY64_READY__, null, { timeout: 60000 });
   await page.evaluate(async () => {
     (await import('/src/modules/shared/i18n.js')).setLang('es');
-    const { buildConsole } = await import('/src/modules/consoles/build.js');
+    const { buildConsole, buildFriend } = await import('/src/modules/consoles/build.js');
     const { glbArtifact } = await import('/src/modules/agent/glb-artifact.js');
     const { disposeCast } = await import('/src/modules/character-studio/cast/builder.js');
     window.exportCartridge = async (recipe) => {
       const { root, actor, stage, clips } = buildConsole(recipe);
-      if (clips.length !== 13 || !actor.getObjectByName('Hips') || !stage.getObjectByName('FICHA_4'))
+      if (clips.length !== 16 || !actor.getObjectByName('Hips') || !stage.getObjectByName('FICHA_4'))
         throw Error('Incomplete scene');
       try {
         return (await glbArtifact(root, recipe.console)).data;
+      } finally {
+        disposeCast(root);
+      }
+    };
+    window.exportFriend = async (id) => {
+      const { actor } = buildFriend(id);
+      const root = new actor.constructor();
+      root.add(actor);
+      try {
+        return (await glbArtifact(root, 'friend')).data;
       } finally {
         disposeCast(root);
       }
@@ -97,6 +107,8 @@ try {
       }
       console.log(name, 'rendered and exported');
     }
+    const friend = await page.evaluate((id) => window.exportFriend(id), id);
+    assets['friend-' + id] = gzipSync(Buffer.from(friend, 'base64')).toString('base64');
     zip.file(id + '/guia.txt', consoleGuide(id));
   }
   const sheet = await page.evaluate(async (entries) => {
@@ -207,7 +219,7 @@ Tienes cuatro GLB completos en las carpetas n64 y ps1. Puedes descargar las doce
 Para retocar las piezas, abre un .json en Retrovisor con Importar JSON. La escena y el personaje son dos grupos editables.
 Puedes copiar guia.txt en un modelo de lenguaje y añadir tu encargo.
 En llm se incluyen ocho recetas de DeepSeek y Qwen, los encargos originales y las imágenes de comparación.
-Los fondos lejanos, el clima y la lógica de recogida son parte del visor. Los GLB incluyen el nivel y el personaje con 13 animaciones.
+Los fondos lejanos, el clima y la lógica de recogida son parte del visor. Los GLB incluyen el nivel y el personaje con 16 animaciones.
 `,
     );
     await fs.writeFile(

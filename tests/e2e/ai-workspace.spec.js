@@ -5,6 +5,7 @@ import { PassThrough } from 'node:stream';
 import { readFileSync } from 'node:fs';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { pairPage } from './helpers/companion.js';
 
 test('AI builds in the requesting tab, restores stopped changes, and groups undo and redo', async ({page, baseURL}) => {
   test.setTimeout(240_000);
@@ -40,8 +41,10 @@ test('AI builds in the requesting tab, restores stopped changes, and groups undo
   const names = () => page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.map(n=>n.userData.name || n.name));
   try {
     const base = 'http://127.0.0.1:' + port;
-    const config = await page.request.get(base + '/agent/config', {headers:{origin}});
-    const status = await page.request.get(base + '/assistant/status', {headers:{origin}});
+    const headers = {origin, authorization:'Bearer '+companion.config.token};
+    await pairPage(page, companion.config.token);
+    const config = await page.request.get(base + '/agent/config', {headers});
+    const status = await page.request.get(base + '/assistant/status', {headers});
     const json = await status.json();
     json.flash.installed = true;
     await page.route('**/agent/config', route => route.fulfill({response:config}));

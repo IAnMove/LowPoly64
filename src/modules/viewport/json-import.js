@@ -5,8 +5,8 @@ import { applySceneFinish } from '../texture/psx-map.js';
 import { groundCopies } from './landscape.js';
 import { findTemplateSpawnPosition } from './template-spawn.js';
 import { parseGlbGroup, deserializeNativeGltfGroup, MAX_GLB_BYTES } from './native-gltf.js';
-import { t } from '../shared/i18n.js';
-import { buildGroupFromDefinition } from './templates.js';
+import { t, say } from '../shared/i18n.js';
+import { buildGroupFromDefinition } from './definition-build.js';
 import { selectMesh, deselect } from './selection.js';
 import { showToast } from './ui.js';
 import { emit } from '../../event-bus.js';
@@ -975,10 +975,10 @@ export function handleArchetypeImportSubmit() {
       showToast(`Profile "${data.id}" imported`);
       document.getElementById('import-archetype-textarea').value = '';
     } else {
-      errorEl.textContent = 'Invalid animation profile format';
+      errorEl.textContent = say('Invalid animation profile format');
     }
   } else {
-    errorEl.textContent = 'Expected skeleton JSON (with "bones") or animation profile JSON (with "skeletonId" + "animations")';
+    errorEl.textContent = say('Expected skeleton JSON (with "bones") or animation profile JSON (with "skeletonId" + "animations")');
   }
 }
 
