@@ -7,12 +7,16 @@ import { editCamera } from '../viewport/scene-settings.js';
 import { design } from './design.js';
 import { askModel } from './model.js';
 import { bounds, resize, settle } from './place.js';
+import { inItsLanguage } from './words.js';
 import { buildScene } from './scene.js';
 
 // The characters made of pieces arrive with their own folder. Without it a
 // character is drawn from scratch, like an object.
 const [loadCharacters] = Object.values(import.meta.glob('../characters/api.js'));
 export const characterTools = () => loadCharacters?.();
+
+// A name, a colour and a phrase are not a character yet.
+const hasBody = plan => Object.values(plan ?? {}).filter(value => value && typeof value === 'object').length > 1;
 
 const empty = () => !state.userObjects.children.length;
 export const busy = () => Boolean(state.generationId || state.animationMode || state.transformControls?.dragging);
@@ -29,10 +33,10 @@ async function addDrawing(plan, alone) {
 
 // Builds one part. In a scene, `cast` says who comes later and `spots` receives their places.
 // `say` reports the step, `ask` counts the requests.
-export async function buildPart(part, { style, look, signal, say, count, together, cast, spots = [] }) {
+export async function buildPart(part, { style, look, signal, say, count, together, cast, wish, spots = [] }) {
   const ask = async (question, why) => {
     say(why ?? 'design');
-    const answer = await askModel(question, { signal });
+    const answer = await askModel(inItsLanguage(question, wish ?? part.brief), { signal });
     count(answer.usage);
     say('build');
     if (busy()) throw Error('Termina la edición abierta y vuelve a intentarlo.');
@@ -49,13 +53,17 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
   let make, size = together ? part.size : undefined;
   if (tools) {
     const look = await tools.openStyle(tools.styleOf(style)), question = look.prompt(part.brief);
-    const read = async why => look.read((await ask(question, why)).value);
+    const read = async why => {
+      const card = look.read((await ask(question, why)).value);
+      if (!look.puppet && !hasBody(card.plan)) throw Object.assign(Error('La ficha del personaje ha llegado casi vacía.'), { code: 'bare' });
+      return card;
+    };
     let answer;
     try { answer = await read(); }
     catch (error) {
-      // The long card of a puppet sometimes arrives broken: it is asked for once more.
-      if (!look.puppet || signal.aborted || (error.code && error.code !== 'invalid')) throw error;
-      if (error.code) count(error.usage);
+      // A card sometimes arrives broken or with little more than a name: it is asked for once more.
+      if (signal.aborted || (error.code && !['invalid', 'bare'].includes(error.code))) throw error;
+      if (error.code === 'invalid') count(error.usage);
       answer = await read('fix');
     }
     const { plan } = answer;

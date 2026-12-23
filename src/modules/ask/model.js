@@ -4,6 +4,7 @@
 import { deviceProfile } from '../agent/dev-local.js';
 import { directError, mountKeyBox } from '../agent/deepseek-box.js';
 import { directTarget } from '../agent/direct-target.js';
+import { getLang } from '../shared/i18n.js';
 import { askDevice, requestError } from '../objects/figure-request.js';
 
 const device = import.meta.env.DEV ? deviceProfile() : undefined;
@@ -15,6 +16,7 @@ export const watchModel = tell => { watchers.add(tell); return () => watchers.de
 export const hasDevice = () => Boolean(device);
 export const usesDevice = () => Boolean(device) && !own;
 export const modelReady = () => usesDevice() || Boolean(frame && target && (held || target.local));
+export const modelTarget = () => usesDevice() ? device : target;
 export const modelName = () => usesDevice() ? device.model : target?.model;
 
 // The frame that keeps the key lives in `slot`. Another address starts a new
@@ -27,7 +29,7 @@ export function connectModel(slot, { url, model, consent, foreign = true }) {
   if (target?.endpoint !== next.endpoint || !frame) {
     frame?.destroy();
     held = false;
-    frame = mountKeyBox(slot, { ...next, keeper: true }, now => { held = now; changed(); }, () => {});
+    frame = mountKeyBox(slot, { ...next, keeper: true, english: getLang() !== 'es' }, now => { held = now; changed(); }, () => {});
   }
   target = next;
   changed();

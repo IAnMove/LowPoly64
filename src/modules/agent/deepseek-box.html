@@ -70,9 +70,18 @@
   const label = document.querySelector('label[for=key]');
   const remember = document.getElementById('remember');
   const memory = document.querySelector('.memory');
-  label.textContent = 'Clave API · '+target.host;
+  // The ask box can show this frame in English. Other panels are in Spanish.
+  const say = (es,en) => target.english ? en : es;
+  if (target.english) {
+    document.documentElement.lang = 'en';
+    clear.textContent = 'Clear';
+    note.textContent = 'Check the key';
+    list.textContent = 'List models';
+    list.title = 'Reads /v1/models on this server without generating anything';
+  }
+  label.textContent = say('Clave API · ','API key · ')+target.host;
   label.title = target.endpoint;
-  const hint = target.local?'Opcional para un servidor local':target.official?'sk-…':'Clave de '+target.host;
+  const hint = target.local?say('Opcional para un servidor local','Optional for a local server'):target.official?'sk-…':say('Clave de ','Key for ')+target.host;
   const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
   // This closure lives only in the opaque frame. Its private port never
   // returns the key, whether entered, remembered, replaced or cleared.
@@ -89,13 +98,14 @@
     if (keeper && port && told!==Boolean(saved)) port.postMessage({type:'held',held:told=Boolean(saved)});
     input.disabled = remember.disabled = Boolean(request) || waiting;
     clear.disabled = input.disabled || !(input.value || saved);
-    input.placeholder = saved ? 'Clave lista en esta pestaña' : hint;
+    input.placeholder = saved ? say('Clave lista en esta pestaña','Key ready in this tab') : hint;
     input.classList.toggle('ready',Boolean(saved));
     list.disabled = !target.modelsURL || input.disabled || (!target.local && !credential());
     send.disabled = !enabled || input.disabled || (!target.local && !credential());
     if (keeper) {
-      send.disabled = input.disabled || !input.value.trim();
-      send.textContent = saved && !input.value ? 'Clave lista' : 'Usar esta clave';
+      // Without its channel to the editor, a click would be lost.
+      send.disabled = !port || input.disabled || !input.value.trim();
+      send.textContent = saved && !input.value ? say('Clave lista','Key ready') : say('Usar esta clave','Use this key');
       return;
     }
     repair.hidden=!offer || Boolean(review);
@@ -331,6 +341,7 @@
     if (self === parent || self.origin !== 'null' || event.source !== parent || event.data !== 'retrovisor-key-port' || event.ports.length !== 1 || port) return;
     window.removeEventListener('message',connect);
     port = event.ports[0];
+    refresh();
     port.onmessage = ({data})=>{
       if (data?.type === 'cancel') cancel();
       else if (data?.type === 'park' && !waiting && !request) park();

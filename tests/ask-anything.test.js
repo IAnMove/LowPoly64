@@ -3,7 +3,10 @@ import test from 'node:test';
 import { Box3, Vector3 } from 'three';
 import { design } from '../src/modules/ask/design.js';
 import { partsGuide, readParts } from '../src/modules/ask/parts.js';
-import { freeSpot } from '../src/modules/ask/place.js';
+import { inItsLanguage, styleFor } from '../src/modules/ask/words.js';
+import { inEnglish } from '../src/modules/ask/english.js';
+import { directTarget } from '../src/modules/agent/direct-target.js';
+import { comeForward, freeSpot } from '../src/modules/ask/place.js';
 import { sceneExample, sceneGuide } from '../src/modules/ask/scene-guide.js';
 import { objectExamples, objectGuide } from '../src/modules/ask/object-guide.js';
 import { readScene } from '../src/modules/ask/scene.js';
@@ -124,7 +127,7 @@ test('the scene keeps a place for each protagonist, turned to the viewer', async
   const ask = replies({ palette: LAMP.palette, models: { lamp: { size: 1.6, draw: LAMP.draw } }, place: ['lamp 1 0', 'lamp 6 0'], spots: ['0 0 180 0', { x: 4, z: 1, turn: -90, y: 2 }] });
   const { spots, place } = await design('set', 'Un castillo', '', ask, cast);
   assert.match(ask.asked[0][0].brief, /^Un castillo[^]*1\) Dragón, 6 m; 2\) Gato, 0\.7 m/);
-  assert.deepEqual(spots.map(spot => spot && [spot.x, spot.z, spot.turn, spot.y]), [[0, 0, 0, 0], [4, 1, -90, 2], undefined]);
+  assert.deepEqual(spots.map(spot => spot && [spot.x, spot.z, spot.turn, spot.y]), [[0, 0, 0, 0], [4, 1, -65, 2], undefined]);
   assert.deepEqual(place.map(p => p.x), [6]);
 });
 
@@ -155,4 +158,35 @@ test('copies in the same place become one part and keep their marks', async () =
   assert.equal(ask.asked.length, 1);
   assert.match(names, /burner/);
   assert.match(names, /lace/);
+});
+
+test('someone who uses the editor in English never reads an error in Spanish', () => {
+  const page = { hostname: 'retrovisor.iaen.es', protocol: 'https:', port: '', origin: 'https://retrovisor.iaen.es' };
+  const wrong = [['sk-abcdefghijklmnop', 'm'], ['nothing', 'm'], ['https://a.example/v1?x=1', 'm'], ['http://localhost:1234/v1', 'm'], ['http://a.example/v1', 'm'],
+    ['https://retrovisor.iaen.es/v1', 'm'], ['https://a.example/v1/models', 'm'], ['https://a.example/v1', 'a model']];
+  for (const [url, model] of wrong) assert.throws(() => directTarget(url, model, page), error => {
+    const text = inEnglish(error);
+    assert.doesNotMatch(text, /[áéíóúñ«»]|\b(?:la|el|que|sin|para)\b|could not be built/, error.message);
+    return true;
+  });
+  assert.match(inEnglish(Object.assign(Error('La cuenta…'), { code: '402' }), { provider: 'DeepSeek' }), /DeepSeek account .* credit/);
+  assert.match(inEnglish(Error('Trazo 3 · Forma desconocida.')), /could not be built/);
+  assert.equal(inEnglish(Error('Failed to fetch')), 'Failed to fetch');
+});
+
+test('the words of the sentence choose the style and name the language', () => {
+  const styles = ['dibujo', 'espuma', 'cripta', 'cute', 'marioneta-espuma', 'marioneta-cripta', 'marioneta-ocaso', 'marioneta-cute'].map(id => ({ id }));
+  const cases = { 'Una marioneta de un pirata': 'marioneta-espuma', 'A dark puppet of a queen': 'marioneta-cripta', 'Un títere adorable': 'marioneta-cute', 'Un pirata': 'dibujo', 'A cute dragon': 'cute' };
+  for (const [text, id] of Object.entries(cases)) assert.equal(styleFor(text, styles), id, text);
+  assert.equal(styleFor('Una marioneta', styles.slice(0, 4)), 'espuma');
+  const asked = text => inItsLanguage({ instructions: 'Phrases in Spanish.', brief: text }, text);
+  assert.deepEqual([asked('A pirate treasure chest').instructions, asked('Un cofre del tesoro').instructions], ['Phrases in English.', 'Phrases in Spanish.']);
+  assert.match(asked('A pirate treasure chest').brief, /^A pirate treasure chest\n[^]*in English/);
+  assert.match(asked('Drache').brief, /language of the request/);
+});
+
+test('a protagonist leaves the wall that crosses its place', () => {
+  const box = (...n) => new Box3(new Vector3(...n.slice(0, 3)), new Vector3(...n.slice(3))), half = new Vector3(1, 1.5, 1), front = new Vector3(0, 0, 1);
+  assert.deepEqual(comeForward({ x: 0, z: 0 }, half, [box(-4, 0, -3, 4, 4, -2), box(-0.5, 0, 0.8, 0.5, 0.6, 1.2)], front), { x: 0, z: 0 });
+  assert.ok(comeForward({ x: 0, z: 0 }, half, [box(-4, 0, 1, 4, 4, 2)], front).z >= 2.8);
 });

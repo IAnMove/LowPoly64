@@ -55,9 +55,10 @@ function readSpots(answer, cast) {
     const row = [answer.spots ?? []].flat()[i];
     const [x, z, turn, y] = typeof row === 'string' ? row.trim().split(/[\s,]+/) : isRecord(row) ? [row.x, row.z, row.turn ?? row.yaw, row.y] : [];
     if (!Number.isFinite(parseFloat(x)) || !Number.isFinite(parseFloat(z))) return;
-    // Nobody asked for a protagonist seen from behind.
+    // Nobody asked for a protagonist seen from behind, nor for a lone one in profile.
+    const most = cast.length > 1 ? 65 : 30;
     const way = within(turn, -360, 360, 0) % 360, side = way > 180 ? way - 360 : way < -180 ? way + 360 : way;
-    return { x: within(x, -20, 20, 0), z: within(z, -20, 10, 0), turn: Math.abs(side) > 110 ? Math.sign(side) * (180 - Math.abs(side)) : side, y: within(y, 0, 20, 0), size };
+    return { x: within(x, -20, 20, 0), z: within(z, -20, 10, 0), turn: Math.max(-most, Math.min(most, Math.abs(side) > 110 ? Math.sign(side) * (180 - Math.abs(side)) : side)), y: within(y, 0, 20, 0), size };
   });
 }
 
