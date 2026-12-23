@@ -18,17 +18,21 @@ export function requestError(code,es=true){
   return (reasons[key]??['El modelo no pudo responder ('+code+').','The model could not answer ('+code+').'])[es?0:1];
 }
 
-export async function requestFigure(device,brief,{language='Spanish',signal,send=fetch}={}){
-  const prompt=figureGuide(brief,undefined,language),cut=prompt.lastIndexOf('\n');
-  let data;
+// One question to the model of the local profile. The answer is plain data.
+export async function askDevice(device,instructions,brief,{signal,send=fetch}={}){
   try{
     const response=await send('/__retrovisor_device/generate',{
       method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal,
       headers:{'Content-Type':'application/json','X-Retrovisor-Device':device.ticket},
-      body:JSON.stringify({model:device.model,instructions:prompt.slice(0,cut),brief:prompt.slice(cut+1),reasoning:device.reasoning,maxTokens:device.maxTokens}),
+      body:JSON.stringify({model:device.model,instructions,brief,reasoning:device.reasoning,maxTokens:device.maxTokens}),
     });
-    data=response.ok?await response.json():{error:'profile'};
+    return response.ok?await response.json():{error:'profile'};
   }catch{return {error:signal?.aborted?'cancel':'network'};}
+}
+
+export async function requestFigure(device,brief,{language='Spanish',...options}={}){
+  const prompt=figureGuide(brief,undefined,language),cut=prompt.lastIndexOf('\n');
+  const data=await askDevice(device,prompt.slice(0,cut),prompt.slice(cut+1),options);
   // A reply cut short still holds its complete lines.
   const value=data.value??data.partial,figure=Array.isArray(value)?value:value?.figure;
   return figure?.length?{figure}:{error:data.error??'invalid'};

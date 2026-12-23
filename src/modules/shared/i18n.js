@@ -256,6 +256,7 @@ const translations = {
   importObjectTitle: { en: 'IMPORT JSON / GLB', es: 'IMPORTAR JSON / GLB' },
   playableScene: { en: 'PLAYABLE SCENE · HTML', es: 'ESCENA JUGABLE · HTML' },
   styleStudio: { en: 'VISUAL STYLES', es: 'ESTILOS VISUALES' },
+  puppetStudio: { en: 'PUPPETS', es: 'MARIONETAS' },
   castStudio: { en: 'RETRO CAST · AI', es: 'REPARTO RETRO · IA' },
   objectStudio: { en: 'AI OBJECTS', es: 'OBJETOS CON IA' },
   importHint: { en: 'Paste a JSON model or recipe. Use AI OBJECTS to generate a prompt and preview a recipe.', es: 'Pega un modelo o receta JSON. En OBJETOS CON IA puedes generar el prompt y previsualizar la receta.' },
