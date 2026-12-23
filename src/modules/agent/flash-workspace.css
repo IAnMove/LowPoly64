@@ -185,6 +185,36 @@ body[data-workspace=ai] #main-workspace #object-list-panel { display:block; }
 .ai-ground-advice,.ai-support-choices { display:flex; flex-wrap:wrap; gap:7px; min-width:0; }
 .ai-ground-advice p,.ai-support-choices p { flex:1 0 100%; margin:0; font-size:12px; overflow-wrap:anywhere; }
 .ai-ground-advice button,.ai-support-choices button { max-width:100%; overflow-wrap:anywhere; padding:8px; flex:auto; background:#142429; color:var(--mint); font-weight:650; border:1px solid #4d968c; }
+.ai-dialogue:not([hidden]) {
+  display:flex; flex-wrap:wrap; gap:5px; background:#142832;
+  padding:10px; margin:4px 0 7px; border:1px solid #356561; border-radius:4px;
+}
+.ai-dialogue > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; width:100%; gap:4px; color:#e4e9f4; font:600 13px/1.5 system-ui; }
+.ai-dialogue > div[hidden] { display:none; }
+.ai-dialogue [data-film-controls] { gap:8px; }
+.ai-dialogue [data-film-controls] label { display:grid; gap:3px; min-width:0; flex:1 1 112px; font:500 11px system-ui; color:#bfcecf; }
+.ai-dialogue [data-film-controls] select { width:100%; min-width:0; color:#e7f2ef; font:500 12px system-ui; padding:5px; background:#1b2b36; border:1px solid #485e68; }
+.ai-dialogue > div span { color:var(--mint); font:500 11.5px system-ui; }
+.ai-dialogue button { flex:1 1 36%; padding:6px; background:#22394a; border:1px solid #536a7b; color:#f3f5fa; min-height:32px; font:600 12px system-ui; }
+.ai-dialogue [data-dialogue-play] { background:var(--mint); border-color:var(--mint); color:#172630; }
+.ai-dialogue [data-dialogue-toggle], .ai-dialogue [data-film-plan] { flex-basis:42%; order:1; min-height:25px; padding:2px; color:var(--mint); background:transparent; border-color:transparent; }
+.ai-dialogue button:hover { border-color:#cdffec; }
+.ai-dialogue button:focus-visible { outline:2px solid #ffe6aa; outline-offset:2px; }
+.ai-dialogue p { flex:1 0 100%; margin:0; }
+.ai-dialogue [data-film-caption] { color:#fff9e7; background:#0f1822; padding:6px; justify-content:center; text-align:center; overflow-wrap:anywhere; }
+.ai-film-script { width:100%; min-width:0; color:#c7dce2; }
+.ai-film-script summary { cursor:pointer; padding:5px 0; font:600 12.5px system-ui; }
+.ai-film-script fieldset { display:grid; border:0; gap:9px; margin:4px 0; padding:0; min-width:0; }
+.ai-film-script label, .ai-film-script .ai-film-line { display:grid; gap:4px; min-width:0; font:500 12px system-ui; }
+.ai-film-script label { overflow-wrap:anywhere; }
+.ai-film-script label[data-titles]:not([hidden]) { display:flex; align-items:center; }
+.ai-film-script [data-sound]:not([hidden]) { display:grid; gap:4px; }
+.ai-film-script [data-sound] label { grid-template-columns:auto 1fr; align-items:center; }
+.ai-film-script input:not([type="checkbox"]) { min-width:0; width:100%; font:500 12px system-ui; background:#172a38; border:1px solid #485e68; color:#f1f3ea; padding:5px; }
+.ai-film-script input[type="checkbox"] { width:15px; height:15px; accent-color:var(--mint); }
+.ai-film-script input[type="file"] { overflow:hidden; }
+.ai-film-script button[hidden], .ai-film-script [hidden] { display:none; }
+.ai-film-script p { font:400 11px/1.45 system-ui; color:#b1c6cd; }
 .ai-shots:not([hidden]) {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:4px 0 10px;
 }
@@ -220,6 +250,8 @@ body[data-workspace=ai] #main-workspace #object-list-panel { display:block; }
 .ai-finishes.is-scene i { width:16px; height:14px; margin:0; }
 @media (max-width:420px) { .ai-finishes.is-scene button:not([hidden]) { flex-direction:column; gap:3px; } }
 .ai-finishes.is-scene button { padding:5px 1px; font-size:clamp(10px,2.95vw,12px); }
+.ai-finishes [data-look=n64],.ai-finishes [data-finish=n64] { --lo:#244662; --mid:#6ba577; --hi:#b3ca64; --dot:#ffca85; }
+.ai-finishes [data-look=dreamcast],.ai-finishes [data-finish=dreamcast] { padding-inline:1px; font-size:11px; --lo:#193477; --mid:#226fcf; --hi:#57c4f7; --dot:#ff9156; }
 .ai-finishes [data-look=natural] { --lo:#384d68; --mid:#6d9683; --hi:#e5b678; --dot:#fff1c1; }
 .ai-finishes [data-look=cel] { --lo:#5f5088; --mid:#798cdd; --hi:#f29f99; --dot:#ffecbe; }
 .ai-finishes [data-look=ink] { --lo:#1c223c; --mid:#db4d49; --hi:#ffe652; --dot:#fbffff; }

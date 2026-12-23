@@ -1,8 +1,23 @@
-import { isPainted } from '../shared/game-art.js';
+import { isPainted, classicLooks } from '../shared/game-art.js';
 // Apply color steps and ink accents in texture space. They follow the
 // surface as it moves and remain in the GLB with no postprocessing.
 export function plate(data,w,h,art,sky=false){
   if(art==='ps3')return; // Preserve full-range albedo for the physical material.
+  if(art==='n64'||art==='dreamcast'){
+    // A compact colour ramp for filtered cartridge textures. The later
+    // console keeps edges clean, with cool darks and warm, bright highlights.
+    const soft=art==='n64';
+    for(let i=0;i<data.length;i+=4){
+      const l=(2*data[i]+5*data[i+1]+data[i+2])/8;
+      const shadow=1-l/255;
+      for(let j=0;j<3;j++){
+        const v=l+(data[i+j]-l)*(soft?1.14:1.115);
+        data[i+j]=soft?Math.round((v+Math.min(12,l*.12)*shadow)/8)*8:
+          v+(j===2?10:j===1?4:0)*shadow*shadow+(j===0?9:j===1?5:1)*(1-shadow);
+      }
+    }
+    return;
+  }
   if(isPainted(art))return painted(data,w,h,sky);
   if(art==='psx')return dither(data,w,h,sky);
   if(art==='wash'||art==='noir')return printPlate(data,w,h,art==='noir',sky);
@@ -33,9 +48,9 @@ export function plate(data,w,h,art,sky=false){
 
 export function dressArt(actor,world){
   const art=world?.art;
-  if(isPainted(art)||(actor.face==='custom'||actor.visage||actor.facialHair)&&(!art||art==='psx'))
+  if(isPainted(art)||(actor.face==='custom'||actor.visage||actor.facialHair)&&(!art||classicLooks.includes(art)))
     actor.faceArt??='portrait';
-  if(art==='psx')return;
+  if(classicLooks.includes(art))return;
   actor.faceArt??=art==='wash'?'cel':art==='noir'?'ink':art;
   if(actor.faceArt==null)delete actor.faceArt;
   if(actor.faceArt==='cel')actor.headScale??=1.16;

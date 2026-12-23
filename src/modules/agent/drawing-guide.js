@@ -6,7 +6,7 @@ const subjects = {
   object: 'prop. Respect gravity and function. Make the outline unmistakable from the front AND side',
   set: 'diorama. Let the requested setting determine the layout. Choose a view and vary silhouettes, scale and depth across it. Ground each supported mass',
 };
-const eras = { psx: 'low-poly PS1', ps2: 'PS2', ps2plus: 'late PS2', ps3: 'detailed PS3' };
+const eras = { psx: 'low-poly PS1', n64: 'Nintendo 64', dreamcast: 'Dreamcast', ps2: 'PS2', ps2plus: 'late PS2', ps3: 'detailed PS3' };
 
 export const holeGuide='Real openings in box or pad: append | hole 0,0 48,50 (local u,v -100..100, width%,height%) or | hole 0,0 38 (diameter % of shorter side). Overlapping rectangles cut a stepped opening. Leave its center empty.';
 
@@ -53,6 +53,8 @@ const motifs={
   set: "an original miniature 3D world. Stage the requested subject in a clear silhouette. Place smaller elements at different depths to give context and scale. Ground the composition",
 };
 export const drawingLooks=Object.freeze({
+  n64:'Nintendo 64. Rounded low-poly silhouettes, soft color gradients, vivid accents and filtered textures.',
+  dreamcast:'Dreamcast. Tapered shapes, clean decals, luminous colors and cool shadows on glossy trim.',
   psx:'Bold PS1 silhouettes, faceted planes, limited hues and strong value shapes.',
   ps2:'PS2 painted style. Deliberate contours, broad masses and graphic accents.',
   ps2plus:'Illustrated PS2 style. Flowing shapes, rich midtones, sculpted trim and deep coloured shadows.',

@@ -41,7 +41,10 @@ for (const name of ['index.html', 'es/index.html', 'en/index.html']) {
 }
 
 const local = new Map([...files].map(([name, data]) => ['dist/' + name, data]));
-local.set('scripts/preview-deepseek.mjs', await readFile(join(root, 'scripts', 'preview-deepseek.mjs')));
+for(const path of ['scripts/preview-deepseek.mjs','scripts/retro-voices.ps1','docs/rodaje-retro.md',
+  'src/data/psx/flash-shots.json','src/modules/agent/stage-guide.js','src/modules/shared/game-art.js']) {
+  local.set(path,await readFile(join(root,path)));
+}
 for(const name of ['key-document.mjs','deepseek-box.html','direct-json.js']) {
   const path='src/modules/agent/'+name;
   local.set(path,await readFile(join(root,path)));
@@ -63,6 +66,14 @@ local.set('README.txt', Buffer.from([
   '',
   'ES  http://127.0.0.1:5194/es/?studio=ai&provider=deepseek',
   'EN  http://127.0.0.1:5194/en/?studio=ai&provider=deepseek',
+  '',
+  'Rodaje retro sin clave / Replay the recorded scenes locally without a key',
+  'Pulsa Reproducir para ver la escena. Elige Acabado para probar las tres consolas con el mismo diseño.',
+  'En el andén pulsa Animar conversación. Para una toma sin diálogo abre Filmar cámara.',
+  'Consulta docs/rodaje-retro.md para grabar vídeo con subtítulos y añadir voces locales si quieres.',
+  'Use Reproducir to play the scene. The recordings contain no voice files. Voice input is optional.',
+  ...['watch','platform','glassworks','diver','beacon','brigade'].map(id =>
+    'http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial='+id),
   '',
   'AI > Retos prepara encargos para comparar modelos. Nada se envía al elegir un reto.',
   'RV-02 · Desde cero. Consulta docs/benchmark/rv-02.md y puntúa cada modelo en docs/benchmark/rv-02.csv.',

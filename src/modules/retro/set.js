@@ -3,6 +3,9 @@ import { realmOf } from './realms.js';
 import { shadeItem } from './luminous.js';
 import { Kit, random, paintPart } from './kit.js';
 import { instance, partsByName, gripPoint } from './assembly.js';
+import { headFactor } from './body-fit.js';
+import { seatAccessory } from './seat-accessory.js';
+import { enclosesHead } from './accessory-contact.js';
 import { Vector3 } from 'three';
 import { pathObjects } from './paths.js';
 import { dressForScene } from './footwear.js';
@@ -21,50 +24,16 @@ import { distantTrees } from './woodland.js';
 const faces=['young','beard','freckles','moustache','gentle','smile'];
 const wardrobe=['#5e3241','#31435d','#504232','#165c55','#71422b','#3a2f46'];
 
-export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
-  const rng=random(plan.seed),pick=values=>values[Math.floor(rng()*values.length)];
-  const groups=[];
-  const theme=realmOf(plan.world);
-  const ground=plan.ground??(theme?'paving':'concrete'),winter=ground==='snow'||ground==='ice';
-  if(ground!=='none'){
-    const [surface,color,span]=({
-      snow:['snow','#fff8ff',460],ice:['ice','#faf2ff',320],concrete:[['concrete',2,2,{seed:plan.seed}],'#ffffff',400],
-      sand:['sand','#e7b075',400],water:['water','#47a8bc',420],paving:['paving',theme?.floor??'#bcb7aa',320],
-      wood:['timber',theme?.wood??'#f7dec9',150],tile:plan.world?['glazed','#d8ddd8',120]:['tiles','#ffece5',120],
-      grass:plan.world?['moss',theme?.plant??'#8aa751',400]:['wool','#637447',400],
-    })[ground];
-    const floor=new Kit('Suelo',map);
-    // UVs in metres keep the grain stable on a long shot and on a close-up.
-    const r=span/(ground==='tile'?2.8:ground==='wood'?3.6:ground==='concrete'?2.5:ground==='paving'?(theme?1.9:4.5):8);
-    floor.custom('Pavimento',[0,0,0],{vertices:[[-span,0,-span],[span,0,-span],[span,0,span],[-span,0,span]],
-      faces:[[0,2,1],[0,3,2]],uvs:[[0,0],[r,0],[r,r],[0,r]]},color,surface);
-    const group=floor.build();
-    group.children[0].children[0].userData.isTerrain=true;
-    group.userData.backdrop=true;
-    groups.push(group);
-  }
-  for(const path of plan.paths??[]) {
-    const children=pathObjects(map,path);
-    if(cast?.rows)for(const child of children)cast.rows.set(child,path);
-    groups.push(...children);
-  }
-  const walls=plan.paths?.filter(p=>p.kind==='wall')??[];
-  if (plan.snap!==false && walls.length>=2 && ['tile','wood'].includes(ground)){
-    const points=walls.flatMap(p=>p.points);
-    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-    const height=Math.max(...walls.map(p=>p.height??3.2));
-    const left=Math.min(...xs),right=Math.max(...xs),near=Math.max(...zs),far=Math.min(...zs);
-    if(right-left>1 && near-far>1 && (plan.camera?.[1]??Infinity)<height){
-      const top=new Kit('Techo',map);
-      top.box('Yeso',[(left+right)/2,height,(far+near)/2],[right-left,.08,near-far],'#ffedcc',['stone',4,4]);
-      groups.push(top.build());
-    }
-  }
-  const rooms=plan.items?.filter(r=>r.kind==='room'&&!r.def)??[];
+
+export function createPortrait(map,args){
+  if(!args.parts)return makeActor(map,args);
+  const plan={items:args.parts,world:args.world,era:args.era,seed:args.seed};
+  return workshop(map,plan,random(args.seed),false,{}).dressedActor(args);
+}
+
+function workshop(map,plan,rng,winter,adjustments,swing,cast){
   const defs=partsByName(plan.items);
-  const dress=surfaceHints(plan,defs),store=storeDetails(plan);
-  const assemblies=new Map();
-  const swing=plan.swing||plan.slide?swingSession(plan,sampleBody):null;
+  const dress=surfaceHints(plan,defs);
   function part(spec,level=-1){
     if(spec.kind==='copy'){
       const parent=new Kit(spec.label??spec.of,map).build([spec.x,spec.y??0,spec.z],0,spec.scale);
@@ -123,6 +92,77 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
     shadeItem(root,spec,map);
     return root;
   }
+
+  function dressedActor(options,report){
+    const covered=plan.snap!==false&&options.attach?.some(pin=>enclosesHead(pin,defs.get(pin.of)));
+    const dressed=covered?{...options,cut:'buzz',hat:'hair'}:options;
+    return makeActor(map,dressed,(model,anchors,basis)=>{
+      for(const pin of options.attach??[]){
+        const turn=basis(pin.slot);
+        const accessory=part({...pin,kind:'copy',x:0,y:0,z:0});
+        const offset=new Vector3().fromArray(pin.offset??[0,0,0]);
+        if(plan.snap!==false&&pin.fit===true&&!pin.offset)
+          seatAccessory(accessory,pin.slot,offset,{headScale:headFactor(options)},defs.get(pin.of));
+        accessory.position.fromArray(anchors[pin.slot]).add(offset.applyQuaternion(turn));
+        accessory.quaternion.premultiply(turn);
+        if(plan.snap!==false && pin.fit!==false && ['hand','other'].includes(pin.slot)){
+          const loop=gripPoint(defs.get(pin.of));
+          if(loop){
+            const handle=new Vector3(...loop).multiply(accessory.scale).applyQuaternion(accessory.quaternion);
+            accessory.position.fromArray(anchors[pin.slot]).sub(handle);
+          }
+        }
+        model.add(accessory);
+      }
+    },report);
+  }
+  return {part,dressedActor,dress};
+}
+
+export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
+  const rng=random(plan.seed),pick=values=>values[Math.floor(rng()*values.length)];
+  const groups=[];
+  const theme=realmOf(plan.world);
+  const ground=plan.ground??(theme?'paving':'concrete'),winter=ground==='snow'||ground==='ice';
+  if(ground!=='none'){
+    const [surface,color,span]=({
+      snow:['snow','#fff8ff',460],ice:['ice','#faf2ff',320],concrete:[['concrete',2,2,{seed:plan.seed}],'#ffffff',400],
+      sand:['sand','#e7b075',400],water:['water','#47a8bc',420],paving:['paving',theme?.floor??'#bcb7aa',320],
+      wood:['timber',theme?.wood??'#f7dec9',150],tile:plan.world?['glazed','#d8ddd8',120]:['tiles','#ffece5',120],
+      grass:plan.world?['moss',theme?.plant??'#8aa751',400]:['wool','#637447',400],
+    })[ground];
+    const floor=new Kit('Suelo',map);
+    // UVs in metres keep the grain stable on a long shot and on a close-up.
+    const r=span/(ground==='tile'?2.8:ground==='wood'?3.6:ground==='concrete'?2.5:ground==='paving'?(theme?1.9:4.5):8);
+    floor.custom('Pavimento',[0,0,0],{vertices:[[-span,0,-span],[span,0,-span],[span,0,span],[-span,0,span]],
+      faces:[[0,2,1],[0,3,2]],uvs:[[0,0],[r,0],[r,r],[0,r]]},color,surface);
+    const group=floor.build();
+    group.children[0].children[0].userData.isTerrain=true;
+    group.userData.backdrop=true;
+    groups.push(group);
+  }
+  for(const path of plan.paths??[]) {
+    const children=pathObjects(map,path);
+    if(cast?.rows)for(const child of children)cast.rows.set(child,path);
+    groups.push(...children);
+  }
+  const walls=plan.paths?.filter(p=>p.kind==='wall')??[];
+  if (plan.snap!==false && walls.length>=2 && ['tile','wood'].includes(ground)){
+    const points=walls.flatMap(p=>p.points);
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+    const height=Math.max(...walls.map(p=>p.height??3.2));
+    const left=Math.min(...xs),right=Math.max(...xs),near=Math.max(...zs),far=Math.min(...zs);
+    if(right-left>1 && near-far>1 && (plan.camera?.[1]??Infinity)<height){
+      const top=new Kit('Techo',map);
+      top.box('Yeso',[(left+right)/2,height,(far+near)/2],[right-left,.08,near-far],'#ffedcc',['stone',4,4]);
+      groups.push(top.build());
+    }
+  }
+  const rooms=plan.items?.filter(r=>r.kind==='room'&&!r.def)??[];
+  const store=storeDetails(plan);
+  const assemblies=new Map();
+  const swing=plan.swing||plan.slide?swingSession(plan,sampleBody):null;
+  const {part,dress,dressedActor}=workshop(map,plan,rng,winter,adjustments,swing,cast);
   for(const list of [plan.items,plan.actors]){
     for(const spec of list??[]){
       if(spec.def) continue;
@@ -138,29 +178,14 @@ export function createSet(map,plan,lighting,contacts=[],adjustments={},cast) {
             // Explicit proportions use the same neutral head in groups as
             // in the portrait editor. Keep the RNG sequence for the cast.
             ...(obj.visage?{face:'custom'}:{}),
-            era:plan.era,snap:plan.snap,detail:count<=3,...obj,...actorTargets(plan.items,{...obj,era:plan.era,snap:plan.snap})};
+            era:plan.era,snap:plan.snap,detail:count<=3,speaking:plan.dialogue?.actors.includes(list.indexOf(spec)),...obj,...actorTargets(plan.items,{...obj,era:plan.era,snap:plan.snap})};
           if(plan.world){
             // Motion resamples exactly the same costume as the visible body.
             options.world=plan.world;
             dressForScene(options,plan.ground);
           }
-          const actor=makeActor(map,options,(model,anchors,basis)=>{
-            for(const pin of obj.attach??[]){
-              const turn=basis(pin.slot);
-              const [x,y,z]=new Vector3().fromArray(pin.offset??[0,0,0]).applyQuaternion(turn)
-                .add(new Vector3(...anchors[pin.slot])).toArray();
-              const accessory=part({...pin,kind:'copy',x,y,z});
-              accessory.quaternion.premultiply(turn);
-              if(plan.snap!==false && pin.fit!==false && ['hand','other'].includes(pin.slot)){
-                const loop=gripPoint(defs.get(pin.of));
-                if(loop){
-                  const handle=new Vector3(...loop).multiply(accessory.scale).applyQuaternion(accessory.quaternion);
-                  accessory.position.fromArray(anchors[pin.slot]).sub(handle);
-                }
-              }
-              model.add(accessory);
-            }
-          },report);
+          if(!obj.hat&&obj.attach?.some(pin=>pin.fit&&pin.slot==='head'))options.hat='hair';
+          const actor=dressedActor(options,report);
           for(const row of report)contacts.push({actor:actor.name,...row,
             ...(row.gap>.002?{path:'/actors/'+list.indexOf(spec)+'/targets/'+row.limb}:{})});
           swing?.follow(actor,options);

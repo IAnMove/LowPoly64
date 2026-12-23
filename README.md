@@ -21,6 +21,10 @@ Build retro 3D scenes, characters and articulated objects in the browser. Edit t
 
 Descomprime el ZIP local y ejecuta `node scripts/preview-deepseek.mjs` con Node 22 o superior. Abre [el puesto de ramen sin clave](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&trial=stall&finish=psx) o prepara [la primera prueba de dibujo libre](http://127.0.0.1:5194/es/?studio=ai&provider=deepseek&reto=ballena). El ZIP web sirve para alojar el editor en la raíz de un dominio HTTPS. El archivo `/version.json` identifica la versión compilada.
 
+## Escenas para vídeo en la versión de desarrollo
+
+Prueba [Parque Norte y las otras cinco tomas de Flash](docs/rodaje-retro.md) sin clave. En **AI → Escena → Escena dirigida**, un encargo como «Dos bomberos hablando en un parque de bomberos estilo PSX» genera un plano editable. Compara los acabados PSX, N64 y Dreamcast, edita las dos frases y graba el vídeo en horizontal, vertical o 4:3. La guía incluye el coste de cada respuesta, el doblaje local opcional y las diferencias entre el plano, el proyecto, el GLB y el vídeo.
+
 ## Ejecutar desde el código fuente
 
 **Para crear y editar en Retrovisor**, [descarga la rama `main`](https://github.com/IAnMove/LowPoly64/archive/refs/heads/main.zip), descomprime el ZIP y abre una terminal en la carpeta que contiene `package.json`. Usa Node.js 24 o 22.12+ y ejecuta estos dos comandos.

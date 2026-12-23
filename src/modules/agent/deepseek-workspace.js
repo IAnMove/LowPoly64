@@ -8,11 +8,12 @@ import { sketchControls, sketchBoard } from './sketch-board.js';
 import { sketchInstructions, compileSketches, finishInstructions, finishText, mergeFinish, checkFinish } from './sketch-pass.js';
 import { checkDrawingCopies } from './drawing-pairs.js';
 import { artSelector } from './art-selector.js';
-import { initialFinish, staged, withShot, surfaceLabels, portraitTrials, paintTrials, sceneTrials, realmTrials, stageTrials, realmPrompt, withHorizon, withRealm } from './direct-appearance.js';
+import { initialFinish, staged, withShot, surfaceLabels, shotTrials, portraitTrials, paintTrials, sceneTrials, realmTrials, stageTrials, realmPrompt, withHorizon, withRealm } from './direct-appearance.js';
 import { checkFoldReply } from './direct-motion.js';
 import { reconnectReview } from './direct-remount.js';
 import { recoverAssembly } from './direct-rescue.js';
 import { recoverDrawing } from './drawing-rescue.js';
+import { stagePacket } from './stage-retry.js';
 import { repairPacket } from './direct-retry.js';
 import { supportChoices } from './direct-support.js';
 import { readDirectJSON } from './direct-json.js';
@@ -221,7 +222,10 @@ function connectionForm(el, localPage, device, submit) {
     const offer=current && enabled && !reviewId && repair?.target.endpoint===current.endpoint &&
       repair.target.model===current.model?repair:undefined;
     repairNote.hidden=!offer;
-    repairNote.textContent=offer?'«Corregir» envía a '+current.model+' solo las líneas con problemas ('+
+    repairNote.textContent=offer?.geometry?'«Corregir» pide a '+current.model+' que dibuje '+offer.parts.join(', ')+
+      '. Solo se envían los nombres, usos y medidas o materiales disponibles.'+
+      (offer.localChoice?' También se aplicará este ajuste local · '+offer.localChoice+'.':''):
+      offer?'«Corregir» envía a '+current.model+' solo las líneas con problemas ('+
       offer.parts.join(', ')+'), los nombres de las piezas y el diagnóstico.':'';
     frame?.update(profile,Boolean(mounted && enabled && current),reviewId,offer?.token);
     el('[data-recipient]').textContent=reviewId && current ? current.model+' · '+current.host : '';
@@ -580,7 +584,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
       trialSelect.setAttribute('aria-label',mode==='object'?'Diseño del taller':'Ejemplo de Flash');
       // The compact phone layout has one picker. It includes the same
       // examples as the desktop shortcuts, without reserving extra rows.
-      const options=[...Object.entries(picks),...(paintings[mode]??[]),...(recordings[mode]??[])];
+      const options=[...Object.entries(shotTrials[mode]??{}),...Object.entries(picks),...(paintings[mode]??[]),...(recordings[mode]??[])];
       trialSelect.replaceChildren(...options.map(([id,title])=>new Option(title,id)));
       trialSelect.dataset.kind=mode;
     }
@@ -724,6 +728,11 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
       } else if (trial) {
         if (trial.raw) ({value,adjusted}=readDirectJSON(trial.raw,{describe:true}));
         else value=trial.reply;
+        if(trial.extra){
+          const packet=stagePacket(profile,value);
+          if(!packet)throw Error('Esta toma requiere una pieza adicional.');
+          value=packet.apply(readDirectJSON(trial.extra.raw).value,edits);
+        }
       } else if(corrected) {
         value=corrected;
       } else if(recovery) {
@@ -795,7 +804,8 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
         return;
       }
       if(picked)value=mergeFinish(picked,value,edits);
-      let plan=prepareDirect(profile,value,edits,{free,art:base?.design?.finish??override?.finish,
+      let plan=prepareDirect(profile,value,edits,{free,brief:recording?.shotTrial?recording.brief:recording||view?'':local?prompt.value:brief,
+        art:base?.design?.finish??override?.finish,
         technique:base?.free?.technique??directing.options().technique});
       if(picked)checkFinish(picked,plan);
       if(picked||openSketch)plan.free.shot=focalCamera(plan,sketchFeatures(picked??openSketch),picked);
@@ -846,7 +856,11 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
       else if(patch) note.textContent='Se conserva la respuesta original. El editor usa la corrección del modelo.';
       else if(recovery) note.textContent='Respuesta completa del modelo. Piezas pendientes · '+recovery.omitted.join(', ');
       else if(corrected) note.textContent='Respuesta original. El ajuste se aplicó al plano del editor.';
-      else if (trial?.benchmark) {
+      else if(trial?.shotTrial){
+        json.value=trial.extra?JSON.stringify(value,null,2):trial.raw;
+        note.textContent=(trial.extra?'Plano unido en local con dos respuestas de ':'Respuesta original de ')+trial.model+' · '+trial.inputTokens+' de entrada · '+
+          trial.outputTokens+' de salida. Puedes editarla y construir en local.';
+      } else if (trial?.benchmark) {
         json.value=trial.raw;
         note.textContent=trial.model+' · '+trial.round+(trial.corrected?' · Programa con los cambios del modelo.':' · Respuesta original.');
       } else if (!trial) json.value = note.textContent = '';
@@ -869,8 +883,8 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
           // Keep the user's chosen input mode. A remote error offers the
           // returned JSON for local review without hiding the connection.
           paste.open = local;
-          if(!free && !view && !local && !trial && profile!=='set') {
-            const packet=repairPacket(value,error);
+          if(!free && !view && !local && !trial) {
+            const packet=stagePacket(profile,value)??repairPacket(value,error);
             if(packet)proposal={...packet,target,profile,override,token:++sequence};
           }
           const prompt=free?
@@ -895,15 +909,17 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
   // Import them only if selected. URL parameters cannot start a paid call.
   async function tryFlash(initial=false,id=mode==='actor'?'frog':'radio') {
     try {
-      const trials=Object.hasOwn(portraitTrials,id)? await import('../../data/psx/flash-portraits.json')
+      const shotTrial=Object.hasOwn(shotTrials[mode]??{},id);
+      const trials=shotTrial?await import('../../data/psx/flash-shots.json')
+        : Object.hasOwn(portraitTrials,id)? await import('../../data/psx/flash-portraits.json')
         : Object.hasOwn(stageTrials,id) ? await import('../../data/psx/flash-stages.json')
         : Object.hasOwn(realmTrials,id) ? await import('../../data/psx/flash-realms.json')
         : Object.hasOwn(paintTrials,id) ? await import('../../data/psx/flash-finishes.json')
         : await import('../../data/psx/flash-assemblies.json');
-      const trial=trials.default[id];
+      const trial=shotTrial?{...trials.default[id],shotTrial}:trials.default[id];
       if (!canStart || review.pending || trial.profile!==mode || (initial && !initial())) return;
       if([...trialSelect.options].some(option=>option.value===id))trialSelect.value=id;
-      if (initial) prompt.value=trial.brief;
+      if(initial||shotTrial&&!prompt.value.trim())prompt.value=trial.brief;
       const params=new URLSearchParams(location.search);
       const override=initial?{finish:params.get('finish'),theme:params.get('theme'),horizon:params.get('horizon'),shot:params.get('shot')}:
         directing.example(mode);

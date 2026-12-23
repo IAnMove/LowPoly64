@@ -1062,3 +1062,31 @@ test('a failed live object offers a trusted line-only follow-up and protects suc
   expect(requests.length).toBe(5);
   await clean();
 });
+
+test('a follow-up invents a missing prop without sharing the people, their dialogue or the original brief',async({page})=>{
+  const {state,brief,requests,submit,replies,clean}=await open(page);
+  const retry=page.frameLocator('.ai-key-slot iframe').locator('#repair');
+  const example=JSON.parse(readFileSync(new URL('../../src/data/psx/flash-shots.json',import.meta.url))).beacon;
+  await page.locator('[data-profile=set]').click();
+  await brief.fill(example.brief+' Encargo confidencial 975.');
+  await submit(success(JSON.parse(example.raw)));
+  await expect(state).toHaveAttribute('data-state','error');
+  await expect(retry).toBeVisible();
+  await expect(page.locator('.ai-repair-note')).toContainText('tank');
+  await expect(page.locator('.ai-repair-note')).toContainText('detalles frontales');
+  expect(requests).toHaveLength(1);
+  expect(await count(page)).toBe(0);
+  replies.push(success(JSON.parse(example.extra.raw)));
+  await clickKeyControl(page,retry);
+  await expect(state).toHaveAttribute('data-state','done',{timeout:85000});
+  expect(requests.length).toBe(2);
+  const body=requests[1].postDataJSON();
+  expect(JSON.stringify(body)).not.toMatch(/farera|Inés|Mateo|tormenta|generador|confidencial|975|image_url|toolkit/);
+  expect(JSON.parse(body.messages[1].content)).toEqual({missing:[{
+    id:'tank',uses:['scenery'],size:[.55,1.1,.55],color:'#5E6C6E',material:'metal',
+  }]});
+  await expect(page.locator('.ai-dialogue')).toBeVisible();
+  await expect(retry).toBeHidden();
+  expect(JSON.parse(await page.locator('#ai-paste-json').inputValue())).toEqual(JSON.parse(example.raw));
+  await clean();
+});

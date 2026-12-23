@@ -26,6 +26,19 @@ export function earrings(k,actor,width,accent){
 // Raised ceremonial embroidery. Each bell follows the arm angle and has
 // a fitted lower edge. A gesture can raise either side independently without
 // changing shoulder and hand coordinates in the animation.
+// A soft shoulder board follows the slope of a modern work jacket.
+// The ceremonial shell below is reserved for period costumes.
+export function shoulderBoard(k,origin,side,width,base,accent){
+  const [x,y,z]=origin;
+  const rail=t=>[x+side*t*width,y+(.107-t*.18)*width,z+.008];
+  const edge=[0,0,-side*.177];
+  k.box('Hombrera',rail(-.016),[.158*width,.026*width,.102*width],tint(base,.71),'wool',edge);
+  for(const t of [.014,.043])k.box('Galón',rail(t),[.012*width,.032*width,.106*width],accent,'enamel',edge);
+  const pin=rail(-.067);
+  pin[1]+=.016*width;
+  k.cylinder('Botón de la hombrera',pin,.017*width,.018*width,.011*width,accent,'metal',edge,8);
+}
+
 export function epaulet(k,origin,side,arm,width,base,accent){
   const t=realmOf(k.map.world),gold=t?.metal??'#cfa470';
   const low=k.map.era==='ps1';

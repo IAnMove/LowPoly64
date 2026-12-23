@@ -67,7 +67,10 @@ export const retroSchemas={
     ...common,
     snap:{type:'boolean',description:'Leave on by default for seats, legs, platforms, contact and reach. False for literal placement.'},
     world:worldField,
-    framing:{...pick('wide','cast'),description:'Optional. Fit scenery (wide) or actors (cast) to the viewport from the camera direction. Takes precedence over hero. Omit for the original camera.'},
+    dialogue:{...obj({actors:{...list({type:'integer',minimum:0,maximum:15},2,2),uniqueItems:true},
+      seconds:num(3,18),lines:list({...text,maxLength:88},2,2)},['actors']),
+      description:'Two actor indices speaking in turns, optional caption per speaker. Default 6 seconds. No audio files in JSON.'},
+    framing:{...pick('wide','cast','duo','first','second'),description:'Optional. Fit scenery (wide) or actors (cast) to the viewport from the camera direction. Takes precedence over hero. Omit for the original camera.'},
     watch:{...list(address,1,3),uniqueItems:true,
       description:'Check 1-3 key subjects at the first frame before MCP insertion. Use placed labels, copy/detail paths, and @0 for actor 0. No repeated rows. If occluded, send only the suggested fix or a small edit of your own.'},
     hero:{anyOf:[text,{type:'integer',minimum:0,maximum:79}],
@@ -108,9 +111,23 @@ export const retroSchemas={
       description:'Polyline [x,z]. Strip = solid ribbon (width,height from .01). For road, river, walk omit height. Rail with width <= .4 and no cars = one metal rail. Otherwise width >= .1, height >= .2. Rail or metro: cars adds solid vehicles (9m each, sealed). For accessible interiors use 0 cars and build hollow shells.'},
     actors:{...list(obj({...actor,x:pos,z:pos,y:pos,yaw,targets,repeat:{type:'integer',minimum:1,maximum:12},scatter:num(.4,40),
       step:list(pos,2,3),around:list(pos,2,2),
-      attach:{...list(attachment,1,4),description:'Wear custom defs. hand=right, other=left. pack seats cargo in a backpack. Optional local XYZ offset.'}},['x','z']),1,16),description:'Humanoid people only. Build animals, flying creatures and machines in items with solid parts. At yaw 0 face +Z, 90 faces +X. Use look and nod to aim the head. Y is sole height on platform tops, not body center. Accent colors scarves and capes.'},
+      attach:{...list(attachment,1,8),description:'Wear custom defs. hand=right, other=left. pack seats cargo in a backpack. Optional local XYZ offset.'}},['x','z']),1,16),description:'Humanoid people only. Build animals, flying creatures and machines in items with solid parts. At yaw 0 face +Z, 90 faces +X. Use look and nod to aim the head. Y is sole height on platform tops, not body center. Accent colors scarves and capes.'},
   }),
 };
+
+// Solo portraits use exactly the same attachment contract as a cast
+// member. Restrict its rows to local definitions in checkPortrait.
+const stage=retroSchemas.compose_set.properties;
+Object.assign(retroSchemas.design_actor.properties,{
+  parts:{...list(stage.items.items,1,40),description:'Custom local def rows for the attachments of this portrait.'},
+  attach:stage.actors.items.properties.attach,
+});
+export function checkPortrait(args){
+  if(!args.parts&&!args.attach)return;
+  if(!args.attach||!args.parts||args.parts.some(row=>!row.def))
+    return 'Usa parts con definiciones locales y attach para colocarlas en el personaje.';
+  return checkSet({items:args.parts,actors:[{x:0,z:0,attach:args.attach}]});
+}
 
 export function validPrint(spec) {
   return spec?.art===undefined || validTexture('svg:'+spec.art);
@@ -159,6 +176,13 @@ export function itemConflicts(row,index){
 }
 
 export function checkSet(plan) {
+  if(plan.dialogue){
+    const pair=plan.dialogue.actors.map(i=>plan.actors?.[i]);
+    if(pair.some(a=>!a||a.repeat>1))return 'El diálogo necesita dos personajes individuales que existan en actors.';
+    if(pair.some(a=>a.targets))return 'Para el diálogo deja las manos libres de objetivos fijos. Puedes usar attach.';
+    if(Math.hypot(pair[0].x-pair[1].x,pair[0].z-pair[1].z)<.5)return 'Separa a los dos interlocutores al menos medio metro.';
+  }
+  if(['duo','first','second'].includes(plan.framing)&&!plan.dialogue)return 'Este encuadre necesita dos personas en diálogo.';
   let count=0,people=0;
   for (const list of [plan.actors,plan.items]) for (const row of list ?? []) {
     const n=row.repeat??1;

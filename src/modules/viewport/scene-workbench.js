@@ -3,7 +3,8 @@ import { on } from '../../event-bus.js';
 import { state } from '../shared/state.js';
 import { getLang, onLangChange } from '../shared/i18n.js';
 import { showToast } from '../shared/ui-helpers.js';
-import { editCamera, editLighting } from './scene-settings.js';
+import { editCamera, editLighting, editScreen } from './scene-settings.js';
+import { screenOptions } from './console-screen.js';
 import { frameBounds } from './scene-review.js';
 import { lightingLooks } from './scene-lighting.js';
 import './scene-workbench.css';
@@ -107,6 +108,7 @@ function syncLighting() {
     button.setAttribute('aria-pressed', String(!!matches));
   }
   byId('scene-finish').value = settings?.finish ?? 'natural';
+  byId('scene-display').value = state.stage.consoleScreen ?? 'native';
   byId('scene-guides').checked = settings?.guides ?? true;
   for (const slider of art.querySelectorAll('input[type=range]')) {
     const key = slider.dataset.control;
@@ -125,6 +127,9 @@ function renderArt() {
       ${Object.keys(lightingLooks).map((id, i) => `<button data-look="${id}">
         <i aria-hidden="true"></i>${[tr('Día', 'Day'), tr('Ocaso', 'Dusk'), tr('Noche', 'Night')][i]}</button>`).join('')}
     </div>
+    <label title="${tr('Efecto de imagen para el visor y el vídeo. Conserva las mallas y texturas del GLB.', 'Changes the viewport and video. Keeps GLB meshes and textures intact.')}">
+      ${tr('Pantalla', 'Display')}<select id="scene-display">${screenOptions}</select>
+    </label>
     <details ${open ? 'open' : ''}>
       <summary>${tr('Materiales y sombras', 'Materials & shadows')}</summary>
       <label>${tr('Acabado', 'Finish')}<select id="scene-finish">
@@ -134,6 +139,7 @@ function renderArt() {
       <label>${tr('Contacto', 'Contact')}<input type="range" min="0" max="1" step="0.05" data-control="contact"><output></output></label>
       <label>${tr('Cuadrícula y suelo', 'Grid and floor')}<input type="checkbox" id="scene-guides"></label>
     </details>
+    <button id="scene-camera-film" aria-haspopup="dialog">${tr('Filmar cámara','Camera movie')}</button>
     <button id="scene-review">◇ ${tr('Revisar escena', 'Review scene')}</button>
     <div id="scene-report" aria-live="polite"></div>`;
   const change = patch => {
@@ -151,6 +157,11 @@ function renderArt() {
   byId('scene-light-reset').onclick = () => editLighting({ reset: true });
   byId('scene-guides').onchange = e => change({ guides: e.target.checked });
   byId('scene-finish').onchange = e => change({ finish: e.target.value });
+  byId('scene-display').onchange = e => editScreen(e.target.value);
+  byId('scene-camera-film').onclick = async () => {
+    const {openCameraPanel} = await import('./camera-panel.js');
+    openCameraPanel();
+  };
   byId('scene-review').onclick = () => review('review_scene');
   syncLighting();
 }
@@ -168,6 +179,7 @@ export function initSceneWorkbench() {
   };
   onLangChange(() => { renderArt(); setFocus(workspace.classList.contains('rv-focus')); });
   on('scene:lighting', () => { syncLighting(); invalidate(); });
+  on('scene:screen', () => { syncLighting(); invalidate(); });
   on('scene:objects-changed', invalidate);
   state.orbitControls.addEventListener('start', invalidate);
   state.transformControls.addEventListener('mouseDown', invalidate);

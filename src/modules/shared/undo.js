@@ -8,8 +8,10 @@ let grouping = false;
 // Track a specific undo position without retaining any scene or action.
 // Depth alone is ambiguous after undo + edit, or once the stack is full.
 const cursors = new WeakMap();
-export function historyCursor() {
-  const latest = undoStack.at(-1);
+export function historyCursor(contentOnly=false) {
+  // A display change is undoable, but it does not replace the editable
+  // drawing or break the relationship between a plan and its model.
+  const latest = contentOnly ? undoStack.findLast(action=>!action.displayOnly) : undoStack.at(-1);
   if (!latest) return null;
   if (!cursors.has(latest)) cursors.set(latest, Symbol());
   return cursors.get(latest);
@@ -72,6 +74,18 @@ export function undo() {
   redoStack.push(action);
   showToast(`Deshacer: ${action.type}`);
   return action.type;
+}
+
+// "Back to previous design" rolls back any subsequent screen changes too.
+// They remain on the redo stack in chronological order.
+export function undoContent() {
+  if (!historyCursor(true)) return null;
+  while (undoStack.at(-1)?.displayOnly) {
+    const action = undoStack.pop();
+    action.undo();
+    redoStack.push(action);
+  }
+  return undo();
 }
 
 export function redo() {

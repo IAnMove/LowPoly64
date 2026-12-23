@@ -67,6 +67,7 @@ export async function makePalette(era,world,planSeed) {
   const sheets=await images;
   const game=isGameArt(world?.art);
   const physical=world?.art==='ps3';
+  const arcade=world?.art==='dreamcast';
   const cache=new Map();
   function map(style,color='#ffffff',rx=1,ry=1,options={}) {
     const {features,seed,finish,part,work}=options;
@@ -82,6 +83,7 @@ export async function makePalette(era,world,planSeed) {
       const architectural=['stained','rose-glass','arch-glass','stock-books','stock-vials','stock-candles','heraldry','runes'].includes(style);
       const painted=isPainted(world?.art),portrait=isFace&&options.faceArt==='portrait';
       const size=game ? (portrait ? (physical?512:384) : architectural || style==='damask' ? 256 : grain||style==='tress' ? 192 : 160) :
+        arcade ? (portrait?192:grain||style==='tress'?96:144) :
         portrait ? (small?96:256):style==='tress'?128:style==='galloon'?128:painted&&grain?96:architectural?(small?96:160):largePrint?128:grain&&!finish&&!work?(small?32:48):small?64:128;
       const lettering=part&&finish?.text&&!finish.art;
       const board=options.sign&&lettering;
@@ -186,14 +188,15 @@ export async function makePalette(era,world,planSeed) {
       if(finish)printMap(ctx,finish,!part,era==='ps1',board,options.aspect);
       if(options.inscription)inscription(ctx,options,world);
       if(options.wet)paintRaindrops(ctx,random((planSeed??37)^901));
-      if(portrait&&!physical)plateMap(ctx,small?'psx':'ps2');
+      if(portrait&&!physical)plateMap(ctx,arcade||world?.art==='n64'?world.art:small?'psx':'ps2');
       else if(!physical&&world?.art&&!isFace&&!pane&&!sign&&!lettering)plateMap(ctx,world.art);
-      if(era==='n64'&&!isFace&&!pane&&!sign&&!lettering)cartridgeInk(ctx);
+      if(era==='n64'&&world?.art!=='n64'&&!isFace&&!pane&&!sign&&!lettering)cartridgeInk(ctx);
       if(options.cavity!=null)shadeInterior(ctx,options.cavity);
       const tex=new THREE.CanvasTexture(canvas);
       configureTexture(tex);
       if(game)tex.userData.gameStyle=style;
-      if((painted||portrait)&&!small||era==='n64'||board||sign||pane||options.wet)setRetroFilter(tex,'soft');
+      if(arcade)setRetroFilter(tex,'mipmap');
+      else if((painted||portrait)&&!small||era==='n64'||board||sign||pane||options.wet)setRetroFilter(tex,'soft');
       else if(era==='ps1')setRetroFilter(tex,'crisp');
       else if(!isFace)setRetroFilter(tex,'mipmap');
       tex.name='Retrovisor '+(finish?(part?'print':'fabric'):work?'tejido · '+(work.cut??work.part):style);

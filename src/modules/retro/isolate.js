@@ -49,6 +49,7 @@ export function listParts(args){
 export function isolate(args,id){
   const [key,index]=id.split('-');
   if(!['items','paths','actors'].includes(key)||!args[key]?.[index])throw Error('Selecciona una pieza del plano.');
+  const authoredTargets=key==='actors'&&args.actors[index].targets;
   if(key==='actors')args=resolveSet(args).plan;
   if(key==='items'&&args.snap!==false){args=structuredClone(args);fitArchitecture(args);fitUprights(args);fitLinks(args);fitRods(args);}
   const row=args[key][index];
@@ -57,6 +58,20 @@ export function isolate(args,id){
     const {x,y,z,repeat,scatter,step,around,yaw,...actor}=row;
     if(args.world){dressArt(actor,args.world);dressForScene(actor,args.ground);}
     const winter=['snow','ice'].includes(args.ground);
+    // A platform may have generated two world-space foot targets. A
+    // standalone portrait has its own floor. Keep all authored constraints
+    // and hand contacts, never carry the old platform into the portrait.
+    const fittedFeet=!authoredTargets&&actor.targets&&Object.keys(actor.targets).every(k=>k==='leftFoot'||k==='rightFoot');
+    if((!actor.targets||fittedFeet)&&actor.attach?.some(pin=>pin.fit)&&args.snap!==false){
+      const simple={...actor};
+      delete simple.targets;
+      delete simple.goals;
+      delete simple.grips;
+      delete simple.rests;
+      return {command:'design_actor',args:{era,light,seed,...(args.world?{world:args.world}:{}),
+        face:'custom',outfit:winter?'overcoat':'tracksuit',...simple,
+        parts:dependencies(args.items??[],[actor]),shot:'full'}};
+    }
     if(actor.attach||actor.targets){
       if(actor.targets)actor.targets=localTargets(args.items,{...row,era,snap:args.snap},1);
       const plan={era,light,seed,ground:'none',snap:false,

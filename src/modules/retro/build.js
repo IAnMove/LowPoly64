@@ -1,6 +1,7 @@
 import { isPainted, isGameArt } from '../shared/game-art.js';
 import { finishGameKit } from './game-kit.js';
 import { heroRow } from './hero.js';
+import { blockDialogue, conversationView, bakeDialogue } from './conversation.js';
 import { composeView } from './compose-view.js';
 import { directShot } from './shot-director.js';
 import * as THREE from 'three';
@@ -8,8 +9,7 @@ import { effectiveLook, realmOf, worldDefaults } from './realms.js';
 import { directWorld } from './world-colors.js';
 import { installIllumination } from './luminous.js';
 import { makePalette } from './kit.js';
-import { makeActor } from './actor.js';
-import { createSet } from './set.js';
+import { createPortrait, createSet } from './set.js';
 import { sharedActionShot } from './slide-camera.js';
 import { slideObstructions } from './slide-space.js';
 import { resolveSet } from './layout.js';
@@ -43,6 +43,8 @@ export function portraitLights(world,s=1,y=0){
 // framing, three-coordinate aims and shared shots of moving assemblies.
 export function setCamera(args,groups,cast,aspect,adjustments={}) {
   let camera;
+  if(args.dialogue&&(['duo','first','second'].includes(args.framing)||!args.framing&&!args.camera))
+    return conversationView(args,aspect,groups);
   if (args.camera) camera={position:args.camera.slice(0,3),target:args.camera.slice(3),fov:args.fov??48};
   else if(args.slide)camera=sharedActionShot(groups,aspect,args.fov);
   if(!camera){
@@ -51,7 +53,9 @@ export function setCamera(args,groups,cast,aspect,adjustments={}) {
     const c=bounds.getCenter(new THREE.Vector3());
     const d=Math.max(.16,bounds.getSize(new THREE.Vector3()).length())*
       Math.max(1,Math.tan(55*Math.PI/360)/Math.tan((args.fov??55)*Math.PI/360));
-    camera={position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
+    const actors=args.framing==='cast'&&args.actors?.some(a=>a.attach?.some(pin=>pin.fit));
+    camera=actors?{position:[c.x,c.y+.118*d,c.z+d],target:c.toArray(),fov:args.fov??35}:
+      {position:[c.x+.29*d,c.y+.48*d,c.z+.83*d],target:c.toArray(),fov:args.fov??55};
   }
   if(args.framing){
     const framed=composeView(args.framing,groups,camera,aspect,args.items);
@@ -78,6 +82,7 @@ export async function buildRetro(command,args,aspect) {
   if(!solo&&map.detail)map.detail=(args.actors?.length??0)>3?0:1;
   const resolved=solo ? null : resolveSet(args);
   if(resolved) args=resolved.plan;
+  if(args.dialogue)args=blockDialogue(args);
   if(args.slide){
     const obstructions=slideObstructions(args,{reportLiteral:true});
     if(obstructions.length)resolved.adjustments.obstructions=obstructions;
@@ -85,7 +90,7 @@ export async function buildRetro(command,args,aspect) {
   const light=lighting(time);
   const contacts=[];
   const cast=!solo&&args.hero!=null?{row:heroRow(args.items,args.hero),rows:new Map()}:null;
-  const groups=solo?[makeActor(map,args)]:createSet(map,args,light,contacts,resolved.adjustments,cast);
+  const groups=solo?[createPortrait(map,args)]:createSet(map,args,light,contacts,resolved.adjustments,cast);
   if(contacts.length)resolved.adjustments.contacts=contacts;
   let camera;
   if(solo) {
@@ -96,7 +101,7 @@ export async function buildRetro(command,args,aspect) {
       portrait:[1.62+y,1.585+y,.91]})[args.shot??'bust'];
     const s=args.scale??1;
     camera={position:[0,eye*s,distance*s],target:[0,target*s,0],fov:36};
-    if(args.headScale || args.lean || args.twist || args.legScale || args.stance || args.armScale || args.ears){
+    if(args.parts || args.anatomy || args.headScale || args.lean || args.twist || args.legScale || args.stance || args.armScale || args.ears){
       const full=args.shot==='full',portrait=args.shot==='portrait';
       const obj=full ? groups[0] : groups[0].children.find(o=>o.name==='Cabeza');
       const bounds=new THREE.Box3().setFromObject(obj,true);
@@ -146,5 +151,6 @@ export async function buildRetro(command,args,aspect) {
     installIllumination(groups,light,map);
   }
   if (isGameArt(map.world?.art)) finishGameKit(groups,map);
+  if(args.dialogue)resolved.adjustments.dialogue=bakeDialogue(groups,args.dialogue);
   return {groups,view:{camera,lighting:light},adjustments:resolved?.adjustments};
 }

@@ -5,7 +5,7 @@ import { tint } from './kit.js';
 // across face maps, including the hair that remains visible under hats.
 export function hairStyle(k,a,idx,hair,w) {
   const cut=a.cut;
-  const hat=a.hat && a.hat!=='hair';
+  const hat=(a.hat && a.hat!=='hair')||a.attach?.some(pin=>pin.fit&&pin.slot==='head');
   if(cut==='buzz'||a.hat==='scarf')return;
   const lock=(name,[x,y,z],[rx,ry,rz],rotation,light=1)=>
     k.ball(name,[x*w,y,z],[rx*w,ry,rz],tint(hair,light),'wool',rotation);

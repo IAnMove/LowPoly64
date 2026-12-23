@@ -10,7 +10,7 @@ import { readPlan } from '../retro/plan-file.js';
 import { objectVariants, offerObject, replayObject } from './flash-object-panel.js';
 const briefs = { ...retroBriefs, object: 'Un gramófono de madera oscura, un disco negro que gira, manivela y una gran bocina de latón. Estilo juego de PS2.' };
 import { assetExamples } from '../objects/game-examples.js';
-import { paintTrials, portraitTrials, sceneTrials, surfaceLabels } from './direct-appearance.js';
+import { paintTrials, portraitTrials, sceneTrials, shotTrials, surfaceLabels } from './direct-appearance.js';
 import { reviewButtons, showCorrections } from './direct-improve.js';
 import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
 import './flash-workspace.css';
@@ -85,7 +85,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
         <div class="ai-retro-picks" aria-label="Creación retro">
           <button type="button" data-profile="actor">Personaje</button>
           <button type="button" data-profile="object">Objeto</button>
-          <button type="button" data-profile="set">Escena libre</button>
+          <button type="button" data-profile="set">Escena</button>
         </div>
         ${challengeControls}
         <textarea id="ai-brief" maxlength="4000" rows="5" spellcheck="true" placeholder="Un pueblo pesquero al amanecer, con tejados de colores, un embarcadero y una barca…"></textarea>
@@ -477,6 +477,10 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
           (figure?'Personaje por piezas':objectCount());
         showCorrections(el('.ai-corrections'),edits);
         outcome.textContent=(sample ? 'Ejemplo del taller · 0 tokens. Abre el programa para ver las piezas. ' :
+          trial?.shotTrial ? (trial.extra?'Dos respuestas de ':'Respuesta de ')+trial.model+' · '+(trial.inputTokens+trial.outputTokens).toLocaleString('es-ES')+
+          ' tokens originales ('+trial.inputTokens+' de entrada y '+trial.outputTokens+' de salida). '+
+          (trial.extra?'Pieza adicional incluida · '+(trial.extra.inputTokens+trial.extra.outputTokens)+' tokens. ':'')+
+          'Reproducción local · 0 tokens. ':
           trial ? 'Respuesta guardada de '+trial.model+' · '+(trial.round?trial.round+' · ':'')+trial.outputTokens+
           ' tokens de salida originales. Reproducción local sin coste. '+(trial.focus?'Petición original «'+trial.focus+'» ':'') : '')+
           (!objectPanel.hidden && objectPanel.querySelector('[data-drawing]:not([hidden])')?
@@ -701,8 +705,8 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   if (direct && mode.value==='edit' && objectDemo) mode.value='object';
   else if (direct && demo==='flash-actor') mode.value='actor';
   const trialId=direct && !demo && params.get('trial');
-  const realm=Object.hasOwn(sceneTrials,trialId);
-  const recorded=realm || Object.hasOwn(portraitTrials,trialId) || Object.hasOwn(paintTrials,trialId) || ['radio','lamp','owl','frog','mouse'].includes(trialId);
+  const realm=Object.hasOwn(sceneTrials,trialId)||Object.hasOwn(shotTrials.set,trialId);
+  const recorded=realm || Object.hasOwn(shotTrials.actor,trialId) || Object.hasOwn(portraitTrials,trialId) || Object.hasOwn(paintTrials,trialId) || ['radio','lamp','owl','frog','mouse'].includes(trialId);
   if (recorded) mode.value=realm?'set':paintTrials[trialId] ?? (['radio','lamp'].includes(trialId)?'object':'actor');
   const assetId=direct && !demo && !recorded && params.get('asset');
   if (Object.hasOwn(assetExamples,assetId)) mode.value='object';
@@ -712,7 +716,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   if (recorded) void keyFlow.tryFlash(empty,trialId);
   else if (Object.hasOwn(assetExamples,assetId)) keyFlow.tryAsset(assetId,empty);
   else if (direct && !demo && !style && params.get('studio')==='ai' && empty() &&
-    (params.has('reto')||!keyFlow.isDrawing()))
+    params.has('reto'))
     picker.choose(params.get('reto'));
 
   return {

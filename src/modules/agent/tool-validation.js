@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { validTexture } from './scene-schema.js';
-import { checkSet, validPrint } from '../retro/contract.js';
+import { checkSet, checkPortrait, validPrint } from '../retro/contract.js';
 import { recipeErrors } from '../objects/object-schema.js';
 import {
   MAX_COMMAND_BYTES,
@@ -76,8 +76,8 @@ export function validateToolArguments(name, args = {}) {
     throw new AgentCommandError('VALIDATION_ERROR','Use a short sign label or a filled 32x32 SVG path.');
   if (name==='design_actor'&&!validPrint(cloned.fabric))
     throw new AgentCommandError('VALIDATION_ERROR','Use a filled 32x32 SVG path for art.');
-  if (name==='compose_set') {
-    const error=checkSet(cloned);
+  if (name==='compose_set'||name==='design_actor') {
+    const error=name==='compose_set'?checkSet(cloned):checkPortrait(cloned);
     if (error) throw new AgentCommandError('VALIDATION_ERROR',error);
   }
   if (definition.requiresConfirmation && cloned.confirm !== true) {

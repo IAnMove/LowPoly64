@@ -102,7 +102,8 @@ export function openObjectStudio(options = {}) {
           <h3 data-name></h3><span data-dimensions></span>
           <select data-asset-finish aria-label="${lang('Acabado del modelo','Model finish')}" disabled>
             <option value="">${lang('Acabado automático','Auto finish')}</option>
-            <option value="psx">PSX</option><option value="ps2">PS2</option>
+            <option value="psx">PSX</option><option value="n64">Nintendo 64</option>
+            <option value="dreamcast">Dreamcast</option><option value="ps2">PS2</option>
             <option value="ps2plus">PS2+ · ${lang('Ilustrado','Illustrated')}</option>
             <option value="ps3">PS3 · PBR</option>
             <option value="plain">${lang('Liso','Plain')}</option>

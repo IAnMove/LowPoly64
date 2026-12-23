@@ -35,11 +35,35 @@ export function readDirectJSON(text, { describe = false, truncated = false } = {
         if (ch==='\r' && source[i+1]==='\n') i++;
         continue;
       }
+    } else if(!stray&&ch==='"'&&stack.at(-1)==='['&&previous===','&&
+        /^\{\s*"[a-zA-Z][\w-]{0,47}"\s*:/.test(source.slice(i+1,i+96))){
+      // One accidental quote before an object in a list. A real JSON
+      // string would escape the opening quote of the first field.
+      fixes.add('closing');
+      stray=true;
+      continue;
     } else if(ch==='[' || ch==='{') {
       stack.push(ch);
       starts.push(next.length);
     }
     else if(ch===']' || ch==='}') {
+      // A geometry block written as {"box …","sphere …"} is a list of
+      // complete strings with the wrong delimiters. Never reinterpret
+      // object fields, nested values, unquoted tokens or truncated rows.
+      if(ch==='}'&&stack.length===3&&stack.at(-1)==='{'&&previous==='"'&&
+         /"builds"\s*:\s*$/.test(next.slice(Math.max(0,starts[1]-32),starts[1]))){
+        const at=starts.at(-1);
+        const body=next.slice(at+1);
+        if(/^\s*"[a-zA-Z]+\s+[-.\d]/.test(body)){
+          const lines=JSON.parse('['+body+']');
+          if(!lines.length||lines.length>80||!lines.every(row=>typeof row==='string'&&
+              row.length<=384&&/^[a-zA-Z]{2,24}\s+[-.\d]/.test(row)))throw SyntaxError('JSON');
+          next=next.slice(0,at)+'['+body+']';
+          fixes.add('closing');
+          stack.pop();starts.pop();previous=']';
+          continue;
+        }
+      }
       // Only a trailing rotation, outside a complete array item ending
       // in an options object. Never merge rows or replace an existing key.
       if(misplaced<3 && ch==='}' && previous==='}' && stack.at(-1)==='{' && stack.at(-2)==='[') {

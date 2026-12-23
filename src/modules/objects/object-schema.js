@@ -1,5 +1,5 @@
 import { DETAILS } from './surface-detail.js';
-import { gameLooks } from '../shared/game-art.js';
+import { gameLooks, classicLooks } from '../shared/game-art.js';
 import { styleIDs } from './object-styles.js';
 import { COMPONENTS } from './object-components.js';
 import { MARKS } from './front-art.js';
@@ -41,7 +41,7 @@ export const SHAPES = [
   'hoop',
   'lathe',
 ];
-export const FINISHES = ['plain','psx','ps2',...gameLooks,'story','worn'];
+export const FINISHES = ['plain',...classicLooks,'ps2',...gameLooks,'story','worn'];
 export const SURFACES = ['plain','paint','cloth','leather','fur','skin','metal','glass','wood','stone','rubber','leaf','light','eye','paper'];
 export const MAX_CYCLES = 8;
 export const MAX_FOLLOWERS = 7;
