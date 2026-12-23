@@ -10,7 +10,7 @@ All notable changes to Retrovisor 3D are documented here.
 - **Puppets**: a small theatre with 31 hand puppets of foam, felt, fur and feathers that look at the pointer, talk with an invented voice and save a picture or a video with sound. One sentence makes a new one: with `npm run dev` and a local profile a button asks your own model, and anywhere else **Copy prompt** and a box for the reply do the same. Own puppets stay in the browser.
 - **Characters from parts**: full-body people, animals, creatures and objects with a face, in cartoon, foam, crypt or cute style. A plan names parts and proportions and the editor joins them, with any number of heads, eyes, arms and legs. They enter the scene as one animated object with sixteen clips, and selecting one lets you change it. `docs/personajes-por-piezas.md` has the details.
 - **Puppets as characters**: foam, crypt, dusk and cute puppets are styles to ask for in one sentence, with 71 ready-made ones to use or cross, and they enter the scene as animated objects.
-- **Voice and export**: any character takes recorded voices, each one a clip with the mouth in sync, and downloads as a GLB for video or a lighter one.
+- **Voice and export**: any character takes your own audio files, each one a clip with the mouth in sync (Retrovisor does not create voices), and downloads as a GLB for video or a lighter one.
 - **Visual styles**: any model of the scene, the catalogue or a GLB file drawn as clay, felt, wind-up tin, paper, crochet, porcelain, wood, coloured shadows, ink engraving or clay on a PSX. Each style has five layers to switch (material, shape, motion, light and set, filter) and saves a picture or an eight-second video.
 - **My scenes**: several named scenes per browser, autosave every few seconds, up to five recovery copies and a question before unsaved work is replaced by another scene, a new one or an imported file.
 - Pairing between the browser and the local companion with a one-time code from the terminal. Without it, no local program can spend the provider keys of the companion.
@@ -47,6 +47,8 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Fixed
 
+- **Ask for anything**: scenes are drawn like objects, each different thing once and with its copies placed on the ground, so small models build a recognisable place in one reply. Characters of a mixed request stand where the scene expects them and the camera approaches them. The guides for objects and scenes ask for the measures first.
+- **Ask for anything**: a reply with a few strokes that cannot be drawn is mended or built without them, instead of paying for a second request. The names of the character styles follow the language of the editor.
 - Selecting a character with a painted skin no longer tints it blue, and deselecting an object that glows gives its glow back.
 - The wrist of a hand that grips something no longer shows through the forearm when the arm is raised.
 - Imported GLB clips keep `extras.loop: false`, so a clip that ends no longer repeats after import.

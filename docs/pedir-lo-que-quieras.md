@@ -12,10 +12,12 @@ Escribe una frase y un modelo de lenguaje, con tu propia clave, crea el personaj
 | --- | --- | --- |
 | El modelo separa la frase en partes, hasta cuatro: personaje, objeto o escena. Si eliges tú el tipo, este paso no se hace. | 1 corta | `src/modules/ask/parts.js` |
 | El modelo diseña cada parte y responde con instrucciones en JSON, nunca con código. | 1 por parte | `src/modules/ask/design.js` |
-| Retrovisor comprueba las instrucciones. Si falla algo suelto, monta el resto. Si no se puede montar, pide una corrección con el motivo. Una escena con piezas sin definir puede necesitar dos. | 0 a 2 por parte | `src/modules/ask/design.js` |
-| Retrovisor construye las piezas y las coloca. | 0 | `build.js` y `place.js` |
+| Retrovisor comprueba las instrucciones. Si falla algo suelto, monta el resto. Si no se puede montar, pide una corrección con el motivo. | 0 o 1 por parte | `src/modules/ask/design.js` |
+| Retrovisor construye las piezas y las coloca. | 0 | `build.js`, `scene.js` y `place.js` |
 
-Los objetos se dibujan [desde cero](dibujo-libre.md), sin plantillas. Las escenas usan el director de escenas. Los personajes se montan [por piezas](personajes-por-piezas.md), con el número de cabezas, brazos y piernas que pida la idea, y salen animados. En **Estilo del personaje** también están las marionetas de espuma, cripta, ocaso y cute. Al terminar, **Ponerle voz y exportar** abre el personaje con esa opción.
+Los objetos se dibujan [desde cero](dibujo-libre.md), sin plantillas. En una escena el modelo dibuja una sola vez cada cosa distinta (una casa, un árbol, una farola), dice dónde va cada copia y elige suelo, luz, tiempo y horizonte. Los personajes se montan [por piezas](personajes-por-piezas.md), con el número de cabezas, brazos y piernas que pida la idea, y salen animados. En **Estilo del personaje** también están las marionetas de espuma, cripta, ocaso y cute. Al terminar, **Ponerle voz y exportar** abre el personaje con esa opción.
+
+Las instrucciones que recibe el modelo están en `object-guide.js` y `scene-guide.js`. Primero escribe las medidas (`plan`) y después dibuja con sólidos sencillos. Cada guía lleva un ejemplo que también se comprueba en las pruebas. `mend.js` arregla los despistes habituales de los modelos pequeños, como un nombre repetido con número o un contorno que se cruza.
 
 Una escena sustituye a la abierta. Los personajes y los objetos se añaden a lo que haya. Todo se deshace con **Ctrl+Z**.
 

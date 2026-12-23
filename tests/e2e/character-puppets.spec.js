@@ -54,6 +54,7 @@ test('a puppet is crossed, takes a voice, leaves as a GLB and stays in the scene
   await settled(dialog);
 
   await dialog.locator('[data-voice] summary').click();
+  await expect(dialog.locator('[data-voice] p').first()).toContainText('Retrovisor no crea voces');
   await dialog.locator('[data-audio]').setInputFiles([recording(), { name: 'roto.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('nada') }]);
   await expect(dialog.locator('[data-voices] li')).toHaveCount(1);
   await expect(dialog.locator('[data-export-note]')).toContainText('roto.mp3');

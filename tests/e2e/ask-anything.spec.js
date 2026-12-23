@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { sceneExample as SCENE } from '../../src/modules/ask/scene-guide.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 const EXAMPLES = JSON.parse(readFileSync(new URL('../../src/modules/characters/examples.json', import.meta.url)));
 const DEEPSEEK = 'https://api.deepseek.com/chat/completions', OTHER = 'https://models.example.org/v1/chat/completions';
 const KEY = 'sk-retrovisor-fictitious-test-only';
-const SCENE = JSON.parse(readFileSync(new URL('../../src/data/psx/flash-views.json', import.meta.url)))['flash-atocha'].plan.args;
 const LAMP = { name: 'Farol', palette: { a: '#336E79', b: '#17243B', c: '#F9BE50' }, draw: ['base a box 0,5,0 40,10,40', 'mast b path 0,8,0,8 0,60,0,6 0,100,0,5', 'glow c ball 0,108,0 26,26,26'] };
 const objects = page => page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.length);
 
@@ -38,11 +38,11 @@ async function connect({ panel, frame }) {
 test('a key, a sentence, and a scene with an object inside', async ({ page }) => {
   test.setTimeout(240000);
   const app = await open(page), { panel, replies, requests, idea, go, status } = app;
-  await idea.fill('Un farol gigante en una estación con palmeras');
+  await idea.fill('Un farol gigante en un campamento');
   await expect(go).toBeDisabled();
   await connect(app);
   replies.push(
-    { parts: [{ kind: 'object', name: 'Farol', brief: 'Un farol gigante', size: 3 }, { kind: 'scene', name: 'Estación', brief: 'Una estación con palmeras' }] }, SCENE, LAMP);
+    { parts: [{ kind: 'object', name: 'Farol', brief: 'Un farol gigante', size: 3 }, { kind: 'scene', name: 'Campamento', brief: 'Un campamento junto a un lago' }] }, SCENE, LAMP);
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 150000 });
   await expect(panel.locator('[data-steps] li[data-state=done]')).toHaveCount(2);
@@ -113,7 +113,7 @@ test('two characters stand apart, keep their own height and the panel shows wher
   const plan = { ...Object.values(EXAMPLES)[0], altura: 1.4 };
   await connect(app);
   await idea.fill('Una pareja de amigos');
-  replies.push({ parts: [{ kind: 'character', name: 'Uno', brief: 'Uno', size: 5 }, { kind: 'character', name: 'Dos', brief: 'Dos', size: 5 }] }, plan, plan);
+  replies.push({ parts: [{ kind: 'character', name: 'Uno', brief: 'Uno', size: 2.5 }, { kind: 'character', name: 'Dos', brief: 'Dos', size: 2.5 }] }, plan, plan);
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 200000 });
   const [one, two] = await page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.map(g => ({ at: g.position.toArray(), scale: g.scale.x })));

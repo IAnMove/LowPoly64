@@ -7,9 +7,11 @@ character: one being that should move: person, animal, monster, robot, or a thin
 object: one thing without a life of its own: tool, vehicle, building, furniture, plant, food.
 scene: a place with its surroundings, light and weather. At most one.
 Most requests are ONE part. Use more, up to ${MOST}, only when the request names several things that deserve their own model, such as a creature inside a place.
+When the request says WHERE it happens (on the moon, in a castle, at the beach, inside a kitchen), there is always one scene part for that place, with the things they use in it.
 In a request with a place, its furniture, its plants and ordinary people belong to the scene. Creatures and named protagonists are characters, and the scene brief must leave them out and keep open floor for them.
 brief: say again everything the person asked about that part, in their language, with every number, colour, material, pose and style. Never drop a count such as "three heads". Do not add ideas.
-size: its largest measure in metres in real life. count: how many equal copies, 1 to 4.`;
+size: its largest measure in metres in real life. count: how many equal copies, 1 to 4.
+Example. "Dos gatos jugando al ajedrez en la luna": {"parts":[{"kind":"scene","name":"La luna","brief":"La superficie de la luna, con cráteres, la Tierra en el cielo y una mesa de ajedrez en el centro, con sitio libre a los lados","size":14,"count":1},{"kind":"character","name":"Gato","brief":"Un gato sentado que juega al ajedrez","size":0.7,"count":2}]}`;
 
 const words = {
   character: /^(character|personaje|creature|criatura|monster|monstruo|animal|person|persona|being|actor|robot)/i,

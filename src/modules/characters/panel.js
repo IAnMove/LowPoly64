@@ -49,7 +49,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
     <details class="cp-group" data-parts-only><summary>${lang('Colores', 'Colours')}</summary><div data-colours></div></details>
     <details class="cp-group" data-parts-only><summary>${lang('Ejemplos', 'Examples')}</summary><div class="cp-row" data-examples></div></details>
     <details class="cp-group" data-voice><summary>${lang('Voz y exportar', 'Voice and export')}</summary>
-      <p>${lang('Añade una voz grabada y la boca la sigue. Cada audio es una animación con su nombre, en la escena y en el GLB.', 'Add a recorded voice and the mouth follows it. Each audio is an animation with its name, in the scene and in the GLB.')}</p>
+      <p>${lang('Retrovisor no crea voces. Trae tu audio, grabado o hecho con otro programa, y la boca lo sigue. Cada audio es una animación con su nombre, en la escena y en el GLB, que no llevan el sonido.', 'Retrovisor does not create voices. Bring your own audio, recorded or made with another program, and the mouth follows it. Each audio is an animation with its name, in the scene and in the GLB, which do not carry the sound.')}</p>
       <label class="cp-file">${lang('Añadir audios (MP3, WAV…)', 'Add audio (MP3, WAV…)')}<input type="file" data-audio accept="${KINDS}" multiple></label>
       <ul data-voices></ul>
       <label>${lang('Calidad del archivo', 'File quality')}<select data-quality><option value="video">${lang('Para vídeo', 'For video')}</option><option value="juego">${lang('Ligero', 'Light')}</option></select></label>

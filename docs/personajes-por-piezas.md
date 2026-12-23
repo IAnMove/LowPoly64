@@ -27,6 +27,8 @@ Los mismos estilos salen en **Pide lo que quieras**.
 
 Sirve para cualquier personaje, por piezas o marioneta. También se llega desde **Voz y GLB** en Marionetas y desde **Ponerle voz y exportar** después de pedir un personaje.
 
+Retrovisor no crea voces: el audio lo traes tú, grabado o hecho con otro programa.
+
 1. Añade uno o varios audios, hasta 12 de 3 minutos. ▶ los prueba con la boca sincronizada.
 2. **Descargar GLB** da un archivo con esqueleto, texturas, las animaciones de siempre y una más por audio, con su nombre. **Para vídeo** lleva todo el pelo y texturas grandes; **Ligero** pesa menos.
 3. En hocuspocus, sube el GLB en 3D Video, elige la animación con el nombre del audio y pon ese audio en la banda sonora, empezando en el mismo segundo.
