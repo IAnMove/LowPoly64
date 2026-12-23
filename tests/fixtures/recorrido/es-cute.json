@@ -1,0 +1,36 @@
+{
+ "idea": "Una tortuga panadera con gorro de cocinera",
+ "style": "marioneta-cute",
+ "model": "deepseek-v4-flash",
+ "date": "2026-12-23",
+ "replies": [
+  {
+   "content": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Tortuga panadera\",\"brief\":\"Una tortuga panadera con gorro de cocinera\",\"size\":1.0,\"count\":1}]}",
+   "usage": {
+    "completion_tokens": 45,
+    "prompt_tokens": 303,
+    "total_tokens": 348,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "content": "{\n  \"plan\": [\n    \"caparazón redondo con hogazas de pan\",\n    \"gorro de cocinera alto y blanco\",\n    \"cuatro patas cortas y su barriguita de masa\"\n  ],\n  \"nombre\": \"Bollo\",\n  \"que\": \"Tortuga panadera\",\n  \"frase\": \"La hogaza sale del horno... bueno, sale de mi espalda. ¡Y todavía calentita, que me la he tenido al sol!\",\n  \"voz\": {\n    \"tono\": 215,\n    \"onda\": 0.45,\n    \"ritmo\": 0.19\n  },\n  \"materias\": {\n    \"piel\": {\n      \"tipo\": \"peluche\",\n      \"color\": \"#b8d98a\"\n    },\n    \"concha\": {\n      \"tipo\": \"punto\",\n      \"color\": \"#8a5a3c\",\n      \"dos\": \"#a8734f\",\n      \"patron\": \"cuadros\",\n      \"n\": 9\n    },\n    \"borde\": {\n      \"tipo\": \"punto\",\n      \"color\": \"#f2c66d\"\n    },\n    \"masa\": {\n      \"tipo\": \"algodon\",\n      \"color\": \"#fbf0d8\",\n      \"dos\": \"#e9cfa0\",\n      \"patron\": \"lunares\",\n      \"n\": 7\n    },\n    \"pan\": {\n      \"tipo\": \"fieltro\",\n      \"color\": \"#e0a35c\"\n    },\n    \"costra\": {\n      \"tipo\": \"fieltro\",\n      \"color\": \"#c47d3a\"\n    },\n    \"harina\": {\n      \"tipo\": \"azucar\",\n      \"color\": \"#ffffff\"\n    },\n    \"gorro\": {\n      \"tipo\": \"algodon\",\n      \"color\": \"#fffdf5\"\n    }\n  },\n  \"tronco\": {\n    \"formas\": [\n      {\n        \"t\": \"bola\",\n        \"p\": [0, 0, -0.05],\n        \"r\": [0.42, 0.26, 0.5],\n        \"mat\": \"piel\"\n      },\n      {\n        \"t\": \"bola\",\n        \"p\": [0, -0.14, 0.12],\n        \"r\": [0.34, 0.24, 0.34],\n        \"mat\": \"masa\",\n        \"k\": 0.08\n      },\n      {\n        \"t\": \"bola\",\n        \"p\": [0, 0.16, -0.1],\n        \"r\": [0.52, 0.42, 0.58],\n        \"mat\": \"concha\",\n        \"k\": 0\n      },\n      {\n        \"t\": \"anillo\",\n        \"p\": [0, 0.04, -0.08],\n        \"R\": 0.5,\n        \"r\": 0.07,\n        \"eje\": \"y\",\n        \"mat\": \"borde\",\n        \"k\": 0\n      }\n    ]\n  },\n  \"piezas\": [\n    {\n      \"en\": \"lomo\",\n      \"posa\": \"pie\",\n      \"formas\": [\n        {\n          \"t\": \"bola\",\n          \"p\": [0, 0.12, 0],\n          \"r\": [0.28, 0.17, 0.22],\n          \"mat\": \"pan\"\n        },\n        {\n          \"t\": \"bola\",\n          \"p\": [0, 0.24, 0],\n          \"r\": [0.22, 0.05, 0.09],\n          \"gira\": [0, 0, 0.1],\n          \"mat\": \"costra\",\n          \"k\": 0.05\n        },\n        {\n          \"t\": \"bola\",\n          \"p\": [0, 0.27, 0],\n          \"r\": [0.1, 0.03, 0.05],\n          \"mat\": \"harina\",\n          \"k\": 0.06\n        }\n      ]\n    },\n    {\n      \"en\": \"lomo\",\n      \"posa\": \"pie\",\n      \"gira\": [0, 0.5, 0],\n      \"formas\": [\n        {\n          \"t\": \"bola\",\n          \"p\": [0.3, 0.02, 0.16],\n          \"r\": [0.17, 0.11, 0.14],\n          \"mat\": \"pan\"\n        },\n        {\n          \"t\": \"bola\",\n          \"p\": [0.3, 0.11, 0.16],\n          \"r\": [0.13, 0.03, 0.06],\n          \"mat\": \"costra\",\n          \"k\": 0.05\n        }\n      ]\n    },\n    {\n      \"en\": \"lomo\",\n      \"posa\": \"pie\",\n      \"gira\": [0, -0.4, 0],\n      \"espejo\": true,\n      \"formas\": [\n        {\n          \"t\": \"bola\",\n          \"p\": [0.24, 0.04, -0.26],\n          \"r\": [0.15, 0.1, 0.12],\n          \"mat\": \"pan\"\n        },\n        {\n          \"t\": \"bola\",\n          \"p\": [0.24, 0.12, -0.26],\n          \"r\": [0.11, 0.03, 0.05],\n          \"mat\": \"costra\",\n          \"k\": 0.05\n        }\n      ]\n    }\n  ],\n  \"cabezas\": [\n    {\n      \"escala\": 0.82,\n      \"delante\": 0.35,\n      \"formas\": [\n        {\n          \"t\": \"bola\",\n          \"p\": [0, 0.42, 0],\n          \"r\": [0.46, 0.42, 0.44],\n          \"mat\": \"piel\"\n        }\n      ],\n      \"boca\": {\n        \"forma\": \"sonrisa\",\n        \"y\": 0.3,\n        \"ancho\": 0.1,\n        \"curva\": 0.55\n      },\n      \"ojos\": [\n        {\n          \"dir\": [0.55, 0, 0.85],\n          \"r\": 0.115,\n          \"iris\": \"#6a4a2a\",\n          \"iris2\": \"#1e110a\",\n          \"destello\": \"redondo\",\n          \"abre\": 0.85,\n          \"espejo\": true\n        }\n      ],\n      \"rubor\": {\n        \"dir\": [0.7, -0.25, 0.7],\n        \"r\": 0.09,\n        \"color\": \"#ff9d8c\"\n      },\n      \"piezas\": [\n        {\n          \"en\": \"arriba\",\n          \"posa\": \"pie\",\n          \"formas\": [\n            {\n              \"t\": \"anillo\",\n              \"p\": [0, 0.04, 0],\n              \"R\": 0.24,\n              \"r\": 0.07,\n              \"eje\": \"y\",\n              \"mat\": \"gorro\"\n            },\n            {\n              \"t\": \"copa\",\n              \"p\": [0, 0.3, 0],\n              \"r\": [0.25, 0.31],\n              \"alto\": 0.34,\n              \"redondo\": 0.1,\n              \"mat\": \"gorro\",\n              \"k\": 0.04\n            },\n            {\n              \"t\": \"bola\",\n              \"p\": [0, 0.5, 0],\n              \"r\": [0.3, 0.14, 0.3],\n              \"mat\": \"gorro\",\n              \"k\": 0.08\n            },\n            {\n              \"t\": \"bola\",\n              \"p\": [0.1, 0.55, 0.06],\n              \"r\": 0.1,\n              \"mat\": \"gorro\",\n              \"k\": 0.1\n            },\n            {\n              \"t\": \"bola\",\n              \"p\": [-0.12, 0.53, -0.04],\n              \"r\": 0.11,\n              \"mat\": \"gorro\",\n              \"k\": 0.1\n            }\n          ]\n        }\n      ]\n    }\n  ],\n  \"miembros\": [\n    {\n      \"pieza\": \"pierna\",\n      \"alto\": 0.14,\n      \"r\": [0.11, 0.1],\n      \"mat\": \"piel\",\n      \"fin\": \"pie\",\n      \"donde\": \"delante\"\n    },\n    {\n      \"pieza\": \"pierna\",\n      \"alto\": 0.14,\n      \"r\": [0.11, 0.1],\n      \"mat\": \"piel\",\n      \"fin\": \"pie\",\n      \"donde\": \"atras\"\n    },\n    {\n      \"pieza\": \"cola\",\n      \"largo\": 0.3,\n      \"r\": [0.07, 0.03],\n      \"mat\": \"piel\"\n    }\n  ]\n}",
+   "usage": {
+    "completion_tokens": 2061,
+    "prompt_tokens": 3697,
+    "total_tokens": 5758,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  }
+ ]
+}

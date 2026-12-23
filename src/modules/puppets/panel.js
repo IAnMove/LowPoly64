@@ -37,7 +37,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
       <label>${lang('Boca', 'Mouth')}<input data-mouth type="range" min="0" max="1" step=".01" value="0"></label>
       <label>${lang('Largo del pelo', 'Length of the fur')}<input data-fur type="range" min="0" max="1.6" step=".01" value="1"></label>
       <label>${lang('Color', 'Colour')}<input data-tone type="range" min="-3.14" max="3.14" step=".01" value="0"></label></fieldset>
-    <p class="pu-note">${lang('Las marionetas viven en este teatrillo, en la imagen y en el vídeo. No se exportan en GLB, porque otros programas no conocen estas telas.', 'The puppets live in this theatre, in the picture and in the video. They are not exported to GLB, because other programs do not know these fabrics.')}</p>
+    <p class="pu-note">${lang('Para llevarte una a otro programa, elígela y pulsa «Voz y GLB». Allí las telas se ven algo más sencillas.', 'To take one to another program, choose it and press “Voice and GLB”. The fabrics look a little simpler there.')}</p>
   </section></div>`;
   const find = s => dialog.querySelector(s), canvas = find('canvas'), status = find('[data-status]'), says = find('[data-says]'), note = find('[data-note]');
   const own = ownCards(), closed = new AbortController();

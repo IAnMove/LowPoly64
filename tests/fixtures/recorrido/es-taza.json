@@ -1,0 +1,22 @@
+{
+ "idea": "Una cafetera italiana abollada",
+ "kind": "object",
+ "model": "deepseek-v4-flash",
+ "date": "2026-12-23",
+ "replies": [
+  {
+   "content": "{\"name\":\"Cafetera italiana abollada\",\"plan\":[\"front to the viewer, jug facing +z; whole x -62..66, y 0..122, z -30..32\",\"base y 0..10, x -44..44, z -28..28\",\"boiler octagonal body y 8..52, x -42..42, z -28..28\",\"upper pot tapered y 48..112, x -36..36, z -24..24\",\"lid y 110..122 on the top, knob above it\",\"handle on the right x 40..66, y 34..106\",\"spout small on the left of the lid x -52..-30, y 100..116\"],\"palette\":{\"m\":\"#B9BDC2 metal\",\"d\":\"#6E7378 metal\",\"k\":\"#2A2C30 rubber\",\"w\":\"#3A2A20 wood\",\"l\":\"#D8DCE0 light\",\"s\":\"#8C9196 metal\"},\"draw\":[\"base d box 0,5,0 92,10,60\",\"boiler m B 0,30,0,-26 -42,30,-28 44\",\"boiler m Y 0,28,0,84,56 0,48,0,80,52 0,52,0,62,40\",\"boilerRim d cyl 0,52,0 64,6,40\",\"pot m Y 0,56,0,60,38 0,76,0,56,36 0,92,0,52,34 0,106,0,46,30 0,112,0,40,26\",\"band s box 0,80,0 58,4,37\",\"dent cY 1,66,30 28,18,4 18,0,1\",\"dent2 cY 1,88,-18 22,14,4 -12,0,0\",\"lid m cyl 0,116,0 46,8,30\",\"knob k ball 0,122,0 12,10,12\",\"spout m cone -40,108,0 12,14,12 0,0,-55\",\"handle w path 42,42,0,10 58,46,0,9 65,72,0,9 58,98,0,9 44,104,0,10\",\"rivet d ball 40,40,14 4,4,4\",\"rivet2 d ball 40,100,14 4,4,4\",\"foot k cyl 26,2,22 10,4,10\",\"foot2 k cyl -26,2,22 10,4,10\",\"foot3 k cyl 26,2,-22 10,4,10\",\"foot4 k cyl -26,2,-22 10,4,10\",\"gasket k cyl 0,55,0 60,3,38\",\"shine l box 6,26,29 18,8,2 | border l 3,0\"]}",
+   "usage": {
+    "completion_tokens": 675,
+    "prompt_tokens": 2256,
+    "total_tokens": 2931,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 2176
+    }
+   }
+  }
+ ]
+}

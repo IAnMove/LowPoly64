@@ -241,7 +241,7 @@ test('captures the local agent panel with a deterministic tool turn', async ({ p
 });
 
 test('captures the help page for release collateral', async ({ page }) => {
-  await bootstrapApp(page, '/help.html');
+  await bootstrapApp(page, '/reference.html');
   await capturePage(page, 'help/help-overview.png', { fullPage: true });
 
   const sections = ['workflow', 'svg-workbench', 'ai-textures', 'template-files', 'quality'];

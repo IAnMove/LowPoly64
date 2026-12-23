@@ -29,6 +29,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         help: 'help.html',
+        reference: 'reference.html',
         speech: 'speech-lab.html',
       },
       output: {
