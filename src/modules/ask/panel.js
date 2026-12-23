@@ -3,15 +3,19 @@
 import './panel.css';
 import { DEEPSEEK_ENDPOINT, DEEPSEEK_MODEL, NAN_ENDPOINT, NAN_MODEL, privateEndpoint, resemblesSecret } from '../agent/direct-target.js';
 import { getLang } from '../shared/i18n.js';
+import { inEnglish } from './english.js';
 import { buildPart, busy, characterTools } from './build.js';
-import { askModel, connectModel, disconnectModel, hasDevice, modelName, modelReady, useDevice, usesDevice, watchModel } from './model.js';
+import { askModel, connectModel, disconnectModel, hasDevice, modelName, modelReady, modelTarget, useDevice, usesDevice, watchModel } from './model.js';
 import { approach } from './place.js';
+import { styleFor } from './words.js';
 import { partsGuide, readParts } from './parts.js';
 
 // The address and the model come back next time. The key never does.
 const KEY = 'retrovisor.ask.v1';
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 const save = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* It works for this visit. */ } };
+// Where each provider gives its keys.
+const KEYS = { deepseek: 'https://platform.deepseek.com/api_keys', nan: 'https://nan.builders/docs/api' };
 const SERVERS = {
   deepseek: ['DeepSeek', DEEPSEEK_ENDPOINT, DEEPSEEK_MODEL],
   nan: ['nan.builders', NAN_ENDPOINT, NAN_MODEL],
@@ -47,6 +51,7 @@ function create() {
       <label class="ask-trust" data-trust-label hidden><input type="checkbox" data-trust><span>${lang('Es un servidor de mi red y acepto enviar la clave por HTTP, sin cifrar.', 'It is a server in my network and I accept sending the key over HTTP, unencrypted.')}</span></label>
       <p data-problem role="alert" hidden></p>
       <div data-key></div>
+      <p class="ask-note" data-get hidden><a target="_blank" rel="noopener noreferrer"></a> <span></span></p>
       <p class="ask-note">${lang('Tu navegador envía la clave solo a esa dirección. Retrovisor no la guarda: al recargar la página hay que ponerla otra vez. Cada petición gasta saldo de tu cuenta.', 'Your browser sends the key only to that address. Retrovisor does not keep it: after a reload you type it again. Every request spends credit from your account.')}</p>
     </div>
   </details>
@@ -67,8 +72,10 @@ function create() {
   const find = s => box.querySelector(s), idea = find('[data-idea]'), go = find('[data-go]'), stop = find('[data-stop]'), status = find('[data-status]'), steps = find('[data-steps]'), cost = find('[data-cost]');
   const url = find('[data-url]'), model = find('[data-model]'), trust = find('[data-trust]'), problem = find('[data-problem]'), link = find('.ask-link');
   const voice = find('[data-voice]');
-  let kind = '', job, timer, speaker;
+  let kind = '', styles = [], job, timer, speaker;
   voice.onclick = () => { if (busy()) return; box.close(); void window.openCharacterPieces({ target: speaker, voice: true }); };
+
+  const why = error => es ? error.message : inEnglish(error, modelTarget());
 
   // The connection
   function refresh() {
@@ -78,6 +85,13 @@ function create() {
     find('[data-form]').style.display = usesDevice() ? 'none' : 'grid';
     const now = usesDevice() ? 'device' : Object.keys(SERVERS).find(id => SERVERS[id][1] === url.value) ?? 'other';
     for (const b of find('[data-servers]').children) b.setAttribute('aria-pressed', String((b.dataset.server ?? 'device') === now));
+    const page = KEYS[now], get = find('[data-get]');
+    get.hidden = !page;
+    if (page) {
+      get.firstElementChild.href = page;
+      get.firstElementChild.textContent = lang('Conseguir una clave de ', 'Get a key from ') + SERVERS[now][0];
+      get.lastElementChild.textContent = now === 'deepseek' ? lang('La cuenta necesita saldo: sin él la clave no funciona.', 'The account needs credit: without it the key does not work.') : '';
+    }
     find('[data-examples]').hidden = Boolean(idea.value.trim());
     go.disabled = Boolean(job) || !ready || !idea.value.trim();
     go.title = ready ? '' : lang('Primero conecta tu modelo', 'Connect your model first');
@@ -93,7 +107,7 @@ function create() {
       save({ url: target.endpoint, model: target.model });
     } catch (error) {
       for (const input of [url, model]) if (resemblesSecret(input.value)) input.value = '';
-      problem.textContent = error.message;
+      problem.textContent = why(error);
       problem.hidden = false;
     }
   }
@@ -137,6 +151,8 @@ function create() {
     for (const other of box.querySelectorAll('[data-kind]')) other.setAttribute('aria-pressed', String(other === b));
   };
   void Promise.resolve(characterTools()).then(tools => {
+    styles = tools?.CHARACTER_STYLES ?? [];
+    find('[data-style]').add(new Option(lang('Según la idea', 'From the idea'), ''));
     for (const { id, name, en } of tools?.CHARACTER_STYLES ?? []) find('[data-style]').add(new Option(lang(name, en), id));
     find('[data-style-label]').hidden = !tools;
   }).catch(error => console.warn('Retrovisor characters', error));
@@ -203,7 +219,7 @@ function create() {
         rows[i].dataset.state = 'work';
         const say = (step, text) => { doingNow = part.name + ': ' + (text || doing[step]); clock(); };
         try {
-          const built = await buildPart(part, { style: find('[data-style]').value || undefined, look: find('[data-look]').value, signal, say, count, together, cast, spots });
+          const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles), wish, look: find('[data-look]').value, signal, say, count, together, cast, spots });
           if (part.kind !== 'scene') newcomers.push(...built);
           rows[i].dataset.state = 'done';
           made++;
@@ -213,7 +229,7 @@ function create() {
           rows[i].dataset.state = 'fail';
           if (signal.aborted || !made && i === parts.length - 1) throw error;
           failed++;
-          last = error.message;
+          last = why(error);
         }
       }
       if (scenic && newcomers.length) approach(newcomers);
@@ -222,7 +238,7 @@ function create() {
         : lang('Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.', 'Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.');
       if (made) window.openSceneWorkspace?.();
     } catch (error) {
-      status.textContent = signal.aborted ? lang('Parado. Una petición ya enviada puede gastar saldo.', 'Stopped. A request already sent may still cost credit.') : error.message;
+      status.textContent = signal.aborted ? lang('Parado. Una petición ya enviada puede gastar saldo.', 'Stopped. A request already sent may still cost credit.') : why(error);
     } finally {
       clearInterval(ticking);
       if (job === mine) job = undefined;

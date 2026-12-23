@@ -116,7 +116,10 @@
 @media(max-width:1320px) {
   #editor-topbar #selected-indicator { display:none; }
 }
+#btn-ask-phone { display:none; }
 @media(max-width:820px) {
+  #main-workspace:not(.rv-focus):has(#left-panel.panel-collapsed) #btn-ask-phone { display:block; position:absolute; z-index:20; bottom:max(64px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); min-height:48px; padding:0 20px; white-space:nowrap; background:#ffcc00; color:#16161b; font:700 14px system-ui; box-shadow:0 6px 22px #000a; }
+  body:has(#ask-panel[open]) #btn-ask-phone { display:none !important; }
   #main-workspace { position:relative; }
   #toggle-left,#toggle-right { width:25px; }
   #left-panel, #right-panel { position:absolute; inset-block:0; z-index:26; }

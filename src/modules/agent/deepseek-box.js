@@ -42,7 +42,7 @@ export function mountKeyBox(slot, target, submit, showModels) {
     return null;
   }
   const frame = document.createElement('iframe');
-  frame.title = 'Clave y envío directo a '+target.provider;
+  frame.title = (target.english?'Key and direct requests to ':'Clave y envío directo a ')+target.provider;
   frame.setAttribute('sandbox','allow-scripts');
   frame.setAttribute('referrerpolicy','no-referrer');
   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");

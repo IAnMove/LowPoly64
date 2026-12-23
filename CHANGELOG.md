@@ -47,6 +47,8 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Fixed
 
+- **Ask for anything**: the style of a character follows the words of the sentence unless one is chosen, a character that arrives almost empty is asked for again, names come in the language of the request, and a protagonist leaves the walls that would hide it.
+- **Ask for anything**: a button over the scene opens it on phones, the key field and the errors follow the language of the editor, and a link leads to the page where the provider gives its keys.
 - **Ask for anything**: scenes are drawn like objects, each different thing once and with its copies placed on the ground, so small models build a recognisable place in one reply. Characters of a mixed request stand where the scene expects them and the camera approaches them. The guides for objects and scenes ask for the measures first.
 - **Ask for anything**: a reply with a few strokes that cannot be drawn is mended or built without them, instead of paying for a second request. The names of the character styles follow the language of the editor.
 - Selecting a character with a painted skin no longer tints it blue, and deselecting an object that glows gives its glow back.

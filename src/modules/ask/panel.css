@@ -30,3 +30,4 @@
 #ask-panel li[data-state=done]::before { content:'✓ '; color:#91e4c1; }
 #ask-panel li[data-state=fail]::before { content:'✕ '; color:#ffaab1; }
 @media (max-width:640px) { #ask-panel { inset:auto 0 0 0; width:100%; max-height:72dvh; } }
+#ask-panel a { color:#ffcc00; }

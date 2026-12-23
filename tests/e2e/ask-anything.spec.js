@@ -146,3 +146,36 @@ test('a puppet style invents a puppet, asks again after a broken card and offers
   await expect(studio.locator('[data-export]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('on a phone in English the box is one tap away and speaks English up to the key', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { if (window === window.top) localStorage.setItem('lowpoly64-lang', 'en'); });
+  await page.route(target => /deepseek\.com$/.test(target.hostname), route => route.fulfill({ status: 402, headers: { 'Access-Control-Allow-Origin': 'null' }, body: '' }));
+  await limitSoftwareRendering(page);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__LOWPOLY64_READY__);
+  await page.locator('#btn-ask-phone').click();
+  const panel = page.locator('#ask-panel'), frame = panel.frameLocator('[data-key] iframe');
+  await expect(page.locator('#btn-ask-phone')).toBeHidden();
+  await expect(panel.locator('[data-get] a')).toHaveAttribute('href', 'https://platform.deepseek.com/api_keys');
+  await frame.locator('#key').fill(KEY);
+  await expect(frame.locator('#send')).toHaveText('Use this key');
+  await frame.locator('#send').click();
+  await panel.locator('[data-idea]').fill('A teapot');
+  await panel.locator('[data-go]').click();
+  await expect(panel.locator('[data-status]')).toHaveText('The DeepSeek account does not have enough credit.');
+});
+
+test('a character that arrives as little more than a name is asked for again', async ({ page }) => {
+  test.setTimeout(180000);
+  const app = await open(page), { panel, replies, requests, idea, go, status } = app;
+  await connect(app);
+  await idea.fill('Un pirata viejo con un loro');
+  await panel.locator('[data-kind=character]').click();
+  replies.push({ nombre: 'Capitán ' }, Object.values(EXAMPLES)[0]);
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 120000 });
+  expect(requests).toHaveLength(2);
+  expect(requests[1].postData()).toContain('in Spanish');
+  expect(app.errors).toEqual([]);
+});
