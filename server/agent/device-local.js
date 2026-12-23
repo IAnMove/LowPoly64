@@ -10,6 +10,9 @@ import { readDirectJSON } from '../../src/modules/agent/direct-json.js';
 
 const route='/__retrovisor_device/';
 const home={hostname:'127.0.0.1',protocol:'http:'};
+// Two providers on the internet, by their exact HTTPS address. The key travels
+// encrypted from Node to that origin only. Any other remote address is refused.
+const provider=address=>/^https:\/\/api\.(?:nan\.builders|deepseek\.com)(?:\/v1(?:\/chat\/completions)?)?\/?$/.test(address);
 const loopback=ip=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip);
 const idOK=id=>typeof id==='string' && /^[a-zA-Z0-9@_][a-zA-Z0-9_.:@+/-]{0,199}$/.test(id) &&
   !id.includes('//') && !resemblesSecret(id);
@@ -23,16 +26,19 @@ export function deviceConfig(root,salt,port) {
     const source=readFileSync(file,'utf8');
     // No expansion from process.env and no VITE_ variables.
     const {RETROVISOR_LOCAL_URL:address,RETROVISOR_LOCAL_MODEL:model,
-      RETROVISOR_LOCAL_API_KEY:key='',RETROVISOR_LOCAL_TRUST_HTTP:trust,
+      RETROVISOR_LOCAL_API_KEY:own='',NAN_API_KEY:nan,RETROVISOR_LOCAL_TRUST_HTTP:trust,
       RETROVISOR_LOCAL_REASONING:effort,RETROVISOR_LOCAL_MAX_TOKENS:budget}=parseEnv(source);
+    // The key of another server never goes to nan.builders by mistake.
+    const key=nan && /^https:\/\/api\.nan\.builders(?:\/|$)/.test(address)?nan:own;
     if(!idOK(model) || !address || (key && (!/^[\x21-\x7e]{1,2048}$/.test(key) ||
         model.includes(key) || address.includes(key))))return;
     const lan=privateEndpoint(address,home);
-    if(lan ? trust!=='true' || !key :
+    const remote=provider(address);
+    if(remote ? !key : lan ? trust!=='true' || !key :
         !/^http:\/\/(?:127\.0\.0\.1|localhost):[1-9]\d{0,4}(?:\/v1(?:\/chat\/completions)?\/?)?$/.test(address))return;
     const page={...home,port:String(port)};
     const t=directTarget(address,model,page,effort,lan,Number(budget));
-    if(!localModelsURL(t) || (effort && effort!==t.reasoning) ||
+    if(!(remote || localModelsURL(t)) || (effort && effort!==t.reasoning) ||
        (budget && String(t.maxTokens)!==budget))return;
     const ticket=createHmac('sha256',salt).update(String(port)+'\0'+source).digest('hex');
     return {key,profile:{endpoint:t.endpoint,model,reasoning:t.reasoning,maxTokens:t.maxTokens,ticket,

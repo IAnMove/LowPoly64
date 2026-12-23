@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
@@ -73,6 +73,31 @@ test('device configuration is optional, private, fixed to loopback development a
   assert.equal(f.meta().hasKey,false);
   assert.equal(f.meta().reasoning,'max');
   assert.equal(f.calls.length,0);
+});
+
+test('two HTTPS providers are accepted by their exact address and need a key',async t=>{
+  const f=fixture(t), nan={URL:'https://api.nan.builders/v1',MODEL:'deepseek-v4-flash',TRUST_HTTP:'false',REASONING:'none',MAX_TOKENS:'8192'};
+  f.save(nan);
+  const meta=f.meta();
+  assert.equal(meta.endpoint,'https://api.nan.builders/v1/chat/completions');
+  assert.equal(meta.reasoning,'none');
+  f.reply(()=>Response.json({choices:[{finish_reason:'stop',message:{content:'{"name":"Uno"}'}}]}));
+  const {value}=await f.ask(meta.ticket,{...brief,model:meta.model,reasoning:meta.reasoning,maxTokens:meta.maxTokens});
+  assert.deepEqual(value,{name:'Uno'});
+  f.reply(()=>Response.json({data:[{id:'deepseek-v4-flash'}]}));
+  assert.deepEqual(await f.ask(meta.ticket),{ids:['deepseek-v4-flash']});
+  assert.deepEqual(f.calls.map(c=>[c.url,c.redirect]),[['https://api.nan.builders/v1/chat/completions','error'],['https://api.nan.builders/v1/models','error']]);
+  assert.equal(f.calls[0].headers.Authorization,'Bearer '+key);
+  const file=join(f.root,'.retrovisor','.env');
+  writeFileSync(file,readFileSync(file,'utf8')+'\nNAN_API_KEY=dummy-for-nan');
+  await f.ask(f.meta().ticket);
+  assert.equal(f.calls[2].headers.Authorization,'Bearer dummy-for-nan');
+  f.save({...nan,URL:'https://api.deepseek.com',REASONING:'',MAX_TOKENS:''});
+  assert.equal(f.meta().endpoint,'https://api.deepseek.com/chat/completions');
+  for(const change of [{API_KEY:''},...['http://api.nan.builders/v1','https://api.nan.builders.evil.example/v1','https://api.nan.builders:444/v1',
+    'https://user@api.nan.builders/v1','https://api.nan.builders/v1?x=1','https://nan.builders/v1'].map(URL=>({URL}))]) {
+    f.save({...nan,...change}); assert.equal(f.meta(),undefined);
+  }
 });
 
 test('same-origin request, bound host and the current file are all required before contacting the configured model',async t=>{
