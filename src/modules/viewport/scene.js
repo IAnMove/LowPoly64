@@ -406,6 +406,7 @@ function animate(timestamp) {
     || document.getElementById('object-studio')?.open
     || document.getElementById('style-studio')?.open
     || document.getElementById('puppet-studio')?.open
+    || document.getElementById('character-pieces')?.open
     || document.getElementById('cast-studio')?.open
     || document.getElementById('console-templates')?.open) {
     preview.invalidate();

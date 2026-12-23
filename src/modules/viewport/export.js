@@ -31,6 +31,7 @@ const EXPORT_USER_DATA_OMIT = new Set([
   'animationClips',
   'gltfAnimations',
   'nativeGltf',
+  'characterGlb',
   'decalTextureReady',
 ]);
 

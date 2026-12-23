@@ -78,6 +78,11 @@ function syncCloneState(original, clone) {
   cloneTextureState(original, clone);
 
   clone.traverse((node) => {
+    // The clips of a GLB live in their own list. Its short one has no tracks.
+    if (node.userData.nativeGltf && node.userData.gltfAnimations?.length) {
+      node.userData.animationClips = node.userData.gltfAnimations.map((clip) => THREE.AnimationClip.parse(clip));
+      return;
+    }
     if (!Array.isArray(node.userData.animations) || node.userData.animations.length === 0) {
       delete node.userData.animationClips;
       return;

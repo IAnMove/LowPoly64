@@ -293,6 +293,7 @@ window.openStyleStudio = async (options = {}) => {
   return openStyleStudio({ names: catalogNames(), ...options });
 };
 window.openPuppetStudio = async (options) => (await import('./modules/puppets/panel.js')).openPuppetStudio(options);
+window.openCharacterPieces = async (options) => (await import('./modules/characters/panel.js')).openCharacterPieces(options);
 window.openObjectStudio = async () => (await import('./modules/objects/object-studio.js')).openObjectStudio();
 window.closeImportModal = async () => {
   const { closeImportModal } = await loadJsonImportTools();

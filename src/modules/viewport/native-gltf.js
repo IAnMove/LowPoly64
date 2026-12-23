@@ -4,7 +4,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 export const NATIVE_GLTF_FORMAT = 'retrovisor-gltf';
 export const MAX_GLB_BYTES = 25 * 1024 * 1024;
-const TRANSIENT_KEYS = new Set(['animationClips', 'gltfAnimations', 'texture', 'decalTextureReady']);
+const TRANSIENT_KEYS = new Set(['animationClips', 'gltfAnimations', 'texture', 'decalTextureReady', 'characterGlb']);
 
 function cleanMetadata(value, depth = 0) {
   if (value == null || ['string', 'boolean', 'number'].includes(typeof value)) return value;

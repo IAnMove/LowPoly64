@@ -2,6 +2,7 @@ import { restoreGameMaterial } from '../shared/game-material.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { serializeNativeGltfGroup, deserializeNativeGltfGroup, validateNativeGltfJSON } from './native-gltf.js';
+import { deserializeCharacter, keepsItsGlb, serializeCharacter, validateCharacterData } from '../characters/saved.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
 import { createMaterial, surfaceValues } from '../shared/materials.js';
 import { paintUVs } from './paint-uv.js';
@@ -99,6 +100,7 @@ function validateSerializedObject(data, depth = 0) {
   if (data.agentId !== undefined && !isValidAgentId(data.agentId)) return false;
 
   if (data.type === 'gltf-group') return !validateNativeGltfJSON(data.snapshot);
+  if (data.type === 'character') return validateCharacterData(data);
 
   if (data.type === 'pivot') {
     const mesh = data.mesh;
@@ -199,6 +201,7 @@ function clearUserObjects() {
 }
 
 function serializeObject(obj) {
+  if (keepsItsGlb(obj)) return serializeCharacter(obj);
   if (obj.userData?.nativeGltf) return { type: 'gltf-group', snapshot: serializeNativeGltfGroup(obj) };
   if (obj.isGroup && isSkinnedCaptureGroup(obj)) {
     const data = serializeSkinnedCaptureGroup(obj);
@@ -404,6 +407,7 @@ function restoreBaseGeometry(geoType, params) {
 
 async function deserializeObject(data) {
   if (data.type === 'gltf-group') return deserializeNativeGltfGroup(data.snapshot);
+  if (data.type === 'character') return deserializeCharacter(data);
   if (data.type === 'skinned-capture') {
     const group = createSkinnedCaptureCharacter(data.sourceSkeleton, {
       name: data.name,
