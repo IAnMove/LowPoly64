@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
+const EXAMPLES = JSON.parse(readFileSync(new URL('../../src/modules/characters/examples.json', import.meta.url)));
 const DEEPSEEK = 'https://api.deepseek.com/chat/completions', OTHER = 'https://models.example.org/v1/chat/completions';
 const KEY = 'sk-retrovisor-fictitious-test-only';
 const SCENE = JSON.parse(readFileSync(new URL('../../src/data/psx/flash-views.json', import.meta.url)))['flash-atocha'].plan.args;
@@ -103,5 +104,23 @@ test('the key survives closing the panel, not a new address, and a refusal is ex
   await page.locator('#btn-ask').click();
   await expect(panel.locator('[data-url]')).toHaveValue(OTHER);
   await expect(go).toBeDisabled();
+  expect(app.errors).toEqual([]);
+});
+
+test('two characters stand apart, keep their own height and the panel shows where they are', async ({ page }) => {
+  test.setTimeout(240000);
+  const app = await open(page), { replies, idea, go, status } = app;
+  const plan = { ...Object.values(EXAMPLES)[0], altura: 1.4 };
+  await connect(app);
+  await idea.fill('Una pareja de amigos');
+  replies.push({ parts: [{ kind: 'character', name: 'Uno', brief: 'Uno', size: 5 }, { kind: 'character', name: 'Dos', brief: 'Dos', size: 5 }] }, plan, plan);
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 200000 });
+  const [one, two] = await page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.map(g => ({ at: g.position.toArray(), scale: g.scale.x })));
+  expect(one.scale).toBeCloseTo(two.scale, 5);
+  expect(Math.hypot(one.at[0] - two.at[0], one.at[2] - two.at[2])).toBeGreaterThan(0.4);
+  const shown = await page.evaluate(() => [...document.querySelectorAll('#right-panel input')].map(i => parseFloat(i.value)));
+  const far = two.at.find(v => Math.abs(v) > 0.2);
+  expect(shown.some(v => Math.abs(v - far) < 0.06)).toBe(true);
   expect(app.errors).toEqual([]);
 });

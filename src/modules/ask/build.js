@@ -1,6 +1,7 @@
 // Asks the model for each part of a request and puts the result in the scene.
 // Every part goes through the validators that the rest of the editor uses.
 import { state } from '../shared/state.js';
+import { selectMesh } from '../viewport/selection.js';
 import { design } from './design.js';
 import { askModel } from './model.js';
 import { settle } from './place.js';
@@ -41,10 +42,12 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     return [...state.userObjects.children];
   }
   const built = [], tools = part.kind === 'character' && await characterTools();
-  let make;
+  let make, size = together ? part.size : undefined;
   if (tools) {
     const { value } = await ask(tools.characterPrompt(part.brief, { style }));
     const { plan } = tools.readCharacter(value);
+    // A character that brings its own height keeps it.
+    if (Number(plan.altura) > 0) size = undefined;
     make = () => tools.addCharacter(plan, { style, position: [0, 0, 0], onProgress: text => say('build', text) });
   } else {
     const plan = await design(part.kind === 'character' ? 'actor' : 'object', part.brief, look, ask);
@@ -54,7 +57,11 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     signal.throwIfAborted();
     const others = [...state.userObjects.children];
     const group = await make();
-    if (others.length) settle(group, others, together ? part.size : undefined);
+    if (others.length) {
+      settle(group, others, size);
+      // The properties panel reads the place and the size when it selects.
+      selectMesh(group);
+    }
     built.push(group);
   }
   return built;

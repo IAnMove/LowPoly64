@@ -15,7 +15,7 @@ Escribe una frase y un modelo de lenguaje, con tu propia clave, crea el personaj
 | Retrovisor comprueba las instrucciones. Si falla algo suelto, monta el resto. Si no se puede montar, pide una corrección con el motivo. Una escena con piezas sin definir puede necesitar dos. | 0 a 2 por parte | `src/modules/ask/design.js` |
 | Retrovisor construye las piezas y las coloca. | 0 | `build.js` y `place.js` |
 
-Los objetos se dibujan [desde cero](dibujo-libre.md), sin plantillas. Las escenas usan el director de escenas. Los personajes usan `src/modules/characters/api.js` si esa carpeta existe. Si no existe, se dibujan desde cero y quedan en una pose fija.
+Los objetos se dibujan [desde cero](dibujo-libre.md), sin plantillas. Las escenas usan el director de escenas. Los personajes se montan [por piezas](personajes-por-piezas.md), con el número de cabezas, brazos y piernas que pida la idea, y salen animados.
 
 Una escena sustituye a la abierta. Los personajes y los objetos se añaden a lo que haya. Todo se deshace con **Ctrl+Z**.
 
