@@ -67,11 +67,9 @@ export function mendDrawing(value, build) {
       if (!draw[row]) return;
       const marks = draw[row].split('|'), simple = silhouette(draw[row]);
       // Copies in the same place are one part.
-      if (/se solapan/.test(error.message) && (marks.length > 1 || marks[0].includes('*'))) {
-        const kept = marks.filter(mark => !/^\s*(row|orbit)\b/.test(mark));
-        draw[row] = kept.length < marks.length ? kept.join('|') : marks.join('|').replace('*', '');
-        continue;
-      }
+      const single = /se solapan/.test(error.message) && marks.filter(mark => !/^\s*(row|orbit)\b/.test(mark)).join('|');
+      const alone = single && (single === draw[row] ? single.replace(/^(\s*[\w-]+)\*/, '$1') : single);
+      if (alone && alone !== draw[row]) { draw[row] = alone; continue; }
       if (Number.isInteger(error.paintIndex) && marks.length > error.paintIndex + 1) { marks.splice(error.paintIndex + 1, 1); draw[row] = marks.join('|').trimEnd(); }
       else if (simple) draw[row] = simple;
       else if (++lost > most) return;

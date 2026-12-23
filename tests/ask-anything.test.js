@@ -148,3 +148,11 @@ test('a newcomer stands on free floor, between the scene and the camera', () => 
   assert.deepEqual(freeSpot(half, [floor, box(1.8, 0, 2.8, 2.2, 0.2, 3.2)], new Vector3(2, 0, 3), new Vector3(0, 0, 1)), { x: 2, z: 3 });
   assert.deepEqual(freeSpot(half, [floor], new Vector3(2, 0, 3), new Vector3(0, 0, 1)), { x: 2, z: 3 });
 });
+
+test('copies in the same place become one part and keep their marks', async () => {
+  const ask = replies({ ...LAMP, draw: [...LAMP.draw, 'burner b cyl 0,130,0 18,4,18 | row 4,1,0,0', 'lace* b box 0,20,-4 14,2,4 0,0,20 | fill c 0,0 4,2'] });
+  const names = (await design('object', 'Un farol', '', ask)).design.parts.map(part => part.name).join(' ');
+  assert.equal(ask.asked.length, 1);
+  assert.match(names, /burner/);
+  assert.match(names, /lace/);
+});
