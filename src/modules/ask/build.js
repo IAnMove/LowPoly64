@@ -2,9 +2,12 @@
 // Every part goes through the validators that the rest of the editor uses.
 import { state } from '../shared/state.js';
 import { selectMesh } from '../viewport/selection.js';
+import { frameBounds } from '../viewport/scene-review.js';
+import { editCamera } from '../viewport/scene-settings.js';
 import { design } from './design.js';
 import { askModel } from './model.js';
-import { settle } from './place.js';
+import { bounds, resize, settle } from './place.js';
+import { buildScene } from './scene.js';
 
 // The characters made of pieces arrive with their own folder. Without it a
 // character is drawn from scratch, like an object.
@@ -24,8 +27,9 @@ async function addDrawing(plan, alone) {
   return insertObjectRecipe(plan.design, [0, 0, 0], { quiet: true });
 }
 
-// Builds one part. `say` reports the step, `ask` counts the requests.
-export async function buildPart(part, { style, look, signal, say, count, together }) {
+// Builds one part. In a scene, `cast` says who comes later and `spots` receives their places.
+// `say` reports the step, `ask` counts the requests.
+export async function buildPart(part, { style, look, signal, say, count, together, cast, spots = [] }) {
   const ask = async (question, why) => {
     say(why ?? 'design');
     const answer = await askModel(question, { signal });
@@ -35,10 +39,10 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     return answer;
   };
   if (part.kind === 'scene') {
-    const plan = await design('set', part.brief, look, ask);
+    const plan = await design('set', part.brief, look, ask, cast);
     signal.throwIfAborted();
-    const { replay } = await import('../retro/plan-panel.js');
-    await replay(plan);
+    await buildScene(plan);
+    spots.push(...plan.spots);
     return [...state.userObjects.children];
   }
   const built = [], tools = part.kind === 'character' && await characterTools();
@@ -46,8 +50,8 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
   if (tools) {
     const { value } = await ask(tools.characterPrompt(part.brief, { style }));
     const { plan } = tools.readCharacter(value);
-    // A character that brings its own height keeps it.
-    if (Number(plan.altura) > 0) size = undefined;
+    // A character that brings its own height keeps it, unless it was asked much bigger.
+    if (Number(plan.altura) > 0 && !(size > plan.altura * 2)) size = undefined;
     make = () => tools.addCharacter(plan, { style, position: [0, 0, 0], onProgress: text => say('build', text) });
   } else {
     const plan = await design(part.kind === 'character' ? 'actor' : 'object', part.brief, look, ask);
@@ -58,9 +62,13 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     const others = [...state.userObjects.children];
     const group = await make();
     if (others.length) {
-      settle(group, others, size);
+      settle(group, others, size, spots[(part.first ?? 0) + i]);
       // The properties panel reads the place and the size when it selects.
       selectMesh(group);
+    } else if (tools) {
+      resize(group, size);
+      const view = frameBounds(state.camera, bounds(group), 1.2);
+      if (view) editCamera(view);
     }
     built.push(group);
   }

@@ -5,6 +5,7 @@ import { DEEPSEEK_ENDPOINT, DEEPSEEK_MODEL, NAN_ENDPOINT, NAN_MODEL, privateEndp
 import { getLang } from '../shared/i18n.js';
 import { buildPart, busy, characterTools } from './build.js';
 import { askModel, connectModel, disconnectModel, hasDevice, modelName, modelReady, useDevice, usesDevice, watchModel } from './model.js';
+import { approach } from './place.js';
 import { partsGuide, readParts } from './parts.js';
 
 // The address and the model come back next time. The key never does.
@@ -189,12 +190,19 @@ function create() {
         steps.append(row);
         return row;
       });
+      const newcomers = [], spots = [], scenic = parts[0].kind === 'scene';
+      const cast = [];
+      for (const part of parts) if (part.kind !== 'scene') {
+        part.first = cast.length;
+        for (let n = 0; n < part.count; n++) cast.push({ name: part.name, size: part.size });
+      }
       const together = parts.length > 1 || parts[0].count > 1;
       for (const [i, part] of parts.entries()) {
         rows[i].dataset.state = 'work';
         const say = (step, text) => { doingNow = part.name + ': ' + (text || doing[step]); clock(); };
         try {
-          await buildPart(part, { style: find('[data-style]').value || undefined, look: find('[data-look]').value, signal, say, count, together });
+          const built = await buildPart(part, { style: find('[data-style]').value || undefined, look: find('[data-look]').value, signal, say, count, together, cast, spots });
+          if (part.kind !== 'scene') newcomers.push(...built);
           rows[i].dataset.state = 'done';
           made++;
         } catch (error) {
@@ -204,6 +212,7 @@ function create() {
           last = error.message;
         }
       }
+      if (scenic && newcomers.length) approach(newcomers);
       status.textContent = failed
         ? lang('Creado en parte. No se ha podido montar lo marcado con ✕: ', 'Partly created. What has a ✕ could not be built: ') + last
         : lang('Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.', 'Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.');

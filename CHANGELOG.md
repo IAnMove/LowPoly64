@@ -45,6 +45,7 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Fixed
 
+- **Ask for anything**: scenes are drawn like objects, each different thing once and with its copies placed on the ground, so small models build a recognisable place in one reply. Characters of a mixed request stand where the scene expects them and the camera approaches them. The guides for objects and scenes ask for the measures first.
 - **Ask for anything**: a reply with a few strokes that cannot be drawn is mended or built without them, instead of paying for a second request. The names of the character styles follow the language of the editor.
 - Selecting a character with a painted skin no longer tints it blue, and deselecting an object that glows gives its glow back.
 - The wrist of a hand that grips something no longer shows through the forearm when the arm is raised.

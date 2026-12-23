@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Box3, Vector3 } from 'three';
 import { design } from '../src/modules/ask/design.js';
 import { partsGuide, readParts } from '../src/modules/ask/parts.js';
 import { freeSpot } from '../src/modules/ask/place.js';
+import { sceneExample, sceneGuide } from '../src/modules/ask/scene-guide.js';
+import { objectExamples, objectGuide } from '../src/modules/ask/object-guide.js';
+import { readScene } from '../src/modules/ask/scene.js';
+import { validateToolArguments } from '../src/modules/agent/tool-validation.js';
 
-const scene = JSON.parse(readFileSync(new URL('../src/data/psx/flash-views.json', import.meta.url)))['flash-atocha'].plan.args;
 const LAMP = { name: 'Farol', palette: { a: '#336E79', b: '#17243B', c: '#F9BE50' }, draw: ['base a box 0,5,0 40,10,40', 'mast b path 0,8,0,8 0,60,0,6 0,100,0,5', 'glow c ball 0,108,0 26,26,26'] };
 const replies = (...values) => {
   const asked = [];
@@ -59,6 +61,26 @@ test('slips of real replies are mended, and what is still wrong is left out', as
   assert.doesNotMatch(names, /smoke|grid/);
 });
 
+test('the big parts are kept: round slices with one measure and outlines that cross themselves', async () => {
+  const ask = replies({ ...LAMP, draw: ['trunk a Y 0,0,0,20 0,40,0,14', 'hull b pad 0,30 -52,34 -44,8 -30,0 40,30 34,0 52,14 64,40 0,60 20,20', 'glow c ball 0,70,0 26,26,26'] });
+  const names = (await design('object', 'Un barco', '', ask)).design.parts.map(part => part.name).join(' ');
+  assert.equal(ask.asked.length, 1);
+  for (const name of ['trunk', 'hull', 'glow']) assert.match(names, new RegExp(name));
+});
+
+test('names and shapes written another way are understood', async () => {
+  const ask = replies({ ...LAMP, draw: [...LAMP.draw, 'key*2 b cyl 30,8,0 8,4,8', 'tuft*c cone -40,12,0 18,24,18', 'foot * b box 42,3,20 16,6,16', 'side b box 0,20,±27 110,18,5', 'rope b cuboid 0,60,0 3,40,3',
+    'shade Y c 76,0,0,24 80,0,0,40', 'pane c box 0,50,20 10,10,4 | row 4,0,0,0', 'tall a Y 60,0,0,9,9 60,5,0,9,9 60,10,0,9,9 60,15,0,9,9 60,20,0,9,9 60,25,0,9,9 60,30,0,9,9 60,35,0,9,9 60,40,0,9,9'] });
+  const names = (await design('object', 'Un puesto', '', ask)).design.parts.map(part => part.name).join(' ');
+  assert.equal(ask.asked.length, 1);
+  for (const name of ['key', 'tuft', 'foot', 'side', 'side-b', 'rope', 'pane', 'tall']) assert.match(names, new RegExp(name));
+});
+
+test('a place by the sea has water behind its last thing', () => {
+  const { args, place } = readScene(sceneExample, { art: 'natural' });
+  assert.ok(args.paths.every(path => path.kind === 'river' && path.points[0][1] + path.width / 2 < Math.min(...place.map(p => p.z))));
+});
+
 test('a reply that loses more than a quarter is asked again', async () => {
   const ask = replies({ ...LAMP, draw: [...LAMP.draw, 'x b ink 3 0,0 0', 'y b ink 3 0,0 0'] }, LAMP);
   await design('object', 'Un farol', '', ask);
@@ -75,9 +97,44 @@ test('a reply that cannot be built is asked once more, with the reason', async (
   await assert.rejects(design('object', 'Un farol', '', replies({}, {})));
 });
 
-test('a scene goes through the director of scenes', async () => {
-  const plan = await design('set', 'Una estación con palmeras', '', replies(scene));
-  assert.equal(plan.command, 'compose_set');
+test('the worked examples of the guides build whole, and the guides fit in a request', async () => {
+  assert.ok(objectGuide().length < 12000 && sceneGuide().length < 12000);
+  for (const answer of objectExamples) {
+    const plan = await design('object', answer.name, '', replies(answer));
+    for (const row of answer.draw) assert.ok(plan.design.parts.some(part => part.name.startsWith(row.split(/[\s*]/, 1)[0])), row);
+  }
+  const notes = [], scene = readScene(sceneExample, { art: 'natural', brief: 'un campamento' }, notes);
+  assert.deepEqual(Object.keys(scene.models), Object.keys(sceneExample.models));
+  assert.equal(scene.place.length, sceneExample.place.length);
+  assert.deepEqual(notes, []);
+});
+
+test('a scene brings its ground, light and people, with what the stage accepts', async () => {
+  const scene = await design('set', 'Un salón', 'psx', replies({ name: 'Salón', world: { light: 'cosy', ground: 'wood', weather: 'rain' }, room: { w: 90, d: 5, h: 3, wall: 'pink' }, palette: LAMP.palette,
+    models: { lamp: { size: 1.6, draw: LAMP.draw } }, place: ['lamp -1 -1 20', 'lamp,1,-1', 'ghost 0 0', { id: 'lamp', x: 0, z: 1, scale: 2 }, 'lamp here'], people: { x: 0, z: 1, outfit: 'pyjamas', pose: 'sit' } }));
+  assert.deepEqual(scene.place.map(p => [p.x, p.z, p.turn, p.scale]), [[-1, -1, 20, 1], [1, -1, 0, 1], [0, 1, 0, 2]]);
+  assert.deepEqual([scene.args.light, scene.args.ground, scene.args.world, scene.size], ['warm', 'wood', { art: 'psx', haze: 0.12 }, [24, 3, 5]]);
+  assert.deepEqual([scene.args.actors[0].outfit, scene.args.actors[0].pose], ['work', 'sit']);
+  assert.doesNotThrow(() => validateToolArguments('compose_set', scene.args));
+  assert.doesNotThrow(() => validateToolArguments('compose_set', readScene(sceneExample, { art: 'natural' }).args));
+});
+
+test('the scene keeps a place for each protagonist, turned to the viewer', async () => {
+  const cast = [{ name: 'Dragón', size: 6 }, { name: 'Gato', size: 0.7 }, { name: 'Otro' }];
+  const ask = replies({ palette: LAMP.palette, models: { lamp: { size: 1.6, draw: LAMP.draw } }, place: ['lamp 1 0', 'lamp 6 0'], spots: ['0 0 180 0', { x: 4, z: 1, turn: -90, y: 2 }] });
+  const { spots, place } = await design('set', 'Un castillo', '', ask, cast);
+  assert.match(ask.asked[0][0].brief, /^Un castillo[^]*1\) Dragón, 6 m; 2\) Gato, 0\.7 m/);
+  assert.deepEqual(spots.map(spot => spot && [spot.x, spot.z, spot.turn, spot.y]), [[0, 0, 0, 0], [4, 1, -90, 2], undefined]);
+  assert.deepEqual(place.map(p => p.x), [6]);
+});
+
+test('a scene lives without one of its models, not without most of them', () => {
+  const broken = { size: 1, draw: ['nothing here'] }, lamp = { size: 1.6, draw: LAMP.draw }, notes = [];
+  const base = { palette: LAMP.palette, place: ['lamp 0 0', 'bad 1 1'] };
+  assert.deepEqual(readScene({ ...base, models: { lamp, bad: broken } }, { art: 'natural' }, notes).place.length, 1);
+  assert.match(notes.join(), /bad/);
+  assert.throws(() => readScene({ ...base, models: { lamp, bad: broken, worse: broken } }, { art: 'natural' }));
+  assert.throws(() => readScene({ items: [] }, { art: 'natural' }), /models/);
 });
 
 test('a newcomer stands on free floor, between the scene and the camera', () => {
@@ -85,5 +142,9 @@ test('a newcomer stands on free floor, between the scene and the camera', () => 
   const floor = box(-10, -0.1, -10, 10, 0, 10), tower = box(-1, 0, -1, 1, 5, 1), half = new Vector3(0.5, 1, 0.5);
   const spot = freeSpot(half, [floor, tower], new Vector3(), new Vector3(0, 0, 1));
   assert.ok(spot.z >= 1.5 && Math.abs(spot.x) < 1);
+  // Behind a wall there is floor too, but nobody would see it.
+  const wall = box(-3, 0, 1, 3, 3, 1.4);
+  assert.ok(freeSpot(half, [floor, wall], new Vector3(), new Vector3(0, 0, 1)).z > 1.4);
+  assert.deepEqual(freeSpot(half, [floor, box(1.8, 0, 2.8, 2.2, 0.2, 3.2)], new Vector3(2, 0, 3), new Vector3(0, 0, 1)), { x: 2, z: 3 });
   assert.deepEqual(freeSpot(half, [floor], new Vector3(2, 0, 3), new Vector3(0, 0, 1)), { x: 2, z: 3 });
 });
