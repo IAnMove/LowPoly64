@@ -71,6 +71,8 @@ export function mountKeyBox(slot, target, submit, showModels) {
       if (!active && state.enabled && data.review===state.review && data.profile===state.profile &&
           (data.patch===undefined || data.patch===state.patch)) submit(data.patch);
       if (!active) port1.postMessage({type:'cancel'});
+    } else if (data?.type === 'held' && target.keeper) {
+      submit(data.held===true);
     } else if (data?.type === 'result') {
       active?.finish(data);
     }

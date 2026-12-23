@@ -72,6 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (studio === 'styles') {
     const figure = params.get('figure');
     void window.openStyleStudio({ ...(params.get('style') ? { look: params.get('style') } : {}), ...(figure ? { source: 'figure:' + figure } : {}) }).catch(error => console.error('Style studio', error));
+  } else if (studio === 'ask') {
+    void window.openAsk().catch(error => console.error('Ask panel', error));
   } else if (studio === 'puppets') {
     void window.openPuppetStudio({ puppet: params.get('puppet') }).catch(error => console.error('Puppet studio', error));
   } else if (studio === 'speech') {

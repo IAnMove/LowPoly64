@@ -1,0 +1,43 @@
+// From one sentence to the pieces that have to be built.
+export const KINDS = ['character', 'object', 'scene'];
+const MOST = 4;
+
+export const partsGuide = `You sort one request for a 3D editor into the things that must be built. You do not design them. Return JSON only: {"parts":[{"kind":"character|object|scene","name":"2-4 words","brief":"...","size":1.7,"count":1}]}
+character: one being that should move: person, animal, monster, robot, or a thing with a face. It may have any number of heads, arms, legs, eyes or tails.
+object: one thing without a life of its own: tool, vehicle, building, furniture, plant, food.
+scene: a place with its surroundings, light and weather. At most one.
+Most requests are ONE part. Use more, up to ${MOST}, only when the request names several things that deserve their own model, such as a creature inside a place.
+In a request with a place, its furniture, its plants and ordinary people belong to the scene. Creatures and named protagonists are characters, and the scene brief must leave them out and keep open floor for them.
+brief: say again everything the person asked about that part, in their language, with every number, colour, material, pose and style. Never drop a count such as "three heads". Do not add ideas.
+size: its largest measure in metres in real life. count: how many equal copies, 1 to 4.`;
+
+const words = {
+  character: /^(character|personaje|creature|criatura|monster|monstruo|animal|person|persona|being|actor|robot)/i,
+  scene: /^(scene|escena|place|lugar|set|stage|environment|world|mundo)/i,
+  object: /^(object|objeto|prop|thing|cosa|vehicle|building|item)/i,
+};
+const kindOf = value => KINDS.find(kind => words[kind].test(String(value ?? '').trim()));
+const within = (value, low, high, other) => Number.isFinite(+value) && +value > 0 ? Math.min(high, Math.max(low, +value)) : other;
+
+// Small models wrap, rename and repeat. Whatever arrives, there is always
+// something to build: the sentence as the person wrote it.
+export function readParts(answer, idea) {
+  const list = [answer?.parts ?? answer?.partes ?? answer?.builds ?? answer].flat();
+  const parts = [];
+  for (const row of list) {
+    const kind = kindOf(row?.kind ?? row?.type ?? row?.tipo);
+    if (!kind || parts.length === MOST || (kind === 'scene' && parts.some(p => p.kind === kind))) continue;
+    const text = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+    const brief = text(row.brief ?? row.description).slice(0, 3000) || idea;
+    parts.push({
+      kind, brief,
+      name: (text(row.name) || brief).slice(0, 48),
+      size: within(row.size, 0.1, 40, undefined),
+      count: kind === 'scene' ? 1 : Math.round(within(row.count, 1, MOST, 1)),
+    });
+  }
+  if (!parts.length) return [{ kind: 'object', brief: idea, name: idea.slice(0, 48), count: 1 }];
+  // A single part is the whole request: nothing gets lost on the way.
+  if (parts.length === 1) parts[0].brief = idea;
+  return parts.sort((a, b) => (b.kind === 'scene') - (a.kind === 'scene'));
+}
