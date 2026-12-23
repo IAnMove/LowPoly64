@@ -124,3 +124,25 @@ test('two characters stand apart, keep their own height and the panel shows wher
   expect(shown.some(v => Math.abs(v - far) < 0.06)).toBe(true);
   expect(app.errors).toEqual([]);
 });
+
+test('a puppet style invents a puppet, asks again after a broken card and offers the voice', async ({ page }) => {
+  test.setTimeout(240000);
+  const app = await open(page), { panel, replies, requests, errors, idea, go, status } = app;
+  const card = JSON.parse(readFileSync(new URL('../../src/modules/characters/gothic/ideas-ocaso.json', import.meta.url))).find(c => c.nombre === 'Fray Silencio');
+  await connect(app);
+  await idea.fill('Un verdugo que no habla');
+  await panel.locator('[data-kind=character]').click();
+  await panel.locator('[data-style]').selectOption('marioneta-ocaso');
+  replies.push('{"nombre": ', card);
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 150000 });
+  await expect(panel.locator('[data-cost]')).toContainText('2 peticiones');
+  expect(requests).toHaveLength(2);
+  expect(requests[1].postData()).toContain('Un verdugo que no habla');
+  expect(await page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children[0].userData.character.style)).toBe('marioneta-ocaso');
+  await panel.locator('[data-voice]').click();
+  const studio = page.locator('#character-pieces');
+  await expect(studio).toHaveAttribute('data-shown', 'Fray Silencio', { timeout: 60000 });
+  await expect(studio.locator('[data-export]')).toBeVisible();
+  expect(errors).toEqual([]);
+});

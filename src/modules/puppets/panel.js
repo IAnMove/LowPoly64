@@ -20,7 +20,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   dialog.innerHTML = `<header><h2 id="puppet-studio-title">${lang('Marionetas', 'Puppets')}</h2><button data-close aria-label="${lang('Cerrar', 'Close')}">✕</button></header>
   <div class="pu-body"><section class="pu-stage">
     <div class="pu-view"><canvas tabindex="0" aria-label="${lang('Teatrillo con las marionetas. Arrastra para girarlo.', 'Theatre with the puppets. Drag to turn it.')}"></canvas><p data-says aria-live="polite"></p><p data-status role="status"></p></div>
-    <div class="pu-row"><button data-main data-talk disabled>▶ ${lang('Que hable', 'Make it talk')}</button><button data-behind aria-pressed="false">↻ ${lang('Ver por detrás', 'See from behind')}</button><button data-image disabled>↓ ${lang('Imagen', 'Picture')}</button><button data-video disabled>● ${lang('Grabar vídeo', 'Record video')}</button><button data-full>⛶ ${lang('Pantalla completa', 'Full screen')}</button></div>
+    <div class="pu-row"><button data-main data-talk disabled>▶ ${lang('Que hable', 'Make it talk')}</button><button data-behind aria-pressed="false">↻ ${lang('Ver por detrás', 'See from behind')}</button><button data-image disabled>↓ ${lang('Imagen', 'Picture')}</button><button data-video disabled>● ${lang('Grabar vídeo', 'Record video')}</button><button data-voice disabled>♪ ${lang('Voz y GLB', 'Voice and GLB')}</button><button data-full>⛶ ${lang('Pantalla completa', 'Full screen')}</button></div>
   </section><section class="pu-tools">
     <fieldset><legend>${lang('Crear una marioneta', 'Create a puppet')}</legend>
       <label>${lang('Descríbela en una frase', 'Describe it in one sentence')}<input data-idea maxlength="300" placeholder="${lang('una aspiradora enamorada', 'a vacuum cleaner in love')}"></label>
@@ -78,6 +78,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     for (const [id, b] of buttons) b.setAttribute('aria-pressed', String(id === current));
     for (const s of ['[data-talk]', '[data-image]']) find(s).disabled = !ready;
     find('[data-video]').disabled = !ready || typeof MediaRecorder === 'undefined' || !canvas.captureStream;
+    find('[data-voice]').disabled = !ready || current === 'all';
     find('[data-forget]').disabled = !current?.startsWith('own-');
     find('[data-show]').disabled = !cardOf(current ?? '');
   }
@@ -223,6 +224,13 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   }
   const sizes = new ResizeObserver(() => theatre?.frame());
   if (theatre) { sizes.observe(canvas); handle = requestAnimationFrame(frame); }
+
+  // A recorded voice, the scene and the GLB are in the studio of characters.
+  find('[data-voice]').onclick = () => {
+    const f = CAST.find(c => c.id === current), plan = f ? { cast: f.id, nombre: f.name } : cardOf(current);
+    dialog.close();
+    void window.openCharacterPieces({ plan, style: 'marioneta-espuma', target: null, voice: true });
+  };
 
   // Picture and video
   const save = (blob, extension) => {

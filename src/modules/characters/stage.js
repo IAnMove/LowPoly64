@@ -1,9 +1,9 @@
 // The stage of the studio: one living character, its light and the camera.
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createCharacter } from './api.js';
 import { sala } from './engine/sala.js';
 import { hablar, silabas } from './engine/voz.js';
+import { MOUTH_RATE } from './voices.js';
 
 export function characterStage(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -42,19 +42,23 @@ export function characterStage(canvas) {
   return {
     get who() { return who; },
     get speaking() { return !!speech; },
-    show(plan, style, { keepView = false } = {}) {
-      const next = createCharacter(plan, style);
+    show(next, { keepView = false } = {}) {
       hush();
       clear();
       who = next;
-      who.accion = action;
+      this.act(action);
       scene.add(who.raiz);
       set.estilo(who.f.estilo);
       who.raiz.updateMatrixWorld(true);
       frame(!keepView);
       return who;
     },
-    act(name) { action = name; if (who) who.accion = name; },
+    act(name) {
+      action = name;
+      if (!who) return;
+      who.accion = name;
+      who.hacer?.(name === 'bailar' ? name : null, 1e9);
+    },
     say() {
       hush();
       if (!who) return '';
@@ -64,12 +68,36 @@ export function characterStage(canvas) {
       who.habla = 1;
       return who.f.frase;
     },
+    /** Lip-sync with a recorded voice. Without its sound, only the mouth moves. */
+    sing(mouth, sound) {
+      hush();
+      if (!who) return;
+      const seconds = mouth.length / MOUTH_RATE;
+      let node, clock = () => time;
+      try {
+        audio ??= new AudioContext();
+        void audio.resume();
+        if (sound) {
+          node = audio.createBufferSource();
+          node.buffer = sound;
+          node.connect(audio.destination);
+          node.start();
+          clock = () => audio.state === 'running' ? audio.currentTime : speech.at;
+        }
+      } catch { /* Without sound the mouth still moves. */ }
+      speech = { mouth, seconds, clock, at: node ? audio.currentTime : time, stop: () => { try { node?.stop(); } catch { /* It had ended. */ } } };
+      who.habla = 1;
+    },
     hush,
     frame,
     step(dt) {
       time += dt;
       if (!who) return;
-      if (speech) {
+      if (speech?.mouth) {
+        const at = speech.clock() - speech.at;
+        who.silaba(speech.mouth[Math.floor(at * MOUTH_RATE)] || 0);
+        if (at > speech.seconds + 0.2) hush();
+      } else if (speech) {
         const at = time - speech.at, s = speech.list.find(q => at >= q.t && at < q.t + q.d);
         who.silaba(s ? s.a * (at - s.t < s.d * 0.62 ? 1 : 0.12) : 0);
         if (at > speech.list.total + 0.4) hush();

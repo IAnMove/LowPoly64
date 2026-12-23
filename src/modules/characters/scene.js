@@ -1,7 +1,7 @@
 // A character inside the open scene. It enters as any other animated GLB, so
 // it can be moved, saved, undone and exported. Its plan travels with it, and
 // that is what the studio edits.
-import { Box3, Vector3, WebGLRenderer } from 'three';
+import { Box3, Vector3 } from 'three';
 import { emit } from '../../event-bus.js';
 import { playAnimation } from '../animation/animation.js';
 import { pushAction } from '../shared/undo.js';
@@ -39,14 +39,10 @@ export function characterOf(node = state.selectedMesh) {
   return node ?? null;
 }
 
-export async function addCharacter(plan, { style, position, replace, onProgress, quality } = {}) {
-  const look = styleOf(style, plan), canvas = document.createElement('canvas');
-  const renderer = new WebGLRenderer({ canvas, antialias: false });
-  let baked;
-  try { baked = await bakeCharacter(plan, { style: look, renderer, quality, onProgress }); }
-  finally { renderer.dispose(); renderer.forceContextLoss(); }
+export async function addCharacter(plan, { style, position, replace, voices = [], onProgress, quality } = {}) {
+  const look = styleOf(style, plan), baked = await bakeCharacter(plan, { style: look, quality, voices, onProgress });
   const name = String(plan.nombre || 'Personaje').slice(0, 60);
-  const group = await characterGroup(baked.bytes, { plan: structuredClone(plan), style: look, name });
+  const group = await characterGroup(baked.bytes, { plan: structuredClone(plan), style: look, voices: voices.map(({ name, mouth }) => ({ name, mouth: Array.from(mouth) })), name });
   const old = replace?.parent === state.userObjects ? replace : null;
   if (old) { group.position.copy(old.position); group.quaternion.copy(old.quaternion); group.scale.copy(old.scale); }
   else if (position) group.position.fromArray(position);

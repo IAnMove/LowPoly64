@@ -1,6 +1,7 @@
 // How a character is written in a scene file: its own GLB, packed, its plan and its
 // place. The general snapshot of a GLB would take ten times as much.
 import { isValidAgentId, setRestoredAgentId } from '../agent/agent-object-ids.js';
+import { validVoices } from './voices.js';
 import { MAX_GLB_BYTES, parseGlbGroup } from '../viewport/native-gltf.js';
 
 const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every(v => Number.isFinite(v) && Math.abs(v) <= 10000);
@@ -23,11 +24,11 @@ async function pack(bytes) {
 const unpack = text => through(Uint8Array.from(atob(text), c => c.charCodeAt(0)), new DecompressionStream('gzip'));
 
 /** From the bytes of a character, or from their packed text, to the group that the editor uses. */
-export async function characterGroup(data, { plan, style, name }) {
+export async function characterGroup(data, { plan, style, voices = [], name }) {
   const packed = typeof data === 'string' ? data : await pack(data), bytes = typeof data === 'string' ? await unpack(data) : data;
   const group = await parseGlbGroup(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), name + '.glb');
   group.name = group.userData.name = name;
-  group.userData.character = { plan, style };
+  group.userData.character = { plan, style, ...(voices.length && { voices }) };
   group.userData.characterGlb = { packed, surface: surface(group) };
   return group;
 }
@@ -49,6 +50,7 @@ export const validateCharacterData = data => typeof data.name === 'string'
   && numbers(data.position, 3) && numbers(data.quaternion, 4) && numbers(data.scale, 3)
   && (data.agentId === undefined || isValidAgentId(data.agentId))
   && !!data.character?.plan && typeof data.character.plan === 'object' && typeof data.character.style === 'string'
+  && (data.character.voices === undefined || validVoices(data.character.voices))
   && typeof data.glb === 'string' && data.glb.length < MAX_GLB_BYTES * 1.4 && /^[A-Za-z0-9+/]+={0,2}$/.test(data.glb);
 
 export async function deserializeCharacter(data) {

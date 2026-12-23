@@ -29,7 +29,7 @@ El modelo no escribe geometría. Escribe una ficha JSON corta: forma y tela de l
 
 ## Límites
 
-- No se exportan en GLB: otros programas no conocen estas telas. Tampoco se añaden a la escena.
+- En la escena y en el GLB las telas se convierten en capas y texturas corrientes, y se ven algo más sencillas. **Voz y GLB** abre esa opción, explicada en [Personajes por piezas](personajes-por-piezas.md#voz-y-exportar).
 - Un modelo que ya existe no se convierte en marioneta. La marioneta nace así desde su ficha.
 - La voz es un balbuceo. No pronuncia palabras.
 - Se le dan peor las cosas que quedan detrás del cuerpo, como colas y caparazones, y los objetos cuya forma no se parece a una cabeza.

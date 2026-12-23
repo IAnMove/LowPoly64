@@ -4,6 +4,7 @@ const LUZ = {
   'Dibujo animado': { fondo: [0xa8d4e6, 0x4f8fb4], suelo: 0x7fb4cc, llave: [0xfff0dc, 2.6], cielo: [0xf2faff, 0x9aa8b0, 1.1], c1: [0xffe6c8, 1.8], c2: [0xc8dcff, 1.6], amb: .5, exp: 1 },
   Espuma: { fondo: [0xd9783a, 0x8a3420], suelo: 0xb85a30, llave: [0xffe6c8, 2.7], cielo: [0xffe9d6, 0x8a4a3a, .8], c1: [0xffd0a0, 2.2], c2: [0xa9c8ff, 1.8], amb: .42, exp: 1.02 },
   Cripta: { fondo: [0x27403f, 0x0a1214], suelo: 0x1d2b2b, llave: [0xffdcb8, 2.7], cielo: [0x5c8088, 0x3a2416, .6], c1: [0xa9d6e6, 3.2], c2: [0x6fa8d0, 2.2], amb: .5, exp: 1.12 },
+  Ocaso: { fondo: [0x5a3a2e, 0x140c10], suelo: 0x2c1c1a, llave: [0xffdcb4, 2.8], cielo: [0x8a7280, 0x3a2016, .65], c1: [0xffb070, 2.6], c2: [0x8a9ad0, 2.2], amb: .5, exp: 1.1 },
   Cute: { fondo: [0xffdfe6, 0xf2a9bd], suelo: 0xf6b9c8, llave: [0xfff2e2, 2.3], cielo: [0xffffff, 0xffb8c8, 1.35], c1: [0xffe0c8, 1.4], c2: [0xd8d0ff, 1.4], amb: .55, exp: .98 },
 };
 function entorno(r) {

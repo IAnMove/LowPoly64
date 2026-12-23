@@ -13,6 +13,28 @@ Se puede cambiar cuántas cabezas (1 a 7), ojos por cabeza (0 a 12), brazos (0 a
 
 Para cambiar uno que ya está en la escena, selecciónalo y abre la ventana. El botón pasa a ser **Cambiar en la escena** y conserva su sitio.
 
+## Marionetas
+
+En **Estilo**, la fila **Marionetas** tiene cuatro looks con motor propio: espuma, cripta, ocaso y cute. No se montan por piezas, así que en lugar de contadores tienen un reparto:
+
+- **Ya hechas.** Las 31 de espuma, las 6 de la cripta, las 26 del ocaso (6 a mano y 20 de DeepSeek) y las 8 cute, con el mismo aspecto que en sus páginas.
+- **Cruzar** mezcla la que se ve con otra, e **Inventar otra al azar** hace una nueva. Las de espuma no tienen estas dos opciones.
+- **Crear** le pide al modelo una marioneta nueva en ese look. El número de cabezas o de brazos se dice en la frase.
+
+Los mismos estilos salen en **Pide lo que quieras**.
+
+## Voz y exportar
+
+Sirve para cualquier personaje, por piezas o marioneta. También se llega desde **Voz y GLB** en Marionetas y desde **Ponerle voz y exportar** después de pedir un personaje.
+
+1. Añade uno o varios audios, hasta 12 de 3 minutos. ▶ los prueba con la boca sincronizada.
+2. **Descargar GLB** da un archivo con esqueleto, texturas, las animaciones de siempre y una más por audio, con su nombre. **Para vídeo** lleva todo el pelo y texturas grandes; **Ligero** pesa menos.
+3. En hocuspocus, sube el GLB en 3D Video, elige la animación con el nombre del audio y pon ese audio en la banda sonora, empezando en el mismo segundo.
+
+**Añadir a la escena** también lleva esas animaciones. La escena guarda el movimiento de la boca, no el sonido.
+
+En el GLB descargado, las marionetas miden 1,7 m. En la escena miden 1 m.
+
 ## La ficha
 
 El modelo elige piezas y proporciones por su nombre, sin coordenadas del cuerpo. Lo que no está en las listas lo modela como pieza libre, con formas sencillas. También puede modelar así la cabeza o el cuerpo entero, por ejemplo una tetera.
@@ -28,7 +50,9 @@ La lectura admite sinónimos, plurales, erratas y texto alrededor. La ventana av
 3. `bake/` graba ese personaje actuando 16 animaciones y lo convierte en un GLB corriente, con esqueleto y texturas.
 4. `scene.js` lo pone en la escena y `saved.js` lo guarda con su ficha.
 
-Otros módulos usan solo `api.js`: `characterPrompt`, `readCharacter`, `addCharacter` y `CHARACTER_STYLES`.
+Otros módulos usan solo `api.js`: `CHARACTER_STYLES`, `openStyle` (que da `prompt`, `read` y `create` de cada estilo), `addCharacter` y `bakeCharacter`.
+
+`puppets.js` abre los looks de marioneta: `gothic/` es la cripta y el ocaso, `cute/` las cute y `foam.js` adapta las de `src/modules/puppets/`. `voices.js` convierte un audio en la apertura de la boca, 30 valores por segundo.
 
 `engine/` y `bake/` conservan los nombres en español del taller donde nacieron.
 
@@ -37,4 +61,5 @@ Otros módulos usan solo `api.js`: `characterPrompt`, `readCharacter`, `addChara
 - Añadir uno a la escena tarda unos segundos, porque se graban sus animaciones.
 - Cada personaje ocupa varios megas en la escena guardada.
 - La luz del editor es más plana que la de la ventana, y las telas se ven más sencillas.
-- La voz es un balbuceo.
+- Sin un audio propio, la voz es un balbuceo.
+- hocuspocus no mueve la mandíbula con sus propias voces: hace falta la animación hecha aquí.

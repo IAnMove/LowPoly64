@@ -39,10 +39,10 @@ export const MATERIAS = {
   metal: { arr: .1, por: .35, gri: .1, esc: 0, tej: 0, rug: .38, met: .95, san: 0, color: 0x9a7436 },
 };
 
-export function piel(m, u, defs = {}, { humedo = 0, grano = 1, sangre = 0x8a2a18, dentro = 0x3d0a10, foco, brocado = 0, infla } = {}) {
+export function piel(m, u, defs = {}, { humedo = 0, fino = 0, dibujo = 0, hilo, grano = 1, sangre = 0x8a2a18, dentro = 0x3d0a10, foco, brocado = 0, infla } = {}) {
   const g = new THREE.BufferGeometry(), a = (n, d, t) => g.setAttribute(n, new THREE.BufferAttribute(d, t));
   a('position', m.pos, 3); a('normal', m.nor, 3); a('aCol', m.col, 3); a('aDen', m.den, 1); a('aM1', m.m1, 4); a('aM2', m.m2, 4); a('aEx', m.ex, 3); g.setIndex(new THREE.BufferAttribute(m.idx, 1));
-  const v = { ...u, uRui: { value: texturaRuido() }, uGr: { value: grano }, uSangre: { value: new THREE.Color(sangre) }, uDentro: { value: new THREE.Color(dentro) }, uHum: { value: humedo }, uBro: { value: brocado },
+  const v = { ...u, uRui: { value: texturaRuido() }, uGr: { value: grano }, uSangre: { value: new THREE.Color(sangre) }, uDentro: { value: new THREE.Color(dentro) }, uHum: { value: humedo }, uBro: { value: brocado }, uFino: { value: fino }, uDib: { value: dibujo }, uHilo: { value: hilo === undefined ? new THREE.Vector4(.62, .42, .16, .6) : new THREE.Vector4(...new THREE.Color(hilo).toArray(), .9) },
     uFoco: { value: new THREE.Vector4(...(foco?.p || [0, 0, 0]), foco?.r || .001) }, uFocoC: { value: new THREE.Color(foco?.c || 0).multiplyScalar(foco?.f || 0) }, uInfla: infla?.u || { value: 0 }, uBulto: { value: new THREE.Vector4(...(infla?.p || [0, 0, 0]), infla?.r || .3) } };
   const mat = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 1, clearcoat: humedo * .6, clearcoatRoughness: .3, envMapIntensity: .8 }); mat.defines = { ...mat.defines, ...defs };
   mat.onBeforeCompile = s => {
@@ -54,21 +54,25 @@ export function piel(m, u, defs = {}, { humedo = 0, grano = 1, sangre = 0x8a2a18
       vec3 Q=P,ex=vec3(1.,0.,0.),ey=vec3(0.,1.,0.),ez=vec3(0.,0.,1.); deforma(Q,ex); Q=P; deforma(Q,ey); Q=P; deforma(Q,ez); vB=mat3(normalMatrix*ex,normalMatrix*ey,normalMatrix*ez); deforma(P,objectNormal);`),
     '#include <begin_vertex>', 'vec3 transformed=P;');
     let f = s.fragmentShader; const c = (x, y) => { f = cambia(f, x, y); };
-    c('#include <common>', '#include <common>\n' + TONO + `uniform mediump sampler3D uRui; uniform float uGr,uHum,uBro; uniform vec3 uSangre,uDentro,uFocoC; uniform vec4 uFoco;
+    c('#include <common>', '#include <common>\n' + TONO + `uniform mediump sampler3D uRui; uniform float uGr,uHum,uBro,uFino,uDib; uniform vec4 uHilo; uniform vec3 uSangre,uDentro,uFocoC; uniform vec4 uFoco;
       varying vec3 vCol,vR,vEx; varying float vDen; varying vec4 vM1,vM2; varying mat3 vB;
+      float finura(vec3 p){ vec4 a=texture(uRui,p*vec3(4.2,7.5,4.2)); return (.0052*a.b-.0026*(1.-a.r))*(1.-vM2.x); }
       float relieve(vec3 p){ vec4 a=texture(uRui,p*vec3(.75,1.5,.75)*uGr),b=texture(uRui,p*2.6*uGr+.37),e=texture(uRui,p*.85*uGr+.6);
         return vM1.x*(.026*a.b+.007*b.b)-vM1.y*.006*(1.-b.r)-vM1.z*.018*(1.-smoothstep(0.,.16,e.a))+vM1.w*.02*smoothstep(0.,.55,a.a); }`);
     c('#include <color_fragment>', `vec3 rp=vR; float den=smoothstep(.012,.022,vDen), lejos=clamp(length(fwidth(vR))*60.,0.,1.);
       vec4 n0=texture(uRui,rp*.5+.13), n1=texture(uRui,rp*1.7*uGr); float h0=relieve(rp); const float E=.011;
       vec3 gr=vec3(relieve(rp+vec3(E,0.,0.)),relieve(rp+vec3(0.,E,0.)),relieve(rp+vec3(0.,0.,E)))-h0; gr/=E;
+      if(uFino>0.){ const float F=.0035; float f0=finura(rp); gr+=uFino*(vec3(finura(rp+vec3(F,0.,0.)),finura(rp+vec3(0.,F,0.)),finura(rp+vec3(0.,0.,F)))-f0)/F; }
       float tj=vM2.x; vec2 hi=vec2(atan(rp.x,rp.z)*80.,rp.y*210.); float fv=1.-smoothstep(.35,1.3,max(fwidth(rp.y)*210.,length(fwidth(rp.xz))*210.));
       float tr=sin(hi.x)*sin(hi.y); gr+=tj*fv*.16*vec3(cos(rp.x*210.),cos(hi.y),0.)*.6;
       vec3 co=tono(vCol); float nub=n0.g*.6+n1.g*.4;
       co*=mix(1.,.42+1.12*nub,.8)*(1.+.12*tj*fv*tr); co=mix(co,co*vec3(1.1,.93,.88),(1.-tj)*smoothstep(.5,.62,n0.g)*.5*vM2.w);
       float hueco=vM1.x*(1.-smoothstep(.12,.55,texture(uRui,rp*vec3(.75,1.5,.75)*uGr).b))*.55+vM1.z*(1.-smoothstep(0.,.14,texture(uRui,rp*.85*uGr+.6).a))*.8+vM1.w*(1.-smoothstep(0.,.35,texture(uRui,rp*vec3(.75,1.5,.75)*uGr).a))*.55;
+      if(uFino>0.){ float pe=texture(uRui,rp*2.3+.7).g, li=texture(uRui,rp*vec3(4.2,7.5,4.2)).b; co*=1.-uFino*(1.-tj)*(.38*smoothstep(.56,.64,pe)+.3*(1.-smoothstep(.1,.5,li))); co=mix(co,vec3(dot(co,vec3(.33))),.12*uFino); }
       float ao=mix(.28,1.,vEx.x); co*=(1.-clamp(hueco,0.,.85))*mix(.45,1.,vEx.x); co*=1.+.55*vEx.y*(1.-tj*.5);
       float metal=vM2.z, rugo=vM2.y+.25*(n1.g-.5)+hueco*.2;
-      if(uBro>0.){ vec2 b=vec2(atan(rp.x,rp.z)*5.,rp.y*8.); b.x+=step(.5,fract(b.y*.5))*.5; vec2 k=fract(vec2(b.x,b.y))-.5; float r=length(k*vec2(1.,.8)),an=atan(k.x,k.y); float dib=smoothstep(.03,.0,abs(r-.3-.07*cos(an*4.))-.025)+smoothstep(.03,0.,r-.1-.04*cos(an*6.)); dib*=smoothstep(.36,.5,n1.g+.05)*tj*uBro; co=mix(co,vec3(.62,.42,.16)*(.6+.6*nub),dib); metal=mix(metal,.75,dib); rugo=mix(rugo,.42,dib); }
+      if(uBro>0.){ vec2 b=vec2(atan(rp.x,rp.z)*5.,rp.y*8.); b.x+=step(.5,fract(b.y*.5))*.5; vec2 k=fract(vec2(b.x,b.y))-.5; float r=length(k*vec2(1.,.8)),an=atan(k.x,k.y); float dib=smoothstep(.03,.0,abs(r-.3-.07*cos(an*4.))-.025)+smoothstep(.03,0.,r-.1-.04*cos(an*6.)); if(uDib>.5){ float A=atan(rp.x,rp.z); if(uDib<1.5){ float x=fract(A*3.2+.5)-.5, on=sin(rp.y*15.)*.17; dib=smoothstep(.022,.0,abs(x-on)-.018); vec2 h=vec2(x-on*.2-.24*sign(sin(rp.y*15.)),fract(rp.y*15./6.2832*2.)-.5); dib+=smoothstep(.05,.0,length(h*vec2(1.5,.9))-.16); dib+=smoothstep(.02,0.,abs(abs(x)-.47)-.012); } else { vec2 q=vec2(A*4.5,rp.y*6.5); q=vec2(q.x+q.y,q.x-q.y); vec2 z=abs(fract(q)-.5); float m=max(z.x,z.y); dib=smoothstep(.03,0.,abs(m-.46)-.02)+smoothstep(.03,0.,length(z)-.07)+smoothstep(.025,0.,abs(length(z)-.2)-.012); } dib=min(dib,1.); }
+        dib*=smoothstep(.36,.5,n1.g+.05)*tj*uBro; co=mix(co,uHilo.rgb*(.6+uHilo.a*nub),dib); metal=mix(metal,.75,dib); rugo=mix(rugo,.42,dib); }
       co=mix(co,uDentro*(.35+.9*n1.g)*(1.-.8*smoothstep(.08,.5,vDen)),den); metal*=1.-den; rugo=mix(rugo,.24,den); gr*=1.-.6*den; diffuseColor.rgb=co;`);
     c('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rugo,.08,1.);'); c('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;');
     c('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal), nonPerturbedNormal=normal; vec3 gv=vB*gr; normal=normalize(normal-(gv-dot(gv,normal)*normal)*1.15);');

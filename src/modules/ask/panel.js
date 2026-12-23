@@ -60,12 +60,14 @@ function create() {
       <label data-style-label hidden>${lang('Estilo del personaje', 'Character style')}<select data-style></select></label>
     </div>
     <div class="ask-row"><button data-go>${lang('Crear', 'Create')}</button><button type="button" data-stop hidden>${lang('Parar', 'Stop')}</button></div>
-    <p data-status role="status"></p><ol data-steps></ol><p class="ask-note" data-cost></p>
+    <p data-status role="status"></p><ol data-steps></ol><div class="ask-row"><button type="button" data-voice hidden>${lang('Ponerle voz y exportar', 'Add a voice and export')}</button></div><p class="ask-note" data-cost></p>
   </form>`;
   document.body.append(box);
   const find = s => box.querySelector(s), idea = find('[data-idea]'), go = find('[data-go]'), stop = find('[data-stop]'), status = find('[data-status]'), steps = find('[data-steps]'), cost = find('[data-cost]');
   const url = find('[data-url]'), model = find('[data-model]'), trust = find('[data-trust]'), problem = find('[data-problem]'), link = find('.ask-link');
-  let kind = '', job, timer;
+  const voice = find('[data-voice]');
+  let kind = '', job, timer, speaker;
+  voice.onclick = () => { if (busy()) return; box.close(); void window.openCharacterPieces({ target: speaker, voice: true }); };
 
   // The connection
   function refresh() {
@@ -134,7 +136,7 @@ function create() {
     for (const other of box.querySelectorAll('[data-kind]')) other.setAttribute('aria-pressed', String(other === b));
   };
   void Promise.resolve(characterTools()).then(tools => {
-    for (const { id, name } of tools?.CHARACTER_STYLES ?? []) find('[data-style]').add(new Option(name, id));
+    for (const { id, name, en } of tools?.CHARACTER_STYLES ?? []) find('[data-style]').add(new Option(lang(name, en), id));
     find('[data-style-label]').hidden = !tools;
   }).catch(error => console.warn('Retrovisor characters', error));
   idea.oninput = () => {
@@ -168,6 +170,8 @@ function create() {
     clock();
     refresh();
     let made = 0, failed = 0, last = '';
+    voice.hidden = true;
+    speaker = undefined;
     try {
       let parts;
       if (kind) parts = [{ kind, brief: wish, name: wish.slice(0, 48), count: 1 }];
@@ -192,9 +196,11 @@ function create() {
         rows[i].dataset.state = 'work';
         const say = (step, text) => { doingNow = part.name + ': ' + (text || doing[step]); clock(); };
         try {
-          await buildPart(part, { style: find('[data-style]').value || undefined, look: find('[data-look]').value, signal, say, count, together });
+          const built = await buildPart(part, { style: find('[data-style]').value || undefined, look: find('[data-look]').value, signal, say, count, together });
           rows[i].dataset.state = 'done';
           made++;
+          speaker = built.findLast(group => group?.userData.character) ?? speaker;
+          voice.hidden = !speaker;
         } catch (error) {
           rows[i].dataset.state = 'fail';
           if (signal.aborted || !made && i === parts.length - 1) throw error;
