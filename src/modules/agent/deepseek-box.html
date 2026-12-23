@@ -77,15 +77,27 @@
   // This closure lives only in the opaque frame. Its private port never
   // returns the key, whether entered, remembered, replaced or cleared.
   let port, profile, review, approved, offer, accepted, enabled = false, waiting = false, timer, request, saved = '';
+  // A keeper has no brief of its own. One trusted click keeps the key in this
+  // closure and the editor can then ask for more than one piece per brief. The
+  // key still never leaves the frame, and every request goes to one address.
+  const keeper = target.keeper === true;
+  let told;
+  if (keeper) memory.style.visibility = 'hidden';
   const credential = () => input.value.trim() || saved;
   const validKey = key => target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(key) : /^[\x21-\x7E]{1,2048}$/.test(key);
   function refresh() {
+    if (keeper && port && told!==Boolean(saved)) port.postMessage({type:'held',held:told=Boolean(saved)});
     input.disabled = remember.disabled = Boolean(request) || waiting;
     clear.disabled = input.disabled || !(input.value || saved);
     input.placeholder = saved ? 'Clave lista en esta pestaña' : hint;
     input.classList.toggle('ready',Boolean(saved));
     list.disabled = !target.modelsURL || input.disabled || (!target.local && !credential());
     send.disabled = !enabled || input.disabled || (!target.local && !credential());
+    if (keeper) {
+      send.disabled = input.disabled || !input.value.trim();
+      send.textContent = saved && !input.value ? 'Clave lista' : 'Usar esta clave';
+      return;
+    }
     repair.hidden=!offer || Boolean(review);
     repair.disabled=repair.hidden || send.disabled;
     send.textContent=review?.startsWith('text:sketches:')?'Crear 3 bocetos':
@@ -133,6 +145,7 @@
       input.focus();
       return;
     }
+    if (keeper) return park();
     // Move the key out of the input on the trusted click, even if the
     // parent is still rendering the previous result. One-use keys are
     // cleared by run() or cancel() as soon as the handshake ends.
@@ -227,7 +240,7 @@
       reasoning:reasoning===count(reasoning)?reasoning:null, cached:count(row?.prompt_cache_hit_tokens ?? row?.prompt_tokens_details?.cached_tokens) };
   }
   async function run(message) {
-    if (!waiting || request) return;
+    if (request || (!waiting && !(keeper && (saved || target.local)))) return;
     clearTimeout(timer);
     waiting = false;
     const job = new AbortController();

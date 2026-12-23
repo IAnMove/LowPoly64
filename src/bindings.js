@@ -292,7 +292,9 @@ window.openStyleStudio = async (options = {}) => {
   const [{ openStyleStudio }, { catalogNames }] = await Promise.all([import('./modules/styles/panel.js'), import('./modules/viewport/template-list.js')]);
   return openStyleStudio({ names: catalogNames(), ...options });
 };
+window.openAsk = async (options) => (await import('./modules/ask/panel.js')).openAsk(options);
 window.openPuppetStudio = async (options) => (await import('./modules/puppets/panel.js')).openPuppetStudio(options);
+window.openCharacterPieces = async (options) => (await import('./modules/characters/panel.js')).openCharacterPieces(options);
 window.openObjectStudio = async () => (await import('./modules/objects/object-studio.js')).openObjectStudio();
 window.closeImportModal = async () => {
   const { closeImportModal } = await loadJsonImportTools();
