@@ -3,7 +3,7 @@ import { state } from '../shared/state.js';
 
 // This copies just the rendered 3D canvas, never the surrounding page,
 // panels, input controls, or any of the user's other windows.
-export function captureViewportCanvas(maxWidth, maxHeight, clean=false, camera=state.camera) {
+export function renderViewport(camera, clean=true, screen) {
   // The model needs to inspect the actual design, including selected parts.
   // Keep selection, controls and history intact, even when WebGL throws.
   const helper = state.transformControls?.getHelper();
@@ -23,12 +23,16 @@ export function captureViewportCanvas(maxWidth, maxHeight, clean=false, camera=s
       });
     }
     state.stage.shadows.update(state.stage.lighting, true);
-    retroRender(camera);
+    retroRender(camera,screen);
   } finally {
     for (const [color, highlight] of highlights) color.copy(highlight);
     if (helper) helper.visible = visible;
     for (const guide of guides) guide.visible=true;
   }
+}
+
+export function captureViewportCanvas(maxWidth, maxHeight, clean=false, camera=state.camera) {
+  renderViewport(camera,clean);
   const source = state.renderer.domElement;
   const scale = Math.min(1, maxWidth / source.width, maxHeight / source.height);
   const width = Math.max(1, Math.round(source.width * scale));

@@ -34,7 +34,9 @@ export function startSceneSession(mode, label = 'DeepSeek Flash') {
     deselectAll();
     if (replace) {
       root.clear();
-      restoreSceneSettings({});
+      // Keep the user's output device when a cut or a finish rebuilds
+      // the stage. A loaded project can still supply its own screen.
+      restoreSceneSettings({consoleScreen:originalSettings.consoleScreen});
     }
   };
   swapOut();

@@ -1,9 +1,12 @@
+import { volumeChoice } from './stage-gap.js';
+import { buildChoice } from './build-choice.js';
+import { stageGuide, formGuide, tailoringGuide, wantsDialogue } from './stage-guide.js';
 import { isGameArt } from '../shared/game-art.js';
 import { realmGuide, realmExample } from './realm-guide.js';
 import { portraitWords, portraitChoices } from './portrait-words.js';
 import { direction, portraitGuide, visageBrief } from './art-direction.js';
 import { positionChoices, lineChoices, offsetChoices, dimensionChoices } from './scene-line.js';
-import { innerWallChoice, mountingChoices, sceneRows, themeColors } from './scene-rows.js';
+import { innerWallChoice, mountingChoices, sceneRows, portraitRows, themeColors } from './scene-rows.js';
 import { retroSchemas } from '../retro/contract.js';
 import { validatedPlan } from '../retro/plan-file.js';
 import { assembleDirect, assembleDrawing } from './direct-program.js';
@@ -184,12 +187,17 @@ export function directInstructions(profile,legacyHuman=false,brief='',theme,opti
   if (!Object.hasOwn(instructions,profile)) throw Error('Elige escena, personaje u objeto.');
   const request=direction(profile,brief,theme,options);
   const {human,art,era}=request;
-  if(human)return [common,...portraitGuide(request,paintedPerson,brief)].join('\n');
-  if(profile==='set'&&request.fantasy){
+  if(human){
+    const custom=['psx','dreamcast','n64'].includes(art)||!request.fantasy;
+    return [common,...portraitGuide(request,paintedPerson,brief),...(custom?
+      [tailoringGuide,formGuide,'Use builds and wear to sculpt signature details for this person. Use at most 24 local shapes and 4 attachments. No items, no actors array.']:[])].join('\n');
+  }
+  if(profile==='set'&&request.fantasy&&!wantsDialogue(brief)){
     const sample={...realmExample,era,world:{...realmExample.world,art}};
     if(request.theme)sample.world.theme=request.theme;
     return [common,...realmGuide(request.theme,art),'Syntax only. Invent the scene: '+JSON.stringify(sample)].join('\n');
   }
+  if(profile==='set'&&brief)return [common,stageGuide(request,brief,motionWords.test(brief))].join('\n');
   const guide=brief ? briefGuide(profile,brief) : instructions[profile];
   let sample=brief && profile==='object' && !motionWords.test(brief) ? staticProp : example[profile];
   const look=[];
@@ -216,6 +224,23 @@ function canonical(value, spec, path, edits) {
       mark();return 'none';
     }
     if (spec.enum) {
+      const alias=path.endsWith('/pattern')?{plank:'wood',planks:'wood',stripes:'stripe',bricks:'brick',tiles:'grid'}:
+        path.endsWith('/outfit')?{overall:'overalls',coveralls:'coverall',uniform:'work'}:null;
+      const key=value.trim().toLowerCase();
+      if(alias&&Object.hasOwn(alias,key)&&spec.enum.includes(alias[key])){
+        edits.push(path+' · '+value+' → '+alias[key]);
+        return alias[key];
+      }
+      // Only a unique spelling in a short list of appearance values.
+      // Names, IDs, colours, mounts and shape kinds are never guessed.
+      if(/\/(?:cut|outfit|expression|frame)$/.test(path)&&/^[a-z]{5,19}$/.test(key)&&!spec.enum.includes(key)){
+        const matches=spec.enum.filter(s=>typeof s==='string'&&s.length===key.length-1&&
+          [...key].some((_,i)=>key.slice(0,i)+key.slice(i+1)===s));
+        if(matches.length===1){
+          edits.push(path+' · '+value+' → '+matches[0]);
+          return matches[0];
+        }
+      }
       const match = spec.enum.find(s=>typeof s==='string' && s.toLowerCase()===value.trim().toLowerCase());
       if (match && match!==value) { mark(); return match; }
     }
@@ -235,6 +260,14 @@ function canonical(value, spec, path, edits) {
   const out={...value};
   if(spec.properties===actor||/^\/actors\/\d+$/.test(path)) {
     portraitWords(out,path,edits,actor.features.properties.eyes.enum);
+    if(actor.pose.enum.includes(out.gesture)&&(!out.pose||out.pose==='stand'||out.pose===out.gesture)){
+      out.pose=out.gesture;delete out.gesture;
+      edits.push(path+'/gesture → pose');
+    }
+    if(Array.isArray(out.attach)&&out.attach.some(pin=>pin?.slot==='head'&&pin.fit)&&['cap','beanie','peaked','flat'].includes(out.hat)){
+      out.hat='hair';
+      edits.push(path+'/hat · usar la pieza personalizada');
+    }
     // Standalone display names can have a subtitle. Never rename a
     // referenced scene item, actor or a name containing invalid characters.
     if(!path && typeof out.name==='string' && out.name.length>actor.name.maxLength &&
@@ -287,6 +320,15 @@ function canonical(value, spec, path, edits) {
     edits.push(path+'/expression · gentle → smile');
   }
   if (spec.properties===item) {
+    // The operation and its required parameter must agree. Avoid guessing
+    // colours or replacing a known shape with a different one.
+    if(typeof out.kind==='string'&&!item.kind.enum.includes(out.kind)&&/^[a-zA-Z]+$/.test(out.kind)){
+      const implied=out.of&&!out.size?'copy':out.roofShape&&out.size?'roof':null;
+      if(implied){
+        edits.push(path+'/kind · '+out.kind+' → '+implied);
+        out.kind=implied;
+      }
+    }
     move('type','kind');
     move('name','label');
     // Keep the entire item and its authored dimensions. Only translate
@@ -302,8 +344,27 @@ function canonical(value, spec, path, edits) {
         edits.push(path+'/kind · '+kind+' → box');
       }
     }
+    if(out.kind==='rosette'&&out.size===undefined&&Number.isFinite(out.radius)&&out.radius>0&&out.radius<=55&&
+        Number.isFinite(out.depth)&&out.depth>0&&out.height===undefined&&out.width===undefined){
+      out.size=[out.radius*2,out.radius*2,out.depth];
+      delete out.radius;
+      delete out.depth;
+      edits.push(path+'/size · diámetro y fondo del rosetón');
+    }
+    if(out.kind==='coil'&&!out.size&&out.radius>out.thickness&&out.radius<=3&&out.thickness>=.004&&
+        !out.profile&&out.turns==null){
+      out.size=[out.radius*2,out.thickness*2,out.radius*2];
+      out.radius=out.thickness;
+      delete out.thickness;
+      edits.push(path+'/size · convertir radio exterior y grosor en espiral');
+    }
     // A cabin already includes a gabled roof. Large round solids use
     // their equivalent explicit dimensions and the usual size limits.
+    if(out.kind==='crag'&&!out.size&&Number.isFinite(out.scale)&&out.scale>5&&out.scale<=27.5){
+      out.size=[4,3,4].map(n=>n*out.scale);
+      delete out.scale;
+      edits.push(path+'/scale → size');
+    }
     if(out.kind==='cabin' && out.roofShape==='gable') {
       delete out.roofShape;
       edits.push(path+'/roofShape · tejado a dos aguas integrado');
@@ -328,11 +389,20 @@ function canonical(value, spec, path, edits) {
       out.kind='slab';
       edits.push(path+'/kind · losa de pavimento');
     }
-    const surfaces={wood:'timber',brass:'metal',iron:'metal',steel:'metal',cloth:'canvas'};
+    const surfaces={wood:'timber',brass:'metal',iron:'metal',steel:'metal',cloth:'canvas',rubber:'leather'};
     const material=typeof out.material==='string'?out.material.toLowerCase():'';
     if (Object.hasOwn(surfaces,material)) {
       out.material=surfaces[material];
       edits.push(path+'/material · '+material+' → '+out.material);
+    }
+    if(out.material==='brick'&&(!out.finish||!out.finish.pattern||out.finish.pattern==='brick')){
+      out.material='stone';
+      out.finish={...out.finish,pattern:'brick'};
+      edits.push(path+'/material · textura de ladrillo');
+    }
+    if(out.kind==='box'&&out.panel==='vent'&&out.finish?.pattern==='vent'){
+      out.finish={...out.finish,pattern:'stripe'};
+      edits.push(path+'/finish/pattern · lamas de ventilación');
     }
     if (out.material==='tiles' && out.finish?.pattern==='tiles') {
       out.finish={...out.finish,pattern:'grid'};
@@ -419,6 +489,11 @@ export function sceneChoices(source) {
       try{prepareDirect('set',input);}catch{return;}
       options.push({to,input,action:'scene'});
     }
+    const candidate=buildChoice(args);
+    if(candidate)propose({builds:candidate.builds},candidate.to);
+    const proxy=volumeChoice(args);
+    if(proxy&&!options.length)propose(candidate?{items:proxy.items,builds:candidate.builds}:{items:proxy.items},
+      [proxy.to,candidate?.to].filter(Boolean).join(' · '));
     // Character fields may have been placed beside the cast instead of
     // inside it. A shallow merge would leave the unwanted fields in place.
     for(const {input,to} of portraitChoices(args)){
@@ -470,7 +545,7 @@ export function sceneChoices(source) {
         filter(({o})=>o&&!o.def&&o.label===args.hero);
       if(entries.length>=2&&entries.length<=4)for(const {o,index} of entries)
         propose({hero:index},'Enfocar '+args.hero+' · '+o.kind+' '+(index+1));
-      if(!entries.length&&args.camera?.length===6)
+      if((!entries.length||entries.length>4)&&args.camera?.length===6)
         propose({hero:undefined},'Usar la cámara sin enfocar «'+args.hero+'»');
     }
     return options.length?options:undefined;
@@ -488,7 +563,7 @@ export function sceneChoices(source) {
   if(new Set(choices.map(c=>c.to)).size===choices.length) return choices;
 }
 
-export function prepareDirect(profile, input, edits=[], {free=false,art,technique}={}) {
+export function prepareDirect(profile, input, edits=[], {free=false,art,technique,brief=''}={}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Se esperaba un objeto JSON.');
   if(free && !Object.hasOwn(input,'draw'))
     throw Error('Desde cero requiere name y draw. La paleta es opcional. No se admiten plantillas, personajes de catálogo ni programas en este modo.');
@@ -507,10 +582,10 @@ export function prepareDirect(profile, input, edits=[], {free=false,art,techniqu
   const source = Object.hasOwn(input,'command') ? input : {command,args:input};
   if (source.command!==command) throw Error('El tipo de plano no coincide con tu elección.');
   const fields=[];
-  let request=profile==='set'?sceneRows(source.args,fields):source.args;
+  let request=profile==='set'?sceneRows(source.args,fields,brief):portraitRows(source.args,fields);
   // A small model may put the graphics label in the rig field.
   const era=typeof request?.era==='string' ? request.era.toLowerCase().replace(/^ps2\+$/,'ps2plus') : '';
-  if (isGameArt(era) && (request.world===undefined ||
+  if ((isGameArt(era)||era==='dreamcast') && (request.world===undefined ||
       (request.world && typeof request.world==='object' && !Array.isArray(request.world) &&
        (!Object.hasOwn(request.world,'art') || request.world.art===era)))) {
     request={...request,era:'ps2',world:{...request.world,art:era}};

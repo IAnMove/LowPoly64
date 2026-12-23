@@ -35,7 +35,8 @@ function ribbon(curve,width,axis,low,quality){
 }
 
 export function paintCut(k,a,hair,w){
-  const cut=a.cut??'short',hat=a.hat&&a.hat!=='hair',low=a.detail===false;
+  const cut=a.cut??'short',low=a.detail===false;
+  const hat=(a.hat&&a.hat!=='hair')||a.attach?.some(pin=>pin.fit&&pin.slot==='head');
   const quality=low?0:k.map.detail??0;
   if(cut==='buzz'||a.hat==='scarf')return;
   const long=cut==='long'||cut==='bob',swept=cut==='swept',sidecut=cut==='curls';

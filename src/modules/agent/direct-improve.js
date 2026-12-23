@@ -1,4 +1,5 @@
 import { finishPicker, realmPicker, shotPicker, surfaceLabels, staged, withShot, withFinish, withHorizon, withRealm } from './direct-appearance.js';
+import { conversationControls, mountConversation } from './conversation-panel.js';
 import { availableFolds, wantsMotion } from './direct-motion.js';
 import { worldDefaults } from '../retro/realms.js';
 import { footingProposal, postProposal } from './scene-footing.js';
@@ -6,7 +7,7 @@ import { joinable } from './direct-join.js';
 import { joinControls, mountJoin } from './direct-join-panel.js';
 import { focusPicker, mountPoint, pointControls } from './direct-focus.js';
 import { state } from '../shared/state.js';
-import { historyCursor, undo } from '../shared/undo.js';
+import { historyCursor, undoContent } from '../shared/undo.js';
 import { sceneSettings } from '../viewport/scene-settings.js';
 import { comparisonFrame } from '../viewport/scene-review.js';
 import { previewForReview } from '../viewport/viewport-shot.js';
@@ -38,6 +39,7 @@ export const previewControls = `
 export const reviewButtons = `
   <div class="ai-support-choices" hidden></div>
   <section class="ai-revision" hidden>
+    ${conversationControls}
     ${shotPicker}
     ${finishPicker}
     ${realmPicker}
@@ -62,6 +64,7 @@ export const reviewButtons = `
       <div class="ai-key-info"><span>Antes</span><span>Después</span></div>
     </dialog>
     <div class="ai-review-actions">
+      <button type="button" data-camera-film aria-haspopup="dialog">Filmar cámara</button>
       <button type="button" data-improve>Mejorar</button>
       <button type="button" data-join hidden>Unir piezas</button>
       <button type="button" data-revert-review hidden>Volver al anterior</button>
@@ -102,6 +105,13 @@ export function mountReview(el, refresh, restore, replay, connect) {
   }
   const motion=el('[data-motion-only]'), motionNote=el('[data-motion-note]');
   const horizon=el('[data-scenery]'),shots=el('.ai-shots');
+  const conversation=mountConversation(el,switchLocal);
+  const cameraButton=el('[data-camera-film]');
+  cameraButton.onclick=async()=>{
+    const {openCameraPanel}=await import('../viewport/camera-panel.js');
+    if(!active()||!ready||result.hidden||cameraButton.hidden)return;
+    openCameraPanel(last?.plan.args?.world?.art??last?.plan.design?.finish);
+  };
   const angles=shots.querySelectorAll('[data-actor-shot],[data-scene-shot]');
   const worlds=el('.ai-realms'), realms=worlds.querySelectorAll('[data-realm]'), resetWorld=el('[data-restore-world]');
   const strip=el('.ai-finishes'), finishes=strip.querySelectorAll('[data-finish],[data-look]');
@@ -126,7 +136,7 @@ export function mountReview(el, refresh, restore, replay, connect) {
   el('[data-close-compare]').onclick=clearZoom;
   dialog.onclose=()=>{ if (!dialog.open) clearZoom(); };
   let last, previous, preview, profile, ready=false;
-  const active=()=>Boolean(last && last.profile===profile && last.cursor && last.cursor===historyCursor());
+  const active=()=>Boolean(last && last.profile===profile && last.cursor && last.cursor===historyCursor(true));
 
   const join=el('[data-join]');
   const footing=el('[data-footing]'), place=el('[data-place-on-floor]');
@@ -312,7 +322,7 @@ export function mountReview(el, refresh, restore, replay, connect) {
   revert.onclick=()=>{
     if (!active() || !previous || !ready || preview) return;
     const saved=previous;
-    undo();
+    undoContent();
     last=saved;
     status.textContent='';
     forgetComparison();
@@ -349,6 +359,9 @@ export function mountReview(el, refresh, restore, replay, connect) {
       if (preview && (!mounted || !active())) close();
       result.hidden=!mounted || running || !active() || Boolean(preview);
       if (result.hidden && dialog.open) clearZoom();
+      conversation(last?.plan,ready&&!result.hidden);
+      cameraButton.disabled=!ready;
+      cameraButton.hidden=Boolean(last?.plan.args?.dialogue);
       sample.hidden=!last?.trial?.review || Boolean(last.plan.localVariant);
       if (!sample.hidden) sample.textContent=last.trial.review.motion ?
         'Ver animación de Flash · 0 tokens' : 'Ver revisión guardada de Flash · 0 tokens';
@@ -359,7 +372,7 @@ export function mountReview(el, refresh, restore, replay, connect) {
         shots.setAttribute('aria-label',solo?'Encuadre del personaje':'Encuadre de la escena');
         for(const button of angles){
           const key=solo?button.dataset.actorShot:button.dataset.sceneShot;
-          button.hidden=!key;
+          button.hidden=!key||['duo','first','second'].includes(key)&&!args.dialogue;
           button.disabled=!ready||!key||key==='cast'&&!args.actors?.length;
           button.setAttribute('aria-pressed',String(key===(solo?args.shot??'bust':args.framing??'plan')));
         }
@@ -419,7 +432,7 @@ export function mountReview(el, refresh, restore, replay, connect) {
         } catch { status.textContent='La mejora está lista. Abre la escena para verla.'; }
       }
       const initial=view?.appearance?view.base.initial:plan.args;
-      last={profile,plan,source:reviewSource(plan),brief,edits,trial,cursor:historyCursor(),initial};
+      last={profile,plan,source:reviewSource(plan),brief,edits,trial,cursor:historyCursor(true),initial};
     },
   };
 }

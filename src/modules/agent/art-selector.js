@@ -17,18 +17,22 @@ export function artSelector(el,clearSource,changed,personal=false){
   else if(personal)technique.value='paint';
   // A local device opens on a blank brief. Respect explicit links to
   // recordings and the user's choice for the rest of the tab.
-  if(!params.has('libre')&&!['demo','reto','asset','trial'].some(key=>params.has(key))){
-    free=personal;
-    try{
-      const previous=sessionStorage.getItem(store);
-      if(previous==='draw'||previous==='workshop')free=previous==='draw';
-    }catch{/* The page still works in private mode. */}
+  const automatic=!params.has('libre')&&!['demo','reto','asset','trial'].some(key=>params.has(key));
+  let manual;
+  if(automatic)try{
+    const previous=sessionStorage.getItem(store);
+    if(previous==='draw'||previous==='workshop')manual=previous==='draw';
+  }catch{/* The page still works in private mode. */}
+  // New scenes open in the director. An explicit choice of how to draw
+  // stays in force across profiles, including on local devices.
+  function preference(profile){
+    return manual??(profile!=='set'&&personal);
   }
   function select(next,remember=false){
-    if(free===next)return;
+    const was=free;
     free=next;
     if(remember){
-      // A single UI preference. No provider, prompt, result or key.
+      manual=free;
       try{sessionStorage.setItem(store,free?'draw':'workshop');}catch{/* tab only */}
       if(params.has('libre')){
         const url=new URL(location.href);
@@ -36,7 +40,7 @@ export function artSelector(el,clearSource,changed,personal=false){
         history.replaceState(history.state,'',url);
       }
     }
-    clearSource();changed();
+    if(free!==was){clearSource();changed();}
   }
   draw.onclick=()=>select(true,true);
   workshop.onclick=()=>select(false,true);
@@ -50,16 +54,18 @@ export function artSelector(el,clearSource,changed,personal=false){
   function refresh(){
     const {human,fantasy,art:look,theme:key}=direction(mode,el('#ai-brief').value,themeId(),options());
     const set=mode==='set';
+    workshop.textContent=set?'Escena dirigida':mode==='actor'?'Cuerpo y piezas':'Taller y catálogo';
     if(!root.hidden){
       const cover=el('.ai-cover p');
       cover.textContent=free?'El modelo dibuja la geometría · Sin plantillas':
-        human?'Cuerpo parametrizado · Rasgos y vestuario':
-        set?'Taller y catálogo · Escena por componentes':
+        human?'Cuerpo ajustable · Rasgos, ropa y accesorios hechos por piezas':
+        set?'Escena 3D · Objetos inventados, reparto y cámara':
         'Taller y catálogo · Piezas y componentes';
       const prompt=el('#ai-brief');
       if(free)prompt.placeholder=mode==='actor'?'Una exploradora alada a punto de saltar, una rodilla alta y la capa al viento…':
         set?'Un astillero al borde de un glaciar, con un barco varado y una pasarela rota…':
         'Una lámpara plegable de cobre con un reflector en forma de hoja…';
+      else if(set)prompt.placeholder='Dos personas conversan en un taller de relojes al anochecer, estilo PSX…';
     }
     draw.setAttribute('aria-pressed',String(free));
     workshop.setAttribute('aria-pressed',String(!free));
@@ -68,9 +74,9 @@ export function artSelector(el,clearSource,changed,personal=false){
     visible(body,!free&&mode==='actor');
     visible(theme,!free&&(set||human));
     const kind=mode==='actor'?(human?'Humano editable':'Por piezas'):'';
-    const name=({psx:'PS1',ps2:'PS2',ps2plus:'PS2+',ps3:'PS3'})[look]??'';
+    const name=({psx:'PSX',n64:'N64',dreamcast:'Dreamcast',ps2:'PS2',ps2plus:'PS2+',ps3:'PS3'})[look]??'';
     const detail=realms[key]?.hint??(fantasy?'El modelo elegirá la paleta.':set?
-      'Elige una paleta o deja que la IA decida.':
+      'Indica quién sale, qué hace y dónde.':
       human?'Puedes variar la cara, el pelo y la ropa.':'Piezas libres para cualquier silueta.');
     root.dataset.selected=key??'';
     const effect=look==='ps3'?'Relieve, metal y reflejos en el GLB.':look==='ps2plus'?
@@ -104,6 +110,7 @@ export function artSelector(el,clearSource,changed,personal=false){
       root.hidden=!show;
       if(profile!==mode){
         mode=profile;
+        if(automatic)free=preference(mode);
         const state=settings.get(mode);
         theme.value=state?.theme??'';
         body.value=state?.body??'';

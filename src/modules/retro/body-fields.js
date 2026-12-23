@@ -2,7 +2,15 @@
 // imports so the provider sees the same choices as the browser.
 const pick=(...values)=>({type:'string',enum:values});
 const range=(minimum,maximum)=>({type:'number',minimum,maximum});
+const bandPositions={type:'array',minItems:1,maxItems:3,uniqueItems:true,items:range(.1,.9)};
 export const bodyFields={
+  anatomy:{type:'object',additionalProperties:false,minProperties:1,
+    properties:Object.fromEntries(['shoulders','waist','hips','depth','thickness'].map(key=>[key,range(.8,1.2)])),
+    description:'Continuous local multipliers for shoulder span, waist, hips, body depth and limb thickness.'},
+  bands:{type:'object',additionalProperties:false,minProperties:1,
+    properties:{color:{type:'string',pattern:'^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'},width:range(.01,.09),
+      torso:bandPositions,sleeves:bandPositions,legs:bandPositions},
+    description:'Fitted garment stripes. Positions from bottom to top, on the torso, forearms or lower legs. Width in metres.'},
   frame:pick('regular','slim','athletic','broad','curvy','lanky','compact'),
   jaw:pick('round','square','narrow','long'),
   skin:pick('light','warm','olive','brown','deep'),

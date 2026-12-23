@@ -1,20 +1,28 @@
-import { consoleEra, gameLooks } from '../shared/game-art.js';
+import { consoleEra, gameLooks, classicLooks } from '../shared/game-art.js';
 import { horizonNames } from '../retro/world-spec.js';
 import { realms, realmNames, setRealm } from '../retro/realms.js';
 import { workshopProgram } from '../objects/finish-program.js';
 import { FINISHES } from '../objects/object-schema.js';
 
+// The labels are UI-only. The responses are lazy-loaded on request and
+// never included in the instructions sent to a model.
+export const shotTrials={
+  set:{watch:'Parque Norte · Guion PSX',platform:'Agentes en el andén · PSX',glassworks:'Taller de vidrio · N64',
+    beacon:'El faro · Dreamcast · 2 peticiones',brigade:'Bomberos · Otra toma PSX'},
+  actor:{diver:'Buceadora · Dreamcast'},
+};
 export const realmTrials={abbey:'Abadía en ruinas',apothecary:'Botica nocturna',shrine:'Santuario del lago',scribe:'La escriba',ferryman:'El barquero'};
 export const stageTrials={market:'Flores malditas · PS2'};
 export const sceneTrials={...realmTrials,...stageTrials};
 export const portraitTrials={queen:'Reina exiliada · PS2',cartographer:'Cartógrafa · PS2',keeper:'Barquero · PS2',
   ysolde:'Ysolde · PS2',marsh:'Custodio del pantano · PS2'};
 export const shotNames={portrait:'Retrato',bust:'Medio',full:'Entero'};
-const frames={plan:'Inicial',wide:'Conjunto',cast:'Reparto'};
+const frames={plan:'Inicial',wide:'Conjunto',cast:'Reparto',duo:'Diálogo',first:'Plano A',second:'Plano B'};
 export function withShot(plan,shot){
   if(plan.command==='compose_set'){
     if(!Object.hasOwn(frames,shot)||(plan.args.framing??'plan')===shot||
-      shot==='cast'&&!plan.args.actors?.length)return plan;
+      shot==='cast'&&!plan.args.actors?.length||
+      ['duo','first','second'].includes(shot)&&!plan.args.dialogue)return plan;
     const args={...plan.args};
     if(shot==='plan')delete args.framing;
     else args.framing=shot;
@@ -28,11 +36,11 @@ export const shotPicker='<div class="ai-shots" role="group" aria-label="Encuadre
   Object.entries(frames).map(([id,title])=>'<button type="button" data-scene-shot="'+id+'" aria-pressed="false" hidden>'+title+'</button>').join('')+
   '</div>';
 export const paintTrials={fox:'actor',explorer:'actor',stall:'set',harbor:'set',camera:'object',camper:'object'};
-export const surfaceLabels={...shotNames,...frames,...horizonNames,...Object.fromEntries(realmNames.map(k=>[k,realms[k].title])),original:'Ambiente inicial',footing:'Apoyo en el suelo',posts:'Postes para piezas elevadas',
-  raw:'Antes del ajuste',rawBare:'Antes del ajuste y sin tinta',bare:'Sin tinta',fitted:'Con ajustes',detail:'Gráficos locales',plain:'Liso',psx:'PSX',ps2:'PS2',ps2plus:'PS2+',ps3:'PS3',story:'Fábula',worn:'Pátina',
+export const surfaceLabels={script:'Guion del diálogo',...shotNames,...frames,...horizonNames,...Object.fromEntries(realmNames.map(k=>[k,realms[k].title])),original:'Ambiente inicial',footing:'Apoyo en el suelo',posts:'Postes para piezas elevadas',
+  raw:'Antes del ajuste',rawBare:'Antes del ajuste y sin tinta',bare:'Sin tinta',fitted:'Con ajustes',detail:'Gráficos locales',plain:'Liso',psx:'PSX',n64:'N64',dreamcast:'Dreamcast',ps2:'PS2',ps2plus:'PS2+',ps3:'PS3',story:'Fábula',worn:'Pátina',
   natural:'Natural',cel:'Anime',ink:'Cómic',wash:'Aguada',noir:'Noir'};
 export const staged=plan=>['compose_set','design_actor'].includes(plan?.command);
-const sceneLooks=['natural','psx','ps2',...gameLooks,'cel','ink','wash','noir'];
+const sceneLooks=[...classicLooks,'natural','ps2',...gameLooks,'cel','ink','wash','noir'];
 const hints={
   natural:'Texturas naturales de la consola elegida',
   cel:'Sombras en planos de color y personajes de anime',
@@ -41,6 +49,8 @@ const hints={
   noir:'Grabado azul noche con luces marfil y toques de rojo',
   plain:'Colores originales sin texturas automáticas',
   psx:'Píxeles nítidos, sombras de contacto y luces pintadas',
+  n64:'Paleta de cartucho, colores suaves y texturas filtradas',
+  dreamcast:'Texturas limpias, luces satinadas y sombras de color',
   ps2:'Pelo en mechones, rostros pintados, mapas detallados y luz suave',
   ps2plus:'Curvas suaves, pintura con más detalle y luces cálidas',
   ps3:'Más geometría, materiales con relieve y reflejos según la superficie',
@@ -53,7 +63,7 @@ const finishButtons=(choices,action)=>choices.map(id=>
   '<i aria-hidden="true"></i>'+surfaceLabels[id]+'</button>').join('');
 export const finishPicker='<div class="ai-finishes" role="group" aria-label="Acabado del modelo" hidden>'+
   '<div>Acabado <span>En tu equipo · 0 tokens</span></div>'+
-  finishButtons(['psx','ps2',...gameLooks,'plain','story','worn'],'finish')+finishButtons(sceneLooks,'look')+'</div>';
+  finishButtons([...classicLooks,'ps2',...gameLooks,'plain','story','worn'],'finish')+finishButtons(sceneLooks,'look')+'</div>';
 
 export const realmPicker='<div class="ai-realms" role="group" aria-label="Ambientación local" hidden>'+
   '<div>Ambientación <button type="button" data-restore-world>Recuperar inicial</button></div>'+
@@ -81,7 +91,8 @@ export const realmPrompt='<div class="ai-realm-brief" hidden>'+
   '<label for="ai-actor-mode">Construcción</label><select id="ai-actor-mode">'+
     '<option value="">Según tu idea</option><option value="portrait">Humano editable</option><option value="parts">Por piezas</option></select>'+
   '<label for="ai-console">Gráficos</label><select id="ai-console" aria-describedby="ai-theme-hint">'+
-    '<option value="">Según tu idea</option><option value="psx">PS1 · PSX</option><option value="ps2">PS2 · Pintado</option>'+
+    '<option value="">Según tu idea</option><option value="psx">PS1 · PSX</option><option value="n64">Nintendo 64</option>'+
+    '<option value="dreamcast">Dreamcast</option><option value="ps2">PS2 · Pintado</option>'+
     '<option value="ps2plus">PS2+ · Ilustrado</option><option value="ps3">PS3 · Materiales PBR</option></select>'+
   '<label for="ai-scene-theme">Ambientación</label><select id="ai-scene-theme" aria-describedby="ai-theme-hint">'+
     '<option value="">Según tu idea</option>'+

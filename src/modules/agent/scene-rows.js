@@ -1,3 +1,4 @@
+import { expandBuilds, staging } from './stage-builds.js';
 import { sceneLine } from './scene-line.js';
 import { primitiveSize, checkSolid, validProfileNumbers } from '../retro/solid-fields.js';
 import { realmKinds } from '../retro/realm-fields.js';
@@ -166,9 +167,29 @@ function placeCast(out,edits){
 
 // Positional rows are an input-only abbreviation. All material, size, number,
 // copy and contact checks still run against the public scene contract.
-export function sceneRows(source,edits=[]){
+function numericRows(items,edits){
+  const rows=[];
+  for(const [i,input] of items.entries()){
+    const row=typeof input==='string'?sceneLine(input,i,edits):input;
+    const value=Array.isArray(row)?rowAt(row,i,rows,edits):row;
+    if(Array.isArray(row)&&value.kind==='box'&&value.bevel>0&&value.size&&
+       value.bevel<=Math.min(...value.size)&&value.bevel>Math.min(...value.size)/2){
+      value.bevel=Math.min(...value.size)/2;
+      edits.push('/items/'+i+'/bevel · ajustar al grosor');
+    }
+    rows.push(value);
+  }
+  return rows;
+}
+
+export function portraitRows(source,edits=[]){
+  const out=expandBuilds(source,edits,true);
+  return Array.isArray(out?.parts)?{...out,parts:numericRows(out.parts,edits)}:out;
+}
+
+export function sceneRows(source,edits=[],brief=''){
   if(!object(source))return source;
-  const out={...source};
+  const out=expandBuilds(source,edits);
   // A heading copied out of the world block may be unambiguous. Never
   // replace a nested setting or accept an unknown field, even on repair.
   if(object(out.world)){
@@ -197,13 +218,14 @@ export function sceneRows(source,edits=[]){
     edits.push('/'+key+' → /items · '+rows.length);
   }
   if(out.items.length>80)throw Error('Usa como máximo 80 filas en /items.');
-  const rows=[];
-  for(const [i,input] of out.items.entries()){
-    const row=typeof input==='string'?sceneLine(input,i,edits):input;
-    rows.push(Array.isArray(row)?rowAt(row,i,rows,edits):row);
-  }
-  out.items=rows;
+  out.items=numericRows(out.items,edits);
   placeCast(out,edits);
+  staging(out,edits,brief);
+  if(source.builds&&!out.camera&&!out.framing&&!out.dialogue&&!out.slide&&!out.swing&&
+     out.hero===undefined&&Array.isArray(out.actors)&&out.actors.length>0&&out.actors.length<=4){
+    out.framing='cast';
+    edits.push('/framing · encuadre del reparto');
+  }
   return out;
 }
 

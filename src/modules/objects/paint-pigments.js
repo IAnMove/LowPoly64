@@ -61,7 +61,15 @@ export function pigment(color,finish,kind,explicit=false) {
     mix(base,hi,.63),hi,mix(hi,white,.6),[255,252,238],
     mix(base,old?[171,92,42]:[255,203,103],story ? .88 : .7),
     mix(ink,old?[62,121,110]:[87,143,201],story ? .61 : .37)];
-  if (finish==='ps2plus') {
+  if(finish==='n64'){
+    for(let i=0;i<16;i++){
+      const c=ramp[i],l=luma(c);
+      ramp[i]=c.map((v,j)=>8*Math.round((l+1.12*(v-l)+[8,10,15][j]*(1-l/255))/8));
+    }
+  }else if(finish==='dreamcast'){
+    for(let i=0;i<7;i++)ramp[i]=mix(ramp[i],[23,49,102],.22*(1-i/7));
+    for(let i=8;i<14;i++)ramp[i]=mix(ramp[i],[255,245,219],(i-7)*.055);
+  }else if (finish==='ps2plus') {
     // Deeper violet folds and warm rim light keep saturated shapes legible.
     for(let i=0;i<7;i++) ramp[i]=mix(ramp[i],[20,12,44],.31*(1-i/7));
     for(let i=8;i<13;i++) ramp[i]=mix(ramp[i],[255,227,161],(i-7)*.043);

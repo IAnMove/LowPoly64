@@ -95,8 +95,9 @@
 #scene-art input[type=range] { width:44%; margin-left:auto; }
 #scene-art input { accent-color:#ffcc00; }
 #scene-art select { background:#101217; color:white; border:1px solid #50515d; font:12px system-ui; padding:4px; }
-#scene-review, #scene-repair { font:700 12px system-ui; border:1px solid #508b89; color:#85e6d9; padding:8px; width:100%; background:#162b30; cursor:pointer; }
-#scene-review:hover { background:#26474b; }
+#scene-camera-film { margin-bottom:6px; }
+#scene-camera-film, #scene-review, #scene-repair { font:700 12px system-ui; border:1px solid #508b89; color:#85e6d9; padding:8px; width:100%; background:#162b30; cursor:pointer; }
+#scene-camera-film:hover, #scene-review:hover { background:#26474b; }
 #scene-repair { background:#ffcc00; color:#1e1b14; border-color:#ffcc00; }
 #scene-report:not(:empty) { margin-top:10px; font:12px/1.4 system-ui; color:#dadde7; }
 #scene-report p { margin:6px 0; }

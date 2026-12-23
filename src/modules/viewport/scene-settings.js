@@ -1,5 +1,6 @@
 import { state } from '../shared/state.js';
 import { pushAction } from '../shared/undo.js';
+import { readScreen } from './console-screen.js';
 import { validateToolArguments } from '../agent/tool-validation.js';
 import { applySky, defaultLighting, makeLights } from './scene-lighting.js';
 import { addWorldEffects } from '../retro/world-effects.js';
@@ -9,7 +10,7 @@ import { emit } from '../../event-bus.js';
 export function initSceneSettings(lights, guides) {
   state.stage = {
     lights, guides, originalFog: state.scene.fog, originalSky: state.scene.background,
-    lighting: null, rig: null, cameraSet: false, initialView: view(),
+    lighting: null, rig: null, cameraSet: false, initialView: view(), consoleScreen:'native',
     shadows: createContactShadows(state.scene, state.userObjects),
   };
 }
@@ -107,10 +108,23 @@ export function applySceneRepairs({ moves, lighting, camera }, syncUi) {
   pushAction({ type: 'Scene review', undo: () => apply(false), redo: () => apply(true) });
 }
 
+function setScreen(screen){
+  state.stage.consoleScreen=screen;
+  emit('scene:screen',screen);
+}
+
+export function editScreen(value){
+  const before=state.stage.consoleScreen??'native',after=readScreen(value);
+  if(before===after)return;
+  setScreen(after);
+  pushAction({type:'Display',displayOnly:true,undo:()=>setScreen(before),redo:()=>setScreen(after)});
+}
+
 export function sceneSettings() {
   const stage = state.stage;
-  if (!stage?.cameraSet && !stage?.lighting) return {};
+  if (!stage) return {};
   return {
+    ...(stage.consoleScreen&&stage.consoleScreen!=='native'?{consoleScreen:stage.consoleScreen}:{}),
     ...(stage.cameraSet ? { camera: view() } : {}),
     ...(stage.lighting ? { lighting: structuredClone(stage.lighting) } : {}),
   };
@@ -120,19 +134,21 @@ export function sceneSettings() {
 export function readSceneSettings(json) {
   const camera = json.camera == null ? null : validateToolArguments('set_camera', json.camera);
   const lighting = json.lighting == null ? null : validateToolArguments('set_lighting', json.lighting);
-  return { camera, lighting };
+  const consoleScreen=readScreen(json.consoleScreen);
+  return { camera, lighting, ...(consoleScreen==='native'?{}:{consoleScreen}) };
 }
 
-export function restoreSceneSettings({ camera, lighting }) {
+export function restoreSceneSettings({ camera, lighting, consoleScreen='native' }) {
   const { stage } = state;
   if (!stage) return;
+  if (consoleScreen!==stage.consoleScreen) setScreen(readScreen(consoleScreen));
   if (lighting || stage.lighting) setLights(lighting ? { ...defaultLighting, ...lighting } : null);
   if (camera || stage.cameraSet) setView({ ...stage.initialView, ...camera }, Boolean(camera));
 }
 
 export function attachSceneSettings(group) {
   const settings = sceneSettings();
-  if (!settings.camera && !settings.lighting) return group;
+  if (!settings.camera && !settings.lighting && !settings.consoleScreen) return group;
   group.userData.retrovisorScene = settings;
   if (settings.lighting) group.add(makeLights(settings.lighting, true));
   if (settings.camera) {

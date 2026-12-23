@@ -171,7 +171,7 @@ function textureFor(row,near,finish,budget) {
     rows.push(line);
   }
   return {format:wide?'indexed8':'indexed4',origin:'bottom-left',
-    filter:finish==='ps2'||isGameArt(finish)?'linear':'nearest',colorSpace:'sRGB',
+    filter:['n64','dreamcast','ps2'].includes(finish)||isGameArt(finish)?'linear':'nearest',colorSpace:'sRGB',
     width,height,palette,rows};
 }
 
@@ -208,7 +208,7 @@ export function paintAssembly(group,recipe,definition,register) {
   });
   const highlights=new Set(rows.filter(r=>r.kind==='light').map(r=>r.part.attach?.to));
   const largest=Math.max(...rows.map(r=>r.span));
-  const factor=finish==='ps2'?21:15;
+  const factor=finish==='dreamcast'?24:finish==='n64'?10:finish==='ps2'?21:15;
   const cap=Math.min(84,Math.floor(Math.sqrt(1000000/(6*rows.length))));
   const modern=isGameArt(finish);
   if (modern) {

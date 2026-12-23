@@ -1,12 +1,14 @@
 import { isPainted } from '../shared/game-art.js';
+import { torsoBands, limbBands } from './garment-bands.js';
+import { bindSpeaker } from './conversation.js';
 import { dressArt } from './illustration.js';
 import { Kit, loft, angles, mid, tint } from './kit.js';
 import { makeCap } from './caps.js';
 import { workCut, workDetails } from './workwear.js';
-import { earrings, epaulet } from './finery.js';
+import { earrings, epaulet, shoulderBoard } from './finery.js';
 import { carried, hood, readingBook } from './realm-details.js';
 import { food } from './props.js';
-import { armGesture, bodyFit, torsoSections, shapeJaw, skinColor, packOrigin } from './body-fit.js';
+import { armGesture, hasCustomBody, headFactor, bodyFit, torsoSections, shapeJaw, skinColor, packOrigin } from './body-fit.js';
 import { hairStyle, headGear } from './body-style.js';
 import { handDetails, outerwear, shorts, skirt } from './body-gear.js';
 import { restHand, wrapFingers } from './grip.js';
@@ -74,6 +76,7 @@ function head(map,a,idx,hair,skin,shade,trim) {
   },quality*.25);
   // Spend extra samples on the painted features rather than on the back of
   // the head. All resolutions fit the editor's 4096-vertex custom mesh cap.
+  const lip=mid(skull.vertices[2*(columns+1)+columns/2],skull.vertices[3*(columns+1)+columns/2],.32);
   if (quality) skull=refinePortrait(skull,columns,quality*2,portrait);
   b.custom('Rostro',[0,0,0],skull,a.faceArt||a.skin||a.skinColor?skin:'#ffffff',['face'+idx,1,1,a]);
   addEars(b,a.ears,skin,xScale,!!portrait&&map.era==='ps2');
@@ -114,7 +117,17 @@ function head(map,a,idx,hair,skin,shade,trim) {
   if(portrait)paintCut(b,a,hair,xScale);
   else if(a.hat!=='hood')hairStyle(b,a,idx,hair,xScale);
   headGear(b,a,xScale,shade);
+  if(a.speaking){
+    // Position the inside of the mouth at the painted lip landmark of
+    // this particular face, including any jaw or cheek sculpt.
+    const width=.023*(a.visage?.lips??1);
+    b.custom('Habla',[0,lip[1]-.001,lip[2]+.001],loft([
+      [-.012,width*.33,.002],[-.009,width*.88,.004],
+      [0,width,.005],[.005,width*.75,.004],[.006,width*.3,.001],
+    ],10),'#391b22');
+  }
   const group=b.build([0,0,0],a.look??0);
+  if(a.speaking)group.children.at(-1).scale.y=.035;
   if(portrait&&map.era!=='ps1'){
     // Keep the hard facets on the hair and ornaments. The face is a
     // continuous indexed surface with UVs pinned to its painted landmarks.
@@ -146,7 +159,7 @@ function reading(a){
   return (a.prop==='tome'||a.pose==='read'&&!a.prop)&&['stand','read','sit'].includes(a.pose??'stand')&&
     (!a.gesture||isPainted(a.world?.art)&&a.gesture==='reach')&&!a.attach&&!a.goals?.leftHand&&!a.goals?.rightHand;
 }
-function body(k,a,shade,trim,skin,anchors,legs,contacts) {
+function body(k,a,shade,trim,skin,anchors,legs,contacts,arms) {
   const {outfit,pose='stand',pants='#393443'}=a;
   const fit=bodyFit(a);
   const {seated,shoulders:broad,hips,depth:f,length,thickness:r}=fit;
@@ -170,7 +183,8 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
   const sleeve=cut==='overalls'&&!a.fabric?'#a1afbc':dye;
   const skinMap=cut?[cloth,2,1,{work:uniform,finish:a.fabric}]:a.fabric?[cloth,1,1,{finish:a.fabric}]:cloth;
   k.shape('Cuerpo',[0,0,0],torso,sleeve,skinMap,null,16);
-  if(isPainted(a.world?.art)){
+  torsoBands(k,torso,a.bands,trim);
+  if(isPainted(a.world?.art)||hasCustomBody(a)){
     const neck=a.frame==='broad'||a.build==='stocky'?1.16:1;
     k.shape('Cuello',[0,0,0],[[1.39,.113,.11],[1.466,.067*neck,.073,-.006],
       [1.525,.052*neck,.056,-.011],[1.58,.058*neck,.058,-.014]],skin,'nape',null,16);
@@ -237,10 +251,12 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
     }else{
       limb(k,'Muslo',hip,knee,.119*r,.092*r,pants);
       limb(k,'Pantalón',knee,foot,.097*r,.081*r,pants);
+      limbBands(k,a,'legs',knee,foot,r,trim);
     }
     const boot=isPainted(a.world?.art)&&outfit==='tunic'&&!a.shoes;
     footwear(k,boot?{...a,shoes:'boots'}:a,foot,s,ink,trim);
     for(let i=first;i<k.parts.length;i++)legs.add(i);
+    const start=k.parts.length;
     const shoulder=[s*.228*broad,1.357,0];
     anchors[s<0?'rightShoulder':'leftShoulder']=shoulder;
     const extended=prop!=='none'&&s===-1;
@@ -251,6 +267,14 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
     const targeted=a.goals?.[s<0?'rightHand':'leftHand'];
     const gesture=targeted||openBook?null:armGesture(a,s,extended);
     let [elbow,wrist]=(gesture??poses[stance]??poses.stand).map(([x,y,z])=>[x*s*broad,y,z]);
+    const talking=!!arms&&!targeted&&!extended&&!gesture&&['stand','offer'].includes(stance);
+    const near=talking&&s===-(Math.sign(a.look)||1);
+    if(talking){
+      // A participant turns one palm towards their partner. The resting
+      // wrist stays out of the torso even with broad shoulders.
+      elbow=[s*.318*broad,1.072,near?.065:-.006];
+      wrist=near?[s*.212*broad,1.132,.324]:[s*.311*broad,.818,.115];
+    }
     if(pose==='walk'&&!gesture) {elbow[2]-=s*.13;wrist[2]-=s*.217;wrist[1]+=.051;}
     if(pose==='sweep'||pose==='skate'){
       wrist[0]=s*.09;wrist[1]=s>0?1.26:1;wrist[2]=s>0?.227:.355;
@@ -263,9 +287,15 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
     const armCloth=cut==='jacket'?['wool',2,1,{work:{part:'sleeve',trim}}]:cloth;
     limb(k,'Manga',shoulder,cuff,.113*r,(short?.095:.087)*r,sleeve,armCloth);
     k.ball('Hombro',shoulder,[.113*r,.104*r,.116*r],sleeve,cloth);
-    if(a.gear?.includes('epaulets'))epaulet(k,shoulder,s,elbow,r,shade,trim);
+    if(a.gear?.includes('epaulets')){
+      if(!a.world?.theme&&(a.speaking||a.bands||a.anatomy||a.attach?.some(pin=>pin.fit)))
+        shoulderBoard(k,shoulder,s,r,shade,trim);
+      else epaulet(k,shoulder,s,elbow,r,shade,trim);
+    }
+    let lower=k.parts.length;
     if(short||rolled){
       if(short)limb(k,'Brazo',mid(shoulder,elbow,.53),elbow,.078*r,.068*r,skin,'skin');
+      lower=k.parts.length;
       limb(k,'Antebrazo',elbow,wrist,.075*r,.043*r,skin,'skin');
       const a0=mid(shoulder,cuff,short?.816:.796);
       const a1=mid(shoulder,cuff,1.025);
@@ -273,6 +303,7 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
       if(rolled&&a.detail!==false)k.rod('Pliegue del puño',a0,mid(a0,a1,.29),.109*r,tint(sleeve,.77),cloth,.108*r);
     }else{
       limb(k,'Antebrazo',elbow,wrist,.091*r,.068*r,sleeve,cloth);
+      limbBands(k,a,'sleeves',elbow,wrist,r,trim);
       k.rod('Puño',mid(elbow,wrist,.83),wrist,.071*r,tint(shade,.78),'wool',.07*r);
     }
     if(isPainted(a.world?.art)&&outfit==='tunic'&&!short&&!rolled&&a.detail!==false)stitchedCuff(k,elbow,wrist,r,trim);
@@ -300,12 +331,14 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
     const handColor=gloves?tint(shade,.61):skin;
     if(grip)wrapFingers(k,hand,wrist,grip,s,handColor,arm.handle);
     else if(rest)restHand(k,hand,wrist,rest,s,handColor);
-    else if(isPainted(a.world?.art)&&a.detail!==false){
-      const shape=openBook?'offer':gesture?a.gesture:pose==='offer'&&!extended?'offer':null;
-      portraitHand(k,hand,wrist,s,shape,!openBook&&(extended||pose==='sweep'||pose==='skate'),handColor,gloves);
+    else if((isPainted(a.world?.art)||hasCustomBody(a))&&a.detail!==false){
+      const shape=talking?(near?'offer':null):openBook?'offer':gesture?a.gesture:pose==='offer'&&!extended?'offer':null;
+      const holding=a.attach?.some(pin=>pin.slot===(s<0?'hand':'other'));
+      portraitHand(k,hand,wrist,s,holding?null:shape,!openBook&&(holding||extended||pose==='sweep'||pose==='skate'),handColor,gloves);
     }
     else if(openBook)handDetails(k,{...a,pose:'offer'},hand,s,'offer',skin,shade);
-    else handDetails(k,freeHand?{...a,pose:'stand'}:a,hand,s,gesture?a.gesture:pose==='offer'&&!extended?'offer':null,skin,shade);
+    else handDetails(k,freeHand||talking&&!near?{...a,pose:'stand'}:a,hand,s,
+      talking?(near?'offer':null):gesture?a.gesture:pose==='offer'&&!extended?'offer':null,skin,shade);
     if(extended){
       const [x,y,z]=hand;
       if(openBook){
@@ -334,6 +367,8 @@ function body(k,a,shade,trim,skin,anchors,legs,contacts) {
       else if(prop==='tape') k.box('Cinta',[x,y+.07,z+.036],[.128,.19,.031],'#404065','text:VIDEO',[.1,0,-.2]);
       else food(k,prop,[x+.051,y+.01,z+.022]);
     }
+    arms?.push({side:s,start,lower,end:k.parts.length,shoulder,elbow,
+      locked:openBook||pose==='sweep'||pose==='push'||pose==='skate'||a.gesture==='hip'||track||short||rolled});
   }
   return frame;
 }
@@ -355,6 +390,8 @@ export function sampleBody(a){
 export function makeActor(map,options,attach,contacts=[]) {
   const a={face:'smile',outfit:'tracksuit',world:map.world,era:map.era,...options};
   dressArt(a,map.world);
+  // The drawn faces ask for a larger head, and that choice comes first.
+  a.headScale=headFactor(a);
   if(a.faceArt==='atlas')delete a.faceArt;
   const idx=a.face==='custom'?1:faces.indexOf(a.face);
   const skin=skinColor(idx,a.skin,a.skinColor), hair=a.hairColor??hairColors[a.hair??(idx===3?'grey':'brown')];
@@ -362,7 +399,8 @@ export function makeActor(map,options,attach,contacts=[]) {
   const trim=a.accent??(a.outfit==='overcoat'?'#e2bc8c':workCut(a)?'#ddbd76':'#bd2448');
   const k=new Kit(a.name??'Personaje · '+a.face,map);
   const anchors={},legs=new Set();
-  const frame=body(k,a,shade,trim,skin,anchors,legs,contacts);
+  const arms=a.speaking?[]:null;
+  const frame=body(k,a,shade,trim,skin,anchors,legs,contacts,arms);
   const actor=k.build([a.x??0,a.y??0,a.z??0],a.yaw??0,a.scale??1);
   actor.children.forEach((pivot,i)=>{
     if(legs.has(i))pivot.position.y+=frame.low;
@@ -390,5 +428,6 @@ export function makeActor(map,options,attach,contacts=[]) {
     attach(actor,anchors,slot=>slot==='head'?skull.quaternion:frame.bend);
   }
   rememberPerson(actor,a,skull,sampleBody);
+  if(arms)bindSpeaker(actor,skull,skull.children.at(-1),arms,frame,a.attach??[]);
   return actor;
 }

@@ -1,5 +1,7 @@
 # Personajes y escenas con DeepSeek Flash
 
+Para montar dos personajes, probar los tres acabados y exportar un vídeo, sigue la [guía de rodaje retro](rodaje-retro.md). Incluye seis encargos de Flash que puedes abrir sin clave.
+
 Para usar una [clave de DeepSeek en el navegador](agent-providers.md#deepseek-flash-con-tu-propia-clave), abre **AI** en la web o **AI → Mi clave** en desarrollo.
 
 Abre la URL de `npm run agent:dev` y entra en **AI → OpenCode Go**. La sesión de OpenCode Go se utiliza al pulsar **Crear personaje** o **Crear escena**. Puedes cargar una demo, cambiar una opción o editar un plano local sin consumir cuota.

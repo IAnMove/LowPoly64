@@ -22,16 +22,22 @@ const frames={
   compact:[1.02,1.04,1.04,-.069,1.04],
 };
 
+export const hasCustomBody=a=>!!(a.anatomy||a.attach?.some(pin=>pin.fit)||a.speaking);
+export const headFactor=a=>a.headScale??(hasCustomBody(a)?1.065:1);
+
 export function bodyFit(a) {
   const [chest,waist,hips,length,thickness]=frames[a.frame]??[1,1,1,0,1];
+  const proportions=a.anatomy??{};
   const size=a.build==='stocky'?1.18:a.build==='slim'?.87:1;
   const seated=a.pose==='sit'||a.pose==='eat';
-  const tailored=isPainted(a.world?.art);
+  const custom=hasCustomBody(a);
+  const tailored=isPainted(a.world?.art)||custom;
   const span=tailored?(['slim','lanky','curvy'].includes(a.frame)?.844:.908):1;
   return {
     seated,low:seated?-.36:a.pose==='skate'?-.135:0,
-    shoulders:size*chest*span,waist:size*waist*span,hips:size*hips*span,
-    depth:(1+(size-1)*.86)*(tailored?.91:1),thickness:thickness*span,length:seated?0:length,
+    shoulders:size*chest*span*(proportions.shoulders??1),waist:size*waist*span*(proportions.waist??1),
+    hips:size*hips*span*(proportions.hips??1),depth:(1+(size-1)*.86)*(tailored?.91:1)*(proportions.depth??1),
+    thickness:thickness*span*(proportions.thickness??1)*(custom?.91:1),length:seated?0:length,
   };
 }
 

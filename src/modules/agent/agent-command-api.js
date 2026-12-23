@@ -260,7 +260,11 @@ async function insertRetro(command,args) {
   const previous=sceneSettings(), camera=rememberView();
   const action={
     type:command==='design_actor'?'Personaje retro':'Escena retro',
-    redo(){ state.userObjects.add(...groups); restoreSceneSettings(view); syncUi(); },
+    redo(){
+      state.userObjects.add(...groups);
+      restoreSceneSettings({...view,consoleScreen:previous.consoleScreen});
+      syncUi();
+    },
     undo(){ deselectAll(); state.userObjects.remove(...groups); restoreSceneSettings(previous); camera(); syncUi(); },
     dispose(){
       for (const group of groups) if (!group.parent) group.traverse(mesh=>{
@@ -278,6 +282,7 @@ async function insertRetro(command,args) {
     ...(contacts?{contacts}:{}),...(adjustments?.cargo?{cargo:adjustments.cargo}:{}),
     ...(adjustments?.fits?{fits:adjustments.fits.slice(0,8),fitCount:adjustments.fits.length}:{}),
     ...(adjustments?.framing?{framing:adjustments.framing}:{}),
+    ...(adjustments?.dialogue?{dialogue:adjustments.dialogue}:{}),
     ...(adjustments?.swing?{swing:adjustments.swing}:{}),
     ...(adjustments?.slide?{slide:adjustments.slide}:{}),
     ...(adjustments?.obstructions?{obstructions:adjustments.obstructions}:{}),

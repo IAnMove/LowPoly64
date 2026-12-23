@@ -99,11 +99,13 @@ function getActiveActions() {
   return state.animationAction ? [state.animationAction] : [];
 }
 
-export function playAnimation(group, clipIndex = 0) {
+export function playAnimation(group, clipIndex = 0, previewClip) {
   const clips = group.userData.animationClips;
   if (!clips || clips.length === 0) return;
 
-  const clip = clips[clipIndex];
+  // A local voice preview may replace the mouth curves for this playback
+  // only. Keep the scene's saved clip and the exported GLB unchanged.
+  const clip = previewClip ?? clips[clipIndex];
   if (!clip) return;
 
   // Stop current animation if any

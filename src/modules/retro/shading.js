@@ -7,6 +7,8 @@ export function finishIndex(light){
   if(art==='wash')return 5;
   if(art==='noir')return 6;
   if(art==='psx')return 7;
+  if(art==='n64')return 1;
+  if(art==='dreamcast')return 9;
   if(art==='ps2'||art==='ps2plus')return 8;
   if(art==='ps3')return 0;
   return light?.finish==='cartridge'?1:light?.finish==='arcade'?2:0;
@@ -35,6 +37,12 @@ const FINISH_FRAGMENT = `
       outgoingLight = max(vec3(0.0), outgoingLight + paint * (band - level) * 0.78);
       outgoingLight += paint * vec3(0.08, 0.1, 0.16);
       outgoingLight += (paint + 0.08) * vec3(0.29, 0.38, 0.54) * smoothstep(0.65, 0.83, edge);
+    } else if (rvFinish > 8.5) {
+      float sheen = pow(edge, 4.3);
+      float lift = 1.0 - smoothstep(0.0, 0.39, lightness);
+      outgoingLight *= vec3(1.055,1.034,1.008);
+      outgoingLight += sqrt(max(paint,vec3(0.0)))*vec3(0.035,0.06,0.115)*lift;
+      outgoingLight += (0.13+paint)*sheen*vec3(0.24,0.33,0.47);
     } else if (rvFinish > 7.5) {
       // Sixth-generation painted RPGs: warm reflected light on forms and
       // a narrow cool rim at grazing angles. Roll off only the brightest

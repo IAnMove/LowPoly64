@@ -1,4 +1,5 @@
 import { finishIndex, injectFinish } from '../retro/shading.js';
+import { screenBuffer } from './console-screen.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { emit } from '../../event-bus.js';
@@ -96,6 +97,7 @@ void main() {
 const DITHER_FRAGMENT = `
 uniform sampler2D tDiffuse;
 uniform vec2 resolution;
+uniform int screenMode;
 varying vec2 vUv;
 
 // 4x4 Bayer matrix normalized to 0-1
@@ -115,17 +117,40 @@ float bayer4(vec2 pos) {
   return val / 16.0;
 }
 
+// Three samples from the triangle containing the output pixel.
+// Work in linear light so small light sources survive reconstruction.
+vec4 triangleSample(vec2 uv) {
+  vec2 p = uv * resolution - 0.5;
+  vec2 f = fract(p);
+  float upper = step(1.0, f.x + f.y);
+  vec2 base = (floor(p) + 0.5 + upper) / resolution;
+  vec2 stepUV = (1.0 - 2.0 * upper) / resolution;
+  vec2 w = abs(f - upper);
+  return texture2D(tDiffuse, base) * (1.0 - w.x - w.y)
+       + texture2D(tDiffuse, base + vec2(stepUV.x, 0.0)) * w.x
+       + texture2D(tDiffuse, base + vec2(0.0, stepUV.y)) * w.y;
+}
+
 void main() {
-  // Three renders the offscreen target in linear RGB. Quantize once in
-  // display space, as the ordinary viewport does on its way to the canvas.
-  vec4 color = linearToOutputTexel(texture2D(tDiffuse, vUv));
-  vec2 pixelPos = vUv * resolution;
-  float dither = bayer4(pixelPos) - 0.5;
-  // Reduce to ~15-bit color (5 bits per channel, like PS1)
-  float levels = 32.0;
-  color.rgb = floor(color.rgb * levels + dither + 0.5) / levels;
-  color.rgb = clamp(color.rgb, 0.0, 1.0);
-  gl_FragColor = color;
+  vec4 color;
+  if (screenMode == 0) {
+    // Quantize once in display space. WebGL's sRGB movie attachment
+    // and the on-screen framebuffer have different output encodings.
+    color = sRGBTransferOETF(texture2D(tDiffuse, vUv));
+    float threshold = bayer4(vUv * resolution) + 0.03125;
+    color.rgb = floor(color.rgb * 31.0 + threshold) / 31.0;
+    color = sRGBTransferEOTF(color);
+  } else if (screenMode == 1) {
+    vec2 dx = vec2(0.52 / resolution.x, 0.0);
+    color = triangleSample(vUv) * 0.68
+          + (triangleSample(vUv-dx) + triangleSample(vUv+dx)) * 0.16;
+  } else {
+    // Higher-resolution, gently antialiased edges with a sharp centre.
+    vec2 phase = vUv * resolution - 0.5;
+    vec2 uv = (floor(phase) + 0.5 + smoothstep(vec2(0.18), vec2(0.82), fract(phase))) / resolution;
+    color = triangleSample(uv);
+  }
+  gl_FragColor = linearToOutputTexel(color);
 }
 `;
 
@@ -141,6 +166,7 @@ function ensureDitherPass() {
     uniforms: {
       tDiffuse: { value: renderTarget.texture },
       resolution: { value: new THREE.Vector2(PSX_WIDTH, PSX_HEIGHT) },
+      screenMode: { value: 0 },
     },
     vertexShader: DITHER_VERTEX,
     fragmentShader: DITHER_FRAGMENT,
@@ -177,13 +203,12 @@ export function togglePSXMode() {
 // ── Render integration ─────────────────────────────────────────────
 // Called from the animate loop instead of direct renderer.render()
 
-export function retroRender(camera=state.camera) {
-  if (state.ditheringEnabled && renderTarget && ditherScene) {
-    // Render scene to offscreen target
-    const container = document.getElementById('viewport');
-    const aspect = container ? container.clientWidth / container.clientHeight : 16 / 9;
-    const h = PSX_HEIGHT;
-    const w = Math.round(h * aspect);
+export function retroRender(camera=state.camera,screen=state.stage?.consoleScreen) {
+  const active=screen&&screen!=='native'?screen:state.ditheringEnabled?'psx':null;
+  if (active) {
+    ensureDitherPass();
+    const {mode,width:w,height:h}=screenBuffer(active,camera.aspect);
+    ditherQuad.material.uniforms.screenMode.value=mode;
     if (renderTarget.width !== w || renderTarget.height !== h) {
       renderTarget.setSize(w, h);
       ditherQuad.material.uniforms.resolution.value.set(w, h);

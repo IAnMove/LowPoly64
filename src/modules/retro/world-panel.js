@@ -5,7 +5,7 @@ import { worldField, horizonNames } from './world-spec.js';
 
 const labels={
   ...Object.fromEntries(Object.entries(realms).map(([k,t])=>[k,t.title])),
-  ...horizonNames,psx:'PS1 · PSX',ps2:'PS2 · Pintado',ps2plus:'PS2+ · Ilustrado',ps3:'PS3 · Materiales PBR',mist:'Bruma baja',blood:'Luna de sangre',
+  ...horizonNames,n64:'Nintendo 64',dreamcast:'Dreamcast',psx:'PS1 · PSX',ps2:'PS2 · Pintado',ps2plus:'PS2+ · Ilustrado',ps3:'PS3 · Materiales PBR',mist:'Bruma baja',blood:'Luna de sangre',
   garnet:'Granate',lagoon:'Laguna',soot:'Hollín',iris:'Iris',
   cel:'Anime',ink:'Tinta',wash:'Gouache',noir:'Novela negra',gold:'Oro',neon:'Neón',meadow:'Pradera',copper:'Cobre',coast:'Costa',moon:'Luna',jade:'Jade',rose:'Rosa',ash:'Ceniza',
   clear:'Despejado',stars:'Estrellas',rain:'Lluvia',snow:'Nieve',dust:'Polvo',fireflies:'Luciérnagas',petals:'Pétalos',aurora:'Aurora',embers:'Ascuas',

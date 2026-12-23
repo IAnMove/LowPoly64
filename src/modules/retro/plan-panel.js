@@ -1,3 +1,4 @@
+import { describePlan } from './plan-breakdown.js';
 import { consoleEra, isGameArt } from '../shared/game-art.js';
 import { mountWatchPanel } from './watch-panel.js';
 import { heroRow } from './hero.js';
@@ -70,7 +71,7 @@ export function mountPlan(panel,busy,onResult) {
     <summary>Editar el plano · 0 tokens</summary>
     <p data-plan-source></p>
     <div class="ai-choices">
-      <label>Acabado<select name="era"><option value="ps2">PS2</option><option value="ps2plus">PS2+ · Ilustrado</option><option value="ps3">PS3 · Materiales</option><option value="ps1">PS1</option><option value="n64">N64</option></select></label>
+      <label>Acabado<select name="era"><option value="ps2">PS2</option><option value="ps2plus">PS2+ · Ilustrado</option><option value="ps3">PS3 · Materiales</option><option value="ps1">PS1</option><option value="n64">N64</option><option value="dreamcast">Dreamcast</option></select></label>
       <label>Colocación<select name="snap"><option value="true">Ajuste local</option><option value="false">Literal de Flash</option></select></label>
       <label>Luz<select name="light">
         <option value="studio">Estudio</option><option value="snow">Nieve</option>
@@ -219,12 +220,7 @@ export function mountPlan(panel,busy,onResult) {
   };
   function choices(args,reset=false,baseline=args) {
     const solo=command==='design_actor';
-    const kinds=[...new Set((args.items??[]).map(row=>Array.isArray(row)?row[0]:row.kind).filter(Boolean))];
-    const label=panel.querySelector('[data-plan-source]');
-    label.textContent=solo?'Personaje paramétrico · El modelo eligió los rasgos, la ropa y la postura sobre un cuerpo base.':
-      'Plano por composición · El modelo distribuyó las piezas del taller.'+
-        (kinds.length?' Tipos usados · '+kinds.slice(0,12).join(', ')+(kinds.length>12?'…':''):'')+
-        (args.actors?.length?' Incluye personajes paramétricos.':'');
+    panel.querySelector('[data-plan-source]').textContent=describePlan(args,solo);
     const previous=part.value;
     part.parentElement.hidden=solo;
     part.replaceChildren(new Option('Escena completa',''));
@@ -234,7 +230,7 @@ export function mountPlan(panel,busy,onResult) {
       if(part.selectedIndex<0)part.selectedIndex=0;
     }
     const values={shot:'bust',snap:true,...args,...effectiveLook(args,solo)};
-    if(isGameArt(args.world?.art))values.era=args.world.art;
+    if(isGameArt(args.world?.art)||args.world?.art==='dreamcast')values.era=args.world.art;
     for (const field of fields) {
       field.parentElement.hidden=solo?field.name==='snap':field.name==='shot';
       field.value=values[field.name];
@@ -260,14 +256,12 @@ export function mountPlan(panel,busy,onResult) {
     try {
       const args=parse();
       args[field.name]=field.name==='snap'?field.value==='true':field.value;
-      if(field.name==='era'&&isGameArt(field.value)){
+      if(field.name==='era'&&(isGameArt(field.value)||field.value==='dreamcast'||field.value==='n64')){
         args.era=consoleEra(field.value);
         args.world={...args.world,art:field.value};
         world(args,command==='design_actor',!!part.value);
       }else if(field.name==='era'&&consoleEra(args.world?.art)){
-        if(args.era==='n64')delete args.world.art;
-        else args.world.art=args.era==='ps1'?'psx':'ps2';
-        if(!Object.keys(args.world).length)delete args.world;
+        args.world.art=args.era==='ps1'?'psx':'ps2';
         world(args,command==='design_actor',!!part.value);
       }
       write(args);
