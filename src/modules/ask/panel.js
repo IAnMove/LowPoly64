@@ -19,6 +19,8 @@ const LOOKS = [['psx', 'PS1'], ['n64', 'Nintendo 64'], ['dreamcast', 'Dreamcast'
 
 let panel;
 
+const STYLE_NAMES = { dibujo: 'Cartoon', espuma: 'Foam', cripta: 'Crypt', cute: 'Cute' };
+
 export function openAsk({ idea } = {}) {
   panel ??= create();
   if (idea) panel.querySelector('[data-idea]').value = String(idea).slice(0, 2000);
@@ -134,7 +136,7 @@ function create() {
     for (const other of box.querySelectorAll('[data-kind]')) other.setAttribute('aria-pressed', String(other === b));
   };
   void Promise.resolve(characterTools()).then(tools => {
-    for (const { id, name } of tools?.CHARACTER_STYLES ?? []) find('[data-style]').add(new Option(name, id));
+    for (const { id, name } of tools?.CHARACTER_STYLES ?? []) find('[data-style]').add(new Option(lang(name, STYLE_NAMES[id] ?? name), id));
     find('[data-style-label]').hidden = !tools;
   }).catch(error => console.warn('Retrovisor characters', error));
   idea.oninput = () => {

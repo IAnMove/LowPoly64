@@ -3,6 +3,7 @@ import { direction } from '../agent/art-direction.js';
 import { directInstructions, prepareDirect, sceneChoices } from '../agent/deepseek-plan.js';
 import { initialFinish } from '../agent/direct-appearance.js';
 import { recoverDrawing } from '../agent/drawing-rescue.js';
+import { mendDrawing } from './mend.js';
 import { stagePacket } from '../agent/stage-retry.js';
 
 // Reads a reply. What cannot be used in full is used in part before asking again.
@@ -11,8 +12,12 @@ export function readPlan(profile, value, { art, brief, free }, notes) {
   const finish = plan => initialFinish(plan, { brief, override: art });
   try { return finish(prepareDirect(profile, value, notes, options)); }
   catch (error) {
-    const fixed = free ? recoverDrawing(value, error)?.input : sceneChoices(value)?.[0]?.input;
-    if (fixed) try { return finish(prepareDirect(profile, fixed, notes, options)); } catch { /* The first reason is the useful one. */ }
+    const build = input => finish(prepareDirect(profile, input, notes, options));
+    const saved = free ? recoverDrawing(value, error) : { input: sceneChoices(value)?.[0]?.input };
+    const kept = () => saved?.input && build(saved.input), mended = () => free && mendDrawing(value, build);
+    // A stroke that can be mended is better than one left out.
+    for (const attempt of saved?.absent?.length ? [mended, kept] : [kept, mended])
+      try { const plan = attempt(); if (plan) return plan; } catch { /* The first reason is the useful one. */ }
     throw error;
   }
 }

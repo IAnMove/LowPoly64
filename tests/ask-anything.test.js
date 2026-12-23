@@ -49,6 +49,22 @@ test('one bad stroke is left out without a second request', async () => {
   assert.ok(plan.design.parts.length >= 4);
 });
 
+test('slips of real replies are mended, and what is still wrong is left out', async () => {
+  const ask = replies({ ...LAMP, notes: 'A street lamp', draw: [...LAMP.draw,
+    '*knob c ball x=14,y=14,z=20 6,6,6', 'pane a pad 16,-4 -8,30 -8,60 8,60 8,30', 'smoke b ink 3 0,0 0',
+    'grid b pad 12,4 22,22 28,-16 28,-20 22,-22 22,10 16,10 16,-14 14,-16 14,-20 16,-22 12,-10', 'cap a cone 0,128,0 30,12,30', 'rim b box 0,12,0 44,4,44'] });
+  const plan = await design('object', 'Un farol', '', ask), names = plan.design.parts.map(part => part.name).join(' ');
+  assert.equal(ask.asked.length, 1);
+  for (const name of ['knob', 'pane', 'cap', 'rim']) assert.match(names, new RegExp(name));
+  assert.doesNotMatch(names, /smoke|grid/);
+});
+
+test('a reply that loses more than a quarter is asked again', async () => {
+  const ask = replies({ ...LAMP, draw: [...LAMP.draw, 'x b ink 3 0,0 0', 'y b ink 3 0,0 0'] }, LAMP);
+  await design('object', 'Un farol', '', ask);
+  assert.equal(ask.asked.length, 2);
+});
+
 test('a reply that cannot be built is asked once more, with the reason', async () => {
   const ask = replies({ name: 'Nada' }, LAMP);
   await design('object', 'Un farol', '', ask);
