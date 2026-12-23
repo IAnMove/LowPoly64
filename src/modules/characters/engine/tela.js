@@ -95,7 +95,7 @@ export function forro(m, u, defs, { nap = .03, capas = 14, grano = 3.2, dentro =
 }
 
 /* Pelo largo (tipo 0) o plumas (tipo 1): tiras curvas plantadas sobre la piel. */
-export function pelaje(m, u, defs, { cuantos = 16000, largo = .2, ancho = .016, peina = [0, -.7, .1], alza = .75, puntas = 0xffffff, mezcla = .25, tipo = 0, semilla = 3, rizo = .5, color } = {}) {
+export function pelaje(m, u, defs, { cuantos = 16000, largo = .2, ancho = .016, peina = [0, -.7, .1], alza = .75, puntas = 0xffffff, mezcla = .25, tipo = 0, semilla = 3, rizo = .5, color, pega = 0, raiz = .22 } = {}) {
   // Con "color" las tiras no toman el de la tela (púas, bigotes).
   const s = sembrar(m, cuantos, dado(semilla)), g = new THREE.InstancedBufferGeometry(), S = tipo ? 5 : 5, p = [], ix = [];
   for (let i = 0; i <= S; i++) { p.push(-.5, i / S, 0, .5, i / S, 0); if (i < S) { const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
@@ -103,12 +103,12 @@ export function pelaje(m, u, defs, { cuantos = 16000, largo = .2, ancho = .016, 
   for (const [n, d, t] of [['iP', s.P, 3], ['iN', s.N, 3], ['iC', s.C, 3], ['iR', s.R, 4]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(d, t));
   if (color !== undefined) { const c = new THREE.Color(color).toArray(); for (let i = 0; i < cuantos; i++) s.C.set(c, i * 3); }
   g.instanceCount = cuantos;
-  const v = { ...u, uL: { value: largo }, uW: { value: ancho }, uPeina: { value: new THREE.Vector3(...peina) }, uAlza: { value: alza }, uRizo: { value: rizo }, uPunta: { value: new THREE.Color(puntas) }, uMez: { value: mezcla }, uHalo: { value: .8 } };
+  const v = { ...u, uL: { value: largo }, uW: { value: ancho }, uPeina: { value: new THREE.Vector3(...peina) }, uAlza: { value: alza }, uRizo: { value: rizo }, uPunta: { value: new THREE.Color(puntas) }, uMez: { value: mezcla }, uHalo: { value: .8 }, uPega: { value: pega }, uRaiz: { value: raiz } };
   const mat = material(v, { ...defs, TIPO: tipo }, {
-    cab: `attribute vec3 iP,iN,iC; attribute vec4 iR; uniform float uL,uW,uAlza,uRizo,uLargoPelo; uniform vec3 uPeina,uViento; varying vec3 vCol; varying vec2 vT; varying float vA;`,
+    cab: `attribute vec3 iP,iN,iC; attribute vec4 iR; uniform float uL,uW,uAlza,uRizo,uLargoPelo,uPega; uniform vec3 uPeina,uViento; varying vec3 vCol; varying vec2 vT; varying float vA;`,
     cuerpo: `vec3 P=iP,N=normalize(iN); deforma(P,N); vec3 az=iR.xyz*2.-1.; float t=position.y, L=uL*iR.w*(.6+.6*iR.x)*uLargoPelo;
-      vec3 dir=normalize(N*uAlza+uPeina+az*.3); vec3 rz=normalize(cross(dir,az)+1e-4);
-      vec3 cae=vec3(0.,-.45,0.)-N*.2+uViento*(.7+.6*iR.y);
+      vec3 pei=uPeina-N*min(0.,dot(uPeina,N))*uPega; vec3 dir=normalize(N*uAlza+pei+az*.3); vec3 rz=normalize(cross(dir,az)+1e-4);
+      vec3 cae=vec3(0.,-.45,0.)-N*.2+uViento*(.7+.6*iR.y); cae-=N*min(0.,dot(cae,N))*uPega*.8;
       vec3 q=dir*t+cae*t*t+rz*uRizo*.12*sin(t*7.+iR.z*6.28)*t; vec3 T=normalize(dir+2.*t*cae+rz*uRizo*.6*cos(t*7.+iR.z*6.28)*t);
       vec3 S=normalize(cross(T,mix(N,az,TIPO==1?.25:.8)));
       #if TIPO==1
@@ -120,8 +120,8 @@ export function pelaje(m, u, defs, { cuantos = 16000, largo = .2, ancho = .016, 
       vec3 pl=cross(S,T); pl*=sign(dot(pl,N)+1e-4); vec3 objectNormal=normalize(mix(N,pl,TIPO==1?.55:.3)+S*position.x*.7);
       vCol=iC; vT=vec2(position.x,t); vA=iR.y;`,
   }, {
-    cab: 'uniform vec3 uPunta; uniform float uMez,uHalo; varying vec3 vCol; varying vec2 vT; varying float vA;',
-    color: `vec3 co=tono(vCol); co=mix(co,tono(uPunta),uMez*smoothstep(.45,1.,vT.y)*(.4+.9*vA)); co*=mix(.22,1.12,smoothstep(0.,.75,vT.y))*(.78+.4*vA);
+    cab: 'uniform vec3 uPunta; uniform float uMez,uHalo,uRaiz; varying vec3 vCol; varying vec2 vT; varying float vA;',
+    color: `vec3 co=tono(vCol); co=mix(co,tono(uPunta),uMez*smoothstep(.45,1.,vT.y)*(.4+.9*vA)); co*=mix(uRaiz,1.12,smoothstep(0.,.75,vT.y))*(.78+.4*vA);
       #if TIPO==1
       float nv=abs(vT.x); co*=.82+.3*smoothstep(.0,.05,nv)-.12*step(.5,fract(vT.y*16.+nv*7.)); co*=1.-.25*smoothstep(.3,.5,nv);
       #endif

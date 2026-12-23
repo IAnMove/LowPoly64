@@ -48,8 +48,17 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
   const built = [], tools = part.kind === 'character' && await characterTools();
   let make, size = together ? part.size : undefined;
   if (tools) {
-    const { value } = await ask(tools.characterPrompt(part.brief, { style }));
-    const { plan } = tools.readCharacter(value);
+    const look = await tools.openStyle(tools.styleOf(style)), question = look.prompt(part.brief);
+    const read = async why => look.read((await ask(question, why)).value);
+    let answer;
+    try { answer = await read(); }
+    catch (error) {
+      // The long card of a puppet sometimes arrives broken: it is asked for once more.
+      if (!look.puppet || signal.aborted || (error.code && error.code !== 'invalid')) throw error;
+      if (error.code) count(error.usage);
+      answer = await read('fix');
+    }
+    const { plan } = answer;
     // A character that brings its own height keeps it, unless it was asked much bigger.
     if (Number(plan.altura) > 0 && !(size > plan.altura * 2)) size = undefined;
     make = () => tools.addCharacter(plan, { style, position: [0, 0, 0], onProgress: text => say('build', text) });

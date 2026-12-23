@@ -15,8 +15,8 @@ const finite = value => {
 const child = EXAMPLES.find(p => p.nombre === 'Leo');
 
 test('every example is understood and joined in every style', () => {
-  assert.deepEqual(CHARACTER_STYLES.map(s => s.id), ['dibujo', 'espuma', 'cripta', 'cute']);
-  for (const plan of EXAMPLES) for (const { id } of CHARACTER_STYLES) {
+  assert.deepEqual(CHARACTER_STYLES.filter(s => !s.puppet).map(s => s.id), ['dibujo', 'espuma', 'cripta', 'cute']);
+  for (const plan of EXAMPLES) for (const { id } of CHARACTER_STYLES.filter(s => !s.puppet)) {
     const built = armar(plan, id);
     assert.deepEqual(built.avisos, [], plan.nombre);
     finite([built.piezas, built.miembros.map(m => [m.nace, m.reposo, m.largo]), built.cabezas.map(c => c.en)]);

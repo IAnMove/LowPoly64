@@ -61,12 +61,14 @@ function bulto(f) {
 }
 
 // lista de { t, p, r, mat, k, espejo, hueco } -> malla con materias. "mats" es el diccionario de la ficha.
-export function fundir(lista, mats, { boca, celda, huecos = [], sinPelo = [], oscuro = 1 } = {}) {
+export function fundir(lista, mats, { boca, celda, huecos = [], sinPelo = [], oscuro = 1, ojeras, exacto } = {}) {
   const O = lista.map(f => f.hueco ? { ...bulto(f), k: f.k ?? .06 } : { ...bulto(f), m: mats[f.mat] || Object.values(mats)[0], f }), L = O.filter(p => !p.hueco); // cada hueco solo muerde lo que viene antes en la lista
   const B = [[9, -9], [9, -9], [9, -9]]; for (const p of L) p.B.forEach((b, i) => { B[i][0] = Math.min(B[i][0], b[0]); B[i][1] = Math.max(B[i][1], b[1]); });
-  const lejos = (b, x, y, z) => Math.max(b[0][0] - x, x - b[0][1], b[1][0] - y, y - b[1][1], b[2][0] - z, z - b[2][1]) - .06;
-  const T = Math.max(...B.map(b => b[1] - b[0])); if (celda) { const W = B.map(b => b[1] - b[0] + .15); while (W[0] * W[1] * W[2] / celda ** 3 > 5e6) celda *= 1.08; } if (!celda) { const fino = Math.min(9, ...L.filter(p => p.f.t === 'hueso' || p.f.t === 'anillo').map(p => Math.max(...[].concat(p.f.r)))); celda = lim(Math.min(T / 58, fino * .5), .011, .04); const W = B.map(b => b[1] - b[0] + .15); while (W[0] * W[1] * W[2] / celda ** 3 > 3.5e6) celda *= 1.1; } const g = celda * 3 + .03;
-  const d = (x, y, z) => { let v = 9; for (const p of O) { const c = lejos(p.B, x, y, z); if (p.hueco ? c > p.k - v : v < 8 && c > v + p.k) continue; const e = p.d(x, y, z); v = p.hueco ? -smin(-v, e, p.k) : v > 8 ? e : p.k > 0 ? smin(v, e, p.k) : Math.min(v, e); } for (const q of huecos) v = -smin(-v, q.d(x, y, z), q.k); return v; };
+  // Lo que queda lejos no se mira, salvo con "exacto": hay formas aplastadas que se salen un poco de su caja.
+  const lejos = exacto ? () => -9 : (b, x, y, z) => Math.max(b[0][0] - x, x - b[0][1], b[1][0] - y, y - b[1][1], b[2][0] - z, z - b[2][1]) - .06;
+  const T = Math.max(...B.map(b => b[1] - b[0])); if (celda && !exacto) { const W = B.map(b => b[1] - b[0] + .15); while (W[0] * W[1] * W[2] / celda ** 3 > 5e6) celda *= 1.08; } if (!celda) { const fino = Math.min(9, ...L.filter(p => p.f.t === 'hueso' || p.f.t === 'anillo').map(p => Math.max(...[].concat(p.f.r)))); celda = lim(Math.min(T / 58, fino * .5), .011, .04); const W = B.map(b => b[1] - b[0] + .15); while (W[0] * W[1] * W[2] / celda ** 3 > 3.5e6) celda *= 1.1; } const g = celda * 3 + .03;
+  const d = (x, y, z) => { let v = 9; for (const p of O) { const c = lejos(p.B, x, y, z); if (p.hueco ? c > p.k - v : v < 8 && c > v + p.k) continue; const e = p.d(x, y, z); v = p.hueco ? -smin(-v, e, p.k) : v > 8 ? e : p.k > 0 ? smin(v, e, p.k) : Math.min(v, e); } if (ojeras && v < .08 && v > -.08) for (const s of sinPelo) { const X = x - s[0], Y = y - s[1], Z = z - s[2], r = hip(X, Y, Z) / s[3]; if (r > 1 && r < ojeras.hasta) { const f = 1 - (r - 1) / (ojeras.hasta - 1), a = Math.atan2(Y, Math.abs(X) * (X * s[0] < 0 ? .6 : 1)); v += ojeras.alto * f * (Y < 0 ? 1 : .6) * (1 + Math.cos(r * ojeras.n * 6.28 + 2.2 * nubes(x * 5, y * 5, z * 5) + Math.sin(a * 3) * .8)); } }
+    for (const q of huecos) v = -smin(-v, q.d(x, y, z), q.k); return v; };
   const m = esculpir({ piezas: [{ d, c: 0 }], boca, celda, caja: [B[0][0] - g, B[1][0] - g, B[2][0] - g, B[0][1] + g, B[1][1] + g, B[2][1] + g] });
   const N = m.pos.length / 3; m.m1 = new Float32Array(N * 4); m.m2 = new Float32Array(N * 4); m.ex = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {

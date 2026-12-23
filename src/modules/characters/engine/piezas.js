@@ -62,22 +62,23 @@ export function abanico(q, comun, az) {
 }
 
 /* Jirones: tiras de tela deshilachada que siguen el cuerpo desde un punto hasta otro y ondean. T = lista de { a, m, b, w, c }. */
-export function jirones(T, comun, { ondea = 1, roto = .35 } = {}) {
+export function jirones(T, comun, { ondea = 1, roto = .35, ribete, trama = 0 } = {}) {
   const S = 12, W = 4, p = [], ix = []; for (let i = 0; i <= S; i++) for (let j = 0; j <= W; j++) { p.push(j / W - .5, i / S, 0); if (i < S && j < W) { const b = i * (W + 1) + j; ix.push(b, b + W + 1, b + 1, b + 1, b + W + 1, b + W + 2); } }
   const g = new THREE.InstancedBufferGeometry(), n = T.length, at = (k, d, f) => { const a = new Float32Array(n * d); T.forEach((t, i) => a.set(f(t, i), i * d)); g.setAttribute(k, new THREE.InstancedBufferAttribute(a, d)); };
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
   at('iA', 3, t => t.a.toArray()); at('iB', 3, t => t.b.toArray()); at('iM', 3, t => t.m.toArray()); at('iC', 3, t => new THREE.Color(numCol(t.c)).toArray()); at('iR', 4, (t, i) => [t.w, (i * .618) % 1, (i * .381 + .2) % 1, t.l ?? 1]); g.instanceCount = n;
-  const u = { ...comun, uOn: { value: ondea }, uRo: { value: roto } }, m = new THREE.MeshStandardMaterial({ roughness: .95, side: THREE.DoubleSide, envMapIntensity: .5 });
+  const u = { ...comun, uOn: { value: ondea }, uRo: { value: roto }, uRi: { value: new THREE.Color(numCol(ribete ?? 0)) }, uTr: { value: new THREE.Vector2(ribete === undefined ? 0 : 1, trama) } }, m = new THREE.MeshStandardMaterial({ roughness: .95, side: THREE.DoubleSide, envMapIntensity: .5 });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = cambia(cambia(cambia(s.vertexShader, '#include <common>', '#include <common>\nattribute vec3 iA,iB,iM,iC; attribute vec4 iR; uniform vec3 uViento; uniform float uOn,uReloj; varying vec3 vC; varying vec4 vT;'),
       '#include <beginnormal_vertex>', `float t=position.y,x=position.x,q=1.-t; vec3 P=q*q*iA+2.*q*t*iM+t*t*iB, T=normalize(2.*q*(iM-iA)+2.*t*(iB-iM)); vec3 fu=normalize(vec3(iA.x+iB.x,.0,iA.z+iB.z)+vec3(0.,0.,1e-3)), S=normalize(cross(fu,T)), N=cross(T,S);
         float fa=6.283*iR.y, on=sin(t*5.+fa+uReloj*(1.1+iR.z))*.5+sin(t*9.+fa*3.)*.5, pl=sin(x*9.+fa+t*2.)*.09*iR.x*(.4+t); 
         P+=S*x*iR.x*(1.+.25*sin(t*4.+fa))+N*(pl+on*.045*uOn*t+(.25-x*x)*iR.x*.35)+uViento*t*t*.35*uOn+S*on*.03*uOn*t;
         vec3 objectNormal=normalize(N+S*(x*1.1-cos(x*9.+fa+t*2.)*.75*(.4+t))-T*cos(t*5.+fa+uReloj)*.12*uOn); vC=iC; vT=vec4(x,t,iR.y,iR.x);`), '#include <begin_vertex>', 'vec3 transformed=P;');
-    s.fragmentShader = cambia(cambia(s.fragmentShader, '#include <common>', `#include <common>\nvarying vec3 vC; varying vec4 vT; uniform float uRo; float a3(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(a3(i),a3(i+vec2(1.,0.)),f.x),mix(a3(i+vec2(0.,1.)),a3(i+1.),f.x),f.y);}
+    s.fragmentShader = cambia(cambia(s.fragmentShader, '#include <common>', `#include <common>\nvarying vec3 vC; varying vec4 vT; uniform float uRo; uniform vec3 uRi; uniform vec2 uTr; float a3(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(a3(i),a3(i+vec2(1.,0.)),f.x),mix(a3(i+vec2(0.,1.)),a3(i+1.),f.x),f.y);}
       uniform float uTono; vec3 tn(vec3 c){ vec3 k=vec3(.57735); float a=cos(uTono),b=sin(uTono); return max(vec3(0.),c*a+cross(k,c)*b+k*dot(k,c)*(1.-a)); }`), '#include <color_fragment>', `vec2 w=vec2(vT.x*vT.w*70.,vT.y*46.)+vT.z*90.; float h=n3(vec2(w.x*2.2,vT.z*30.)), g2=n3(w*.35), fino=1.-smoothstep(.4,1.6,fwidth(w.y)*3.);
       if(vT.y>1.-uRo*(.15+.85*h*g2*1.6)||abs(vT.x)>.5-.16*uRo*n3(vec2(vT.y*22.,vT.z*9.))||n3(w*.22+7.)<uRo*.42*vT.y) discard;
-      float tr=sin(w.x*4.)*sin(w.y*4.); vec3 co=tn(vC)*(.45+.75*g2)*(1.+.07*tr*fino)*mix(1.,.55,smoothstep(.5,1.,vT.y)*g2); co*=mix(.4,1.,smoothstep(0.,.25,vT.y)); diffuseColor.rgb=co;`); };
+      float tr=sin(w.x*4.)*sin(w.y*4.); vec3 co=tn(vC)*(.45+.75*g2)*(1.+.07*tr*fino)*mix(1.,.55,smoothstep(.5,1.,vT.y)*g2); if(uTr.x>.5){ float bx=(.5-abs(vT.x))*vT.w, d=smoothstep(.006,.0,abs(bx-.022)-.007)+smoothstep(.004,0.,abs(bx-.04)-.002); vec2 m=vec2(vT.x*vT.w,vT.y*.75); vec2 z=abs(fract(m*vec2(9.,9.))-.5); d+=uTr.y*(smoothstep(.05,0.,abs(z.x+z.y-.36)-.03)+smoothstep(.05,0.,length(z)-.08)); d=min(d,1.)*smoothstep(.25,.5,g2+.1); co=mix(co,uRi*(.5+.7*g2),d); }
+      co*=mix(.4,1.,smoothstep(0.,.25,vT.y)); diffuseColor.rgb=co;`); };
   m.customProgramCacheKey = () => 'jirones'; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; return o;
 }
 
