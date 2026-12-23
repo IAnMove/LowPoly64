@@ -256,6 +256,7 @@ const translations = {
   importObjectTitle: { en: 'IMPORT JSON / GLB', es: 'IMPORTAR JSON / GLB' },
   playableScene: { en: 'PLAYABLE SCENE · HTML', es: 'ESCENA JUGABLE · HTML' },
   styleStudio: { en: 'VISUAL STYLES', es: 'ESTILOS VISUALES' },
+  askAnything: { en: '✦ ASK FOR ANYTHING', es: '✦ PIDE LO QUE QUIERAS' },
   puppetStudio: { en: 'PUPPETS', es: 'MARIONETAS' },
   castStudio: { en: 'RETRO CAST · AI', es: 'REPARTO RETRO · IA' },
   characterPieces: { en: 'CHARACTERS FROM PARTS', es: 'PERSONAJES POR PIEZAS' },
