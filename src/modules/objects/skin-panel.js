@@ -1,9 +1,8 @@
 import './skin-panel.css';
 import { getLang } from '../shared/i18n.js';
 import { buildObject } from './object-preview.js';
-import { deviceProfile } from '../agent/dev-local.js';
+import { askModel, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 import { figureGuide } from './figure-plan.js';
-import { requestError, requestFigure } from './figure-request.js';
 import { modelTriangles } from './glb-triangles.js';
 import { rememberCharacter } from './skin-character.js';
 import { runSkin } from './skin-run.js';
@@ -53,7 +52,8 @@ export function openSkinPanel({recipe,onDesign}={}){
     <div class="sk-row"><button data-main data-insert disabled>＋ ${lang('Añadir a la escena','Add to scene')}</button><button data-file disabled>↓ GLB</button></div>
     <details data-figure><summary>${lang('Crear un personaje','Create a character')}</summary>
       <label>${lang('Descríbelo en una frase','Describe it in one sentence')}<input data-brief maxlength="300" autocomplete="off" placeholder="${lang('un tigre karateka','a karate tiger')}"></label>
-      <div class="sk-row"><button data-main data-create hidden></button><button data-guide>${lang('Copiar prompt','Copy prompt')}</button></div>
+      <div class="sk-row"><button data-main data-create disabled>${lang('Crear','Create')}</button><button data-guide>${lang('Copiar prompt','Copy prompt')}</button></div>
+      <p data-link></p>
       <p>${lang('El modelo responde con una línea por masa, extremidad o rasgo. Pega aquí su respuesta o cámbiala a mano.','The model replies with one line per mass, limb or feature. Paste its reply here or change it by hand.')}</p>
       <textarea spellcheck="false" maxlength="12000" aria-label="${lang('Plan de la figura','Figure plan')}"></textarea>
       <div class="sk-row"><button data-build>${lang('Construir y animar','Build and animate')}</button></div>
@@ -129,26 +129,26 @@ export function openSkinPanel({recipe,onDesign}={}){
   const text=find('textarea'),brief=find('[data-brief]'),wanted=()=>brief.value.trim();
   text.value=figureText||example;brief.value=figureBrief;
   const closed=new AbortController();
-  if(import.meta.env.DEV){
-    // The private profile of the local edition answers without leaving here.
-    const device=deviceProfile(),create=find('[data-create]');
-    if(device){
-      const ready=busy=>{create.disabled=busy||!wanted();};
-      create.hidden=false;create.textContent=lang('Crear con ','Create with ')+device.model;find('[data-figure]').open=true;
-      brief.oninput=()=>ready(false);ready(false);
-      // Only a person starts a request.
-      const ask=async event=>{
-        if(!event.isTrusted||create.disabled)return;
-        ready(true);status.textContent=lang('El modelo está escribiendo tu personaje…','The model is writing your character…');
-        const answer=await requestFigure(device,wanted(),{language:lang('Spanish','English'),signal:closed.signal});
-        if(!dialog.open)return;
-        ready(false);
-        if(answer.error){status.textContent=requestError(answer.error,es);return;}
-        text.value=answer.figure.every(l=>typeof l==='string')?answer.figure.join('\n'):JSON.stringify(answer);find('[data-build]').click();
-      };
-      create.onclick=ask;brief.onkeydown=e=>{if(e.key==='Enter')return ask(e);};
-    }
-  }
+  const create=find('[data-create]'),ready=busy=>{create.disabled=busy||!wanted();};
+  modelLine(find('[data-link]'));
+  brief.oninput=()=>ready(false);ready(false);
+  find('[data-figure]').open=modelReady();
+  // Only a person starts a request.
+  const ask=async event=>{
+    if(!event.isTrusted||create.disabled)return;
+    if(!modelReady()){void openModelSettings();return;}
+    ready(true);status.textContent=lang('El modelo está escribiendo tu personaje…','The model is writing your character…');
+    const prompt=figureGuide(wanted(),undefined,lang('Spanish','English')),cut=prompt.lastIndexOf('\n');
+    let figure,failed;
+    // A reply cut short still holds its complete lines.
+    try{const {value}=await askModel({instructions:prompt.slice(0,cut),brief:prompt.slice(cut+1)},{signal:closed.signal});figure=Array.isArray(value)?value:value?.figure;}
+    catch(error){failed=error;}
+    if(!dialog.open)return;
+    ready(false);
+    if(!figure?.length){status.textContent=failed?modelError(failed):lang('La respuesta no era un plan completo. Vuelve a intentarlo.','The reply was not a complete plan. Try again.');return;}
+    text.value=figure.every(l=>typeof l==='string')?figure.join('\n'):JSON.stringify({figure});find('[data-build]').click();
+  };
+  create.onclick=ask;brief.onkeydown=e=>{if(e.key==='Enter')return ask(e);};
   find('[data-build]').onclick=()=>{
     try{const input=readFigure(text.value);if(!input.figure)throw Error(lang('Falta la lista "figure".','The "figure" list is missing.'));source={kind:'figure',input};paint={};notes=[];return build();}
     catch(error){status.textContent=error.message;}

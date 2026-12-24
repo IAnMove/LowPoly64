@@ -76,5 +76,6 @@ test('the guide covers every section in both languages and all its links and pic
 
 test('the ask box takes a newcomer to the tutorial', async ({ page }) => {
   await page.goto('/es/?studio=ask');
+  await page.locator('#ask-panel').getByRole('button', { name: 'Configurar API key' }).click();
   await expect(page.getByRole('link', { name: /Sigue el tutorial/ })).toHaveAttribute('href', '/help.html?lang=es#tutorial');
 });

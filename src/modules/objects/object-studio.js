@@ -44,10 +44,10 @@ export function openObjectStudio(options = {}) {
       <button data-close aria-label="${lang('Cerrar', 'Close')}">✕</button></header>
     <div class="os-body">
       <section class="os-edit">
-        <div class="os-title os-connection"><span data-model></span><button data-connect></button></div>
         <label for="os-brief">${lang('Describe el objeto', 'Describe your object')}</label>
         <textarea id="os-brief" rows="3" maxlength="4000" placeholder="${lang('Robot naranja con ruedas, ojos y una hélice arriba…', 'Orange robot with wheels, eyes and a rotor on top…')}"></textarea>
-        <button data-generate>${lang('Crear con Ollama', 'Create with Ollama')}</button>
+        <button data-generate>${lang('Crear', 'Create')}</button>
+        <p data-link></p>
         <p data-generation role="status"></p>
         <div data-starters>
           <p>${lang('Empieza con una base editable, incluso sin conexión.', 'Start with an editable base, even offline.')}</p>

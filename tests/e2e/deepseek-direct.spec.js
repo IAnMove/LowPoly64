@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { clickKeyControl } from './helpers/retro-direct.js';
+import { setModel, settingsOf } from './helpers/ai-settings.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 const endpoint='https://api.deepseek.com/chat/completions';
@@ -23,6 +24,7 @@ const success = (value,reason='stop')=>({
 async function open(page) {
   test.setTimeout(200000);
   await limitSoftwareRendering(page);
+  await page.addInitScript(()=>{ if(window===window.top) localStorage.setItem('lowpoly64-lang','es'); });
   const editorOrigin=new URL(test.info().project.use.baseURL).origin;
   const errors=[],leaks=[],requests=[],probes=[],replies=[];
   // Block every non-local address. No outbound traffic or credentials are
@@ -49,50 +51,56 @@ async function open(page) {
   await page.goto('/?studio=ai&provider=deepseek&endpoint=https%3A%2F%2Fignored.invalid&model=wrong',{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__LOWPOLY64_READY__,null,{timeout:90000});
   const fieldPage=page.frameLocator('.ai-key-slot iframe');
-  const key=fieldPage.locator('#key'), send=fieldPage.locator('#send');
+  const send=fieldPage.locator('#send'), link=page.locator('.ai-direct [data-link]');
   const state=page.locator('.ai-progress'), brief=page.locator('#ai-brief');
-  await expect(key).toBeVisible({timeout:30000});
+  await expect(link).toBeVisible({timeout:30000});
+  const use=options=>setModel(page,options);
   const submit=async reply=>{
     replies.push(reply);
-    await key.fill(fake);
+    if(await link.getAttribute('data-connected')!=='true')await use({key:fake});
     await expect(send).toBeEnabled();
     await clickKeyControl(page,send);
-    await expect(key).toHaveValue('');
   };
   const clean=async()=>{
     expect(probes).toEqual([]);
     expect(leaks).toEqual([]);
     expect(errors).toEqual([]);
+    // The settings of the editor are the only place that keeps the key.
     expect(await page.evaluate(tokens=>[
-      document.documentElement.outerHTML,JSON.stringify(localStorage),JSON.stringify(sessionStorage),
+      document.documentElement.outerHTML,JSON.stringify({...localStorage,'retrovisor.ai.v1':''}),JSON.stringify(sessionStorage),
       location.href,document.cookie,...Array.from(document.querySelectorAll('textarea,input'),el=>el.value),
     ].some(value=>tokens.some(token=>value.includes(token))),[fake,otherKey])).toBe(false);
   };
-  return {key,send,state,brief,replies,requests,submit,clean};
+  return {use,link,send,state,brief,replies,requests,submit,clean};
 }
 
 test('one user click sends just the brief to Flash from an opaque frame and creates one undoable scene',async({page})=>{
   await page.context().addCookies([{name:'never-send',value:'cookie',url:endpoint,sameSite:'None',secure:true}]);
-  const {key,send,state,brief,requests,replies,clean}=await open(page);
+  const {use,link,send,state,brief,requests,replies,clean}=await open(page);
   const prompt='Una estación de cristal con palmeras y un colibrí de cobre.';
   await expect(page.locator('.ai-modes')).toBeHidden();
   await expect(page.locator('.ai-generate')).toBeHidden();
-  expect(await page.locator('iframe[title*="DeepSeek"]').evaluate(frame=>frame.contentDocument)).toBeNull();
-  expect(await key.evaluate(()=>self.origin)).toBe('null');
-  await expect(key).toHaveAttribute('type','password');
-  await expect(key).toHaveAttribute('autocomplete','off');
+  await expect(page.locator('.ai-key-slot iframe')).toHaveCount(0);
+  await expect(link).toContainText('Configurar API key');
   expect(await count(page)).toBe(0);
   await brief.fill(fake);
   await expect(brief).toHaveValue('');
   await brief.fill(prompt);
-  await page.frameLocator('.ai-key-slot iframe').locator('#remember').uncheck();
+  await link.locator('[data-ai-settings]').click();
+  const box=settingsOf(page), key=box.locator('[data-key]');
+  await expect(key).toHaveAttribute('type','password');
+  await expect(key).toHaveAttribute('autocomplete','off');
   await key.fill('contraseña');
-  await clickKeyControl(page,send);
+  await box.locator('[data-save]').click();
   await expect(key).toHaveAttribute('aria-invalid','true');
-  await key.fill(fake);
+  await expect(send).toHaveCount(0);
+  await use({key:fake,remember:false});
+  expect(await page.evaluate(token=>JSON.stringify(localStorage).includes(token),fake)).toBe(false);
+  const frame=page.locator('.ai-key-slot iframe');
+  expect(await frame.evaluate(el=>el.contentDocument)).toBeNull();
+  expect(await send.evaluate(()=>self.origin)).toBe('null');
   await expect(send).toBeEnabled();
   await send.evaluate(button=>button.click());
-  await expect(key).toHaveValue(fake);
   await clean();
   expect(requests.length).toBe(0);
   replies.push(success(fixture.plan.args));
@@ -109,8 +117,6 @@ test('one user click sends just the brief to Flash from an opaque frame and crea
     messages:[{role:'system',content:expect.stringContaining('JSON')},{role:'user',content:prompt}]});
   expect(request.postData()).not.toContain(fake);
   expect(request.postData()).not.toContain(fixture.prompt);
-  await expect(key).toHaveValue('');
-  await expect(send).toBeDisabled();
   await expect(page.locator('.ai-usage summary')).toContainText('340 tokens');
   await expect(page.locator('.ai-plan')).toBeVisible();
   await page.locator('.ai-another').click();
@@ -121,19 +127,19 @@ test('one user click sends just the brief to Flash from an opaque frame and crea
   await expect.poll(()=>count(page)).toBe(0);
   await page.locator('#scene-redo').click();
   await expect.poll(()=>count(page)).toBeGreaterThan(5);
-  await key.fill(fake);
   await page.locator('.ai-return').click();
-  await expect(page.locator('iframe[title*="DeepSeek"]')).toBeHidden();
+  await expect(frame).toBeHidden();
   await page.locator('#workspace-ai-tab').click();
-  await expect(key).toHaveValue('');
+  await expect(link).toContainText('deepseek-flash');
   expect(requests).toHaveLength(1);
   await clean();
 });
 
 test('provider failures, unsafe replies and cancellation never consume another request or replace the open scene',async({page})=>{
-  const {key,send,state,brief,requests,submit,clean}=await open(page);
+  const {use,send,state,brief,requests,submit,clean}=await open(page);
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Una piloto retro con bufanda.');
+  await use({key:fake});
   await expect(send).toHaveText('Crear personaje');
   await submit(success({face:'freckles',outfit:'work',gear:['scarf']}));
   await expect(state).toHaveAttribute('data-state','done',{timeout:45000});
@@ -155,7 +161,6 @@ test('provider failures, unsafe replies and cancellation never consume another r
     await submit(reply);
     await expect(state).toHaveAttribute('data-state','error');
     await expect(page.locator('.ai-outcome')).toContainText(hint);
-    await expect(key).toHaveValue('');
     expect(requests.length).toBe(n+1);
     expect(await ids()).toEqual(before);
     await clean();
@@ -174,27 +179,23 @@ test('provider failures, unsafe replies and cancellation never consume another r
 
 test('phone layout supports an editable object, local copy/paste and GLB without providing any key',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  const {key,send,state,brief,requests,clean}=await open(page);
-  await expect(page.locator('.ai-key-slot iframe')).toBeInViewport({ratio:.99});
-  await expect(page.locator('.ai-direct-cost')).toBeInViewport({ratio:.99});
+  const {use,link,send,state,brief,requests,clean}=await open(page);
+  await expect(link).toBeInViewport({ratio:.99});
   const localPicker=page.locator('[data-realm-trial]');
   const choices=()=>localPicker.locator('option').evaluateAll(options=>options.map(o=>o.value));
   expect(await choices()).toEqual(expect.arrayContaining(['stall','harbor','shrine']));
   await expect(page.locator('[data-try-art]')).toBeHidden();
-  expect(await page.locator('#ai-endpoint').evaluate(field=>field.scrollWidth<=field.clientWidth)).toBe(true);
   await page.locator('[data-profile=object]').click();
   expect(await choices()).toEqual(expect.arrayContaining(['radio','lamp','camera','camper','lucerna']));
   await brief.fill('Un portillo de metal');
+  await expect(send).toHaveCount(0);
+  await use({key:fake});
   await expect(send).toHaveText('Crear objeto');
-  await expect(send).toBeDisabled();
-  await expect(key).toHaveValue('');
-  await expect(page.locator('.ai-key-slot')).toBeInViewport();
-  await key.fill(fake);
+  await expect(send).toBeEnabled();
   await page.locator('[data-profile=actor]').click();
   expect(await choices()).toEqual(expect.arrayContaining(['frog','mouse','fox','explorer','queen']));
-  await expect(key).toHaveValue('');
+  await expect(send).toHaveText('Crear personaje');
   await page.locator('[data-profile=object]').click();
-  await key.fill(fake);
   const manual=page.locator('.ai-paste summary');
   await manual.evaluate(node=>node.scrollIntoView({block:'center'}));
   // The key box is an opaque frame. Ensure hit testing has returned
@@ -203,7 +204,6 @@ test('phone layout supports an editable object, local copy/paste and GLB without
   await manual.hover();
   await manual.click({delay:80});
   await expect(page.locator('.ai-paste')).toHaveAttribute('open','');
-  await expect(key).toHaveValue('');
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
   await page.locator('[data-copy-brief]').click();
   const copy=page.locator('[data-copy-source]');
@@ -235,35 +235,33 @@ test('phone layout supports an editable object, local copy/paste and GLB without
 });
 
 test('a different provider discards the old credential and only the selected destination receives a POST',async({page})=>{
-  const {key,send,state,brief,requests,replies,clean}=await open(page);
-  const api=page.locator('#ai-endpoint'), name=page.locator('#ai-model');
-  const fieldPage=page.frameLocator('.ai-key-slot iframe');
+  const {use,link,send,state,brief,requests,replies,clean}=await open(page);
+  const fieldPage=page.frameLocator('.ai-key-slot iframe'), box=settingsOf(page);
   const address='https://models.example.org/team/v1/chat/completions';
-  await expect(api).toHaveValue(endpoint);
-  await expect(name).toHaveValue('deepseek-flash');
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Una violinista al amanecer');
-  await key.fill(fake);
-  await name.fill('deepseek-v4-pro');
-  await expect(key).toHaveValue('');
+  await use({key:fake});
+  await expect(link).toContainText('deepseek-flash');
+  await use({model:'deepseek-v4-pro'});
+  await expect(link).toContainText('deepseek-v4-pro');
   await expect(send).toBeEnabled();
-  await key.fill(fake);
-  await api.fill('https://models.example.org/team/v1/');
-  await name.fill('organization/Model-4:free');
-  await name.blur();
-  await expect(api).toHaveValue(address);
-  await expect(key).toHaveValue('');
-  await expect(send).toBeDisabled();
-  await expect(fieldPage.locator('label[for=key]')).toContainText('models.example.org');
-  await expect(page.locator('[data-api-keys]')).toBeHidden();
+  await expect(page.locator('[data-api-cost]')).toBeVisible();
+  // A new address does not inherit the key of the previous one.
+  await link.locator('[data-ai-settings]').click();
+  await box.locator('[data-url]').fill('https://models.example.org/team/v1/');
+  await box.locator('[data-model]').fill('organization/Model-4:free');
+  await expect(box.locator('[data-host]')).toContainText('models.example.org');
+  await expect(box.locator('[data-get]')).toBeHidden();
+  await box.locator('[data-save]').click();
+  await expect(box.locator('[data-problem]')).toContainText('Pega tu clave');
+  expect(requests).toHaveLength(0);
+  await use({key:otherKey});
   await expect(page.locator('[data-api-cost]')).toBeHidden();
   const csp=await fieldPage.locator('meta[http-equiv]').getAttribute('content');
   expect(csp).toContain('connect-src '+address+';');
   expect(csp).not.toContain('api.deepseek.com');
-  expect(requests).toHaveLength(0);
   replies.push(success({face:'freckles',outfit:'tunic'}));
-  await key.fill(otherKey);
-  await key.press('Enter');
+  await clickKeyControl(page,send);
   await expect(state).toHaveAttribute('data-state','done',{timeout:45000});
   expect(requests).toHaveLength(1);
   const request=requests[0];
@@ -275,40 +273,38 @@ test('a different provider discards the old credential and only the selected des
     messages:[{role:'system',content:expect.stringContaining('JSON')},{role:'user',content:'Una violinista al amanecer'}]});
   expect(request.postData()).not.toContain(fake);
   expect(request.postData()).not.toContain(otherKey);
-  await expect(key).toHaveValue('');
   await expect(page.locator('.ai-current')).toContainText('organization/Model-4:free');
   await expect(page.locator('.ai-usage summary')).toContainText('models.example.org');
-  await key.fill(otherKey);
-  await page.locator('[data-reset-api]').click();
-  await expect(api).toHaveValue(endpoint);
-  await expect(name).toHaveValue('deepseek-flash');
-  await expect(key).toHaveValue('');
-  await expect(fieldPage.locator('label[for=key]')).toContainText('api.deepseek.com');
-  await expect(page.locator('[data-api-keys]')).toBeVisible();
+  await link.locator('[data-ai-settings]').click();
+  await box.locator('[data-server=deepseek]').click();
+  await expect(box.locator('[data-url]')).toHaveValue(endpoint);
+  await expect(box.locator('[data-model]')).toHaveValue('deepseek-flash');
+  await expect(box.locator('[data-key]')).toHaveValue('');
+  await expect(box.locator('[data-get]')).toBeVisible();
+  await box.locator('[data-close]').click();
+  await expect(link).toContainText('organization/Model-4:free');
   expect(requests).toHaveLength(1);
   await clean();
 });
 
-test('unsafe destinations never mount a password field and a local model can run without Authorization',async({page})=>{
-  const {key,send,brief,requests,replies,state,clean}=await open(page);
-  const api=page.locator('#ai-endpoint'), name=page.locator('#ai-model');
+test('unsafe destinations are refused and a local model can run without Authorization',async({page})=>{
+  const {use,link,send,brief,requests,replies,state,clean}=await open(page);
+  const box=settingsOf(page), url=box.locator('[data-url]'), name=box.locator('[data-model]');
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Una viajera');
-  await key.fill(fake);
+  await link.locator('[data-ai-settings]').click();
   for (const address of ['http://remote.test/v1','https://user:test@provider.test/v1','https://provider.test/v1?x=y',new URL(page.url()).origin]) {
-    await api.fill(address);
-    await expect(api).toHaveAttribute('aria-invalid','true');
+    await url.fill(address);
+    await box.locator('[data-key]').fill(fake);
+    await box.locator('[data-save]').click();
+    await expect(url).toHaveAttribute('aria-invalid','true');
     await expect(page.locator('.ai-key-slot iframe')).toHaveCount(0);
   }
-  await api.fill(fake);
-  await expect(api).toHaveValue('');
-  await api.fill('http://127.0.0.1:11434/v1');
+  await url.fill(fake);
+  await expect(url).toHaveValue('');
   await name.fill(fake);
   await expect(name).toHaveValue('');
-  await expect(page.locator('.ai-key-slot iframe')).toBeHidden();
-  await name.fill('qwen3:4b');
-  await name.blur();
-  await expect(key).toHaveValue('');
+  await use({url:'http://127.0.0.1:11434/v1',model:'qwen3:4b'});
   await expect(send).toBeEnabled();
   expect(requests).toHaveLength(0);
   const reply=success({face:'young',outfit:'knit',era:'PS2'});
@@ -325,28 +321,19 @@ test('unsafe destinations never mount a password field and a local model can run
   await clean();
 });
 
-test('NaN Flash keeps one tab key across modes and distinguishes exhausted reasoning from a cut-off plan',async({page})=>{
-  const {key,send,state,brief,requests,replies,clean}=await open(page);
-  const api=page.locator('#ai-endpoint'), name=page.locator('#ai-model');
-  const box=page.frameLocator('.ai-key-slot iframe');
-  await key.fill(fake);
-  await page.locator('[data-nan-api]').click();
-  await expect(api).toHaveValue(nanURL);
-  await expect(name).toHaveValue('deepseek-v4-flash');
+test('NaN Flash keeps one key across modes and distinguishes exhausted reasoning from a cut-off plan',async({page})=>{
+  const {use,link,send,state,brief,requests,replies,clean}=await open(page);
+  const box=settingsOf(page);
+  await use({server:'nan',key:otherKey});
+  await expect(link).toContainText('deepseek-v4-flash');
   await expect(page.locator('#ai-reasoning')).toHaveValue('none');
-  await expect(key).toHaveValue('');
-  await expect(send).toBeDisabled();
-  await expect(box.locator('#remember')).toBeChecked();
-  await expect(box.locator('meta[http-equiv]')).toHaveAttribute('content',/connect-src https:\/\/api\.nan\.builders\/v1\/chat\/completions;/);
-  await key.fill(otherKey);
+  await expect(page.frameLocator('.ai-key-slot iframe').locator('meta[http-equiv]')).toHaveAttribute('content',/connect-src https:\/\/api\.nan\.builders\/v1\/chat\/completions;/);
+  await brief.fill('Invernadero de cristal al atardecer.');
   for (const profile of ['actor','object','set']) {
     await page.locator('[data-profile='+profile+']').click();
     await expect(send).toBeEnabled();
-    await expect(key).toHaveAttribute('placeholder',/Clave lista/);
-    await expect(key).toHaveValue('');
-    await expect(name).toHaveValue('deepseek-v4-flash');
+    await expect(link).toContainText('deepseek-v4-flash');
   }
-  await brief.fill('Invernadero de cristal al atardecer.');
   const ranOut=success({},'length');
   ranOut.json.choices[0].message.content='';
   ranOut.json.usage={prompt_tokens:1841,completion_tokens:8192,completion_tokens_details:{reasoning_tokens:8192}};
@@ -380,45 +367,31 @@ test('NaN Flash keeps one tab key across modes and distinguishes exhausted reaso
     messages:[{role:'system',content:expect.stringContaining('JSON')},{role:'user',content:'Invernadero de cristal al atardecer.'}]});
   expect(await count(page)).toBeGreaterThan(5);
   await page.locator('.ai-return').click();
-  await expect(key).toBeHidden();
-  await expect(send).toBeDisabled();
+  await expect(link).toBeHidden();
   await page.locator('#workspace-ai-tab').click();
   await page.locator('.ai-another').click();
   await page.locator('[data-profile=actor]').click();
-  await expect(api).toHaveValue(nanURL);
-  await expect(name).toHaveValue('deepseek-v4-flash');
+  await expect(link).toContainText('deepseek-v4-flash');
   await expect(send).toBeEnabled();
-  await expect(box.locator('#clear')).toBeEnabled();
   await clean();
-  await clickKeyControl(page,box.locator('#clear'));
-  await expect(send).toBeDisabled();
-  await expect(box.locator('#clear')).toBeDisabled();
-  await key.fill(otherKey);
-  await api.fill('https://models.example.org/team/v1/');
-  await api.blur();
-  await expect(send).toBeDisabled();
-  await expect(key).toHaveValue('');
-  await expect(page.locator('#ai-reasoning')).toBeHidden();
-  await page.locator('[data-nan-api]').click();
-  await expect(send).toBeDisabled();
+  await link.locator('[data-ai-settings]').click();
+  await box.locator('[data-forget]').click();
+  await expect(box.locator('[data-problem]')).toContainText('Claves borradas');
+  await box.locator('[data-close]').click();
+  await expect(link).toContainText('Configurar API key');
+  await expect(page.locator('.ai-key-slot iframe')).toHaveCount(0);
+  expect(await page.evaluate(token=>JSON.stringify(localStorage).includes(token),otherKey)).toBe(false);
   expect(requests).toHaveLength(2);
   await clean();
 });
 
-test('direct keys survive explicit model changes at the same endpoint, never reload or navigation',async({page})=>{
-  const {key,send,state,brief,requests,replies,clean}=await open(page);
-  const api=page.locator('#ai-endpoint'), name=page.locator('#ai-model');
-  const frame=page.frameLocator('.ai-key-slot iframe');
+test('the key serves another model of the same address and survives a reload only when it is remembered',async({page})=>{
+  const {use,link,send,state,brief,requests,replies,clean}=await open(page);
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Una violinista.');
-  await api.fill('https://api.nan.builders/v1');
-  await name.fill('deepseek-v4-flash');
-  await name.blur();
-  await expect(api).toHaveValue(nanURL);
+  await use({url:'https://api.nan.builders/v1',model:'deepseek-v4-flash',key:otherKey,remember:false});
   await expect(page.locator('#ai-reasoning')).toHaveValue('none');
-  await key.fill(otherKey);
-  await name.fill('some-other-model');
-  await name.blur();
+  await use({model:'some-other-model'});
   await expect(page.locator('#ai-reasoning')).toBeHidden();
   await expect(send).toBeEnabled();
   replies.push({status:429,headers,body:'limited'});
@@ -430,36 +403,30 @@ test('direct keys survive explicit model changes at the same endpoint, never rel
   expect(requests[0].postDataJSON().response_format).toBeUndefined();
   expect(requests[0].headers().authorization).toBe('Bearer '+otherKey);
   await expect(send).toBeEnabled();
-  await page.locator('[data-nan-api]').click();
-  await expect(send).toBeEnabled();
-  await expect(page.locator('#ai-reasoning')).toHaveValue('none');
-  await expect(frame.locator('#key')).toHaveValue('');
   await clean();
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
   await expect(page.locator('.ai-key-slot iframe')).toHaveCount(0);
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
-  await expect(api).toHaveValue(endpoint);
-  await expect(send).toBeDisabled();
-  await expect(key).toHaveValue('');
-  await page.locator('[data-nan-api]').click();
-  await key.fill(otherKey);
   await expect(send).toBeEnabled();
   await page.reload({waitUntil:'domcontentloaded'});
-  await expect(api).toHaveValue(endpoint,{timeout:60000});
-  await expect(name).toHaveValue('deepseek-flash');
-  await expect(key).toHaveValue('');
-  await expect(frame.locator('#clear')).toBeDisabled();
-  await expect(send).toBeDisabled();
+  await expect(link).toContainText('Configurar API key',{timeout:60000});
+  // The address and the model stay, so only the key has to be typed again.
+  await link.locator('[data-ai-settings]').click();
+  await expect(settingsOf(page).locator('[data-url]')).toHaveValue(nanURL);
+  await expect(settingsOf(page).locator('[data-model]')).toHaveValue('some-other-model');
+  await settingsOf(page).locator('[data-remember]').check();
+  await use({key:otherKey});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(link).toContainText('some-other-model',{timeout:60000});
   expect(requests).toHaveLength(1);
   await clean();
 });
 
 test('Mejorar previews only the viewport, sends exactly the approved JPEG and a compact corrected plan, then restores one step',async({page})=>{
-  const {key,send,state,brief,replies,requests,clean}=await open(page);
+  const {use,send,state,brief,replies,requests,clean}=await open(page);
   await page.locator('[data-profile=object]').click();
   await brief.fill('Descripción privada ajena al plano pegado');
-  await page.locator('[data-nan-api]').click();
-  await key.fill(otherKey);
+  await use({server:'nan',key:otherKey});
   const local={name:'Carcasa',program:[
     'style(arcade)','shell=bevel(2,2.8,.56) | color("1B2140")','rim=band(shell,14%,8%) | paint(#7E6BFF)',
     'lcd=cuboid(1.54,1.16,.1) | front(shell,0,.48) | paint(#D7DDF2)',
@@ -592,12 +559,12 @@ test('failed visual requests preserve the original and do not retry, attach to n
 
 test('small screens can build a free character, recover JSON, and decline a visually worse proposal',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  const {key,send,state,brief,replies,requests,clean}=await open(page);
+  const {use,send,state,brief,replies,requests,clean}=await open(page);
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Un espíritu de porcelana con una sonrisa y ojos turquesas');
   const malformed=success({});
   malformed.json.choices[0].message.content='{"name":"Espectro","program":"mask=ball(1)\neye=spot(mask,.3,.1,.2,.3) | pair() | paint(33F0DD)\nmouth=stroke(mask,.04,-.3,-.25,0,-.4,.3,-.25)",}';
-  await key.fill(fake);
+  await use({key:fake});
   replies.push(malformed);
   await clickKeyControl(page,send);
   await expect(state).toHaveAttribute('data-state','done',{timeout:30000});
@@ -632,10 +599,10 @@ test('small screens can build a free character, recover JSON, and decline a visu
 });
 
 test('recorded Flash trials run locally, preserve the current tab key and expose the fitted assembly',async({page})=>{
-  const {key,send,state,brief,requests,clean}=await open(page);
+  const {use,link,send,state,brief,requests,clean}=await open(page);
   await page.locator('[data-profile=object]').click();
   await brief.fill('Conservar mi idea');
-  await key.fill(fake);
+  await use({key:fake});
   await page.locator('[data-try-flash]').click();
   await expect(page.locator('.ai-object-plan [data-result]')).toContainText('Camp Radio 90s',{timeout:30000});
   await expect(brief).toHaveValue('Conservar mi idea');
@@ -643,7 +610,7 @@ test('recorded Flash trials run locally, preserve the current tab key and expose
   await expect(page.locator('.ai-corrections')).toContainText('Centro fijado al extremo');
   await expect(page.locator('.ai-object-plan textarea')).toHaveValue(/tip\(ant,top\)/);
   await expect(send).toBeEnabled();
-  await expect(key).toHaveAttribute('placeholder',/Clave lista/);
+  await expect(link).toHaveAttribute('data-connected','true');
   expect(requests).toHaveLength(0);
   const target=new URL(page.url());
   target.searchParams.set('trial','owl');
@@ -680,14 +647,12 @@ test('recorded Flash trials run locally, preserve the current tab key and expose
   await page.locator('[data-revert-review]').click();
   await expect(saved).toBeVisible();
   await expect(page.locator('.ai-object-plan textarea')).toHaveValue(before);
-  await expect(send).toBeDisabled();
-  await expect(key).toHaveValue('');
   expect(requests).toHaveLength(0);
   await clean();
 });
 
 test('ambiguous supports and incomplete replacement dimensions have explicit offline choices, never an automatic retry',async({page})=>{
-  const {key,send,state,replies,requests,clean}=await open(page);
+  const {use,send,state,replies,requests,clean}=await open(page);
   await page.locator('[data-profile=actor]').click();
   const source={name:'Mensajero',program:[
     'body=bevel(1,1,.6) | paint(#F08844)',
@@ -720,12 +685,12 @@ test('ambiguous supports and incomplete replacement dimensions have explicit off
   await expect(page.locator('.ai-object-plan [data-result]')).toContainText('6 piezas');
   expect(requests).toHaveLength(0);
   const original=await program.inputValue();
+  await use({key:fake});
   await page.locator('[data-improve]').click();
   await expect(send).toHaveText('Enviar imagen y mejorar');
   const keep=page.locator('[data-keep-parts]');
   await expect(keep).toBeChecked();
   await keep.uncheck();
-  await key.fill(fake);
   replies.push(success({edits:['leg=cylinder(width,y,z) | bottom(body)','body | paint(#005588)']}));
   await clickKeyControl(page,send);
   await expect(choices).toContainText('Conservar «leg»',{timeout:20000});
@@ -745,10 +710,10 @@ test('ambiguous supports and incomplete replacement dimensions have explicit off
 });
 
 test('local joins retarget existing geometry from two choices without sending the image or changing the saved key',async({page})=>{
-  const {key,send,state,brief,requests,clean}=await open(page);
+  const {use,link,send,state,brief,requests,clean}=await open(page);
   await page.locator('[data-profile=actor]').click();
   await brief.fill('Conservar este encargo');
-  await key.fill(fake);
+  await use({key:fake});
   await page.locator('[data-try-flash]').click();
   await page.locator('[data-replay-review]').click({timeout:30000});
   const program=page.locator('.ai-object-plan textarea'), join=page.locator('[data-join]');
@@ -786,7 +751,7 @@ test('local joins retarget existing geometry from two choices without sending th
   await expect(page.locator('.ai-compare-views')).toBeVisible();
   await expect(page.locator('.ai-corrections')).toContainText('Unión local');
   await expect(brief).toHaveValue('Conservar este encargo');
-  await expect(key).toHaveAttribute('placeholder',/Clave lista/);
+  await expect(link).toHaveAttribute('data-connected','true');
   await page.locator('[data-revert-review]').click();
   await expect(program).toHaveValue(original);
   await expect(brief).toHaveValue('Conservar este encargo');
@@ -915,9 +880,9 @@ test('a one-line local edit animates the complete lamp arm and exports its fixed
 });
 
 test('the Flash elbow replay and a different manual hinge are both free, editable and reversible',async({page})=>{
-  const {key,requests,clean}=await open(page);
+  const {use,link,requests,clean}=await open(page);
   await page.locator('[data-profile=object]').click();
-  await key.fill(fake);
+  await use({key:fake});
   await page.getByRole('button',{name:'Lámpara · 0 tokens'}).click();
   const panel=page.locator('.ai-object-plan'),play=panel.locator('[data-play]');
   const source=panel.locator('textarea'),back=page.locator('[data-revert-review]');
@@ -962,15 +927,14 @@ test('the Flash elbow replay and a different manual hinge are both free, editabl
   await expect(page.locator('[data-review-status]')).toContainText('5 piezas · 2 s');
   await back.click();
   await expect(source).toHaveValue(initial);
-  await expect(key).toHaveValue('');
-  await expect(key).toHaveAttribute('placeholder',/Clave lista/);
+  await expect(link).toHaveAttribute('data-connected','true');
   await expect(replay).toBeVisible();
   expect(requests).toHaveLength(0);
   await clean();
 });
 
 test('motion-only review shares measured choices, blocks changes to geometry and accepts a bounded model turn',async({page})=>{
-  const {key,send,state,replies,requests,clean}=await open(page);
+  const {use,send,state,replies,requests,clean}=await open(page);
   const {lamp}=JSON.parse(readFileSync(new URL('../../src/data/psx/flash-assemblies.json',import.meta.url)));
   await page.locator('[data-profile=object]').click();
   await page.getByRole('button',{name:'Lámpara · 0 tokens'}).click();
@@ -994,7 +958,7 @@ test('motion-only review shares measured choices, blocks changes to geometry and
   await only.check();
   await page.locator('#ai-focus').fill(lamp.review.focus);
   await expect(data).toHaveText(question);
-  await key.fill(fake);
+  await use({key:fake});
   replies.push(success({edits:['base | spin(5s,x)','joint2 | hinge(5s,x,pin,36)']}));
   await clickKeyControl(page,send);
   await expect(state).toHaveAttribute('data-state','error',{timeout:30000});
@@ -1008,7 +972,7 @@ test('motion-only review shares measured choices, blocks changes to geometry and
   await start.click();
   await page.locator('#ai-focus').fill(lamp.review.focus);
   await expect(only).toBeChecked();
-  await key.fill(fake);
+  await use({key:fake});
   replies.push(success(lamp.review.reply));
   await clickKeyControl(page,send);
   await expect(panel.locator('[data-play]')).toBeVisible({timeout:30000});
@@ -1053,11 +1017,10 @@ test('a failed live object offers a trusted line-only follow-up and protects suc
   expect(await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.map(o=>o.uuid))).toEqual(before);
   await submit(success(bad));
   await expect(repair).toBeVisible();
-  await page.locator('#ai-model').fill('other-model');
-  await page.locator('#ai-model').blur();
+  await setModel(page,{model:'other-model'});
   await expect(repair).toBeHidden();
   await brief.fill('Otro encargo');
-  await page.locator('[data-reset-api]').click();
+  await setModel(page,{server:'deepseek'});
   await expect(repair).toBeHidden();
   expect(requests.length).toBe(5);
   await clean();

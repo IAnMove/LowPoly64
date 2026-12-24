@@ -34,7 +34,7 @@ export function directError(code,target,visual=false) {
   return Object.hasOwn(messages, code) ? messages[code] : 'El proveedor no pudo completar la petición.';
 }
 
-// The button, password and authenticated fetch all live in an opaque sandbox.
+// The button and the authenticated fetch live in an opaque sandbox.
 // Transfer a single private channel. No document-wide result/credential events.
 export function mountKeyBox(slot, target, submit, showModels) {
   if (!window.isSecureContext || window !== window.top) {
@@ -42,7 +42,7 @@ export function mountKeyBox(slot, target, submit, showModels) {
     return null;
   }
   const frame = document.createElement('iframe');
-  frame.title = (target.english?'Key and direct requests to ':'Clave y envío directo a ')+target.provider;
+  frame.title = 'Envío directo a '+target.provider;
   frame.setAttribute('sandbox','allow-scripts');
   frame.setAttribute('referrerpolicy','no-referrer');
   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");
@@ -71,14 +71,12 @@ export function mountKeyBox(slot, target, submit, showModels) {
       if (!active && state.enabled && data.review===state.review && data.profile===state.profile &&
           (data.patch===undefined || data.patch===state.patch)) submit(data.patch);
       if (!active) port1.postMessage({type:'cancel'});
-    } else if (data?.type === 'held' && target.keeper) {
-      submit(data.held===true);
     } else if (data?.type === 'result') {
       active?.finish(data);
     }
   };
   // The frame is bound to one exact URL. Only model options can change.
-  // Never send a credential over the port, even when changing workspaces.
+  // The key goes in through the port and never comes back.
   // Embed the same static JSON reader used for local paste. Only bundled
   // source is inserted here, never a reply, prompt or model-supplied code.
   if(target.lan && document.querySelector('meta[name=retrovisor-local-frame]')) {
@@ -102,8 +100,9 @@ export function mountKeyBox(slot, target, submit, showModels) {
   }
   return {
     destroy,
-    park() {
-      if (prepared && !disposed && !active) port1.postMessage({type:'park'});
+    // The frame opens its port when it is ready. Until then this waits in it.
+    setKey(key,keeper=false) {
+      if (!disposed) port1.postMessage({type:'key',key,keeper});
     },
     update(profile,enabled,review,patch) {
       state = {type:'state',profile,enabled,review,patch};

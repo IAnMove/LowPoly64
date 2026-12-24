@@ -77,13 +77,6 @@
 #object-studio .os-drive input { background:#141820; color:white; border:1px solid #484b59; width:100%; padding:9px; }
 #object-studio [data-repair] { color:#ffda84; overflow-wrap:anywhere; }
 #object-studio [data-starters] button[data-base="invention"] { border-color:#86bdad; color:#9de8d2; }
-#object-studio .os-connection {
-  flex-wrap: nowrap;
-  color: #abebda;
-  font: 13px monospace;
-}
-#object-studio [data-model] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#object-studio .os-connection button { flex-shrink: 0; font-size: 12px; }
 #object-studio [data-starters] { display: flex; flex-wrap: wrap; gap: 6px; }
 #object-studio [data-starters] p { width: 100%; margin-bottom: 2px; }
 #object-studio [data-starters] button { padding: 6px 9px; font-size: 12px; }

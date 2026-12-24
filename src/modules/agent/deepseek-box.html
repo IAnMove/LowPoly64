@@ -7,50 +7,24 @@
   <style nonce="__NONCE__">
     * { box-sizing:border-box; }
     body { margin:0; font:13px/1.35 system-ui,sans-serif; color:#e7edf3; color-scheme:dark; }
-    .row { display:flex; gap:6px; align-items:center; }
-    label { font-weight:650; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    input,button { border:1px solid #525b6a; border-radius:3px; font:inherit; }
-    #key { flex:1; width:0; padding:9px 10px; height:39px; color:white; background:#101319; }
-    input::placeholder { color:#929fb2; }
-    input:focus,button:focus-visible { outline:2px solid #ffd04b; outline-offset:-2px; }
-    input[aria-invalid=true] { border-color:#ffaab1; }
+    button { border:1px solid #525b6a; border-radius:3px; font:inherit; }
+    button:focus-visible { outline:2px solid #ffd04b; outline-offset:-2px; }
     button { cursor:pointer; padding:6px 9px; color:#d5e0ea; background:#252937; }
     button:disabled { opacity:.5; cursor:default; }
-    #clear,#list { height:39px; font-size:12px; }
     .commands { display:flex; gap:6px; }
     #repair { background:#ffdf92; color:#2b210b; border-color:#ffdf92; }
-    .commands button { flex:1; min-height:40px; margin-top:9px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
+    .commands button { flex:1; min-height:40px; background:#84eada; color:#092220; border-color:#84eada; font-weight:750; font-size:14px; }
+    .commands #list { flex:none; background:#252937; color:#d5e0ea; border-color:#525b6a; font-weight:500; font-size:12px; }
     #repair:not(:disabled):hover { background:#ffecbe; }
     #send:not(:disabled):hover { background:#aff7e9; }
-    #note,.memory { flex-shrink:0; margin-left:auto; color:#b3bace; font-size:11px; }
-    .memory { display:flex; align-items:center; gap:4px; cursor:pointer; font-weight:500; }
-    .memory[hidden] { display:none; }
-    #remember { margin:0; width:14px; height:14px; accent-color:#84eada; cursor:pointer; }
-    #key.ready::placeholder { color:#91e7cd; }
-    #note[role=alert] { color:#ffaab1; }
-    .title { margin-bottom:6px; }
     @media (max-width:350px) {
       .commands button { font-size:12px; padding:5px 4px; }
-      #list,#clear { font-size:11px; padding-inline:5px; }
     }
-    @media (pointer:coarse) { input { font-size:16px; } }
   </style>
 </head>
 <body>
-  <div class="row title">
-    <label for="key">Clave API</label>
-    <label class="memory" title="Solo en memoria hasta salir de esta página. Desmarca para usar la clave una sola vez.">
-      <input id="remember" type="checkbox" autocomplete="off" checked>Recordar en pestaña
-    </label>
-    <span id="note" role="alert" hidden>Revisa la clave</span>
-  </div>
-  <div class="row">
-    <input id="key" type="password" maxlength="2048" placeholder="sk-…" autocomplete="off" spellcheck="false"
-           autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true">
-    <button id="list" type="button" title="Consultar /v1/models en este servidor sin generar nada" hidden disabled>Ver modelos</button>
-    <button id="clear" type="button" disabled>Borrar</button>
-  </div>
   <div class="commands">
+    <button id="list" type="button" title="Consultar /v1/models en este servidor sin generar nada" hidden disabled>Ver modelos</button>
     <button type="button" id="send" disabled>Crear escena</button>
     <button type="button" id="repair" hidden disabled title="Enviar las líneas con errores al mismo modelo en una petición adicional">Corregir · 1 petición</button>
   </div>
@@ -60,106 +34,38 @@
   // logging or handlers for commands originating in a model.
   __JSON_READER__
   const target = Object.freeze(JSON.parse(atob('__CONFIG__')));
-  const input = document.getElementById('key');
   const list = document.getElementById('list');
   list.hidden=!target.modelsURL;
-  const clear = document.getElementById('clear');
   const send = document.getElementById('send');
   const repair = document.getElementById('repair');
-  const note = document.getElementById('note');
-  const label = document.querySelector('label[for=key]');
-  const remember = document.getElementById('remember');
-  const memory = document.querySelector('.memory');
-  // The ask box can show this frame in English. Other panels are in Spanish.
-  const say = (es,en) => target.english ? en : es;
-  if (target.english) {
-    document.documentElement.lang = 'en';
-    clear.textContent = 'Clear';
-    note.textContent = 'Check the key';
-    list.textContent = 'List models';
-    list.title = 'Reads /v1/models on this server without generating anything';
-  }
-  label.textContent = say('Clave API · ','API key · ')+target.host;
-  label.title = target.endpoint;
-  const hint = target.local?say('Opcional para un servidor local','Optional for a local server'):target.official?'sk-…':say('Clave de ','Key for ')+target.host;
   const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
-  // This closure lives only in the opaque frame. Its private port never
-  // returns the key, whether entered, remembered, replaced or cleared.
-  let port, profile, review, approved, offer, accepted, enabled = false, waiting = false, timer, request, saved = '';
-  // A keeper has no brief of its own. One trusted click keeps the key in this
-  // closure and the editor can then ask for more than one piece per brief. The
-  // key still never leaves the frame, and every request goes to one address.
-  const keeper = target.keeper === true;
-  let told;
-  if (keeper) memory.style.visibility = 'hidden';
-  const credential = () => input.value.trim() || saved;
+  // The editor sends the key of its settings through the private port. This
+  // frame can only connect to one address and never sends the key back.
+  let port, profile, review, approved, offer, accepted, enabled = false, waiting = false, timer, request, saved = '', keeper = false;
   const validKey = key => target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(key) : /^[\x21-\x7E]{1,2048}$/.test(key);
   function refresh() {
-    if (keeper && port && told!==Boolean(saved)) port.postMessage({type:'held',held:told=Boolean(saved)});
-    input.disabled = remember.disabled = Boolean(request) || waiting;
-    clear.disabled = input.disabled || !(input.value || saved);
-    input.placeholder = saved ? say('Clave lista en esta pestaña','Key ready in this tab') : hint;
-    input.classList.toggle('ready',Boolean(saved));
-    list.disabled = !target.modelsURL || input.disabled || (!target.local && !credential());
-    send.disabled = !enabled || input.disabled || (!target.local && !credential());
-    if (keeper) {
-      // Without its channel to the editor, a click would be lost.
-      send.disabled = !port || input.disabled || !input.value.trim();
-      send.textContent = saved && !input.value ? say('Clave lista','Key ready') : say('Usar esta clave','Use this key');
-      return;
-    }
+    const busy = Boolean(request) || waiting, able = target.local || Boolean(saved);
+    list.disabled = !target.modelsURL || busy || !able;
+    send.disabled = !enabled || busy || !able;
     repair.hidden=!offer || Boolean(review);
     repair.disabled=repair.hidden || send.disabled;
     send.textContent=review?.startsWith('text:sketches:')?'Crear 3 bocetos':
       review?.startsWith('text:finish:')?'Desarrollar boceto '+review.split(':')[2]:
       review?.startsWith('text:')?'Mejorar sin imagen':review?'Enviar imagen y mejorar':offer?'Crear de nuevo':actions[profile]??'Crear escena';
   }
-  function warn(invalid) {
-    if (invalid) input.setAttribute('aria-invalid','true');
-    else input.removeAttribute('aria-invalid');
-    note.hidden = !invalid;
-    memory.hidden = invalid;
-  }
-  function forget() {
-    saved = '';
-    input.value = '';
-    warn(false);
-    refresh();
-  }
-  function park() {
-    if (!remember.checked) return forget();
-    if (input.value) {
-      const key=input.value.trim();
-      if (!validKey(key)) return forget();
-      saved=key;
-      input.value='';
-    }
-    refresh();
-  }
   function cancel() {
     clearTimeout(timer);
     waiting = false;
     request?.abort();
     request = null;
-    park();
+    refresh();
   }
   function leave() {
+    saved = '';
     cancel();
-    forget();
   }
   function ask(event) {
     if (!event.isTrusted || send.disabled || !port || (event.currentTarget===repair && repair.disabled)) return;
-    const candidate = credential();
-    if (!validKey(candidate) && (!target.local || candidate)) {
-      warn(true);
-      input.focus();
-      return;
-    }
-    if (keeper) return park();
-    // Move the key out of the input on the trusted click, even if the
-    // parent is still rendering the previous result. One-use keys are
-    // cleared by run() or cancel() as soon as the handshake ends.
-    if (remember.checked) park();
     waiting = true;
     approved = review;
     accepted = event.currentTarget===repair?offer:undefined;
@@ -169,20 +75,8 @@
   }
   send.addEventListener('click',ask);
   repair.addEventListener('click',ask);
-  input.addEventListener('keydown',event=>{ if (!review && !offer && event.key === 'Enter' && !event.isComposing) ask(event); });
-  input.addEventListener('input',()=>{
-    saved = '';
-    warn(false);
-    refresh();
-  });
-  remember.addEventListener('change',()=>{
-    if (!remember.checked && saved) forget();
-    else refresh();
-  });
-  clear.addEventListener('click',()=>{ forget(); input.focus(); });
   window.addEventListener('pagehide',leave);
   window.addEventListener('pageshow',event=>{ if (event.persisted) leave(); });
-  document.addEventListener('visibilitychange',()=>{ if (document.hidden && !request && !waiting) park(); });
   refresh();
 
   async function body(response) {
@@ -204,15 +98,10 @@
   // request it over postMessage. Never forward a raw response or headers.
   list.addEventListener('click',async event=>{
     if(!event.isTrusted || list.disabled || !port || !target.modelsURL) return;
-    let password=credential();
-    if((!target.local || password) && !validKey(password)) {
-      warn(true);
-      input.focus();
-      return;
-    }
+    let password=saved;
     const job=new AbortController();
     request=job;
-    park();
+    refresh();
     list.textContent='Buscando…';
     const timeout=setTimeout(()=>job.abort(),12000);
     const report=(ids,status)=>{if(request===job) port.postMessage({type:'models',ids,status});};
@@ -250,13 +139,13 @@
       reasoning:reasoning===count(reasoning)?reasoning:null, cached:count(row?.prompt_cache_hit_tokens ?? row?.prompt_tokens_details?.cached_tokens) };
   }
   async function run(message) {
-    if (request || (!waiting && !(keeper && (saved || target.local)))) return;
+    if (request || (!waiting && !keeper)) return;
     clearTimeout(timer);
     waiting = false;
     const job = new AbortController();
     request = job;
-    let password = credential();
-    park();
+    let password = saved;
+    refresh();
     const limit=[1024,2048,4096,8192,16384,32768].includes(message.maxTokens) ? message.maxTokens : 8192;
     const timeout = setTimeout(()=>job.abort(), limit>8192 ? 480000 : 180000);
     const finish = result=>{
@@ -344,7 +233,12 @@
     refresh();
     port.onmessage = ({data})=>{
       if (data?.type === 'cancel') cancel();
-      else if (data?.type === 'park' && !waiting && !request) park();
+      // A keeper has no button here: the editor asks for one piece after another.
+      else if (data?.type === 'key') {
+        saved = typeof data.key === 'string' && validKey(data.key) ? data.key : '';
+        keeper = data.keeper === true;
+        refresh();
+      }
       else if (data?.type === 'run') void run(data);
       else if (data?.type === 'state' && Object.hasOwn(actions,data.profile)) {
         enabled = data.enabled === true;

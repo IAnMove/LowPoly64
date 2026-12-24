@@ -3,7 +3,7 @@
 Escribe una frase y un modelo de lenguaje, con tu propia clave, crea el personaje, el objeto o la escena dentro del editor. Funciona igual en la web publicada, en los ZIP y con `npm run dev`.
 
 1. Pulsa **✦ Pide lo que quieras**, arriba a la izquierda, o abre [`/es/?studio=ask`](https://retrovisor.iaen.es/es/?studio=ask).
-2. Elige **DeepSeek**, **nan.builders** u **Otro servidor**. Para otro servidor escribe la dirección compatible con OpenAI y el nombre del modelo. Pega la clave y pulsa **Usar esta clave**.
+2. Pulsa **Configurar API key** y elige **DeepSeek**, **nan.builders** u **Otro servidor**. Para otro servidor escribe la dirección compatible con OpenAI y el nombre del modelo. Pega la clave y pulsa **Guardar**. Solo hace falta una vez.
 3. Escribe la idea y pulsa **Crear**. «Un dragón de tres cabezas en un castillo en ruinas» crea primero el castillo y después coloca el dragón en un hueco libre del suelo.
 
 ## Qué ocurre al pulsar Crear
@@ -23,17 +23,23 @@ Una escena sustituye a la abierta. Los personajes y los objetos se añaden a lo 
 
 ## La clave
 
-La clave vive en un marco aislado, en la memoria de la página. El editor puede pedir al marco que envíe un encargo a la dirección elegida, pero no puede leer la clave. Al cambiar de dirección, recargar o salir se pierde. La dirección y el modelo se recuerdan en el navegador. En **AI → Mi clave** cada envío exige un clic dentro del marco. Aquí basta con el clic que guarda la clave, porque una frase puede necesitar varias peticiones.
+Hay una sola configuración para todo el editor: marionetas, personajes, objetos, reparto, escenas, el panel **AI** y las texturas preguntan al mismo modelo. Donde falta la clave aparece el mismo botón, **Configurar API key**, que abre el mismo diálogo (`settings-dialog.js`). Para pintar texturas, el diálogo guarda aparte una clave de OpenAI.
+
+La clave se guarda sin cifrar en este navegador (`localStorage`, `retrovisor.ai.v1`), igual que la dirección y el modelo. Sin **Recordar la clave en este navegador** dura hasta que se cierra o recarga la página. **Borrar mis claves** la elimina. Una clave guardada solo se usa con la dirección para la que se escribió: al cambiar de dirección hay que poner otra. Cualquier extensión o código que pueda leer la página podría leerla, así que conviene una clave propia para esto y con límite de gasto.
+
+Las peticiones salen de un marco aislado que solo puede conectar con la dirección elegida. La clave no va en el proyecto, en los archivos exportados ni en la URL. En el panel **AI** cada envío exige además un clic dentro del marco. En los demás basta con pulsar **Crear**, porque una frase puede necesitar varias peticiones.
 
 El proveedor tiene que aceptar peticiones desde el navegador (CORS). El 23 de diciembre de 2026 se comprobó, sin clave y desde la web publicada, que DeepSeek, nan.builders y OpenRouter las aceptan. Con `npm run dev` y el [perfil privado](agent-providers.md#recordar-el-servidor-de-casa-al-recargar) no hace falta escribir la clave.
 
 ## Para otros paneles
 
 ```js
-import { askModel, modelReady, openAsk } from '../ask/model.js';
+import { askModel, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 
-if (!modelReady()) openAsk();
-else {
+// «Modelo: … · Cambiar», o el aviso con «Configurar API key».
+modelLine(slot);
+
+if (modelReady() || await openModelSettings()) {
   const { value } = await askModel({ instructions, brief }, { signal });
 }
 ```

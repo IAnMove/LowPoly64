@@ -1,7 +1,8 @@
 import './viewer.css';
 import { parseModelJSON } from '../viewport/json-import.js';
 import { parseConsoleRecipe } from './templates.js';
-import { requestStudioDesign, savedOllama } from '../agent/design-client.js';
+import { requestStudioDesign, studioModel } from '../agent/design-client.js';
+import { modelError, modelLine, openModelSettings } from '../ask/model.js';
 import { prepareConsoleBrief } from './brief.js';
 import { getLang } from '../shared/i18n.js';
 import { disposeCast } from '../character-studio/cast/builder.js';
@@ -21,7 +22,6 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
     dialog.remove();
     dispose();
   };
-  const connection = savedOllama();
   const dispose = mountConsole(dialog, {
     id,
     es: getLang() === 'es',
@@ -29,7 +29,9 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
     load: (recipe) => ({ ...buildConsole(recipe), friend: buildFriend(recipe.console) }),
     close,
     parse: (text) => parseConsoleRecipe(parseModelJSON(text)),
-    model: connection?.model,
+    link: slot => modelLine(slot, { other: () => studioModel()?.model }),
+    connected: () => Boolean(studioModel()?.model),
+    connect: openModelSettings,
     async design(current, brief, signal) {
       const prepared = prepareConsoleBrief(current, brief);
       if (!signal) {
@@ -41,7 +43,8 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
           );
         return prepared.apply();
       }
-      const answer = await requestStudioDesign(connection, prepared.caption, signal, 'cast');
+      const answer = await requestStudioDesign(studioModel(), prepared.caption, signal, 'cast')
+        .catch(error => { throw Error(modelError(error)); });
       return prepared.apply(answer.plan);
     },
     async glb(recipe) {

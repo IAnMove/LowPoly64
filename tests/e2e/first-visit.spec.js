@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { setModel } from './helpers/ai-settings.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 const KEY = 'sk-retrovisor-fictitious-test-only', SERVER = 'https://api.nan.builders/v1/chat/completions';
@@ -48,10 +49,7 @@ async function visit(page, language) {
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
   const panel = page.locator('#ask-panel');
   await page.locator('#btn-ask').click();
-  await panel.locator('[data-server=nan]').click();
-  const box = panel.frameLocator('[data-key] iframe');
-  await box.locator('#key').fill(KEY);
-  await box.locator('#send').click();
+  await setModel(page, { server: 'nan', key: KEY, from: panel.locator('[data-ai-settings]') });
   await expect(panel.locator('[data-link]')).toContainText('deepseek-v4-flash');
 
   const state = () => page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children.map(g => ({ name: g.name, style: g.userData.character?.style, heads: g.userData.character?.plan.cabeza?.cuantas })));
@@ -86,7 +84,7 @@ async function visit(page, language) {
   const clean = async () => {
     expect(errors).toEqual([]);
     for (const request of sent) expect(request.postData()).not.toContain(KEY);
-    expect(await page.evaluate(key => [document.documentElement.outerHTML, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some(text => text.includes(key)), KEY)).toBe(false);
+    expect(await page.evaluate(key => [document.documentElement.outerHTML, JSON.stringify({ ...localStorage, 'retrovisor.ai.v1': '' }), JSON.stringify(sessionStorage)].some(text => text.includes(key)), KEY)).toBe(false);
   };
   return { page, panel, ask, speak, clean };
 }

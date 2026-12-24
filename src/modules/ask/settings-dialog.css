@@ -1,0 +1,24 @@
+#ai-settings { --line:#3a3d49; width:min(460px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); margin:auto; padding:0; overflow:auto; border:1px solid #ffcc00; background:#1c1e26; color:#eceef2; font:14px/1.45 system-ui,sans-serif; }
+#ai-settings::backdrop { background:#000a; }
+#ai-settings form { display:grid; gap:12px; padding:0 16px 16px; }
+#ai-settings header { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; margin:0 -16px; padding:10px 16px; background:#1c1e26; border-bottom:1px solid var(--line); }
+#ai-settings h2 { margin:0; font:600 16px/1.3 system-ui; color:#ffcc00; }
+#ai-settings p { margin:0; font-size:12px; color:#b3b8c6; }
+#ai-settings a { color:#ffcc00; }
+#ai-settings [data-form] { display:grid; gap:12px; }
+#ai-settings label { display:block; font-size:13px; color:#c3c7d2; }
+#ai-settings label.ai-set-check { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+#ai-settings input:not([type=checkbox]) { display:block; width:100%; min-width:0; box-sizing:border-box; margin-top:4px; padding:8px 10px; border:1px solid #484b59; background:#101117; color:#fff; font:16px/1.4 system-ui; }
+#ai-settings input[aria-invalid=true] { border-color:#ffaab1; }
+#ai-settings input[type=checkbox] { flex-shrink:0; width:17px; height:17px; margin:1px 0; accent-color:#ffcc00; }
+#ai-settings .ai-set-row { display:flex; flex-wrap:wrap; gap:6px; }
+#ai-settings button { min-height:36px; padding:6px 11px; background:#2e3039; border:1px solid #484b59; color:#f5f5f6; font:600 13px/1.4 system-ui; cursor:pointer; }
+#ai-settings button:hover:not(:disabled),#ai-settings [aria-pressed='true'] { border-color:#ffcc00; color:#ffcc00; }
+#ai-settings button:disabled { opacity:.46; cursor:default; }
+#ai-settings button[data-save],#ai-settings button[data-save]:hover { flex:1; min-height:42px; background:#ffcc00; border-color:#ffcc00; color:#16161b; font-size:15px; }
+#ai-settings :focus-visible { outline:2px solid #ffcc00; outline-offset:1px; }
+#ai-settings summary { cursor:pointer; font-weight:600; }
+#ai-settings details[open] summary { margin-bottom:8px; }
+#ai-settings details p { margin-top:6px; }
+#ai-settings [data-problem] { font-size:13px; color:#ffda84; }
+#ai-settings [data-problem]:empty,#ai-settings [hidden][hidden] { display:none !important; }

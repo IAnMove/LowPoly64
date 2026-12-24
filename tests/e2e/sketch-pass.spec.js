@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {openDirect,clickKeyControl} from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const stages={sketches:[
   {name:'Primera idea',draw:['a #AB3344 ball 0,10,0 30,20,12']},
@@ -35,9 +36,9 @@ test('quality separates sketch approval from finish, limits each call and sends 
   const panel=page.locator(board);
   const frame=page.frameLocator('.ai-key-slot iframe'),send=frame.locator('#send');
   const budget=page.locator('#ai-output');
+  await setModel(page,{key:TEST_KEY});
   await budget.selectOption('2048');
   await page.locator('#ai-process').selectOption('quality');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
   await expect(send).toHaveText('Crear 3 bocetos');
   await clickKeyControl(page,send);
   await success(page);
@@ -166,9 +167,9 @@ test('local sketches on mobile stay editable without a key and survive a rejecte
 test('simple stays a single compact request and never opts into another paid step',async({page})=>{
   const check=await openDirect(page,'&libre=1&trazo=paint',stages.sketches[0],'[data-geometry=draw]');
   await page.locator('#ai-brief').fill('Una veleta de latón');
+  await setModel(page,{key:TEST_KEY});
   await page.locator('#ai-output').selectOption('1024');
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
   await clickKeyControl(page,frame.locator('#send'));
   await success(page);
   const post=check();
@@ -219,7 +220,7 @@ test('charges only deliberate clicks and reports tokens from a rejected finish a
   });
   const frame=page.frameLocator('.ai-key-slot iframe'),send=frame.locator('#send');
   await page.locator('#ai-process').selectOption('quality');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await clickKeyControl(page,send);
   await success(page);
   await page.locator(list).nth(1).click();
@@ -252,8 +253,8 @@ test('a real length stop can be inspected without automatically applying or retr
         content:partial,reasoning_content:'do not forward this text'}}]}});
   });
   const frame=page.frameLocator('.ai-key-slot iframe');
+  await setModel(page,{key:TEST_KEY});
   await page.locator('#ai-output').selectOption('1024');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
   await clickKeyControl(page,frame.locator('#send'));
   const button=page.locator('[data-recover-prefix]');
   await expect(button).toContainText('2 trazos');
@@ -284,7 +285,7 @@ test('the board marks the most solid sketch only when it clearly leads, and neve
       choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}]}}):route.abort());
   const frame=page.frameLocator('.ai-key-slot iframe');
   await page.locator('#ai-process').selectOption('quality');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await clickKeyControl(page,frame.locator('#send'));
   await success(page);
   await expect(page.locator(list)).toHaveCount(3);

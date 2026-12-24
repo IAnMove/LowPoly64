@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sceneExample as SCENE } from '../../src/modules/ask/scene-guide.js';
+import { setModel, settingsOf } from './helpers/ai-settings.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 
 const EXAMPLES = JSON.parse(readFileSync(new URL('../../src/modules/characters/examples.json', import.meta.url)));
@@ -26,21 +27,25 @@ async function open(page, url = '/?studio=ask') {
   await page.addInitScript(() => { if (window === window.top) localStorage.setItem('lowpoly64-lang', 'es'); });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
-  const panel = page.locator('#ask-panel'), frame = panel.frameLocator('[data-key] iframe');
-  return { panel, frame, replies, requests, errors, go: panel.locator('[data-go]'), idea: panel.locator('[data-idea]'), status: panel.locator('[data-status]') };
+  const panel = page.locator('#ask-panel');
+  return { page, panel, replies, requests, errors, go: panel.locator('[data-go]'), idea: panel.locator('[data-idea]'), status: panel.locator('[data-status]') };
 }
-async function connect({ panel, frame }) {
-  await frame.locator('#key').fill(KEY);
-  await frame.locator('#send').click();
-  await expect(panel.locator('[data-link]')).toContainText('Modelo: ');
-}
+const connect = ({ page, panel }, options = {}) => setModel(page, { key: KEY, from: panel.locator('[data-ai-settings]'), ...options });
+// Outside the settings that the person chose to keep, the key is nowhere.
+const loose = page => page.evaluate(key => {
+  const { 'retrovisor.ai.v1': _kept, ...rest } = { ...localStorage };
+  return [document.documentElement.outerHTML, JSON.stringify(rest), JSON.stringify({ ...sessionStorage }), ...[...document.querySelectorAll('input,textarea')].map(e => e.value)].some(text => text.includes(key));
+}, KEY);
 
 test('a key, a sentence, and a scene with an object inside', async ({ page }) => {
   test.setTimeout(240000);
   const app = await open(page), { panel, replies, requests, idea, go, status } = app;
   await idea.fill('Un farol gigante en un campamento');
-  await expect(go).toBeDisabled();
-  await connect(app);
+  // Without a key, creating leads to the settings and sends nothing.
+  await go.click();
+  await connect(app, { from: null });
+  await expect(panel.locator('[data-link]')).toContainText('Modelo: deepseek-flash');
+  expect(requests).toHaveLength(0);
   replies.push(
     { parts: [{ kind: 'object', name: 'Farol', brief: 'Un farol gigante', size: 3 }, { kind: 'scene', name: 'Campamento', brief: 'Un campamento junto a un lago' }] }, SCENE, LAMP);
   await go.click();
@@ -61,49 +66,99 @@ test('a key, a sentence, and a scene with an object inside', async ({ page }) =>
     expect(request.headers().authorization).toBe('Bearer ' + KEY);
     expect(request.postData()).not.toContain(KEY);
   }
-  expect(await page.evaluate(key => [document.documentElement.outerHTML, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some(text => text.includes(key)), KEY)).toBe(false);
+  expect(await loose(page)).toBe(false);
   expect(app.errors).toEqual([]);
 });
 
-test('the key survives closing the panel, not a new address, and a refusal is explained', async ({ page }) => {
+test('one key serves the editor after a reload, never another server, and one button deletes it', async ({ page }) => {
   test.setTimeout(180000);
-  const app = await open(page, '/'), { panel, frame, replies, requests, idea, go, status } = app;
+  const app = await open(page, '/'), { panel, replies, requests, idea, go, status } = app, box = settingsOf(page), settings = panel.locator('[data-ai-settings]');
   await page.locator('#btn-ask').click();
   await connect(app);
-  await panel.locator('[data-close]').click();
-  await expect(panel).toBeHidden();
-  await page.locator('#btn-ask').click();
   await panel.locator('[data-kind=object]').click();
   await idea.fill('Un farol');
   replies.push(LAMP);
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 90000 });
-  expect(await objects(page)).toBe(1);
   replies.push(401);
   await go.click();
   await expect(status).toContainText('rechazó la clave');
   expect(await objects(page)).toBe(1);
 
-  await panel.locator('[data-link]').click();
-  await panel.locator('[data-server=other]').click();
-  await panel.locator('[data-url]').fill('https://models.example.org/v1');
-  await panel.locator('[data-model]').fill('some-model');
-  await expect(frame.locator('label[for=key]')).toContainText('models.example.org');
-  await expect(go).toBeDisabled();
+  // Another server needs its own key.
+  await settings.click();
+  await expect(box.locator('[data-key]')).toHaveValue('');
+  await expect(box.locator('[data-key]')).toHaveAttribute('placeholder', 'Clave guardada');
+  await box.locator('[data-server=other]').click();
+  await box.locator('[data-url]').fill('https://models.example.org/v1');
+  await box.locator('[data-model]').fill('some-model');
+  await box.locator('[data-save]').click();
+  await expect(box.locator('[data-problem]')).toContainText('Pega tu clave de models.example.org');
   expect(requests).toHaveLength(2);
   await connect(app);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__LOWPOLY64_READY__);
+  await page.locator('#btn-ask').click();
+  await expect(panel.locator('[data-link]')).toContainText('some-model');
+  await idea.fill('Un farol');
   replies.push({ parts: [{ kind: 'object', brief: 'Un farol' }] }, LAMP);
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 90000 });
   expect(requests.at(-1).url()).toBe(OTHER);
+  expect(requests.at(-1).headers().authorization).toBe('Bearer ' + KEY);
   expect(requests.at(-1).postDataJSON().model).toBe('some-model');
-  expect(await objects(page)).toBe(2);
-  // The address comes back after a reload. The key does not.
+  expect(await loose(page)).toBe(false);
+
+  await settings.click();
+  await box.locator('[data-forget]').click();
+  expect(await page.evaluate(key => JSON.stringify({ ...localStorage }).includes(key), KEY)).toBe(false);
+  await box.locator('[data-close]').click();
+  await expect(settings).toHaveText('Configurar API key');
+  // Not remembered, the key works until the page is left.
+  await connect(app, { server: 'deepseek', remember: false });
+  await expect(panel.locator('[data-link]')).toContainText('deepseek-flash');
+  expect(await page.evaluate(key => JSON.stringify({ ...localStorage }).includes(key), KEY)).toBe(false);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
   await page.locator('#btn-ask').click();
-  await expect(panel.locator('[data-url]')).toHaveValue(OTHER);
-  await expect(go).toBeDisabled();
+  await expect(settings).toHaveText('Configurar API key');
+  expect(app.errors).toEqual([]);
+});
+
+test('the puppet studio, the objects and the retro cast ask the same model', async ({ page }) => {
+  test.setTimeout(240000);
+  const app = await open(page, '/?studio=puppets&puppet=borrasca'), { replies, requests } = app, studio = page.locator('#puppet-studio');
+  const cards = JSON.parse(readFileSync(new URL('../../src/modules/puppets/cards.json', import.meta.url)));
+  await studio.locator('[data-idea]').fill('quiero un superhéroe');
+  await studio.locator('[data-create]').click();
+  await setModel(page, { key: KEY, from: null });
+  expect(requests).toHaveLength(0);
+  replies.push(Object.values(cards)[0]);
+  await studio.locator('[data-create]').click();
+  await expect(studio.locator('[data-own] button')).toHaveCount(1, { timeout: 60000 });
+  expect(requests[0].headers().authorization).toBe('Bearer ' + KEY);
+  expect(requests[0].postDataJSON().messages[1].content).toContain('quiero un superhéroe');
+  await studio.locator('[data-close]').click();
+
+  await page.evaluate(() => void window.openObjectStudio());
+  const objectStudio = page.locator('#object-studio');
+  await expect(objectStudio.locator('[data-link]')).toContainText('deepseek-flash');
+  await objectStudio.locator('#os-brief').fill('Un farol');
+  replies.push(LAMP);
+  await objectStudio.locator('[data-generate]').click();
+  await expect(objectStudio.locator('[data-name]')).toHaveText('Farol', { timeout: 60000 });
+  await objectStudio.locator('[data-close]').click();
+
+  await page.evaluate(() => void window.openCastStudio());
+  const cast = page.locator('#cast-studio');
+  await cast.locator('[data-tab=ai]').click();
+  await expect(cast.locator('[data-link]')).toContainText('deepseek-flash');
+  await cast.locator('[data-brief]').fill('Una maga con sombrero');
+  replies.push(401);
+  await cast.locator('[data-generate]').click();
+  await expect(cast).toContainText('rechazó la clave');
+  expect(requests).toHaveLength(3);
+  expect(await loose(page)).toBe(false);
   expect(app.errors).toEqual([]);
 });
 
@@ -155,12 +210,12 @@ test('on a phone in English the box is one tap away and speaks English up to the
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__LOWPOLY64_READY__);
   await page.locator('#btn-ask-phone').click();
-  const panel = page.locator('#ask-panel'), frame = panel.frameLocator('[data-key] iframe');
+  const panel = page.locator('#ask-panel');
   await expect(page.locator('#btn-ask-phone')).toBeHidden();
-  await expect(panel.locator('[data-get] a')).toHaveAttribute('href', 'https://platform.deepseek.com/api_keys');
-  await frame.locator('#key').fill(KEY);
-  await expect(frame.locator('#send')).toHaveText('Use this key');
-  await frame.locator('#send').click();
+  await panel.locator('[data-ai-settings]').click();
+  await expect(settingsOf(page).locator('[data-get] a')).toHaveAttribute('href', 'https://platform.deepseek.com/api_keys');
+  await expect(settingsOf(page).locator('[data-save]')).toHaveText('Save');
+  await setModel(page, { key: KEY });
   await panel.locator('[data-idea]').fill('A teapot');
   await panel.locator('[data-go]').click();
   await expect(panel.locator('[data-status]')).toHaveText('The DeepSeek account does not have enough credit.');

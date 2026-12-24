@@ -12,7 +12,7 @@ function download(blob, name) {
 
 export function mountConsole(
   panel,
-  { id = 'n64', es = true, plan, load, glb, edit, install, close, parse, model, design },
+  { id = 'n64', es = true, plan, load, glb, edit, install, close, parse, link, connected, connect, design },
 ) {
   const t = (a, b) => (es ? a : b),
     lang = es ? 0 : 1;
@@ -64,7 +64,7 @@ export function mountConsole(
       <button data-offline>${t('Sin IA', 'Offline')}</button>
       <button data-generate>${t('Generar con IA', 'Generate with AI')}</button>
     </div>
-    <p data-provider></p>
+    <p data-link></p>
     <p>${t('Edita la receta o pega la respuesta de tu modelo.', 'Edit the recipe or paste the response from your model.')}</p>
     <textarea data-json rows="8" aria-label="JSON" spellcheck="false"></textarea>
     <p role="alert"></p>
@@ -148,9 +148,8 @@ export function mountConsole(
       alert = el('[role=alert]');
     const brief = el('[data-brief]'),
       generate = el('[data-generate]');
-    generate.hidden = !model;
-    el('[data-provider]').textContent =
-      model || t('Para usar Ollama, selecciona un modelo en AGENT.', 'To use Ollama, select a model in AGENT.');
+    generate.hidden = el('[data-link]').hidden = !link;
+    link?.(el('[data-link]'));
     const generateText = generate.textContent;
     const cancel = () => {
       request?.abort();
@@ -194,7 +193,7 @@ export function mountConsole(
         if (request === controller) cancel();
       }
     };
-    generate.onclick = () => describe(true);
+    generate.onclick = () => connected() ? describe(true) : void connect();
     el('[data-offline]').onclick = () => describe(false);
     el('[data-paste]').onclick = () => {
       brief.placeholder =

@@ -579,8 +579,6 @@ const KEY_SD_URL      = 'lp64_sd_url';
 const KEY_SD_W        = 'lp64_sd_width';
 const KEY_SD_H        = 'lp64_sd_height';
 const KEY_SD_STEPS    = 'lp64_sd_steps';
-const KEY_OLLAMA_URL  = 'lp64_ollama_url';
-const KEY_OLLAMA_MODEL= 'lp64_ollama_model';
 
 export function getTexGenConfig() {
   return {
@@ -592,8 +590,6 @@ export function getTexGenConfig() {
     sdWidth:      parseInt(localStorage.getItem(KEY_SD_W)     || '512'),
     sdHeight:     parseInt(localStorage.getItem(KEY_SD_H)     || '512'),
     sdSteps:      parseInt(localStorage.getItem(KEY_SD_STEPS) || '20'),
-    ollamaUrl:    localStorage.getItem(KEY_OLLAMA_URL)    || 'http://127.0.0.1:11434',
-    ollamaModel:  localStorage.getItem(KEY_OLLAMA_MODEL)  || '',
   };
 }
 
@@ -606,37 +602,17 @@ export function saveTexGenConfig(cfg) {
   localStorage.setItem(KEY_SD_W,         cfg.sdWidth     || '512');
   localStorage.setItem(KEY_SD_H,         cfg.sdHeight    || '512');
   localStorage.setItem(KEY_SD_STEPS,     cfg.sdSteps     || '20');
-  localStorage.setItem(KEY_OLLAMA_URL,   cfg.ollamaUrl   || 'http://127.0.0.1:11434');
-  if (cfg.ollamaModel) localStorage.setItem(KEY_OLLAMA_MODEL, cfg.ollamaModel);
 }
 
-// Fetch available models from an Ollama endpoint
-export async function fetchOllamaModels(endpoint) {
-  const base = (endpoint || 'http://127.0.0.1:11434').replace(/\/$/, '');
-  const res = await fetch(`${base}/api/tags`);
-  if (!res.ok) throw new Error(`Ollama error ${res.status}. Is the server running at ${base}?`);
-  const data = await res.json();
-  return (data.models || []).map((m) => m.name);
-}
-
-// Use Ollama to enhance a prompt for texture/image generation
-export async function enhancePromptWithOllama(prompt) {
-  const cfg = getTexGenConfig();
-  if (!cfg.ollamaUrl) throw new Error('Ollama URL not configured. Open CONFIG.');
-  if (!cfg.ollamaModel) throw new Error('No Ollama model selected. Open CONFIG to pick one.');
-
-  const base = cfg.ollamaUrl.replace(/\/$/, '');
-  const system = `You are an expert at writing prompts for AI image generation, specialized in retro PS1/N64-style game textures. Improve the given prompt to produce better results. Be specific about style (PS1, pixel art, dithering, limited palette), viewing angle, and seamlessness. Return ONLY the improved prompt text, no explanation, no quotes, no preamble.`;
-
-  const res = await fetch(`${base}/api/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: cfg.ollamaModel, prompt, system, stream: false }),
-  });
-
-  if (!res.ok) throw new Error(`Ollama generate error ${res.status}`);
-  const data = await res.json();
-  return (data.response || '').trim();
+// Asks the model of the shared settings for a better request to the image generator.
+export async function improvePrompt(prompt) {
+  const { askModel } = await import('../ask/model.js');
+  const { value } = await askModel({
+    instructions: 'You are an expert at writing prompts for AI image generation, specialized in retro PS1/N64-style game textures. Improve the given prompt to produce better results. Be specific about style (PS1, pixel art, dithering, limited palette), viewing angle, and seamlessness. Return only one JSON object: {"prompt": "the improved prompt"}.',
+    brief: prompt,
+  }, { short: true });
+  if (typeof value?.prompt !== 'string' || !value.prompt.trim()) throw new Error('No prompt in the reply');
+  return value.prompt.trim();
 }
 
 // Returns a base64-encoded PNG string (no data-URL prefix)

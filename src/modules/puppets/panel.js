@@ -1,7 +1,6 @@
 // The puppet studio: a small theatre, a cast, and a card for any new character.
 import './panel.css';
-import { deviceProfile } from '../agent/dev-local.js';
-import { askDevice, requestError } from '../objects/figure-request.js';
+import { askModel, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 import { getLang } from '../shared/i18n.js';
 import { puppetFromCard } from './card.js';
 import CARDS from './cards.json';
@@ -24,9 +23,11 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   </section><section class="pu-tools">
     <fieldset><legend>${lang('Crear una marioneta', 'Create a puppet')}</legend>
       <label>${lang('Descríbela en una frase', 'Describe it in one sentence')}<input data-idea maxlength="300" placeholder="${lang('una aspiradora enamorada', 'a vacuum cleaner in love')}"></label>
-      <div class="pu-row"><button data-main data-create hidden></button><button data-guide>${lang('Copiar prompt', 'Copy prompt')}</button></div>
+      <div class="pu-row"><button data-main data-create disabled>${lang('Crear', 'Create')}</button><button data-stop hidden>${lang('Parar', 'Stop')}</button></div>
+      <p data-link></p>
       <details><summary>${lang('Pegar o editar una ficha', 'Paste or edit a card')}</summary>
-        <p>${lang('Lleva el prompt a cualquier modelo de lenguaje y pega aquí su respuesta.', 'Take the prompt to any language model and paste its reply here.')}</p>
+        <p>${lang('Sin clave: copia las instrucciones, llévalas a cualquier chat de IA y pega aquí su respuesta.', 'Without a key: copy the instructions, take them to any AI chat and paste its reply here.')}</p>
+        <button data-guide>${lang('Copiar instrucciones', 'Copy instructions')}</button>
         <textarea data-card rows="8" spellcheck="false" aria-label="${lang('Ficha', 'Card')}"></textarea>
         <div class="pu-row"><button data-build>${lang('Montar marioneta', 'Build puppet')}</button><button data-show>${lang('Ver la ficha de esta', 'Show the card of this one')}</button></div></details>
       <p data-note role="status"></p></fieldset>
@@ -43,7 +44,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   const own = ownCards(), closed = new AbortController();
   document.body.append(dialog);
   dialog.showModal();
-  let theatre, audio, recording, spare = 0, busy = false, turn = 0;
+  let theatre, audio, recording, spare = 0, turn = 0;
   try { theatre = createTheatre(canvas); }
   catch { status.textContent = lang('Este navegador no puede dibujar en 3D.', 'This browser cannot draw in 3D.'); }
 
@@ -154,37 +155,37 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   };
   find('[data-guide]').onclick = async () => {
     const prompt = puppetGuide(lang('Spanish', 'English')) + '\n\n' + puppetBrief(idea.value.trim() || lang('[Describe aquí tu marioneta]', '[Describe your puppet here]'));
-    try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Prompt copiado.', 'Prompt copied.'); }
+    try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Instrucciones copiadas.', 'Instructions copied.'); }
     catch { find('details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
-  if (import.meta.env.DEV) {
-    // The private profile of the local edition answers without leaving here.
-    const device = deviceProfile();
-    if (device && theatre) {
-      const ready = () => { create.disabled = busy || !idea.value.trim(); };
-      create.hidden = false;
-      create.textContent = lang('Crear con ', 'Create with ') + device.model;
-      idea.oninput = ready;
-      ready();
-      // Only a person starts a request.
-      const ask = async event => {
-        if (!event.isTrusted || create.disabled) return;
-        busy = true;
-        ready();
-        note.textContent = lang('El modelo está diseñando tu marioneta…', 'The model is designing your puppet…');
-        const answer = await askDevice(device, puppetGuide(lang('Spanish', 'English')), puppetBrief(idea.value), { signal: closed.signal });
-        if (!dialog.open) return;
-        busy = false;
-        ready();
-        // A reply cut short still holds what it had time to say.
-        const card = answer.value ?? answer.partial;
-        if (!card?.head) { note.textContent = requestError(answer.error ?? 'invalid', es); return; }
-        await keep(card);
-      };
-      create.onclick = ask;
-      idea.onkeydown = e => { if (e.key === 'Enter') return ask(e); };
-    }
-  }
+  const stop = find('[data-stop]');
+  let request;
+  const ready = () => { create.disabled = !theatre || Boolean(request) || !idea.value.trim(); stop.hidden = !request; };
+  modelLine(find('[data-link]'));
+  idea.oninput = ready;
+  ready();
+  // Only a person starts a request.
+  const ask = async event => {
+    if (!event.isTrusted || create.disabled) return;
+    if (!modelReady()) { void openModelSettings(); return; }
+    const mine = request = new AbortController();
+    ready();
+    note.textContent = lang('El modelo está diseñando tu marioneta…', 'The model is designing your puppet…');
+    let card, failed;
+    try { card = (await askModel({ instructions: puppetGuide(lang('Spanish', 'English')), brief: puppetBrief(idea.value) }, { signal: AbortSignal.any([mine.signal, closed.signal]) })).value; }
+    catch (error) { failed = error; }
+    request = undefined;
+    if (!dialog.open) return;
+    ready();
+    if (mine.signal.aborted) note.textContent = lang('Parado. Una petición ya enviada puede gastar saldo.', 'Stopped. A request already sent may still cost credit.');
+    else if (failed) note.textContent = modelError(failed);
+    // A reply cut short still holds what it had time to say.
+    else if (!card?.head) note.textContent = lang('El modelo no ha devuelto una marioneta completa. Vuelve a intentarlo.', 'The model did not return a complete puppet. Try again.');
+    else await keep(card);
+  };
+  create.onclick = ask;
+  stop.onclick = () => request?.abort();
+  idea.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) return ask(e); };
 
   // Turning, coming closer and looking at the pointer
   const fingers = new Map();
