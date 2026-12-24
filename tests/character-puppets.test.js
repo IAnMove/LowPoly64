@@ -67,6 +67,13 @@ const recording = (sampleRate = 16000) => {
   return { length: data.length, sampleRate, numberOfChannels: 1, duration: 1.5, getChannelData: () => data };
 };
 
+test('cute tentacles go all around the body', async () => {
+  const cute = await openStyle('marioneta-cute');
+  const { plan } = cute.read({ nombre: 'Pulpo', materias: { piel: { tipo: 'felpa', color: '#88aadd' } }, cabezas: [{ formas: [{ t: 'bola', p: [0, 0.5, 0], r: [0.4, 0.4, 0.4], mat: 'piel' }], ojos: [{ dir: [0.4, 0, 0.9], r: 0.1 }] }], miembros: [{ pieza: 'tentaculo', n: 8, mat: 'piel' }] });
+  assert.equal(plan.miembros.length, 4);
+  assert.ok(plan.miembros.every(m => m.espejo && m.nace.concat(m.reposo).every(Number.isFinite)));
+});
+
 test('the mouth opens with the voice and closes in its silences', () => {
   const mouth = mouthOf(recording()), at = t => mouth[Math.round(t * MOUTH_RATE)];
   assert.equal(mouth.length, 45);

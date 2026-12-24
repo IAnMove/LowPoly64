@@ -101,6 +101,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
     insert.disabled = false;
     dialog.dataset.shown = stage.who.f.nombre;
     dialog.dataset.puppet = String(!!tools.puppet);
+    find('h2').textContent = tools.puppet ? lang('Marionetas', 'Puppets') : lang('Personajes por piezas', 'Characters from parts');
     for (const refresh of refreshers) refresh(tools.puppet ? undefined : leer(plan));
     return true;
   }

@@ -5,6 +5,7 @@ import { Box3, Vector3 } from 'three';
 import { emit } from '../../event-bus.js';
 import { playAnimation } from '../animation/animation.js';
 import { pushAction } from '../shared/undo.js';
+import { getLang } from '../shared/i18n.js';
 import { state } from '../shared/state.js';
 import { deselect, selectMesh } from '../viewport/selection.js';
 import { bakeCharacter, styleOf } from './api.js';
@@ -41,7 +42,7 @@ export function characterOf(node = state.selectedMesh) {
 
 export async function addCharacter(plan, { style, position, replace, voices = [], onProgress, quality } = {}) {
   const look = styleOf(style, plan), baked = await bakeCharacter(plan, { style: look, quality, voices, onProgress });
-  const name = String(plan.nombre || 'Personaje').slice(0, 60);
+  const name = String(getLang() !== 'es' && plan.en?.name || plan.nombre || plan.name || 'Personaje').slice(0, 60);
   const group = await characterGroup(baked.bytes, { plan: structuredClone(plan), style: look, voices: voices.map(({ name, mouth }) => ({ name, mouth: Array.from(mouth) })), name });
   const old = replace?.parent === state.userObjects ? replace : null;
   if (old) { group.position.copy(old.position); group.quaternion.copy(old.quaternion); group.scale.copy(old.scale); }

@@ -35,6 +35,16 @@ test('each number of heads, eyes, arms and legs is the one built', () => {
   assert.equal(leer(withCount({ cabezas: [{ forma: 'cono' }, { forma: 'pera' }] }, 'heads', 3)).cabezas[2].forma, 'pera');
 });
 
+test('every pair of arms rests apart from the others, and one hammer is one hammer', () => {
+  for (const pose of ['relajados', 'adelante', 'jarras', 'saluda', 'arriba', 'abiertos']) {
+    const plan = { nombre: 'Ogro', cuerpo: { forma: 'barril' }, cabeza: {}, brazos: { cuantos: 6, pose, lleva: ['martillo', null] }, piernas: { cuantas: 2 } };
+    const arms = armar(plan, 'dibujo').miembros.filter(m => m.lado);
+    assert.equal(arms.length, 6, pose);
+    assert.equal(arms.filter(m => m.lleva).length, 1, pose);
+    for (const a of arms) for (const b of arms) if (a !== b && a.lado === b.lado) assert.ok(Math.hypot(...a.reposo.map((v, i) => v - b.reposo[i])) > 0.12, pose);
+  }
+});
+
 test('a part or a size changes alone and keeps the rest', () => {
   for (const field of PARTS) for (const word of field.words) {
     const plan = structuredClone(child);

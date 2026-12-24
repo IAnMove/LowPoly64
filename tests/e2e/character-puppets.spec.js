@@ -94,8 +94,8 @@ test('a foam puppet goes from its theatre to the scene', async ({ page }) => {
   await expect(dialog.locator('[data-cross]')).toBeHidden();
   await dialog.locator('[data-insert]').click();
   await expect(dialog).toHaveCount(0, { timeout: 120000 });
-  const made = await page.evaluate(() => { const group = window.__LOWPOLY64_STATE__.userObjects.children[0]; return { plan: group.userData.character.plan, clips: group.userData.animationClips.length }; });
-  expect(made).toEqual({ plan: { cast: 'chispas', nombre: 'Chispas' }, clips: 15 });
+  const made = await page.evaluate(() => { const group = window.__LOWPOLY64_STATE__.userObjects.children[0]; const tints = []; group.traverse(node => { if (node.isMesh && node.material.emissive) tints.push(node.material.emissiveIntensity); }); return { plan: group.userData.character.plan, clips: group.userData.animationClips.length, tint: Math.max(...tints) }; });
+  expect(made).toEqual({ plan: { cast: 'chispas', nombre: 'Chispas' }, clips: 15, tint: 0.06 });
   expect(errors).toEqual([]);
 });
 
