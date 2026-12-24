@@ -10,7 +10,19 @@ También se abre con una dirección: `/?studio=styles&style=clay&figure=cat`.
 - Las figuras del catálogo Retro.
 - Un archivo GLB de hasta 25 MB.
 
-El límite es de 90 000 triángulos. Por encima solo funcionan el grabado en tinta y «Sin estilo», que dibujan el modelo con sus propios materiales.
+Un estilo trabaja con 90 000 triángulos como mucho. Si el modelo tiene más, el estudio prepara una copia aligerada y dice cuántos triángulos tenía y con cuántos se queda. El modelo de la escena no cambia. El grabado en tinta y «Sin estilo» dibujan siempre el modelo completo, con sus propios materiales.
+
+### Por qué pesan tanto y cómo se aligeran
+
+Un personaje creado en Retrovisor suele tener entre 88 000 y 215 000 triángulos. El cuerpo es una parte pequeña. El pelo son unos 5 000 mechones dibujados por los dos lados (50 000 triángulos), y la felpa es la misma piel dibujada cuatro veces, una encima de otra.
+
+`src/modules/reduce/` hace la copia en este orden y para en cuanto cabe:
+
+1. Quita las capas repetidas de la felpa y la segunda cara del pelo. No se pierde forma.
+2. Si el pelo sigue ocupando demasiado, quita mechones repartidos por toda la cabeza.
+3. Reduce el resto con [Molde](https://github.com/IAnMove/molde-3d), que contrae aristas y comprueba la forma, la silueta, las costuras de la textura y algunas poses. Si no llega con un margen estrecho, prueba con dos más amplios, siempre desde el original.
+
+Molde se ejecuta en el navegador y solo se descarga (0,8 MB) cuando hace falta. `tools/molde/build.sh` vuelve a compilarlo. El máximo de entrada es de 1,5 millones de triángulos.
 
 ## Los estilos
 

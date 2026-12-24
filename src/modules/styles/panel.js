@@ -27,6 +27,7 @@ export function openStyleStudio({ look = memory.look, source: wanted, names } = 
     <label>${lang('Modelo', 'Model')}<select data-source></select></label>
     <div class="st-looks" role="group" aria-label="${lang('Estilo', 'Style')}"></div>
     <p data-line></p>
+    <p class="st-note" data-light role="status" hidden></p>
     <div class="st-row"><button data-main data-image disabled>↓ ${lang('Imagen', 'Picture')}</button><button data-video disabled>● ${lang('Grabar vídeo', 'Record video')}</button></div>
     <div class="st-row"><button data-spin aria-pressed="false">↻ ${lang('Girar solo', 'Turn by itself')}</button><button data-full>⛶ ${lang('Pantalla completa', 'Full screen')}</button><label class="st-file">${lang('Abrir GLB', 'Open GLB')}<input type="file" accept=".glb" data-model></label></div>
     <fieldset><legend>${lang('Capas del estilo', 'Layers of the style')}</legend><div data-layers></div></fieldset>
@@ -77,6 +78,12 @@ export function openStyleStudio({ look = memory.look, source: wanted, names } = 
       note.textContent = text?.[n] ?? lang('Este estilo no la usa.', 'This style does not use it.');
     }
   }
+  // The style reads a lighter copy when the model is heavy. The person should know.
+  function weight() {
+    const note = find('[data-light]'), facts = S.actor?.lightened, own = ['engraving', 'plain'].includes(current.id), say = v => v.toLocaleString(n ? 'en' : 'es', { useGrouping: 'always' });
+    note.hidden = !facts || own;
+    note.textContent = note.hidden ? '' : lang(`Copia aligerada para este estilo: de ${say(facts.before)} a ${say(facts.after)} triángulos. Tu modelo no cambia.`, `Lighter copy for this style: from ${say(facts.before)} to ${say(facts.after)} triangles. Your model does not change.`);
+  }
   function buttons() {
     find('[data-image]').disabled = !ready;
     find('[data-video]').disabled = !ready || typeof MediaRecorder === 'undefined' || !canvas.captureStream;
@@ -91,7 +98,7 @@ export function openStyleStudio({ look = memory.look, source: wanted, names } = 
     }));
   }
   const reason = error => error.message === 'EMPTY' ? lang('Este modelo no tiene ninguna malla que se vea.', 'This model has no visible mesh.')
-    : error.message === 'TOO_LARGE' ? lang('Este modelo pasa de 90 000 triángulos. Con ese tamaño solo se puede usar el grabado en tinta.', 'This model has more than 90,000 triangles. At that size only the ink engraving works.')
+    : error.message === 'TOO_LARGE' ? lang('Este modelo tiene demasiados triángulos y no se ha podido aligerar sin estropearlo. Prueba con el grabado en tinta.', 'This model has too many triangles and could not be made lighter without spoiling it. Try the ink engraving.')
     : error.message;
   // Clay on a PSX wants the 900-triangle version, when there is one.
   function actorFor(from, low) {
@@ -119,6 +126,7 @@ export function openStyleStudio({ look = memory.look, source: wanted, names } = 
       status.textContent = '';
       dialog.dataset.shown = current.id;
       buttons();
+      weight();
       await trim([from.id + ':model', from.id + ':low']);
     } catch (error) {
       if (mine !== turn) return;
@@ -132,6 +140,7 @@ export function openStyleStudio({ look = memory.look, source: wanted, names } = 
     picker.value = next.id;
     S.yaw = 0;
     ready = false;
+    find('[data-light]').hidden = true;
     buttons();
     return refresh();
   }
