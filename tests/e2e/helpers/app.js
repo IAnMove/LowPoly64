@@ -193,12 +193,12 @@ export async function bootstrapApp(page, target = '/', options = {}) {
   }, storage);
   await prepareDarkBlankPage(page);
 
-  const maxAttempts = target === '/help.html' ? 1 : 2;
+  const maxAttempts = target === '/reference.html' ? 1 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     await page.goto(target, { waitUntil: 'commit' });
     await stabilizeCaptureSurface(page);
 
-    if (target === '/help.html') {
+    if (target === '/reference.html') {
       await expect(page.locator('body')).toBeVisible();
       await expect(page.locator('#workflow')).toBeVisible();
       await waitForUi(page, 250);

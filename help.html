@@ -1,584 +1,874 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LowPoly64 Help</title>
-    <style>
-        :root {
-            --bg: #0a0a0a;
-            --panel: #151515;
-            --panel-soft: #1f1f1f;
-            --text: #f5f5f5;
-            --muted: #a1a1aa;
-            --yellow: #ffcc00;
-            --cyan: #00e5ff;
-            --green: #00ff88;
-            --red: #ff5c5c;
-            --border: #2f2f2f;
-            --shadow: 0 0 0 2px var(--yellow) inset;
-        }
-
-        * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
-        body {
-            margin: 0;
-            font-family: Consolas, "Courier New", monospace;
-            background:
-                radial-gradient(circle at top left, rgba(255, 204, 0, 0.15), transparent 25%),
-                radial-gradient(circle at top right, rgba(0, 229, 255, 0.12), transparent 20%),
-                linear-gradient(180deg, #101010 0%, var(--bg) 100%);
-            color: var(--text);
-            min-height: 100vh;
-        }
-
-        a { color: inherit; }
-
-        .shell {
-            max-width: 1180px;
-            margin: 0 auto;
-            padding: 24px;
-        }
-
-        .topbar {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
-            padding: 14px 16px;
-            background: rgba(0, 0, 0, 0.72);
-            border: 2px solid var(--yellow);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.18em;
-        }
-
-        .brand-mark {
-            color: var(--yellow);
-            font-size: 1.5rem;
-        }
-
-        .actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .button {
-            appearance: none;
-            border: 2px solid var(--yellow);
-            background: #111;
-            color: var(--yellow);
-            padding: 10px 14px;
-            text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            font: inherit;
-            cursor: pointer;
-        }
-
-        .button:hover {
-            background: var(--yellow);
-            color: #000;
-        }
-
-        .button.alt {
-            border-color: var(--cyan);
-            color: var(--cyan);
-        }
-
-        .button.alt:hover {
-            background: var(--cyan);
-            color: #000;
-        }
-
-        .hero {
-            display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 20px;
-            margin-bottom: 24px;
-        }
-
-        .panel {
-            background: rgba(12, 12, 12, 0.85);
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            padding: 20px;
-        }
-
-        .hero h1, .section h2 {
-            margin: 0 0 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.14em;
-        }
-
-        .lead {
-            color: var(--muted);
-            line-height: 1.7;
-            margin: 0;
-        }
-
-        .section {
-            margin-bottom: 20px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px;
-        }
-
-        .card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            padding: 18px;
-        }
-
-        .card h3 {
-            margin: 0 0 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--yellow);
-            font-size: 0.95rem;
-        }
-
-        .list {
-            margin: 0;
-            padding-left: 18px;
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .list li + li {
-            margin-top: 8px;
-        }
-
-        .toc {
-            display: grid;
-            gap: 10px;
-        }
-
-        .toc a {
-            padding: 10px 12px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-            background: var(--panel-soft);
-            color: var(--text);
-        }
-
-        .toc a:hover {
-            border-color: var(--yellow);
-            color: var(--yellow);
-        }
-
-        .note {
-            padding: 12px 14px;
-            border-left: 4px solid var(--cyan);
-            background: rgba(0, 229, 255, 0.08);
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .warning {
-            border-left-color: var(--red);
-            background: rgba(255, 92, 92, 0.08);
-        }
-
-        pre {
-            margin: 0;
-            padding: 16px;
-            background: #090909;
-            border: 1px solid var(--border);
-            overflow: auto;
-            line-height: 1.55;
-            color: #f8f8f2;
-            white-space: pre-wrap;
-            word-break: break-word;
-        }
-
-        code {
-            font-family: Consolas, "Courier New", monospace;
-        }
-
-        .code-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 10px;
-        }
-
-        .code-toolbar strong {
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--yellow);
-            font-size: 0.9rem;
-        }
-
-        .copy {
-            border: 1px solid var(--green);
-            background: transparent;
-            color: var(--green);
-            padding: 8px 10px;
-            cursor: pointer;
-            text-transform: uppercase;
-            font: inherit;
-        }
-
-        .copy:hover {
-            background: var(--green);
-            color: #000;
-        }
-
-        .footer {
-            margin-top: 24px;
-            padding: 20px 0 8px;
-            color: var(--muted);
-            font-size: 0.92rem;
-        }
-
-        .pill {
-            display: inline-block;
-            padding: 4px 8px;
-            margin: 0 8px 8px 0;
-            border: 1px solid var(--border);
-            background: var(--panel-soft);
-            color: var(--muted);
-        }
-
-        @media (max-width: 900px) {
-            .hero,
-            .grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retrovisor guide</title>
+<meta name="description" content="Everything Retrovisor does, with pictures: a step-by-step tutorial and a guide to every studio, in Spanish and English.">
+<link rel="stylesheet" href="/src/styles/guide.css">
+<script type="module" src="/src/guide.js"></script>
 </head>
 <body>
-    <div class="shell">
-        <div class="topbar">
-            <div class="brand">
-                <span class="brand-mark">▲</span>
-                <strong>LowPoly64 Help</strong>
-            </div>
-            <div class="actions">
-                <a class="button alt" href="./index.html" data-help="backToEditor">Back To Editor</a>
-                <button id="help-lang-toggle" class="button" type="button">EN 🇺🇸</button>
-            </div>
-        </div>
+<header class="top">
+<a class="brand" href="/">RETROVISOR</a>
+<button id="guide-lang" type="button"></button>
+<a class="btn" href="/"><span lang="es">Abrir la app</span><span lang="en">Open the app</span></a>
+</header>
+<div class="hero">
+<div class="hero-in" lang="es">
+<div>
+<h1>Guía de Retrovisor</h1>
+<p>Crea personajes, marionetas, objetos y escenas 3D en el navegador, dales movimiento y llévatelos en GLB, vídeo o juego. Aquí está todo lo que hace, con un tutorial para empezar.</p>
+<p class="acts"><a class="btn" href="#tutorial">Empezar el tutorial</a><a class="btn plain" href="#mapa">Ver todo lo que hace</a></p>
+</div>
+<figure><video src="/guide/es-puppet.mp4" poster="/guide/es-puppet.jpg" width="720" height="720" muted loop playsinline preload="none"></video>
+<button class="btn sound" type="button" data-on="Oír a Bollo" data-off="Silenciar">Oír a Bollo</button>
+<figcaption>Bollo, la tortuga panadera, hecha con una frase. Su voz es un audio aparte, creado con otro programa.</figcaption></figure>
+</div>
+<div class="hero-in" lang="en">
+<div>
+<h1>Retrovisor guide</h1>
+<p>Make 3D characters, puppets, objects and scenes in your browser, bring them to life and take them away as GLB, video or a game. Here is everything it does, with a tutorial to start.</p>
+<p class="acts"><a class="btn" href="#tutorial">Start the tutorial</a><a class="btn plain" href="#mapa">See everything it does</a></p>
+</div>
+<figure><video src="/guide/en-puppet.mp4" poster="/guide/en-puppet.jpg" width="720" height="720" muted loop playsinline preload="none"></video>
+<button class="btn sound" type="button" data-on="Hear Suds" data-off="Mute">Hear Suds</button>
+<figcaption>Suds, the monster chef, made from one sentence. The voice is a separate audio file, created with another program.</figcaption></figure>
+</div>
+</div>
+<div class="shell">
+<details class="toc" open>
+<summary><span lang="es">Contenido</span><span lang="en">Contents</span></summary>
+<nav><ol>
+<li><a href="#tutorial"><span lang="es">Tutorial: tu primera marioneta que habla</span><span lang="en">Tutorial: your first talking puppet</span></a></li>
+<li><a href="#mapa"><span lang="es">Qué puedes hacer y dónde está</span><span lang="en">What you can do and where it is</span></a></li>
+<li><a href="#pide"><span lang="es">Pide lo que quieras</span><span lang="en">Ask for anything</span></a></li>
+<li><a href="#personajes"><span lang="es">Personajes por piezas</span><span lang="en">Characters from parts</span></a></li>
+<li><a href="#voz"><span lang="es">Voz y exportar</span><span lang="en">Voice and export</span></a></li>
+<li><a href="#marionetas"><span lang="es">Marionetas</span><span lang="en">Puppets</span></a></li>
+<li><a href="#editor"><span lang="es">El editor 3D</span><span lang="en">The 3D editor</span></a></li>
+<li><a href="#objetos"><span lang="es">Objetos con IA</span><span lang="en">AI objects</span></a></li>
+<li><a href="#estilos"><span lang="es">Estilos visuales</span><span lang="en">Visual styles</span></a></li>
+<li><a href="#reparto"><span lang="es">Reparto retro, avatares y héroes</span><span lang="en">Retro cast, avatars and heroes</span></a></li>
+<li><a href="#mundos"><span lang="es">Mundos para jugar</span><span lang="en">Playable worlds</span></a></li>
+<li><a href="#jugable"><span lang="es">Escena jugable</span><span lang="en">Playable scene</span></a></li>
+<li><a href="#bocas"><span lang="es">Bocas y voz</span><span lang="en">Speech and voice</span></a></li>
+<li><a href="#ia"><span lang="es">La pestaña IA</span><span lang="en">The AI tab</span></a></li>
+<li><a href="#imagenes"><span lang="es">PNG, SVG y texturas</span><span lang="en">PNG, SVG and textures</span></a></li>
+<li><a href="#animacion"><span lang="es">Animación</span><span lang="en">Animation</span></a></li>
+<li><a href="#camara"><span lang="es">Luz, cámara y vídeo</span><span lang="en">Light, camera and video</span></a></li>
+<li><a href="#guardar"><span lang="es">Guardar, abrir y exportar</span><span lang="en">Save, open and export</span></a></li>
+<li><a href="#blender"><span lang="es">Llevarlo a Blender o a un vídeo</span><span lang="en">Take it to Blender or a video</span></a></li>
+<li><a href="#atajos"><span lang="es">Atajos de teclado</span><span lang="en">Keyboard shortcuts</span></a></li>
+<li><a href="#problemas"><span lang="es">Si algo no sale</span><span lang="en">If something goes wrong</span></a></li>
+<li><a href="#coste"><span lang="es">Coste, privacidad y móvil</span><span lang="en">Cost, privacy and phones</span></a></li>
+<li><a href="#local"><span lang="es">Usarlo en tu ordenador</span><span lang="en">Run it on your computer</span></a></li>
+</ol></nav>
+</details>
+<main>
+<section id="tutorial">
+<div lang="es">
+<h2>Tutorial: tu primera marioneta que habla</h2>
+<p>De una frase a un personaje 3D animado que mueve la boca con tu audio. Necesitas un ordenador, una clave de DeepSeek (o de otro servicio compatible con OpenAI) y un audio con la voz.</p>
+<h3>1. Pulsa «Pide lo que quieras»</h3>
+<p>Es el botón amarillo de arriba a la izquierda. En el móvil hay uno igual abajo. Se abre un panel, y lo que crees irá apareciendo en la escena.</p>
+<figure><a href="/guide/es-home.webp"><img src="/guide/es-home.webp" width="1200" height="750" loading="lazy" alt="La pantalla al entrar."></a><figcaption>La pantalla al entrar.</figcaption></figure>
+<h3>2. Pon tu clave</h3>
+<ul>
+  <li>Entra en <a href="https://platform.deepseek.com">platform.deepseek.com</a>, recarga saldo y crea una clave en «API keys». Cópiala en ese momento, porque solo se enseña una vez.</li>
+  <li>Pégala en el campo de la clave y pulsa «Usar esta clave».</li>
+</ul>
+<figure class="narrow"><a href="/guide/es-key.webp"><img src="/guide/es-key.webp" width="400" height="720" loading="lazy" alt="El panel antes de conectar la clave."></a><figcaption>El panel antes de conectar la clave.</figcaption></figure>
+<p>La clave va de tu navegador a DeepSeek. Retrovisor no la guarda, así que al recargar la página la pones otra vez.</p>
+<h3>3. Escribe una frase y elige el estilo</h3>
+<p>Prueba con «Una tortuga panadera con gorro de cocinera». En «Estilo del personaje» elige «Marioneta cute» y pulsa «Crear». Suele tardar entre 10 y 30 segundos.</p>
+<figure class="narrow"><a href="/guide/es-ask-done.webp"><img src="/guide/es-ask-done.webp" width="500" height="713" loading="lazy" alt="Bollo, recién creada. Debajo salen las peticiones y los tokens gastados."></a><figcaption>Bollo, recién creada. Debajo salen las peticiones y los tokens gastados.</figcaption></figure>
+<p>¿No se parece a lo que pedías? Pulsa «Crear» otra vez o añade un detalle. Cada intento sale distinto.</p>
+<h3>4. Tráele una voz</h3>
+<p>Pulsa «Ponerle voz y exportar» y añade tu audio en MP3 o WAV. La boca lo sigue, y con ▶ lo compruebas. Ponle al archivo un nombre claro, porque la animación se llamará igual.</p>
+<figure><a href="/guide/es-voice.webp"><img src="/guide/es-voice.webp" width="1200" height="735" loading="lazy" alt="El audio «Que soy guapisimo» ya está puesto."></a><figcaption>El audio «Que soy guapisimo» ya está puesto.</figcaption></figure>
+<p class="note">Retrovisor no crea voces. El audio viene siempre de fuera: te grabas tú o usas un generador de voz. Si la voz es de otra persona, pídele permiso.</p>
+<h3>5. Descarga el GLB</h3>
+<p>Pulsa «Descargar GLB». El archivo lleva la marioneta, 15 animaciones (saludar, reír, dormir…) y una más con tu audio. No lleva el sonido, así que guarda también el audio. En <a href="#blender">Llevarlo a Blender o a un vídeo</a> está el paso siguiente.</p>
+<p><a class="open" href="/?studio=ask">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Tutorial: your first talking puppet</h2>
+<p>From one sentence to an animated 3D character that moves its mouth to your audio. You need a computer, a DeepSeek key (or one from another OpenAI-compatible service) and an audio file with the voice.</p>
+<h3>1. Press “Ask for anything”</h3>
+<p>It is the yellow button at the top left. On a phone there is one like it at the bottom. A panel opens, and what you make appears in the scene.</p>
+<figure><a href="/guide/en-home.webp"><img src="/guide/en-home.webp" width="1200" height="750" loading="lazy" alt="The screen when you arrive."></a><figcaption>The screen when you arrive.</figcaption></figure>
+<h3>2. Enter your key</h3>
+<ul>
+  <li>Go to <a href="https://platform.deepseek.com">platform.deepseek.com</a>, top up your balance and create a key under “API keys”. Copy it right then, because it is shown only once.</li>
+  <li>Paste it into the key field and press “Use this key”.</li>
+</ul>
+<figure class="narrow"><a href="/guide/en-key.webp"><img src="/guide/en-key.webp" width="400" height="720" loading="lazy" alt="The panel before connecting the key."></a><figcaption>The panel before connecting the key.</figcaption></figure>
+<p>The key goes from your browser to DeepSeek. Retrovisor does not keep it, so after a reload you enter it again.</p>
+<h3>3. Write a sentence and choose the style</h3>
+<p>Try “A blue monster chef with a tiny hat”. Under “Character style” choose “Foam puppet” and press “Create”. It usually takes 10 to 30 seconds.</p>
+<figure class="narrow"><a href="/guide/en-ask-done.webp"><img src="/guide/en-ask-done.webp" width="500" height="713" loading="lazy" alt="Suds, just made. The requests and tokens spent are shown below."></a><figcaption>Suds, just made. The requests and tokens spent are shown below.</figcaption></figure>
+<p>Not what you had in mind? Press “Create” again or add a detail. Every try comes out different.</p>
+<h3>4. Bring a voice</h3>
+<p>Press “Add a voice and export” and add your audio as MP3 or WAV. The mouth follows it, and ▶ lets you check. Give the file a clear name, because the animation will have the same one.</p>
+<figure><a href="/guide/en-voice.webp"><img src="/guide/en-voice.webp" width="1200" height="735" loading="lazy" alt="The audio “Gorgeous I know” is in place."></a><figcaption>The audio “Gorgeous I know” is in place.</figcaption></figure>
+<p class="note">Retrovisor does not create voices. The audio always comes from outside: record yourself or use a voice generator. If it is somebody else’s voice, ask them first.</p>
+<h3>5. Download the GLB</h3>
+<p>Press “Download GLB”. The file holds the puppet, 15 animations (wave, laugh, sleep…) and one more for your audio. It does not carry the sound, so keep the audio file too. The next step is in <a href="#blender">Take it to Blender or a video</a>.</p>
+<p><a class="open" href="/?studio=ask">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <div class="hero">
-            <section class="panel">
-                <h1 data-help="heroTitle">Build retro low-poly assets faster</h1>
-                <p class="lead" data-help="heroLead">
-                    This page explains how to use the editor, how to prepare importable JSON, and how to ask any external LLM to generate assets and animations for LowPoly64.
-                </p>
-            </section>
-            <aside class="panel">
-                <div class="toc">
-                    <a href="#workflow" data-help="tocWorkflow">Basic workflow</a>
-                    <a href="#svg-workbench" data-help="tocSvgWorkbench">SVG workbench</a>
-                    <a href="#avatar-forge" data-help="tocAvatarForge">Avatar Forge</a>
-                    <a href="#speech-lab" data-help="tocSpeechLab">Speech Lab · beta</a>
-                    <a href="#ai-textures" data-help="tocAiTextures">AI textures</a>
-                    <a href="#template-files" data-help="tocTemplateFiles">Template files</a>
-                    <a href="#object-json" data-help="tocObjectJson">Object JSON</a>
-                    <a href="#animation-json" data-help="tocAnimationJson">Animation JSON</a>
-                    <a href="#prompts" data-help="tocPrompts">Ready prompts for LLMs</a>
-                    <a href="#creation" data-help="tocCreation">Ways to create JSON</a>
-                    <a href="#quality" data-help="tocQuality">Quality checklist</a>
-                </div>
-            </aside>
-        </div>
+<section id="mapa">
+<div lang="es">
+<h2>Qué puedes hacer y dónde está</h2>
+<p>Casi todo funciona sin clave y sin cuenta. Solo gasta dinero lo que pide algo a un modelo de IA con tu clave.</p>
+<div class="table"><table>
+<tr><th scope="col">Quiero…</th><th scope="col">Ve a</th><th scope="col">¿Clave?</th></tr>
+<tr><td>Crear algo describiéndolo</td><td><a href="#pide">Pide lo que quieras</a></td><td>Sí</td></tr>
+<tr><td>Un personaje con las piezas que yo elija</td><td><a href="#personajes">Personajes por piezas</a></td><td>No</td></tr>
+<tr><td>Que un personaje diga mi audio</td><td><a href="#voz">Voz y exportar</a></td><td>No</td></tr>
+<tr><td>Una marioneta en su teatro, en foto o vídeo</td><td><a href="#marionetas">Marionetas</a></td><td>No</td></tr>
+<tr><td>Montar una escena a mano</td><td><a href="#editor">El editor 3D</a></td><td>No</td></tr>
+<tr><td>Un objeto, una máquina o un robot animado</td><td><a href="#objetos">Objetos con IA</a></td><td>No, con las bases</td></tr>
+<tr><td>Ver un modelo en plastilina, fieltro o papel</td><td><a href="#estilos">Estilos visuales</a></td><td>No</td></tr>
+<tr><td>Un personaje retro con su hoja de sprites</td><td><a href="#reparto">Reparto retro</a></td><td>No</td></tr>
+<tr><td>Jugar en un mundo de N64 o PS1</td><td><a href="#mundos">Mundos para jugar</a></td><td>No</td></tr>
+<tr><td>Convertir mi escena en un juego de una página</td><td><a href="#jugable">Escena jugable</a></td><td>No</td></tr>
+<tr><td>Hablar como un personaje con el micro</td><td><a href="#bocas">Bocas y voz</a></td><td>No</td></tr>
+<tr><td>Pedir retratos, escenas con diálogo o dibujos</td><td><a href="#ia">La pestaña IA</a></td><td>Sí, salvo los ejemplos</td></tr>
+<tr><td>Dar volumen a un dibujo</td><td><a href="#imagenes">PNG, SVG y texturas</a></td><td>No</td></tr>
+<tr><td>Animar, o copiar el movimiento de un vídeo</td><td><a href="#animacion">Animación</a></td><td>No</td></tr>
+<tr><td>Grabar un movimiento de cámara</td><td><a href="#camara">Luz, cámara y vídeo</a></td><td>No</td></tr>
+</table></div>
+<p>La barra de arriba tiene tres pestañas: <strong>Escena 3D</strong>, el editor; <strong>Bocas y voz</strong>; e <strong>IA</strong>. Los talleres están en la columna izquierda, y las propiedades de lo que elijas, en la derecha. El botón ES/EN cambia el idioma.</p>
+</div>
+<div lang="en">
+<h2>What you can do and where it is</h2>
+<p>Almost everything works without a key or an account. Only asking an AI model for something with your key costs money.</p>
+<div class="table"><table>
+<tr><th scope="col">I want to…</th><th scope="col">Go to</th><th scope="col">Key?</th></tr>
+<tr><td>Make something by describing it</td><td><a href="#pide">Ask for anything</a></td><td>Yes</td></tr>
+<tr><td>Build a character from parts I choose</td><td><a href="#personajes">Characters from parts</a></td><td>No</td></tr>
+<tr><td>Make a character say my audio</td><td><a href="#voz">Voice and export</a></td><td>No</td></tr>
+<tr><td>Put a puppet on stage, in a picture or video</td><td><a href="#marionetas">Puppets</a></td><td>No</td></tr>
+<tr><td>Build a scene by hand</td><td><a href="#editor">The 3D editor</a></td><td>No</td></tr>
+<tr><td>Make an object, a machine or an animated robot</td><td><a href="#objetos">AI objects</a></td><td>Not with the bases</td></tr>
+<tr><td>See a model in clay, felt or paper</td><td><a href="#estilos">Visual styles</a></td><td>No</td></tr>
+<tr><td>Get a retro character with its sprite sheet</td><td><a href="#reparto">Retro cast</a></td><td>No</td></tr>
+<tr><td>Play in an N64 or PS1 world</td><td><a href="#mundos">Playable worlds</a></td><td>No</td></tr>
+<tr><td>Turn my scene into a one-page game</td><td><a href="#jugable">Playable scene</a></td><td>No</td></tr>
+<tr><td>Talk as a character with my microphone</td><td><a href="#bocas">Speech and voice</a></td><td>No</td></tr>
+<tr><td>Ask for portraits, dialogue scenes or drawings</td><td><a href="#ia">The AI tab</a></td><td>Yes, except the examples</td></tr>
+<tr><td>Give volume to a drawing</td><td><a href="#imagenes">PNG, SVG and textures</a></td><td>No</td></tr>
+<tr><td>Animate, or copy the movement in a video</td><td><a href="#animacion">Animation</a></td><td>No</td></tr>
+<tr><td>Film a camera move</td><td><a href="#camara">Light, camera and video</a></td><td>No</td></tr>
+</table></div>
+<p>The top bar has three tabs: <strong>3D scene</strong>, the editor; <strong>Speech &amp; voice</strong>; and <strong>AI</strong>. The studios are in the left column, and the properties of whatever you select are on the right. The ES/EN button changes the language.</p>
+<p class="note">The “Speech &amp; voice” and “AI” tabs are still in Spanish inside. This guide gives the Spanish button names with their meaning.</p>
+</div>
+</section>
 
-        <section id="intro" class="section panel">
-            <h2 data-help="introTitle">What this app is</h2>
-            <p class="lead" data-help="introLead">
-                LowPoly64 is a retro 3D editor for building low-poly objects, character pieces and simple animations with JSON-first workflows.
-            </p>
-            <div style="margin-top: 12px;">
-                <a id="project-link" href="https://github.com/IAnMove/LowPoly64" target="_blank" rel="noreferrer">Project page: https://github.com/IAnMove/LowPoly64</a>
-            </div>
-        </section>
+<section id="pide">
+<div lang="es">
+<h2>Pide lo que quieras</h2>
+<p>Escribes una idea y el modelo devuelve instrucciones que Retrovisor construye en 3D. Sirve para personajes, objetos, escenas o todo junto, y todo queda en tu escena como piezas que puedes mover y editar.</p>
+<figure><a href="/guide/es-gallery.webp"><img src="/guide/es-gallery.webp" width="1200" height="380" loading="lazy" alt="Tres ideas reales, tal como salieron: un mercado nocturno con lluvia, un ogro con dos cabezas y cuatro brazos, y una cafetera italiana abollada."></a><figcaption>Tres ideas reales, tal como salieron: un mercado nocturno con lluvia, un ogro con dos cabezas y cuatro brazos, y una cafetera italiana abollada.</figcaption></figure>
+<h3>Las opciones</h3>
+<ul>
+  <li><strong>Qué crear</strong>: «Según la idea» lo decide solo. También puedes fijar Personaje, Objeto o Escena.</li>
+  <li><strong>Gráficos</strong>: PS1, Nintendo 64, Dreamcast, PS2, PS2+ o PS3, para objetos y escenas.</li>
+  <li><strong>Estilo del personaje</strong>: de cuerpo entero en dibujo animado, espuma, cripta o cute, o como marioneta de espuma, cripta, ocaso o cute.</li>
+  <li><strong>Parar</strong> corta la petición. Si ya salió, puede gastar saldo.</li>
+</ul>
+<h3>Cómo pedir para que salga bien</h3>
+<ul>
+  <li>Di qué es y qué lo distingue: oficio, ropa, colores, cuántas cabezas o brazos.</li>
+  <li>Una forma clara funciona mejor que una lista larga de adornos.</li>
+  <li>Puedes juntar hasta cuatro partes en una frase: «una bruja, su caldero y un bosque de noche».</li>
+  <li>Las acciones entre personajes y los detalles muy pequeños son lo que más falla.</li>
+</ul>
+<h3>Con qué modelos funciona</h3>
+<p>Con DeepSeek, con nan.builders y con cualquier dirección compatible con OpenAI que acepte peticiones desde el navegador. Elige «Otro servidor» y escribe la dirección y el modelo. Se recuerdan esos dos datos, pero nunca la clave.</p>
+<p><a class="open" href="/?studio=ask">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Ask for anything</h2>
+<p>You write an idea and the model returns instructions that Retrovisor builds in 3D. It works for characters, objects, scenes or all of them together, and everything lands in your scene as pieces you can move and edit.</p>
+<figure><a href="/guide/en-gallery.webp"><img src="/guide/en-gallery.webp" width="1200" height="380" loading="lazy" alt="Three real ideas, just as they came out: a night market in the rain, a three-headed dragon in a ruined castle, and a pirate treasure chest."></a><figcaption>Three real ideas, just as they came out: a night market in the rain, a three-headed dragon in a ruined castle, and a pirate treasure chest.</figcaption></figure>
+<h3>The options</h3>
+<ul>
+  <li><strong>What to create</strong>: “From the idea” decides by itself. You can also fix Character, Object or Scene.</li>
+  <li><strong>Graphics</strong>: PS1, Nintendo 64, Dreamcast, PS2, PS2+ or PS3, for objects and scenes.</li>
+  <li><strong>Character style</strong>: full body in cartoon, foam, crypt or cute, or a foam, crypt, dusk or cute puppet.</li>
+  <li><strong>Stop</strong> cuts the request. If it was already sent, it may still cost credit.</li>
+</ul>
+<h3>How to ask so it turns out well</h3>
+<ul>
+  <li>Say what it is and what sets it apart: its job, clothes, colours, how many heads or arms.</li>
+  <li>A clear shape works better than a long list of ornaments.</li>
+  <li>You can join up to four parts in one sentence: “a witch, her cauldron and a forest at night”.</li>
+  <li>Actions between characters and very small details fail most often.</li>
+</ul>
+<h3>Which models work</h3>
+<p>DeepSeek, nan.builders and any OpenAI-compatible address that accepts requests from a browser. Choose “Another server” and type the address and the model. Those two are remembered, the key never is.</p>
+<p><a class="open" href="/?studio=ask">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="workflow" class="section panel">
-            <h2 data-help="workflowTitle">Basic workflow</h2>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="workflowCreateTitle">1. Create or import</h3>
-                    <ul class="list" id="workflow-create-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="workflowEditTitle">2. Edit in the viewport</h3>
-                    <ul class="list" id="workflow-edit-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="workflowAnimateTitle">3. Add animation when needed</h3>
-                    <ul class="list" id="workflow-animate-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="workflowExportTitle">4. Export your result</h3>
-                    <ul class="list" id="workflow-export-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="personajes">
+<div lang="es">
+<h2>Personajes por piezas</h2>
+<p>Aquí decides tú cada parte, sin gastar nada. Si prefieres, descríbelo en «Crear» y luego retoca lo que haga falta.</p>
+<figure><a href="/guide/es-piezas.webp"><img src="/guide/es-piezas.webp" width="1200" height="756" loading="lazy" alt="Remedios, uno de los ejemplos, en estilo dibujo animado."></a><figcaption>Remedios, uno de los ejemplos, en estilo dibujo animado.</figcaption></figure>
+<ul>
+  <li><strong>Estilo</strong>: los cuerpos enteros por piezas son Dibujo animado, Espuma, Cripta y Cute. Las marionetas son Espuma, Cripta, Ocaso y Cute.</li>
+  <li><strong>Cuántos</strong>: de 1 a 7 cabezas, hasta 12 ojos en cada una, hasta 8 brazos y hasta 12 piernas.</li>
+  <li><strong>Tamaños, Piezas y Colores</strong>: proporciones, tipo de cuerpo, orejas, cuernos, alas, ropa, objetos en la mano y cada color por separado.</li>
+  <li><strong>Quieto, Andar, Bailar y Que hable</strong> enseñan cómo se mueve. Sin audio tuyo, «Que hable» es un balbuceo.</li>
+</ul>
+<h3>Marionetas ya hechas</h3>
+<p>Al elegir un estilo de marioneta sale «Ya hechas»: 31 de espuma, 6 de la cripta, 26 del ocaso y 8 cute. <strong>Cruzar</strong> mezcla la que ves con otra e <strong>Inventar otra al azar</strong> crea una nueva. Estas dos opciones no están en las de espuma.</p>
+<p>«Añadir a la escena» tarda unos segundos, porque graba todas sus animaciones. Para cambiar un personaje que ya está en la escena, selecciónalo y vuelve a abrir la ventana: el botón pasa a ser «Cambiar en la escena».</p>
+<p><a class="open" href="/?studio=characters">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Characters from parts</h2>
+<p>Here you decide every part yourself, at no cost. If you prefer, describe it under “Create” and then adjust what you need.</p>
+<figure><a href="/guide/en-piezas.webp"><img src="/guide/en-piezas.webp" width="1200" height="756" loading="lazy" alt="Remedios, one of the examples, in cartoon style."></a><figcaption>Remedios, one of the examples, in cartoon style.</figcaption></figure>
+<ul>
+  <li><strong>Style</strong>: the full bodies made from parts are Cartoon, Foam, Crypt and Cute. The puppets are Foam, Crypt, Dusk and Cute.</li>
+  <li><strong>How many</strong>: 1 to 7 heads, up to 12 eyes on each, up to 8 arms and up to 12 legs.</li>
+  <li><strong>Sizes, Parts and Colours</strong>: proportions, body type, ears, horns, wings, clothes, things in the hand and every colour separately.</li>
+  <li><strong>Still, Walk, Dance and Talk</strong> show how it moves. Without your own audio, “Talk” is babble.</li>
+</ul>
+<h3>Ready-made puppets</h3>
+<p>Choosing a puppet style brings up “Ready made”: 31 foam, 6 crypt, 26 dusk and 8 cute. <strong>Cross</strong> mixes the one you see with another, and <strong>Invent another at random</strong> makes a new one. Foam puppets do not have these two options.</p>
+<p>“Add to the scene” takes a few seconds, because it records all its animations. To change a character that is already in the scene, select it and open the window again: the button becomes “Update in the scene”.</p>
+<p><a class="open" href="/?studio=characters">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="svg-workbench" class="section panel">
-            <h2 data-help="svgWorkbenchTitle">SVG workbench</h2>
-            <p class="lead" data-help="svgWorkbenchLead">
-                Use the SVG workbench when you want to import raw SVG, a file, pixel art or text and keep the original source attached to the generated model.
-            </p>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="svgWorkbenchSourcesTitle">Source modes</h3>
-                    <ul class="list" id="svg-workbench-sources-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="svgWorkbenchRoundtripTitle">Roundtrip and editing</h3>
-                    <ul class="list" id="svg-workbench-roundtrip-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="svgWorkbenchHeadRecipeTitle">Inflated head recipe</h3>
-                    <ul class="list" id="svg-workbench-head-recipe-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="svgWorkbenchLimitsTitle">Guardrails and limits</h3>
-                    <ul class="list" id="svg-workbench-limits-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="voz">
+<div lang="es">
+<h2>Voz y exportar</h2>
+<p>Está al final de «Personajes por piezas». También llegas desde «Ponerle voz y exportar» al pedir un personaje y desde «Voz y GLB» en Marionetas.</p>
+<p class="note">Retrovisor no crea voces. Tú traes el audio, grabado o hecho con otro programa, y Retrovisor mueve la boca.</p>
+<ol>
+  <li>Pulsa «Añadir audios». Caben hasta 12, de 3 minutos como mucho cada uno.</li>
+  <li>Pulsa ▶ para ver la boca con cada audio.</li>
+  <li>Elige la calidad. «Para vídeo» lleva todo el pelo y texturas grandes. «Ligero» pesa menos y va mejor en juegos.</li>
+  <li>Pulsa «Descargar GLB», o «Añadir a la escena» para seguir aquí.</li>
+</ol>
+<p>Cada audio se convierte en una animación con el nombre del archivo. Ni el GLB ni la escena llevan el sonido, solo el movimiento.</p>
+<p>Las marionetas miden 1,7 metros en el GLB y 1 metro en la escena. Las telas se ven algo más sencillas fuera de su ventana, porque otros programas no conocen esos materiales.</p>
+<p><a class="open" href="/?studio=characters">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Voice and export</h2>
+<p>It is at the end of “Characters from parts”. You also get there from “Add a voice and export” after asking for a character and from “Voice and GLB” in Puppets.</p>
+<p class="note">Retrovisor does not create voices. You bring the audio, recorded or made with another program, and Retrovisor moves the mouth.</p>
+<ol>
+  <li>Press “Add audio”. Up to 12 files fit, three minutes each at most.</li>
+  <li>Press ▶ to see the mouth with each audio.</li>
+  <li>Choose the quality. “For video” keeps all the fur and large textures. “Light” is smaller and better for games.</li>
+  <li>Press “Download GLB”, or “Add to the scene” to carry on here.</li>
+</ol>
+<p>Each audio becomes an animation named after its file. Neither the GLB nor the scene carries the sound, only the movement.</p>
+<p>Puppets are 1.7 metres tall in the GLB and 1 metre in the scene. Fabrics look a little simpler outside their own window, because other programs do not know those materials.</p>
+<p><a class="open" href="/?studio=characters">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="avatar-forge" class="section panel">
-            <h2 data-help="avatarForgeTitle">Avatar Forge</h2>
-            <p class="lead" data-help="avatarForgeLead">
-                Use Avatar Forge to assemble rig-ready humanoid avatars from curated body and face presets, then reopen those avatars later through the saved recipe.
-            </p>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="avatarForgeCreateTitle">Create and edit</h3>
-                    <ul class="list" id="avatar-forge-create-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="avatarForgeRoundtripTitle">Roundtrip and persistence</h3>
-                    <ul class="list" id="avatar-forge-roundtrip-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="avatarForgeRigTitle">Rig and export</h3>
-                    <ul class="list" id="avatar-forge-rig-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="avatarForgeLimitsTitle">Scope and limits</h3>
-                    <ul class="list" id="avatar-forge-limits-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="marionetas">
+<div lang="es">
+<h2>Marionetas</h2>
+<p>Un teatro con 31 marionetas de mano de espuma, fieltro, pelo y plumas. Siguen el puntero con la mirada y mueven los brazos con varillas.</p>
+<figure><a href="/guide/es-teatro.webp"><img src="/guide/es-teatro.webp" width="1200" height="756" loading="lazy" alt="El reparto hecho a mano."></a><figcaption>El reparto hecho a mano.</figcaption></figure>
+<ul>
+  <li><strong>Que hable</strong> las hace charlar con una voz inventada que no pronuncia palabras. Para que digan algo de verdad, usa «Voz y GLB» con tu audio.</li>
+  <li><strong>Ver por detrás</strong>, la boca, el largo del pelo y el color se cambian al momento.</li>
+  <li><strong>Imagen</strong> y <strong>Grabar vídeo</strong> guardan lo que ves. El vídeo lleva la voz inventada.</li>
+  <li><strong>Voz y GLB</strong> aparece al elegir una sola marioneta y la lleva a «Voz y exportar».</li>
+</ul>
+<h3>Crear la tuya sin clave</h3>
+<p>Escribe una frase, por ejemplo «una aspiradora enamorada», y pulsa «Copiar prompt». Pégalo en ChatGPT, Claude o el chat que uses y trae la respuesta a «Pegar o editar una ficha». El navegador guarda hasta 40 marionetas tuyas; a partir de ahí, la más antigua deja sitio.</p>
+<p><a class="open" href="/?studio=puppets">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Puppets</h2>
+<p>A theatre with 31 hand puppets made of foam, felt, fur and feathers. Their eyes follow the pointer and rods move their arms.</p>
+<figure><a href="/guide/en-teatro.webp"><img src="/guide/en-teatro.webp" width="1200" height="756" loading="lazy" alt="The cast made by hand."></a><figcaption>The cast made by hand.</figcaption></figure>
+<ul>
+  <li><strong>Make it talk</strong> makes them chat in an invented voice that does not pronounce words. To have them say something real, use “Voice and GLB” with your audio.</li>
+  <li><strong>See from behind</strong>, the mouth, the length of the fur and the colour change right away.</li>
+  <li><strong>Picture</strong> and <strong>Record video</strong> save what you see. The video carries the invented voice.</li>
+  <li><strong>Voice and GLB</strong> becomes available when you choose a single puppet and takes it to “Voice and export”.</li>
+</ul>
+<h3>Make your own without a key</h3>
+<p>Write a sentence, for example “a vacuum cleaner in love”, and press “Copy prompt”. Paste it into ChatGPT, Claude or the chat you use, and bring the reply back to “Paste or edit a card”. The browser keeps up to 40 puppets of yours; after that, the oldest one makes room.</p>
+<p><a class="open" href="/?studio=puppets">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="speech-lab" class="section panel">
-            <h2 data-help="speechLabTitle">Speech Lab · beta</h2>
-            <p class="lead" data-help="speechLabLead">Compare SVG, cutout and 3D jaw mouths on three characters.</p>
-            <ol class="list" id="speech-lab-steps"></ol>
-            <p data-help="speechLabLimits">New gesture analysis needs the local engine. GLB contains movement; audio is separate.</p>
-            <a href="/?studio=speech" data-help="speechLabOpen">Open Speech Lab ↗</a>
-        </section>
+<section id="editor">
+<div lang="es">
+<h2>El editor 3D</h2>
+<p>Es la pestaña «Escena 3D». Todo lo que creas en los talleres acaba aquí, y también puedes construir desde cero.</p>
+<figure><a href="/guide/es-editor.webp"><img src="/guide/es-editor.webp" width="1200" height="750" loading="lazy" alt="Una casa y un árbol de las plantillas, con las propiedades a la derecha."></a><figcaption>Una casa y un árbol de las plantillas, con las propiedades a la derecha.</figcaption></figure>
+<h3>Poner cosas</h3>
+<ul>
+  <li><strong>Primitivas</strong>: 12 formas básicas, de cubo y esfera a rosca, cuña y torno.</li>
+  <li><strong>Plantillas</strong>: más de 300 modelos listos, en 11 categorías y seis pestañas (Retro, Taller, Estudio, PSX, PS2 y PS3). Hay buscador.</li>
+  <li><strong>Arquetipos</strong>: humanoide, pájaro, cuadrúpedo, objeto y vehículo, con esqueleto y panel de animación.</li>
+</ul>
+<h3>Mover la vista</h3>
+<p>Arrastra para girar y usa la rueda para acercarte. «Encuadrar» enseña todo y «Ampliar» esconde los paneles.</p>
+<h3>Mover, girar y escalar</h3>
+<p>Haz clic en algo y usa las flechas de colores. Con <strong>W</strong> mueves, con <strong>E</strong> giras y con <strong>R</strong> escalas. El <strong>Imán</strong> ajusta los movimientos a pasos de 0,5. Con Ctrl+clic eliges varias cosas y con Ctrl+G las agrupas.</p>
+<h3>Propiedades</h3>
+<p>El panel derecho cambia nombre, posición, giro, escala, color, opacidad, material y textura. También duplica, borra, centra la cámara y abre el modo animación.</p>
+<h3>Cambiar el aspecto de todo</h3>
+<p><strong>Malla</strong> enseña los triángulos, <strong>Caras</strong> marca las aristas, <strong>Huesos</strong> enseña los esqueletos y <strong>PSX</strong> aplica el temblor y los píxeles de la primera PlayStation. <strong>Vaciar</strong> borra la escena, y Ctrl+Z la recupera.</p>
+<p><a class="open" href="/">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>The 3D editor</h2>
+<p>It is the “3D scene” tab. Everything you make in the studios ends up here, and you can also build from scratch.</p>
+<figure><a href="/guide/en-editor.webp"><img src="/guide/en-editor.webp" width="1200" height="750" loading="lazy" alt="A house and a tree from the templates, with the properties on the right."></a><figcaption>A house and a tree from the templates, with the properties on the right.</figcaption></figure>
+<h3>Add things</h3>
+<ul>
+  <li><strong>Primitives</strong>: 12 basic shapes, from cube and sphere to torus, wedge and lathe.</li>
+  <li><strong>Templates</strong>: more than 300 ready models in 11 categories and six tabs (Retro, Workshop, Studio, PSX, PS2 and PS3). There is a search box. Some names are in Spanish.</li>
+  <li><strong>Archetypes</strong>: humanoid, bird, quadruped, object and vehicle, with a skeleton and an animation panel.</li>
+</ul>
+<h3>Move the view</h3>
+<p>Drag to orbit and use the wheel to get closer. “Frame” shows everything and “Focus” hides the panels.</p>
+<h3>Move, rotate and scale</h3>
+<p>Click something and use the coloured handles. <strong>W</strong> moves, <strong>E</strong> rotates and <strong>R</strong> scales. <strong>Snap</strong> fits movements to steps of 0.5. Ctrl+click selects several things and Ctrl+G groups them.</p>
+<h3>Properties</h3>
+<p>The right panel changes name, position, rotation, scale, colour, opacity, material and texture. It also duplicates, deletes, centres the camera and opens the animation mode.</p>
+<h3>Change how everything looks</h3>
+<p><strong>Wire</strong> shows the triangles, <strong>Flat</strong> marks the edges, <strong>Bones</strong> shows the skeletons and <strong>PSX</strong> adds the wobble and pixels of the first PlayStation. <strong>Reset</strong> clears the scene, and Ctrl+Z brings it back.</p>
+<p><a class="open" href="/">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="ai-textures" class="section panel">
-            <h2 data-help="aiTexturesTitle">AI textures</h2>
-            <p class="lead" data-help="aiTexturesLead">
-                Use the AI texture workflow to configure a backend, write or enhance prompts, generate directly into the canvas or a tile, and keep local backups while you iterate.
-            </p>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="aiTexturesSetupTitle">Setup and backends</h3>
-                    <ul class="list" id="ai-textures-setup-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="aiTexturesPromptTitle">Prompt workflow</h3>
-                    <ul class="list" id="ai-textures-prompt-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="aiTexturesTilesTitle">Grid and tile editing</h3>
-                    <ul class="list" id="ai-textures-tiles-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="aiTexturesSaveTitle">Auto-save and backups</h3>
-                    <ul class="list" id="ai-textures-save-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="objetos">
+<div lang="es">
+<h2>Objetos con IA</h2>
+<p>Un taller para máquinas, vehículos, muebles, robots y cualquier objeto hecho de piezas. Ábrelo con «Objetos con IA» en Talleres.</p>
+<figure><a href="/guide/es-objetos.webp"><img src="/guide/es-objetos.webp" width="1040" height="794" loading="lazy" alt="Una radio de 34 piezas, uno de los ejemplos."></a><figcaption>Una radio de 34 piezas, uno de los ejemplos.</figcaption></figure>
+<h3>Tres formas de empezar</h3>
+<ul>
+  <li><strong>Con una base</strong>: molino, locomotora, fábrica, cofre, caminante, montaje libre, robot, vehículo, recreativa, quiosco o torre. Cámbiala con las 56 piezas de «Piezas base». No necesita conexión ni clave.</li>
+  <li><strong>Con tu chat</strong>: «Copiar prompt para ChatGPT» lleva las instrucciones a cualquier modelo. Pega su respuesta en «Receta JSON» y pulsa «Ver en 3D».</li>
+  <li><strong>Con un modelo en tu ordenador</strong>: «Conectar Ollama».</li>
+</ul>
+<h3>Terminarlo</h3>
+<p>Elige acabado (PSX, Nintendo 64, Dreamcast, PS2, PS2+, PS3, liso, fábula o pátina). Pulsa una pieza y dale movimiento: girar, oscilar, subir y bajar, abrir y cerrar u órbita. Guárdalo como GLB, como JSON o como plano SVG con sus medidas.</p>
+<h3>Fundir y animar</h3>
+<p>Convierte un objeto o un personaje de muchas piezas en una sola malla con esqueleto y 11 movimientos: caminar, correr, saltar, saludar, atacar, bailar… Un robot de cajas echa a andar en unos segundos.</p>
+<figure><a href="/guide/es-fundir.webp"><img src="/guide/es-fundir.webp" width="1120" height="701" loading="lazy" alt="De 27 piezas a una sola malla con 11 huesos y 336 KB."></a><figcaption>De 27 piezas a una sola malla con 11 huesos y 336 KB.</figcaption></figure>
+<p>Hay tres tamaños: PSX (900 triángulos), PS2 (2.800) y PS3 (9.000). Desde ahí también puedes describir un personaje, pintar la textura con un modelo de imagen o traer un modelo 3D hecho con otra IA.</p>
+</div>
+<div lang="en">
+<h2>AI objects</h2>
+<p>A studio for machines, vehicles, furniture, robots and any object made of pieces. Open it with “AI objects” under Studios.</p>
+<figure><a href="/guide/en-objetos.webp"><img src="/guide/en-objetos.webp" width="1040" height="794" loading="lazy" alt="A radio made of 34 pieces, one of the examples."></a><figcaption>A radio made of 34 pieces, one of the examples.</figcaption></figure>
+<h3>Three ways to start</h3>
+<ul>
+  <li><strong>With a base</strong>: windmill, locomotive, factory, chest, walker, invention, robot, rover, game, kiosk or tower. Change it with the 56 pieces under “Components”. It needs no connection and no key.</li>
+  <li><strong>With your chat</strong>: “Copy prompt for ChatGPT” takes the instructions to any model. Paste its reply under “JSON recipe” and press “Preview 3D”.</li>
+  <li><strong>With a model on your computer</strong>: “Connect Ollama”.</li>
+</ul>
+<h3>Finish it</h3>
+<p>Choose a finish (PSX, Nintendo 64, Dreamcast, PS2, PS2+, PS3, plain, story or worn). Click a piece and give it motion: spin, swing, lift, open and close, or orbit. Save it as GLB, as JSON or as an SVG plan with its measurements.</p>
+<h3>Fuse and animate</h3>
+<p>It turns an object or character made of many pieces into a single mesh with a skeleton and 11 moves: walk, run, jump, wave, attack, dance… A robot made of boxes starts walking in a few seconds.</p>
+<figure><a href="/guide/en-fundir.webp"><img src="/guide/en-fundir.webp" width="1120" height="701" loading="lazy" alt="From 27 pieces to a single mesh with 11 bones and 336 KB."></a><figcaption>From 27 pieces to a single mesh with 11 bones and 336 KB.</figcaption></figure>
+<p>There are three sizes: PSX (900 triangles), PS2 (2,800) and PS3 (9,000). From there you can also describe a character, paint the texture with an image model or bring a 3D model made with another AI.</p>
+</div>
+</section>
 
-        <section id="template-files" class="section panel">
-            <h2 data-help="templateFilesTitle">Template files on disk</h2>
-            <p class="lead" data-help="templateFilesLead">
-                Reusable library assets now live as one JSON file per asset under src/data/templates.
-            </p>
-            <div class="note" data-help="templateFilesNote"></div>
-            <div class="grid" style="margin-top: 18px;">
-                <div class="card">
-                    <h3 data-help="templateFilesPathsTitle">Folders</h3>
-                    <ul class="list" id="template-files-paths-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="templateFilesRulesTitle">Rules</h3>
-                    <ul class="list" id="template-files-rules-list"></ul>
-                </div>
-            </div>
-            <div style="margin-top: 18px;">
-                <div class="code-toolbar">
-                    <strong data-help="templateExampleTitle">Template file example</strong>
-                    <button class="copy" type="button" data-copy-target="template-file-example" data-help="copy">Copy</button>
-                </div>
-                <pre><code id="template-file-example"></code></pre>
-            </div>
-        </section>
+<section id="estilos">
+<div lang="es">
+<h2>Estilos visuales</h2>
+<p>Enseña un modelo como si fuera de plastilina, marioneta de fieltro, hojalata de cuerda, teatro de papel, ganchillo, porcelana y oro, títere de madera, sombras de colores, grabado en tinta o plastilina en una PSX.</p>
+<figure><a href="/guide/es-estilos.webp"><img src="/guide/es-estilos.webp" width="1200" height="756" loading="lazy" alt="El gato del catálogo, en plastilina."></a><figcaption>El gato del catálogo, en plastilina.</figcaption></figure>
+<ul>
+  <li><strong>Modelo</strong>: elige uno del catálogo, usa lo que tengas en la escena o abre tu propio GLB, de hasta 25 MB y 90.000 triángulos.</li>
+  <li><strong>Capas</strong>: material, forma, movimiento, luz y decorado, y filtro. Cada una se enciende por separado.</li>
+  <li><strong>Imagen</strong> guarda una foto y <strong>Grabar vídeo</strong>, ocho segundos.</li>
+</ul>
+<p class="note">El estilo solo existe en la imagen y en el vídeo. Un GLB exportado sale con sus materiales normales, porque otros programas no conocen estos.</p>
+<p><a class="open" href="/?studio=styles&amp;style=clay&amp;figure=cat">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Visual styles</h2>
+<p>It shows a model as if it were made of clay, a felt puppet, a wind-up tin toy, a paper theatre, crochet, porcelain and gold, a wooden puppet, coloured shadows, an ink engraving or clay on a PSX.</p>
+<figure><a href="/guide/en-estilos.webp"><img src="/guide/en-estilos.webp" width="1200" height="756" loading="lazy" alt="The cat from the catalogue, in clay."></a><figcaption>The cat from the catalogue, in clay.</figcaption></figure>
+<ul>
+  <li><strong>Model</strong>: choose one from the catalogue, use what is in your scene or open your own GLB, up to 25 MB and 90,000 triangles.</li>
+  <li><strong>Layers</strong>: material, shape, motion, light and set, and filter. Each one switches on separately.</li>
+  <li><strong>Picture</strong> saves a photo and <strong>Record video</strong> saves eight seconds.</li>
+</ul>
+<p class="note">The style exists only in the picture and the video. An exported GLB comes out with its normal materials, because other programs do not know these ones.</p>
+<p><a class="open" href="/?studio=styles&amp;style=clay&amp;figure=cat">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="object-json" class="section panel">
-            <h2 data-help="objectJsonTitle">Object JSON</h2>
-            <p class="lead" data-help="objectJsonLead">
-                LowPoly64 imports objects as a root object with a name and a pieces array. Each piece describes one visible part of the model.
-            </p>
-            <div class="note" data-help="objectJsonNote"></div>
-            <div class="grid" style="margin-top: 18px;">
-                <div class="card">
-                    <h3 data-help="objectFieldsTitle">Important fields</h3>
-                    <ul class="list" id="object-fields-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="objectTypesTitle">Supported geometry types</h3>
-                    <div id="object-types-pills"></div>
-                </div>
-                <div class="card">
-                    <h3 data-help="objectLimitsTitle">Validation limits</h3>
-                    <ul class="list" id="object-limits-list"></ul>
-                </div>
-            </div>
-            <div style="margin-top: 18px;">
-                <div class="code-toolbar">
-                    <strong data-help="objectExampleTitle">Object JSON example</strong>
-                    <button class="copy" type="button" data-copy-target="object-json-example" data-help="copy">Copy</button>
-                </div>
-                <pre><code id="object-json-example"></code></pre>
-            </div>
-        </section>
+<section id="reparto">
+<div lang="es">
+<h2>Reparto retro, avatares y héroes</h2>
+<h3>Reparto retro</h3>
+<p>Doce personajes de N64 y PSX que cambias por completo: cuerpo, piel, ojos, peinado, ropa, sombrero, gafas, mochila y colores. Traen 16 animaciones, de caminar y picar a dormir y bailar.</p>
+<figure><a href="/guide/es-reparto.webp"><img src="/guide/es-reparto.webp" width="1160" height="799" loading="lazy" alt="Nima, con poncho y farol."></a><figcaption>Nima, con poncho y farol.</figcaption></figure>
+<ul>
+  <li><strong>Variar vestuario</strong> prueba combinaciones al azar.</li>
+  <li><strong>PNG 8×8</strong> descarga una hoja de sprites para juegos 2D.</li>
+  <li><strong>GLB</strong> lleva el personaje con todas sus animaciones.</li>
+  <li><strong>IA y recetas</strong> guarda el personaje como texto o te da las instrucciones para que un chat invente otro.</li>
+</ul>
+<h3>Crear personajes</h3>
+<p>Combina cuerpos y cabezas de PSX y N64 ya preparados y los pone en la escena con esqueleto.</p>
+<h3>Crear avatar</h3>
+<p>Modela una cabeza con controles de cráneo, mandíbula, mejillas, ojos y pelo, y le pone cuerpo. «Al azar» propone uno y «Copiar receta» lo guarda como texto.</p>
+<figure><a href="/guide/es-avatar.webp"><img src="/guide/es-avatar.webp" width="1162" height="784" loading="lazy" alt="El taller de avatares."></a><figcaption>El taller de avatares.</figcaption></figure>
+</div>
+<div lang="en">
+<h2>Retro cast, avatars and heroes</h2>
+<h3>Retro cast</h3>
+<p>Twelve N64 and PSX characters that you can change completely: body, skin, eyes, hair, clothes, hat, glasses, backpack and colours. They come with 16 animations, from walking and mining to sleeping and dancing.</p>
+<figure><a href="/guide/en-reparto.webp"><img src="/guide/en-reparto.webp" width="1160" height="799" loading="lazy" alt="Nima, with poncho and lantern."></a><figcaption>Nima, with poncho and lantern.</figcaption></figure>
+<ul>
+  <li><strong>Remix outfit</strong> tries random combinations.</li>
+  <li><strong>PNG 8×8</strong> downloads a sprite sheet for 2D games.</li>
+  <li><strong>GLB</strong> holds the character with all its animations.</li>
+  <li><strong>AI &amp; recipes</strong> saves the character as text or gives you the instructions for a chat to invent another.</li>
+</ul>
+<h3>Character studio</h3>
+<p>Combines ready PSX and N64 bodies and heads and puts them in the scene with a skeleton.</p>
+<h3>Avatar forge</h3>
+<p>Shape a head with controls for skull, jaw, cheeks, eyes and hair, and give it a body. “Random” suggests one and “Copy recipe” saves it as text.</p>
+<figure><a href="/guide/en-avatar.webp"><img src="/guide/en-avatar.webp" width="1162" height="784" loading="lazy" alt="The avatar forge."></a><figcaption>The avatar forge.</figcaption></figure>
+</div>
+</section>
 
-        <section id="animation-json" class="section panel">
-            <h2 data-help="animationJsonTitle">Animation JSON</h2>
-            <p class="lead" data-help="animationJsonLead">
-                Animations target piece names that already exist inside the selected group. Tracks can animate position, rotation, scale and visible.
-            </p>
-            <div class="note warning" data-help="animationJsonWarning"></div>
-            <div class="grid" style="margin-top: 18px;">
-                <div class="card">
-                    <h3 data-help="animationFieldsTitle">Important fields</h3>
-                    <ul class="list" id="animation-fields-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="animationFlowTitle">Import flow</h3>
-                    <ul class="list" id="animation-flow-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="animationLimitsTitle">Validation limits</h3>
-                    <ul class="list" id="animation-limits-list"></ul>
-                </div>
-            </div>
-            <div style="margin-top: 18px;">
-                <div class="code-toolbar">
-                    <strong data-help="animationExampleTitle">Animation JSON example</strong>
-                    <button class="copy" type="button" data-copy-target="animation-json-example" data-help="copy">Copy</button>
-                </div>
-                <pre><code id="animation-json-example"></code></pre>
-            </div>
-        </section>
+<section id="mundos">
+<div lang="es">
+<h2>Mundos para jugar</h2>
+<p>Dos escenas listas para jugar en el navegador, en los botones N64 y PS1 de arriba a la izquierda.</p>
+<figure><a href="/guide/es-n64.webp"><img src="/guide/es-n64.webp" width="1000" height="780" loading="lazy" alt="Isla Bellota, estilo Nintendo 64, en primavera u otoño."></a><figcaption>Isla Bellota, estilo Nintendo 64, en primavera u otoño.</figcaption></figure>
+<figure><a href="/guide/es-ps1.webp"><img src="/guide/es-ps1.webp" width="1000" height="780" loading="lazy" alt="Andén 07, estilo PlayStation, con lluvia o nieve."></a><figcaption>Andén 07, estilo PlayStation, con lluvia o nieve.</figcaption></figure>
+<p>Camina con WASD, con las flechas o tocando el suelo, salta y recoge los cinco objetos. <strong>Píxel retro</strong> baja la resolución como en la consola. Puedes cambiar de personaje, editarlo, guardar el mundo como GLB o JSON, y pasarlo al editor con «Añadir escena».</p>
+<p>Con «Copiar guía IA» un chat puede escribir otro mundo: pega su respuesta en «IA y JSON».</p>
+<p><a class="open" href="/?studio=n64">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Playable worlds</h2>
+<p>Two scenes ready to play in the browser, behind the N64 and PS1 buttons at the top left.</p>
+<figure><a href="/guide/en-n64.webp"><img src="/guide/en-n64.webp" width="1000" height="780" loading="lazy" alt="Acorn Island, Nintendo 64 style, in spring or autumn."></a><figcaption>Acorn Island, Nintendo 64 style, in spring or autumn.</figcaption></figure>
+<figure><a href="/guide/en-ps1.webp"><img src="/guide/en-ps1.webp" width="1000" height="780" loading="lazy" alt="Platform 07, PlayStation style, with rain or snow."></a><figcaption>Platform 07, PlayStation style, with rain or snow.</figcaption></figure>
+<p>Walk with WASD, the arrows or by tapping the ground, jump and collect the five items. <strong>Retro pixels</strong> lowers the resolution like the console did. You can switch characters, edit them, save the world as GLB or JSON, and move it to the editor with “Add scene”.</p>
+<p>With “Copy AI guide” a chat can write another world: paste its reply under “AI &amp; JSON”.</p>
+<p><a class="open" href="/?studio=n64">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="prompts" class="section panel">
-            <h2 data-help="promptsTitle">Ready prompts for LLMs</h2>
-            <p class="lead" data-help="promptsLead">
-                These prompts are designed for ChatGPT, Claude, Gemini, DeepSeek, Mistral, Grok or similar tools. Paste the prompt, then add your asset description at the end.
-            </p>
-            <div class="grid" style="margin-top: 18px;">
-                <div class="card">
-                    <div class="code-toolbar">
-                        <strong data-help="objectPromptLightTitle">Light object prompt</strong>
-                        <button class="copy" type="button" data-copy-target="object-prompt-light" data-help="copy">Copy</button>
-                    </div>
-                    <pre><code id="object-prompt-light"></code></pre>
-                </div>
-                <div class="card">
-                    <div class="code-toolbar">
-                        <strong data-help="objectPromptFullTitle">Full object prompt</strong>
-                        <button class="copy" type="button" data-copy-target="object-prompt-full" data-help="copy">Copy</button>
-                    </div>
-                    <pre><code id="object-prompt-full"></code></pre>
-                </div>
-                <div class="card">
-                    <div class="code-toolbar">
-                        <strong data-help="svgHeadPromptTitle">SVG head prompt</strong>
-                        <button class="copy" type="button" data-copy-target="svg-head-prompt" data-help="copy">Copy</button>
-                    </div>
-                    <pre><code id="svg-head-prompt"></code></pre>
-                </div>
-                <div class="card">
-                    <div class="code-toolbar">
-                        <strong data-help="animationPromptLightTitle">Light animation prompt</strong>
-                        <button class="copy" type="button" data-copy-target="animation-prompt-light" data-help="copy">Copy</button>
-                    </div>
-                    <pre><code id="animation-prompt-light"></code></pre>
-                </div>
-                <div class="card">
-                    <div class="code-toolbar">
-                        <strong data-help="animationPromptFullTitle">Full animation prompt</strong>
-                        <button class="copy" type="button" data-copy-target="animation-prompt-full" data-help="copy">Copy</button>
-                    </div>
-                    <pre><code id="animation-prompt-full"></code></pre>
-                </div>
-            </div>
-        </section>
+<section id="jugable">
+<div lang="es">
+<h2>Escena jugable</h2>
+<p>«Escena jugable · HTML» convierte lo que hay en el editor en un juego de una sola página. Es un archivo que se abre sin conexión y que puedes mandar a quien quieras.</p>
+<figure><a href="/guide/playable.webp"><img src="/guide/playable.webp" width="1200" height="750" loading="lazy" alt="Isla Bellota pasada al editor y exportada. El zorro es el protagonista de ejemplo."></a><figcaption>Isla Bellota pasada al editor y exportada. El zorro es el protagonista de ejemplo.</figcaption></figure>
+<p>Retrovisor calcula dónde se puede caminar y elige hasta tres cámaras fijas, como en los juegos de la primera PlayStation. El protagonista es el último personaje que hayas pasado por «Fundir y animar», y los tres anteriores hacen de vecinos. Si no tienes ninguno, pone personajes de ejemplo.</p>
+<p>Se juega con flechas o WASD. Mayús corre, E habla, Espacio salta, F ataca, R celebra, C cambia de cámara y M quita el sonido.</p>
+</div>
+<div lang="en">
+<h2>Playable scene</h2>
+<p>“Playable scene · HTML” turns what is in the editor into a one-page game. It is a single file that opens without a connection and that you can send to anyone.</p>
+<figure><a href="/guide/playable.webp"><img src="/guide/playable.webp" width="1200" height="750" loading="lazy" alt="Acorn Island moved to the editor and exported. The fox is the example hero. The page was exported with the app in Spanish."></a><figcaption>Acorn Island moved to the editor and exported. The fox is the example hero. The page was exported with the app in Spanish.</figcaption></figure>
+<p>Retrovisor works out where you can walk and picks up to three fixed cameras, like games on the first PlayStation. The hero is the last character you took through “Fuse and animate”, and the three before it become neighbours. If you have none, it uses example characters.</p>
+<p>Play with the arrows or WASD. Shift runs, E talks, Space jumps, F attacks, R cheers, C changes camera and M mutes the sound.</p>
+</div>
+</section>
 
-        <section id="creation" class="section panel">
-            <h2 data-help="creationTitle">Ways to create JSON</h2>
-            <p class="lead" data-help="creationLead">
-                There is no single best path. Choose the workflow that loses the least information for the asset type you are building.
-            </p>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="creationMethodsTitle">Practical options</h3>
-                    <ul class="list" id="creation-methods-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="creationSequenceTitle">Recommended sequence</h3>
-                    <ul class="list" id="creation-sequence-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="bocas">
+<div lang="es">
+<h2>Bocas y voz</h2>
+<p>Un estudio para grabar vídeos con un personaje que habla, como si fuera tu cámara web. Está en pruebas.</p>
+<figure><a href="/guide/voz.webp"><img src="/guide/voz.webp" width="1200" height="750" loading="lazy" alt="La exploradora, lista para grabar."></a><figcaption>La exploradora, lista para grabar.</figcaption></figure>
+<ol>
+  <li>Elige personaje y tipo de boca: dibujo, capas recortadas o mandíbula 3D.</li>
+  <li>Elige el fondo: un color, croma verde para recortarlo después o una imagen tuya.</li>
+  <li>Usa el micro, que mueve la boca en directo, o carga un audio de 90 segundos como mucho.</li>
+  <li>Pulsa «Grabar vídeo», o llévate el personaje con «Todo para reutilizar · ZIP», que trae modelo, movimientos y voz por separado.</li>
+</ol>
+<p>«Calcular gestos del audio» da formas de boca más precisas, pero solo funciona con <a href="#local">Retrovisor en tu ordenador</a> y el motor Rhubarb instalado. En la web la boca sigue el volumen.</p>
+<h3>¿Esto o «Voz y exportar»?</h3>
+<p>«Bocas y voz» sirve para grabarte con un avatar retro. Para que una marioneta diga tu audio y llevarla a Blender, usa <a href="#voz">Voz y exportar</a>.</p>
+<p><a class="open" href="/?studio=speech">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>Speech and voice</h2>
+<p>A studio for recording videos with a character that talks, as if it were your webcam. It is in beta, and its buttons are in Spanish.</p>
+<figure><a href="/guide/voz.webp"><img src="/guide/voz.webp" width="1200" height="750" loading="lazy" alt="The explorer, ready to record."></a><figcaption>The explorer, ready to record.</figcaption></figure>
+<ol>
+  <li>Choose the character (“Personaje”) and the kind of mouth (“Tipo de boca”): drawing, cut-out layers or 3D jaw.</li>
+  <li>Choose the background: a colour, a green screen (“Croma verde”) to cut out later, or a picture of yours.</li>
+  <li>Use the microphone (“Activar micrófono”), which moves the mouth live, or load an audio of up to 90 seconds (“Cargar audio”).</li>
+  <li>Press “Grabar vídeo” to record, or take the character with “Todo para reutilizar · ZIP”, which holds model, movements and voice separately.</li>
+</ol>
+<p>“Calcular gestos del audio” gives more precise mouth shapes, but works only with <a href="#local">Retrovisor on your computer</a> and the Rhubarb engine installed. On the website the mouth follows the volume.</p>
+<h3>This or “Voice and export”?</h3>
+<p>This studio is for recording yourself as a retro avatar. To have a puppet say your audio and take it to Blender, use <a href="#voz">Voice and export</a>.</p>
+<p><a class="open" href="/?studio=speech">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <section id="quality" class="section panel">
-            <h2 data-help="qualityTitle">Quality checklist</h2>
-            <p class="lead" data-help="qualityLead">
-                Use this checklist when you want JSONs and animations that are good enough to keep, not just good enough to import.
-            </p>
-            <div class="grid">
-                <div class="card">
-                    <h3 data-help="qualityObjectTitle">Object quality</h3>
-                    <ul class="list" id="quality-object-list"></ul>
-                </div>
-                <div class="card">
-                    <h3 data-help="qualityAnimationTitle">Animation quality</h3>
-                    <ul class="list" id="quality-animation-list"></ul>
-                </div>
-            </div>
-        </section>
+<section id="ia">
+<div lang="es">
+<h2>La pestaña IA</h2>
+<p>Es el taller con más control para pedir cosas a un modelo. «Pide lo que quieras» es más sencillo; aquí eliges cómo se construye cada una.</p>
+<figure><a href="/guide/zorro.webp"><img src="/guide/zorro.webp" width="1200" height="750" loading="lazy" alt="El zorro cartero, uno de los ejemplos que no gastan nada."></a><figcaption>El zorro cartero, uno de los ejemplos que no gastan nada.</figcaption></figure>
+<h3>Qué puedes pedir</h3>
+<ul>
+  <li><strong>Escena</strong>: libre, o dirigida con personajes, diálogo y planos que luego grabas en vídeo.</li>
+  <li><strong>Personaje</strong>: retratos de medio cuerpo con acabado de consola, o personajes por piezas.</li>
+  <li><strong>Objeto</strong>: con piezas o dibujado desde cero.</li>
+  <li><strong>Retos</strong>: ideas preparadas para poner a prueba a un modelo.</li>
+</ul>
+<h3>Sin gastar</h3>
+<p>Los ejemplos marcados «0 tokens» usan respuestas guardadas. Son una buena forma de ver el resultado antes de poner una clave.</p>
+<figure><a href="/guide/reina.webp"><img src="/guide/reina.webp" width="940" height="750" loading="lazy" alt="Reina exiliada, un retrato de estilo PS2."></a><figcaption>Reina exiliada, un retrato de estilo PS2.</figcaption></figure>
+<h3>Tres maneras de conectar</h3>
+<ul>
+  <li><strong>Mi clave</strong>: DeepSeek, NaN u otra dirección compatible.</li>
+  <li><strong>Usar otro chat sin clave</strong>: copias las instrucciones y pegas la respuesta.</li>
+  <li><strong>OpenCode Go y Chat local</strong>: necesitan <a href="#local">Retrovisor en tu ordenador</a> con su asistente en marcha.</li>
+</ul>
+<p>Después puedes cambiar el acabado y la luz sin gastar más, pedir una mejora con «Mejorar», «Unir piezas» en una sola malla o descargar el GLB para juego.</p>
+<p><a class="open" href="/?studio=ai">Abrirlo en Retrovisor</a></p>
+</div>
+<div lang="en">
+<h2>The AI tab</h2>
+<p>This is the studio with the most control for asking a model for things. “Ask for anything” is simpler; here you choose how each thing is built. Its buttons are in Spanish.</p>
+<figure><a href="/guide/zorro.webp"><img src="/guide/zorro.webp" width="1200" height="750" loading="lazy" alt="The fox postman, one of the examples that cost nothing."></a><figcaption>The fox postman, one of the examples that cost nothing.</figcaption></figure>
+<h3>What you can ask for</h3>
+<ul>
+  <li><strong>Escena</strong> (scene): free, or directed with characters, dialogue and shots that you then record as video.</li>
+  <li><strong>Personaje</strong> (character): half-body portraits with a console finish, or characters from pieces.</li>
+  <li><strong>Objeto</strong> (object): from pieces or drawn from scratch.</li>
+  <li><strong>Retos</strong> (challenges): ideas prepared to test a model.</li>
+</ul>
+<h3>At no cost</h3>
+<p>The examples marked “0 tokens” use saved replies. They are a good way to see the results before entering a key.</p>
+<figure><a href="/guide/reina.webp"><img src="/guide/reina.webp" width="940" height="750" loading="lazy" alt="Exiled queen, a PS2-style portrait."></a><figcaption>Exiled queen, a PS2-style portrait.</figcaption></figure>
+<h3>Three ways to connect</h3>
+<ul>
+  <li><strong>Mi clave</strong> (my key): DeepSeek, NaN or another compatible address.</li>
+  <li><strong>Usar otro chat sin clave</strong> (use another chat without a key): you copy the instructions and paste the reply.</li>
+  <li><strong>OpenCode Go and Chat local</strong>: they need <a href="#local">Retrovisor on your computer</a> with its helper running.</li>
+</ul>
+<p>Afterwards you can change the finish and the light at no extra cost, ask for an improvement with “Mejorar”, join the pieces into one mesh with “Unir piezas”, or download the GLB for a game.</p>
+<p><a class="open" href="/?studio=ai">Open it in Retrovisor</a></p>
+</div>
+</section>
 
-        <div class="footer" data-help="footer">
-            Keep names stable between object pieces and animation targets. If the names do not match, animation tracks will be skipped.
-        </div>
-    </div>
+<section id="imagenes">
+<div lang="es">
+<h2>PNG, SVG y texturas</h2>
+<p>Está en «Archivos · SVG · PNG», en la columna izquierda.</p>
+<h3>De un dibujo a un modelo con volumen</h3>
+<p>«PNG a modelo plano» infla una imagen con fondo transparente. Pinta dónde quieres más o menos volumen, elige el grosor y crea el modelo. «Probar pez de arrecife» carga un ejemplo.</p>
+<figure><a href="/guide/es-png.webp"><img src="/guide/es-png.webp" width="1200" height="731" loading="lazy" alt="El pez de ejemplo, con volumen."></a><figcaption>El pez de ejemplo, con volumen.</figcaption></figure>
+<h3>Taller SVG</h3>
+<p>Convierte dibujos vectoriales, píxeles o texto en piezas 3D con grosor y bordes. Trae cabezas de PSX y N64 para empezar.</p>
+<figure><a href="/guide/es-svg.webp"><img src="/guide/es-svg.webp" width="1162" height="778" loading="lazy" alt="El taller SVG."></a><figcaption>El taller SVG.</figcaption></figure>
+<h3>Texturas</h3>
+<p>Selecciona algo y abre «Textura» en el panel derecho. Puedes arrastrar una imagen, usar las texturas PSX incluidas o pintar encima, cara por cara. «Aspecto PSX» reduce los colores y añade tramado.</p>
+<figure><a href="/guide/es-textura.webp"><img src="/guide/es-textura.webp" width="908" height="764" loading="lazy" alt="El editor de texturas."></a><figcaption>El editor de texturas.</figcaption></figure>
+<p>En <strong>Ajustes</strong> puedes conectar un generador de imágenes, con tu clave de OpenAI o con Stable Diffusion en tu ordenador, para crear texturas desde una frase.</p>
+</div>
+<div lang="en">
+<h2>PNG, SVG and textures</h2>
+<p>It is under “Files · SVG · PNG”, in the left column.</p>
+<h3>From a drawing to a model with volume</h3>
+<p>“PNG to flat model” inflates a picture with a transparent background. Paint where you want more or less volume, choose the depth and create the model. “Try reef fish” loads an example.</p>
+<figure><a href="/guide/en-png.webp"><img src="/guide/en-png.webp" width="1200" height="731" loading="lazy" alt="The example fish, with volume."></a><figcaption>The example fish, with volume.</figcaption></figure>
+<h3>SVG workbench</h3>
+<p>It turns vector drawings, pixels or text into 3D pieces with depth and bevels. It includes PSX and N64 heads to start from.</p>
+<figure><a href="/guide/en-svg.webp"><img src="/guide/en-svg.webp" width="1162" height="778" loading="lazy" alt="The SVG workbench."></a><figcaption>The SVG workbench.</figcaption></figure>
+<h3>Textures</h3>
+<p>Select something and open “Texture” in the right panel. You can drop a picture, use the included PSX textures or paint on it, face by face. “PSX-ify” reduces the colours and adds dithering.</p>
+<figure><a href="/guide/en-textura.webp"><img src="/guide/en-textura.webp" width="908" height="764" loading="lazy" alt="The texture editor."></a><figcaption>The texture editor.</figcaption></figure>
+<p>Under <strong>Config</strong> you can connect an image generator, with your OpenAI key or with Stable Diffusion on your computer, to create textures from a sentence.</p>
+</div>
+</section>
 
-    <script type="module" src="/src/help.js"></script>
+<section id="animacion">
+<div lang="es">
+<h2>Animación</h2>
+<p>Los personajes de los talleres ya traen sus animaciones: selecciona uno y elige el movimiento en la barra de abajo. Para hacer las tuyas, pulsa «Modo animación» en el panel derecho.</p>
+<figure><a href="/guide/es-anim.webp"><img src="/guide/es-anim.webp" width="1200" height="750" loading="lazy" alt="Modelo y esqueleto, uno al lado del otro."></a><figcaption>Modelo y esqueleto, uno al lado del otro.</figcaption></figure>
+<ul>
+  <li><strong>Fotogramas</strong>: elige un clip y un hueso, muévelo o gíralo y guarda el fotograma.</li>
+  <li><strong>Poses</strong>: guarda una postura y aplícala en cualquier momento.</li>
+  <li><strong>Biblioteca</strong>: aplica un clip ya hecho a los personajes con el esqueleto estándar.</li>
+  <li><strong>Enlazar solo</strong>: une las piezas de tu modelo a los huesos de un esqueleto.</li>
+</ul>
+<h3>Copiar el movimiento de un vídeo</h3>
+<p>«Capturar de YouTube / vídeo» mira a una persona en pantalla y copia sus movimientos. Funciona en los personajes creados por la propia captura y en los que usan el esqueleto humanoide estándar. En los demás el botón sale apagado, porque el resultado se deforma.</p>
+<h3>Con ayuda de un chat</h3>
+<p>«Prompt LLM», junto a Arquetipos, da las instrucciones para que un modelo escriba un objeto o una animación en JSON. Después lo traes con «Importar JSON / GLB». Los formatos están en la <a href="/reference.html">referencia técnica</a>.</p>
+</div>
+<div lang="en">
+<h2>Animation</h2>
+<p>Characters from the studios already bring their animations: select one and choose the move in the bar below. To make your own, press “Animation mode” in the right panel.</p>
+<figure><a href="/guide/en-anim.webp"><img src="/guide/en-anim.webp" width="1200" height="750" loading="lazy" alt="Model and skeleton, side by side."></a><figcaption>Model and skeleton, side by side.</figcaption></figure>
+<ul>
+  <li><strong>Frames</strong>: choose a clip and a bone, move or rotate it and save the frame.</li>
+  <li><strong>Poses</strong>: save a pose and apply it at any moment.</li>
+  <li><strong>Library</strong>: apply a ready clip to characters with the standard skeleton.</li>
+  <li><strong>Auto bind</strong>: joins the pieces of your model to the bones of a skeleton.</li>
+</ul>
+<h3>Copy the movement in a video</h3>
+<p>“Capture from YouTube / video” watches a person on screen and copies their movements. It works on characters made by the capture itself and on those with the standard humanoid skeleton. For others the button is off, because the result gets deformed.</p>
+<h3>With the help of a chat</h3>
+<p>“Prompt LLM”, next to Archetypes, gives the instructions for a model to write an object or an animation in JSON. Then bring it in with “Import JSON / GLB”. The formats are in the <a href="/reference.html">technical reference</a>.</p>
+</div>
+</section>
+
+<section id="camara">
+<div lang="es">
+<h2>Luz, cámara y vídeo</h2>
+<p>Con nada seleccionado, el panel derecho enseña la iluminación: día, ocaso o noche, tipo de pantalla, materiales y sombras.</p>
+<figure><a href="/guide/es-camara.webp"><img src="/guide/es-camara.webp" width="894" height="534" loading="lazy" alt="Filmar cámara."></a><figcaption>Filmar cámara.</figcaption></figure>
+<ul>
+  <li><strong>Filmar cámara</strong> graba un acercamiento, un arco o una vuelta completa, en horizontal, vertical o 4:3. También puedes marcar dos vistas y la cámara irá de una a otra. El vídeo es WebM y no lleva sonido.</li>
+  <li><strong>Revisar escena</strong> avisa de lo que queda fuera del plano, tapado o demasiado pequeño, y de si falta luz.</li>
+</ul>
+<h3>Qué graba vídeo en Retrovisor</h3>
+<div class="table"><table>
+<tr><th scope="col">Dónde</th><th scope="col">Qué graba</th><th scope="col">¿Sonido?</th></tr>
+<tr><td>Filmar cámara</td><td>Un movimiento de cámara por tu escena</td><td>No</td></tr>
+<tr><td>Marionetas</td><td>La marioneta hablando</td><td>Balbuceo</td></tr>
+<tr><td>Bocas y voz</td><td>Tu avatar con tu voz</td><td>Sí</td></tr>
+<tr><td>Estilos visuales</td><td>Ocho segundos con el estilo puesto</td><td>No</td></tr>
+<tr><td>IA, escena dirigida</td><td>Los planos con diálogo</td><td>Según la escena</td></tr>
+</table></div>
+</div>
+<div lang="en">
+<h2>Light, camera and video</h2>
+<p>With nothing selected, the right panel shows the lighting: day, dusk or night, kind of display, materials and shadows.</p>
+<figure><a href="/guide/en-camara.webp"><img src="/guide/en-camara.webp" width="894" height="534" loading="lazy" alt="Camera movie."></a><figcaption>Camera movie.</figcaption></figure>
+<ul>
+  <li><strong>Camera movie</strong> films a push in, an arc or a full orbit, in landscape, portrait or 4:3. You can also mark two views and the camera goes from one to the other. The video is WebM and has no sound.</li>
+  <li><strong>Review scene</strong> warns you about things out of frame, hidden or too small, and about missing light.</li>
+</ul>
+<h3>What records video in Retrovisor</h3>
+<div class="table"><table>
+<tr><th scope="col">Where</th><th scope="col">What it records</th><th scope="col">Sound?</th></tr>
+<tr><td>Camera movie</td><td>A camera move through your scene</td><td>No</td></tr>
+<tr><td>Puppets</td><td>The puppet talking</td><td>Babble</td></tr>
+<tr><td>Speech &amp; voice</td><td>Your avatar with your voice</td><td>Yes</td></tr>
+<tr><td>Visual styles</td><td>Eight seconds with the style on</td><td>No</td></tr>
+<tr><td>AI, directed scene</td><td>The shots with dialogue</td><td>Depends on the scene</td></tr>
+</table></div>
+</div>
+</section>
+
+<section id="guardar">
+<div lang="es">
+<h2>Guardar, abrir y exportar</h2>
+<figure><a href="/guide/es-escenas.webp"><img src="/guide/es-escenas.webp" width="700" height="290" loading="lazy" alt="Mis escenas."></a><figcaption>Mis escenas.</figcaption></figure>
+<p><strong>Guardar</strong> deja la escena en este navegador, que además la guarda sola cada pocos segundos. <strong>Abrir</strong> enseña «Mis escenas», donde guardas varias con nombre. No se suben a ningún sitio: si borras los datos del navegador, se pierden.</p>
+<p>Para tener una copia o llevarla a otro ordenador, usa «Escena JSON: Exportar» en el panel derecho. Con «Importar» la recuperas.</p>
+<div class="table"><table>
+<tr><th scope="col">Archivo</th><th scope="col">Para qué sirve</th><th scope="col">Qué lleva</th></tr>
+<tr><td>GLB</td><td>Blender, Unity, Godot, Unreal y otros</td><td>Modelo, texturas y animaciones. Sin sonido ni estilos visuales</td></tr>
+<tr><td>JSON</td><td>Volver a Retrovisor, copias de seguridad</td><td>Todo lo editable</td></tr>
+<tr><td>PNG 8×8</td><td>Juegos 2D</td><td>Hoja de sprites del reparto retro</td></tr>
+<tr><td>SVG</td><td>Planos e impresión</td><td>Vistas del objeto con medidas</td></tr>
+<tr><td>HTML</td><td>Compartir algo jugable</td><td>La escena entera en una página</td></tr>
+<tr><td>WebM</td><td>Vídeos</td><td>Lo que grabes</td></tr>
+</table></div>
+<p><strong>Exportar GLB</strong> lleva toda la escena. Si tienes algo seleccionado, el botón pasa a «Exportar selección» y lleva solo eso.</p>
+</div>
+<div lang="en">
+<h2>Save, open and export</h2>
+<figure><a href="/guide/en-escenas.webp"><img src="/guide/en-escenas.webp" width="700" height="290" loading="lazy" alt="My scenes."></a><figcaption>My scenes.</figcaption></figure>
+<p><strong>Save</strong> keeps the scene in this browser, which also saves it by itself every few seconds. <strong>Open</strong> shows “My scenes”, where you can keep several with names. They are not uploaded anywhere: if you clear the browser’s data, they are lost.</p>
+<p>To have a copy or take it to another computer, use “Scene JSON: Export” in the right panel. “Import” brings it back.</p>
+<div class="table"><table>
+<tr><th scope="col">File</th><th scope="col">What it is for</th><th scope="col">What it holds</th></tr>
+<tr><td>GLB</td><td>Blender, Unity, Godot, Unreal and others</td><td>Model, textures and animations. No sound and no visual styles</td></tr>
+<tr><td>JSON</td><td>Coming back to Retrovisor, backups</td><td>Everything you can edit</td></tr>
+<tr><td>PNG 8×8</td><td>2D games</td><td>Sprite sheet from the retro cast</td></tr>
+<tr><td>SVG</td><td>Plans and printing</td><td>Views of the object with measurements</td></tr>
+<tr><td>HTML</td><td>Sharing something playable</td><td>The whole scene in one page</td></tr>
+<tr><td>WebM</td><td>Videos</td><td>Whatever you record</td></tr>
+</table></div>
+<p><strong>Export GLB</strong> takes the whole scene. If something is selected, the button becomes “Export selection” and takes only that.</p>
+</div>
+</section>
+
+<section id="blender">
+<div lang="es">
+<h2>Llevarlo a Blender o a un vídeo</h2>
+<figure><video src="/guide/blender.mp4" poster="/guide/blender.jpg" width="540" height="540" controls playsinline preload="none"></video><figcaption>Una marioneta con su audio, abierta en Blender 5.3.</figcaption></figure>
+<ol>
+  <li>En Blender: Archivo, Importar, glTF 2.0, y elige el GLB.</li>
+  <li>En el editor de acciones, elige la animación que se llama como tu audio.</li>
+  <li>En el editor de vídeo, añade el audio en el mismo fotograma en que empieza la animación.</li>
+  <li>Pon tu cámara, tu luz y tu decorado, y renderiza.</li>
+</ol>
+<p>Las demás animaciones (reposo, saludo, risa, baile…) sirven para encadenar una actuación entre frase y frase.</p>
+<p class="note">Si la pelusa sale con motas negras en Cycles, sube «Transparente» de 8 a 64 en Render, Trayectos de luz.</p>
+<h3>En un juego</h3>
+<p>Godot, Unity y Unreal abren GLB, algunos con un complemento. Usa la calidad «Ligero», «Fundir y animar» en PSX o PS2, o «GLB para juego» en la pestaña IA. Nosotros hemos comprobado los archivos en Blender, no en cada motor.</p>
+<h3>Con vídeo de IA</h3>
+<p>Un render de la marioneta sirve como imagen o vídeo de partida en otros generadores. Retrovisor da el personaje; el resto lo haces en tu programa.</p>
+</div>
+<div lang="en">
+<h2>Take it to Blender or a video</h2>
+<figure><video src="/guide/blender.mp4" poster="/guide/blender.jpg" width="540" height="540" controls playsinline preload="none"></video><figcaption>A puppet with its audio, opened in Blender 5.3.</figcaption></figure>
+<ol>
+  <li>In Blender: File, Import, glTF 2.0, and choose the GLB.</li>
+  <li>In the Action Editor, choose the animation named after your audio.</li>
+  <li>In the Video Sequencer, add the audio on the same frame where the animation starts.</li>
+  <li>Set up your camera, light and backdrop, and render.</li>
+</ol>
+<p>The other animations (idle, wave, laugh, dance…) let you build a performance between lines.</p>
+<p class="note">If the fuzz shows black specks in Cycles, raise “Transparent” from 8 to 64 under Render, Light Paths.</p>
+<h3>In a game</h3>
+<p>Godot, Unity and Unreal open GLB files, some with a plug-in. Use the “Light” quality, “Fuse and animate” in PSX or PS2, or “GLB para juego” in the AI tab. We have checked the files in Blender, not in every engine.</p>
+<h3>With AI video</h3>
+<p>A render of the puppet works as a starting picture or video in other generators. Retrovisor gives you the character; the rest happens in your program.</p>
+</div>
+</section>
+
+<section id="atajos">
+<div lang="es">
+<h2>Atajos de teclado</h2>
+<div class="table"><table>
+<tr><th scope="col">Tecla</th><th scope="col">Qué hace</th></tr>
+<tr><td>W, E, R</td><td>Mover, girar, escalar</td></tr>
+<tr><td>Supr</td><td>Borrar lo seleccionado</td></tr>
+<tr><td>Ctrl+Z, Ctrl+Mayús+Z</td><td>Deshacer, rehacer</td></tr>
+<tr><td>Ctrl+C, Ctrl+V</td><td>Copiar, pegar</td></tr>
+<tr><td>Ctrl+D</td><td>Duplicar</td></tr>
+<tr><td>Ctrl+G, Ctrl+Mayús+G</td><td>Agrupar, desagrupar</td></tr>
+<tr><td>Ctrl+clic</td><td>Seleccionar varias cosas</td></tr>
+<tr><td>Doble clic</td><td>Seleccionar el grupo entero</td></tr>
+<tr><td>Espacio</td><td>Reproducir o parar la animación</td></tr>
+<tr><td>Esc</td><td>Quitar la selección o cerrar</td></tr>
+</table></div>
+<p>En Mac, Ctrl es Cmd.</p>
+</div>
+<div lang="en">
+<h2>Keyboard shortcuts</h2>
+<div class="table"><table>
+<tr><th scope="col">Key</th><th scope="col">What it does</th></tr>
+<tr><td>W, E, R</td><td>Move, rotate, scale</td></tr>
+<tr><td>Delete</td><td>Delete the selection</td></tr>
+<tr><td>Ctrl+Z, Ctrl+Shift+Z</td><td>Undo, redo</td></tr>
+<tr><td>Ctrl+C, Ctrl+V</td><td>Copy, paste</td></tr>
+<tr><td>Ctrl+D</td><td>Duplicate</td></tr>
+<tr><td>Ctrl+G, Ctrl+Shift+G</td><td>Group, ungroup</td></tr>
+<tr><td>Ctrl+click</td><td>Select several things</td></tr>
+<tr><td>Double-click</td><td>Select the whole group</td></tr>
+<tr><td>Space</td><td>Play or pause the animation</td></tr>
+<tr><td>Esc</td><td>Clear the selection or close</td></tr>
+</table></div>
+<p>On a Mac, Ctrl is Cmd.</p>
+</div>
+</section>
+
+<section id="problemas">
+<div lang="es">
+<h2>Si algo no sale</h2>
+<h3>La clave no funciona</h3>
+<p>Comprueba que la cuenta tiene saldo, que copiaste la clave entera y que «DeepSeek» está elegido. Con otro servidor, la dirección debe aceptar peticiones desde el navegador.</p>
+<h3>Sale «demasiadas peticiones» o tarda mucho</h3>
+<p>El servicio está ocupado. Espera un minuto y pulsa «Crear» otra vez.</p>
+<h3>Lo que ha salido no se parece</h3>
+<p>Repite o cambia la frase. De nuestras 18 pruebas, 17 salieron reconocibles y una no tenía nada que ver.</p>
+<h3>Una parte lleva ✕</h3>
+<p>El modelo no la describió bien. Lo demás ya está en tu escena: pide solo esa parte en otra frase.</p>
+<h3>Va lento o la pantalla sale vacía</h3>
+<p>Las marionetas tienen mucho pelo y piden una tarjeta gráfica. Cierra otras pestañas y comprueba que el navegador tiene activada la aceleración por hardware.</p>
+<h3>La boca no se mueve en Blender</h3>
+<p>Elige la animación con el nombre de tu audio. «Talk» es un movimiento genérico.</p>
+<h3>He perdido la escena</h3>
+<p>Prueba Ctrl+Z. Si has recargado, mira en «Abrir». Las escenas solo están en el navegador donde las guardaste.</p>
+<h3>No oigo la voz</h3>
+<p>El sonido no se guarda en la escena ni en el GLB. Vuelve a añadir tu audio en «Voz y exportar», o ponlo en tu programa de vídeo.</p>
+</div>
+<div lang="en">
+<h2>If something goes wrong</h2>
+<h3>The key does not work</h3>
+<p>Check that the account has credit, that you copied the whole key and that “DeepSeek” is chosen. With another server, the address must accept requests from a browser.</p>
+<h3>It says there are too many requests, or it takes very long</h3>
+<p>The service is busy. Wait a minute and press “Create” again.</p>
+<h3>The result does not look like what I asked for</h3>
+<p>Repeat it or change the sentence. Of our 18 tests, 17 came out recognisable and one had nothing to do with the request.</p>
+<h3>One part has a ✕</h3>
+<p>The model did not describe it well. The rest is already in your scene: ask for just that part in another sentence.</p>
+<h3>It is slow or the screen is empty</h3>
+<p>Puppets have a lot of fur and need a graphics card. Close other tabs and check that hardware acceleration is on in your browser.</p>
+<h3>The mouth does not move in Blender</h3>
+<p>Choose the animation named after your audio. “Talk” is a generic movement.</p>
+<h3>I lost my scene</h3>
+<p>Try Ctrl+Z. If you reloaded, look under “Open”. Scenes exist only in the browser where you saved them.</p>
+<h3>I cannot hear the voice</h3>
+<p>The sound is not kept in the scene or the GLB. Add your audio again under “Voice and export”, or place it in your video program.</p>
+</div>
+</section>
+
+<section id="coste">
+<div lang="es">
+<h2>Coste, privacidad y móvil</h2>
+<ul>
+  <li><strong>Precio</strong>: Retrovisor es gratis y de código abierto. Solo pagas al servicio de IA que uses. Las 18 creaciones con las que probamos esta guía costarían menos de cinco céntimos de dólar a los precios de DeepSeek de diciembre de 2026.</li>
+  <li><strong>Tu clave</strong>: va de tu navegador al servicio que elijas. No se guarda y no pasa por un servidor nuestro.</li>
+  <li><strong>Tus creaciones y audios</strong>: se quedan en tu ordenador. Lo que escribes en una petición sí llega al servicio de IA.</li>
+  <li><strong>Móvil</strong>: puedes pedir cosas y mirarlas. Para editar, es mejor un ordenador con Chrome, Edge o Firefox.</li>
+</ul>
+</div>
+<div lang="en">
+<h2>Cost, privacy and phones</h2>
+<ul>
+  <li><strong>Price</strong>: Retrovisor is free and open source. You pay only the AI service you use. The 18 creations we tested this guide with would cost less than five US cents at DeepSeek’s December 2026 prices.</li>
+  <li><strong>Your key</strong>: it goes from your browser to the service you choose. It is not stored and does not pass through a server of ours.</li>
+  <li><strong>Your creations and audio</strong>: they stay on your computer. What you write in a request does reach the AI service.</li>
+  <li><strong>Phones</strong>: you can ask for things and look at them. For editing, a computer with Chrome, Edge or Firefox is better.</li>
+</ul>
+</div>
+</section>
+
+<section id="local">
+<div lang="es">
+<h2>Usarlo en tu ordenador</h2>
+<p>La web basta para casi todo. Instálalo si quieres modelos locales, los gestos de boca precisos o cambiar el código. Necesitas Node 24, o 22.12 en adelante.</p>
+<pre><code>git clone https://github.com/IAnMove/LowPoly64.git
+cd LowPoly64
+npm ci
+npm run demo</code></pre>
+<p>El código, las novedades y los fallos conocidos están en <a href="https://github.com/IAnMove/LowPoly64">GitHub</a>. Los formatos JSON y las instrucciones completas para modelos, en la <a href="/reference.html">referencia técnica</a>.</p>
+</div>
+<div lang="en">
+<h2>Run it on your computer</h2>
+<p>The website is enough for almost everything. Install it if you want local models, the precise mouth shapes or to change the code. You need Node 24, or 22.12 and later.</p>
+<pre><code>git clone https://github.com/IAnMove/LowPoly64.git
+cd LowPoly64
+npm ci
+npm run demo</code></pre>
+<p>The code, the news and the known problems are on <a href="https://github.com/IAnMove/LowPoly64">GitHub</a>. The JSON formats and the full instructions for models are in the <a href="/reference.html">technical reference</a>.</p>
+</div>
+</section>
+</main>
+</div>
+<footer><p lang="es">Las imágenes son de Retrovisor en diciembre de 2026. Las creaciones hechas con IA son respuestas reales de DeepSeek.</p><p lang="en">The pictures show Retrovisor in December 2026. The creations made with AI are real DeepSeek replies.</p></footer>
 </body>
 </html>

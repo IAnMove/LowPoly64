@@ -13,7 +13,7 @@ const dist = join(root, 'dist');
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 const dest = join(root, 'artifacts', 'release', 'v' + version);
 const allowedPages = new Set([
-  'index.html', 'es/index.html', 'en/index.html', 'help.html', 'speech-lab.html', 'version.json',
+  'index.html', 'es/index.html', 'en/index.html', 'help.html', 'reference.html', 'speech-lab.html', 'version.json',
   'THIRD-PARTY-NOTICES.md', 'press-start-2p-OFL.txt',
 ]);
 const assets = /^(assets|console-previews|demos|speech-demo|template-thumbnails)\/.+\.(?:css|glb|js|json|jpg|md|mp4|png|svg|wav|webm|webp|woff2|zip)$/i;

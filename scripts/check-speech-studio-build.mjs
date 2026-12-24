@@ -57,7 +57,7 @@ try {
       assert.equal(analysis.source, 'rhubarb'); assert.ok(analysis.cues > 0);
     }
     await page.locator('#workspace-scene-tab').click(); await page.waitForFunction(() => document.querySelector('#speech-workspace')?.hidden === true);
-    await page.goto(`http://127.0.0.1:${port}/help.html`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:${port}/reference.html`, { waitUntil: 'domcontentloaded' });
     await page.locator('#speech-lab-steps li').first().waitFor();
     assert.equal(await page.locator('[data-help=speechLabOpen]').getAttribute('href'), '/?studio=speech');
     assert.deepEqual(errors, []); report.push({ mode, silentStart: true, exported, analysis, errors }); await page.close();

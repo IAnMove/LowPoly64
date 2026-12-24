@@ -17,7 +17,7 @@ const checks = [
     message: 'src/modules/scenes/open-scene.js does not appear to handle load/save errors.',
   },
   {
-    path: 'help.html',
+    path: 'reference.html',
     validate: (content) => {
       const hasLegacyPromptIds = /id="object-prompt"/.test(content) && /id="animation-prompt"/.test(content);
       const hasExpandedPromptIds =
@@ -27,7 +27,7 @@ const checks = [
         /id="animation-prompt-full"/.test(content);
       return hasLegacyPromptIds || hasExpandedPromptIds;
     },
-    message: 'help.html is missing the prompt sections.',
+    message: 'reference.html is missing the prompt sections.',
   },
 ];
 

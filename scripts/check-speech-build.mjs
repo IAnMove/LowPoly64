@@ -66,7 +66,7 @@ try {
     await page.waitForFunction(() => window.__LOWPOLY64_READY__, null, { timeout: 60000 });
     assert.equal(await page.locator('#btn-speech-lab').isVisible(), true);
     if (mode === 'local-preview') await page.screenshot({ path: path.join(captures, 'editor-speech-entry.png') });
-    await page.goto(origin + '/help.html', { waitUntil: 'domcontentloaded' });
+    await page.goto(origin + '/reference.html', { waitUntil: 'domcontentloaded' });
     await page.locator('#speech-lab-steps li').first().waitFor();
     assert.equal(await page.locator('#speech-lab-steps li').count(), 4);
     const firstLanguage = await page.locator('#speech-lab h2').innerText();

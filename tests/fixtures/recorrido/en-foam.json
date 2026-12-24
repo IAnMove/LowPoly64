@@ -1,0 +1,36 @@
+{
+ "idea": "A blue monster chef with a tiny hat",
+ "style": "marioneta-espuma",
+ "model": "deepseek-v4-flash",
+ "date": "2026-12-23",
+ "replies": [
+  {
+   "content": "{\"parts\":[{\"kind\":\"character\",\"name\":\"Blue monster chef\",\"brief\":\"A blue monster chef with a tiny hat\",\"size\":1.8,\"count\":1}]}",
+   "usage": {
+    "completion_tokens": 37,
+    "prompt_tokens": 298,
+    "total_tokens": 335,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    }
+   }
+  },
+  {
+   "content": "{\"name\":\"Suds\",\"what\":\"Monster line cook\",\"say\":\"Soup of the day: yesterday's soup, with extra yesterday.\",\"voice\":\"low\",\"pace\":55,\"head\":{\"shape\":\"top-heavy\",\"size\":[118,100,96],\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"tips\":\"#9CC7FF\"},\"mouth\":{\"at\":40,\"size\":\"huge\",\"smile\":0.3,\"teeth\":\"fangs\",\"cheeks\":\"#F06A8B\"},\"eyes\":{\"count\":2,\"size\":32,\"gap\":6,\"mood\":\"wide\",\"pupil\":38},\"body\":{\"shape\":\"round\",\"width\":135,\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"belly\":\"#D9ECFF\"},\"arms\":{\"color\":\"#2E6FD9\",\"fabric\":\"shag\",\"hand\":\"#D9ECFF\",\"thick\":24},\"wear\":[{\"kind\":\"chefhat\",\"color\":\"#FFF8E6\",\"color2\":\"#F2C14E\"}],\"parts\":[{\"shape\":\"curl\",\"on\":\"top\",\"at\":[40,0],\"mirror\":true,\"size\":[22,40,22],\"tilt\":30,\"color\":\"#1B4DA8\",\"pattern\":{\"kind\":\"stripes\",\"color\":\"#9CC7FF\"}}]}",
+   "usage": {
+    "completion_tokens": 293,
+    "prompt_tokens": 1846,
+    "total_tokens": 2139,
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+     "cached_tokens": 1792
+    }
+   }
+  }
+ ]
+}

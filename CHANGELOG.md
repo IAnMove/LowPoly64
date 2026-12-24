@@ -6,6 +6,7 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
+- **Guide** at `/help`, in Spanish and English: a step-by-step tutorial, every studio with pictures, exports, Blender, shortcuts and fixes for common problems. The ask box and **Voice and export** link to it. The formats and model prompts that used to be there are now at `/reference`.
 - **Ask for anything**: one sentence and a key of your own (DeepSeek, nan.builders or any OpenAI-compatible address) create a character, an object, a scene or a mix of them inside the editor, also on the published site. The key stays in an isolated frame until the page is left. `/?studio=ask` opens it. Guide in `docs/pedir-lo-que-quieras.md`.
 - **Puppets**: a small theatre with 31 hand puppets of foam, felt, fur and feathers that look at the pointer, talk with an invented voice and save a picture or a video with sound. One sentence makes a new one: with `npm run dev` and a local profile a button asks your own model, and anywhere else **Copy prompt** and a box for the reply do the same. Own puppets stay in the browser.
 - **Characters from parts**: full-body people, animals, creatures and objects with a face, in cartoon, foam, crypt or cute style. A plan names parts and proportions and the editor joins them, with any number of heads, eyes, arms and legs. They enter the scene as one animated object with sixteen clips, and selecting one lets you change it. `docs/personajes-por-piezas.md` has the details.

@@ -44,6 +44,7 @@ function create() {
     : ['An ogre with two heads and four arms', 'A rusty flying motorbike', 'A night market in the rain', 'A three-headed dragon in a ruined castle'];
   box.innerHTML = `<header><h2 id="ask-title">${lang('Pide lo que quieras', 'Ask for anything')}</h2><button type="button" data-close aria-label="${lang('Cerrar', 'Close')}">✕</button></header>
   <details class="ask-link"><summary data-link></summary>
+    <p class="ask-note"><a href="/help.html?lang=${es ? 'es' : 'en'}#tutorial" target="_blank" rel="noopener">${lang('¿Primera vez? Sigue el tutorial paso a paso', 'First time? Follow the step-by-step tutorial')}</a></p>
     <div class="ask-row" data-servers><button type="button" data-device hidden>${lang('Mi perfil local', 'My local profile')}</button><button type="button" data-server="deepseek">DeepSeek</button><button type="button" data-server="nan">nan.builders</button><button type="button" data-server="other">${lang('Otro servidor', 'Another server')}</button></div>
     <div data-form style="display:grid;gap:10px;margin-top:10px">
       <label>${lang('Dirección (URL) compatible con OpenAI', 'OpenAI-compatible address (URL)')}<input data-url inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="https://…/v1"></label>
