@@ -17,7 +17,7 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
   document.body.append(dialog);
   dialog.showModal();
   const close = () => {
-    if (!dialog.open) return;
+    if (!dialog.isConnected) return;
     dialog.close();
     dialog.remove();
     dispose();
@@ -67,6 +67,8 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
       installed?.();
     },
   });
+  // The browser can close it by itself, for example with Esc pressed twice.
+  dialog.addEventListener('close', (event) => { if (event.target === dialog) close(); });
   dialog.addEventListener('cancel', (event) => {
     if (event.target === dialog) {
       event.preventDefault();

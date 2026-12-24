@@ -206,7 +206,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   async function take(answer) {
     let read;
     try { read = tools.read(answer); }
-    catch (error) { note.textContent = error.message; return; }
+    catch (error) { note.textContent = lang(error.message, 'The reply does not hold a complete character. Try again.'); return; }
     if (await show(read.plan)) note.textContent = unknown(read.notices);
   }
   find('[data-build]').onclick = () => take(text.value);

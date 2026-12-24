@@ -73,7 +73,9 @@ export function openSkinPanel({recipe,onDesign}={}){
   const view=skinView(find('[data-pair]'));
   let look='ps2',source=recipe?{kind:'skin',design:recipe,joints:skeleton?.parts===structure(recipe)?skeleton.joints:undefined}:undefined;
   let done,paint={},turn=0,move='idle',notes=[];
-  const issue=r=>r.issues?.map(i=>i.suggestion||i.message).filter(Boolean).join(' ')||lang('No se pudo construir.','It could not be built.');
+  const issue=r=>r.issues?.some(i=>i.code==='NOTHING_TO_SKIN')
+    ?lang('Este objeto es rígido y no tiene partes que doblar. Aquí puedes crear un personaje describiéndolo.','This object is rigid and has no parts that bend. You can create a character here by describing it.')
+    :r.issues?.map(i=>i.suggestion||i.message).filter(Boolean).join(' ')||lang('No se pudo construir.','It could not be built.');
   const buttons=()=>{
     all('[data-insert],[data-file]').forEach(b=>{b.disabled=!done;});
     all('[data-sheet]').forEach(b=>{b.disabled=!done?.sheet;});

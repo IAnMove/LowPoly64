@@ -135,3 +135,15 @@ test('moving a table built by the model carries its objects, and the scene can b
   expect(chat.hidden).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('a rigid object explains in English why it cannot be fused',async({page})=>{
+  await limitSoftwareRendering(page);
+  await page.goto('/en/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__LOWPOLY64_READY__);
+  await page.locator('#btn-object-studio').click();
+  await page.locator('#os-json').fill(JSON.stringify({name:'Crate',palette:{body:'#8a5a30'},parts:[{name:'crate',shape:'box',color:'body',size:[2,2,2],at:[0,1,0]}]}));
+  await page.locator('#object-studio [data-preview]').click();
+  await expect(page.locator('#object-studio [data-glb]')).toBeEnabled({timeout:20000});
+  await page.locator('[data-skin]').click();
+  await expect(page.locator('#skin-studio [data-status]')).toContainText('This object is rigid',{timeout:40000});
+});
