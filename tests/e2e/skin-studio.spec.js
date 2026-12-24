@@ -64,7 +64,8 @@ test('the local model turns one sentence into a moving character',async({page})=
   let reply={error:'network'};
   await page.route('**/__retrovisor_device/**',route=>{seen.push([route.request().headers()['x-retrovisor-device'],route.request().postDataJSON()]);return route.fulfill({json:reply});});
   await page.evaluate(async content=>{const meta=document.createElement('meta');meta.name='retrovisor-device';meta.content=content;document.head.append(meta);(await import('/src/modules/objects/skin-panel.js')).openSkinPanel();},Buffer.from(JSON.stringify(profile)).toString('base64'));
-  const panel=page.locator('#skin-studio'),create=panel.getByRole('button',{name:'Crear con muse-glimmer-1.5'}),status=panel.locator('[data-status]');
+  const panel=page.locator('#skin-studio'),create=panel.locator('[data-create]'),status=panel.locator('[data-status]');
+  await expect(panel.locator('[data-link]')).toContainText('Modelo: muse-glimmer-1.5');
   await expect(create).toBeDisabled();
   await panel.getByLabel('Descríbelo en una frase').fill('un tigre karateka');
   await create.evaluate(button=>button.click());

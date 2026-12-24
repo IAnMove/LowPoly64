@@ -33,7 +33,7 @@ const byWords = [
   [/^Escribe el identificador de modelo/, 'Enter the model name that your provider gives, without spaces.'],
   [/^Termina la/, 'Finish the open edit first, then try again.'],
   [/^La ficha del personaje/, 'The character arrived incomplete. Try again.'],
-  [/^Falta conectar un modelo/, 'Connect a model first: enter your key in “Ask for anything”.'],
+  [/^Falta conectar un modelo/, 'Connect a model first: press “Set up API key”.'],
 ];
 
 const spanish = /[áéíóúñ¿¡«»·]|\b(?:el|la|los|las|una?|que|con|sin|para|de|del|no se)\b/i;

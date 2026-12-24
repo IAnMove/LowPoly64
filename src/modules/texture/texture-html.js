@@ -349,10 +349,10 @@ export function injectTextureHTML() {
                         class="w-full bg-zinc-800 border border-[#aa00ff] text-[10px] text-white px-2 py-2 resize-none placeholder-zinc-600"
                         style="font-family: 'Courier New', monospace; min-height: 180px;"></textarea>
                 </div>
-                <p class="text-zinc-600 text-[8px] leading-relaxed">TIP: Select a template above to load it, then customize the details (skin color, material, setting). Use ENHANCE to let a local LLM improve the prompt automatically.</p>
+                <p class="text-zinc-600 text-[8px] leading-relaxed">TIP: Select a template above to load it, then customize the details (skin color, material, setting). Use ENHANCE to let your AI model improve the prompt.</p>
             </div>
             <div class="flex gap-2 px-4 py-3 border-t border-[#aa00ff]/30 shrink-0">
-                <button id="prompt-enhance-btn" onclick="enhancePrompt()" class="hidden text-[10px] py-2 px-4 border-2 border-[#00ffcc] bg-zinc-800 text-[#00ffcc] hover:bg-[#00ffcc] hover:text-black">ENHANCE</button>
+                <button id="prompt-enhance-btn" onclick="enhancePrompt()" class="text-[10px] py-2 px-4 border-2 border-[#00ffcc] bg-zinc-800 text-[#00ffcc] hover:bg-[#00ffcc] hover:text-black">ENHANCE</button>
                 <button id="prompt-generate-btn" onclick="texGenerateFromModal()" class="flex-1 text-[10px] py-2 border-2 border-[#aa00ff] bg-[#aa00ff] text-white hover:bg-[#8800cc] font-bold">GENERATE</button>
                 <button onclick="closePromptExpandModal()" class="text-[10px] py-2 px-4 border border-zinc-600 bg-zinc-800 text-zinc-400 hover:bg-zinc-700">CLOSE</button>
             </div>
@@ -379,7 +379,6 @@ export function injectTextureHTML() {
                 </div>
                 <div id="cfg-section-openai" class="flex flex-col gap-3">
                     <div class="border border-[#aa00ff]/30 rounded p-3 flex flex-col gap-3">
-                        <p class="text-zinc-500 text-[8px] leading-relaxed">The key stays in this tab only, inside an isolated frame. It is sent only to api.openai.com and is forgotten when you close or reload the page.</p>
                         <div id="cfg-openai-key-slot"></div>
                         <div>
                             <label class="text-zinc-500 text-[9px] block mb-1">MODEL</label>
@@ -430,27 +429,6 @@ export function injectTextureHTML() {
                                 <input type="number" id="cfg-sd-steps" value="20" min="1" max="150"
                                        class="w-full bg-zinc-800 border border-zinc-600 text-[10px] text-white px-1 py-1.5">
                             </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="flex flex-col gap-3">
-                    <label class="text-zinc-500 text-[9px] block border-t border-zinc-700 pt-4">LOCAL LLM \u2014 OLLAMA <span class="text-zinc-600">(prompt enhancement)</span></label>
-                    <div class="border border-[#00ffcc]/30 rounded p-3 flex flex-col gap-3">
-                        <p class="text-zinc-500 text-[8px] leading-relaxed">Connect a local Ollama server to enhance prompts before sending them to the image generator.</p>
-                        <div>
-                            <label class="text-zinc-500 text-[9px] block mb-1">OLLAMA ENDPOINT</label>
-                            <input type="text" id="cfg-ollama-url" value="http://127.0.0.1:11434"
-                                   class="w-full bg-zinc-800 border border-zinc-600 text-[10px] text-white px-2 py-1.5 font-mono">
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <label class="text-zinc-500 text-[9px]">MODEL</label>
-                                <button id="cfg-ollama-load-btn" onclick="loadOllamaModels()"
-                                        class="text-[8px] px-2 py-0.5 border border-[#00ffcc] text-[#00ffcc] bg-zinc-900 hover:bg-zinc-800">LOAD MODELS</button>
-                            </div>
-                            <select id="cfg-ollama-model-select" class="w-full bg-zinc-800 border border-zinc-600 text-[10px] text-white px-1 py-1.5">
-                                <option value="">\u2014 click Load Models \u2014</option>
-                            </select>
                         </div>
                     </div>
                 </div>

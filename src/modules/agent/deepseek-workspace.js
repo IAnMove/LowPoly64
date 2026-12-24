@@ -19,10 +19,11 @@ import { supportChoices } from './direct-support.js';
 import { readDirectJSON } from './direct-json.js';
 import { regression } from './direct-fit.js';
 import { mountKeyBox, directError } from './deepseek-box.js';
+import { changeModel, modelKey, modelLine, modelTarget, openModelSettings, usesDevice, watchModel } from '../ask/model.js';
 import { mountReview, previewControls } from './direct-improve.js';
 import { retainPrevious, reviewInstructions, revisedInput } from './direct-review.js';
 import { directInstructions, prepareDirect, sceneChoices } from './deepseek-plan.js';
-import { DEEPSEEK_ENDPOINT, DEEPSEEK_MODEL, NAN_ENDPOINT, NAN_MODEL, MUSE_MODEL, MISTRAL_MODEL, outputLimits, directTarget, privateEndpoint, keyHint, resemblesSecret } from './direct-target.js';
+import { outputLimits, directTarget, keyHint, resemblesSecret } from './direct-target.js';
 
 // Keep all free examples before the credential frame in both visual and
 // keyboard order. Scrolling to a free trial must not cross the send button.
@@ -56,27 +57,7 @@ export const directControls = `
   </details>
   <section class="ai-direct" hidden>
     <div class="ai-key-info">
-      <label for="ai-endpoint">Endpoint</label>
-      <span class="ai-presets">
-        <button type="button" data-reset-api title="DeepSeek oficial · deepseek-flash">DeepSeek</button>
-        <button type="button" data-nan-api title="api.nan.builders · deepseek-v4-flash">NaN Flash</button>
-        <button type="button" data-local-api hidden title="Servidor compatible en este equipo o en tu red privada">Local</button>
-      </span>
-    </div>
-    <input id="ai-endpoint" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-      aria-describedby="ai-target-note" maxlength="512" placeholder="https://…/v1/chat/completions">
-    <div class="ai-lan" hidden>
-      <label><input type="checkbox" data-allow-lan autocomplete="off">
-        <span>Confío en <strong data-lan-address></strong> y acepto enviar por HTTP sin cifrar.</span>
-      </label>
-      <span>Usa una clave exclusiva de este servidor en una red privada de confianza.</span>
-    </div>
-    <div class="ai-local-models" hidden>
-      <button type="button" data-use-muse>Elegir Muse Glimmer 1.5</button>
-      <button type="button" data-use-mistral>Mistral 5 Nano</button>
-    </div>
-    <div class="ai-key-info">
-      <label for="ai-model">Modelo</label>
+      <p data-link></p>
       <select id="ai-reasoning" aria-label="Razonamiento" hidden>
         <option value="none">Sin razonamiento</option>
         <option value="minimal">Razonamiento mínimo</option>
@@ -87,15 +68,7 @@ export const directControls = `
         <option value="max">Razonamiento máximo</option>
         <option value="default" hidden>Según servidor</option>
       </select>
-      <a data-api-keys target="_blank" rel="noopener noreferrer" href="https://platform.deepseek.com/api_keys">Obtener clave ↗</a>
     </div>
-    <input id="ai-model" type="text" list="ai-model-options" maxlength="200" placeholder="ID exacto del modelo"
-      aria-describedby="ai-target-note" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <datalist id="ai-model-options">
-      <option value="deepseek-flash">Flash</option>
-      <option value="deepseek-v4-pro">V4 Pro</option>
-    </datalist>
-    <datalist id="ai-nan-options"><option value="deepseek-v4-flash">Flash</option></datalist>
     <p id="ai-target-note" role="status"></p>
     <div class="ai-local-list" hidden>
       <label for="ai-server-models" role="status" data-discovery-status></label>
@@ -118,10 +91,10 @@ export const directControls = `
     </details>
     <details class="ai-private">
       <summary>Conexión y privacidad</summary>
-      <p>Acepta la URL base o completa de una API compatible con OpenAI Chat Completions. Por ejemplo, a una base que termine en /v1 se le añade /chat/completions. Para el envío directo con una clave manual, el proveedor debe permitir peticiones desde el navegador mediante CORS.</p>
-      <p>Si escribes la clave aquí, el navegador envía al destino indicado tu clave, el modelo, la descripción y la guía de construcción. «Máxima calidad» solicita tres bocetos juntos. «Desarrollar boceto» envía tu idea, el dibujo elegido y sus diagnósticos en otra petición de texto. «Corregir» envía las líneas con errores, los identificadores y el diagnóstico al mismo modelo en una petición adicional. «Mejorar sin imagen» envía el plano, las medidas y tus indicaciones. Solo se adjunta la vista 3D al confirmar «Enviar imagen y mejorar». El historial y el archivo de proyecto no se envían. La clave se envía directamente al proveedor. Retrovisor no la escribe en el almacenamiento del navegador.</p>
-      <p>Con «Local» puedes pegar la URL de tu servidor compatible. «Ver modelos» solo consulta su ruta /v1/models al pulsarlo. Elige un ID de la lista o escríbelo a mano. Los accesos a Muse y Mistral rellenan el nombre y las opciones de razonamiento. El servidor debe ofrecer el modelo.</p>
-      <p>Usa una clave independiente y revocable, solo en una copia de confianza. Comprueba el dominio antes de pegarla. «Recordar en pestaña» conserva la clave en memoria al cambiar de modo o de modelo en el mismo endpoint. Se borra al cambiar de destino, recargar, salir de la página o pulsar «Borrar». Desmarca la casilla antes de pegarla para usarla una sola vez. Una extensión o una página modificada podrían capturarla.</p>
+      <p>La dirección, el modelo y la clave son los de «Configurar API key», comunes a todo Retrovisor. Si eliges recordarla, la clave se guarda sin cifrar en este navegador, y allí mismo puedes borrarla. Usa una clave independiente y revocable. Una extensión o una página modificada podrían capturarla.</p>
+      <p>Acepta la URL base o completa de una API compatible con OpenAI Chat Completions. Por ejemplo, a una base que termine en /v1 se le añade /chat/completions. Para el envío directo el proveedor debe permitir peticiones desde el navegador mediante CORS.</p>
+      <p>El navegador envía al destino indicado tu clave, el modelo, la descripción y la guía de construcción. «Máxima calidad» solicita tres bocetos juntos. «Desarrollar boceto» envía tu idea, el dibujo elegido y sus diagnósticos en otra petición de texto. «Corregir» envía las líneas con errores, los identificadores y el diagnóstico al mismo modelo en una petición adicional. «Mejorar sin imagen» envía el plano, las medidas y tus indicaciones. Solo se adjunta la vista 3D al confirmar «Enviar imagen y mejorar». El historial y el archivo de proyecto no se envían. La clave se envía directamente al proveedor.</p>
+      <p>Con un servidor de tu equipo o de tu red, «Ver modelos» consulta su ruta /v1/models al pulsarlo.</p>
     </details>
   </section>`;
 
@@ -147,34 +120,21 @@ export function showDirectUsage(el, used, target, previous) {
   el.open = Boolean(used.reasoningOnly);
 }
 
-// Keep exactly one opaque frame per destination. Switching tools or models
-// does not move the key. Editing the URL invalidates it on the first input.
-function connectionForm(el, localPage, device, submit) {
-  const endpoint=el('#ai-endpoint'), name=el('#ai-model'), effort=el('#ai-reasoning');
-  const reset=el('[data-reset-api]'), nan=el('[data-nan-api]'), local=el('[data-local-api]');
-  const shortcuts=el('.ai-local-models'), list=el('.ai-local-list'), models=el('#ai-server-models');
+// Keep exactly one opaque frame per destination. The address, the model and
+// the key come from the settings that the whole editor shares.
+function connectionForm(el, device, submit) {
+  const effort=el('#ai-reasoning'), list=el('.ai-local-list'), models=el('#ai-server-models');
   const budget=el('#ai-output'), warning=el('.ai-reasoning-note');
   const repairNote=el('.ai-repair-note'),stagePrice=el('.ai-process-cost');
-  let repair;
-  local.hidden=!localPage;
-  let usingDevice=false;
+  const slot=el('.ai-key-slot'), note=el('#ai-target-note'), cost=el('[data-request-cost]'), prices=el('[data-api-cost]');
   const settings=new Map();
-  const slot=el('.ai-key-slot'), note=el('#ai-target-note'), cost=el('[data-request-cost]');
-  const lan=el('.ai-lan'), trust=el('[data-allow-lan]'), address=el('[data-lan-address]');
-  const privateURL=()=>window===window.top ? privateEndpoint(endpoint.value) : undefined;
-  let consent;
-  const keys=el('[data-api-keys]'), prices=el('[data-api-cost]');
-  let current, frame, bound, profile, timer, reviewId, enabled=false, mounted=false;
-  endpoint.value=DEEPSEEK_ENDPOINT;
-  name.value=DEEPSEEK_MODEL;
+  let repair, usingDevice=false;
+  let current, frame, bound, profile, reviewId, enabled=false, mounted=false;
 
   function discard() {
-    clearTimeout(timer);
     frame?.destroy();
     frame=bound=current=null;
-    usingDevice=false;
     slot.replaceChildren();
-    settings.clear();
     models.replaceChildren();
     list.hidden=true;
   }
@@ -194,11 +154,11 @@ function connectionForm(el, localPage, device, submit) {
     const label=el('[data-discovery-status]');
     models.hidden=!ids.length;
     models.replaceChildren(new Option('Elegir del servidor…',''),...ids.map(id=>new Option(id,id)));
-    if(ids.length) return selectDiscovered(name.value.trim());
+    if(ids.length) return selectDiscovered(current.model);
     label.removeAttribute('data-missing');
     label.textContent=status===401||status===403?'El servidor rechazó la clave.':
-      status===200?'El servidor no indica modelos. Puedes escribir el ID.':
-      'No se pudo consultar /v1/models. Puedes escribir el ID.';
+      status===200?'El servidor no indica modelos. Puedes escribir el ID en «Cambiar».':
+      'No se pudo consultar /v1/models. Puedes escribir el ID en «Cambiar».';
   }
   function showLimit() {
     const larger=current && (current.reasoning || current.lan || current.local);
@@ -230,173 +190,59 @@ function connectionForm(el, localPage, device, submit) {
     frame?.update(profile,Boolean(mounted && enabled && current),reviewId,offer?.token);
     el('[data-recipient]').textContent=reviewId && current ? current.model+' · '+current.host : '';
     slot.hidden=!current;
-    for (const [button,selected] of [[reset,current?.official && current.model===DEEPSEEK_MODEL],[nan,current?.nanFlash],
-      [local,device?usingDevice:current?.lan || current?.local]]) {
-      button.setAttribute('aria-pressed',String(Boolean(selected)));
-      button.disabled=Boolean(selected);
-    }
+  }
+  // The shared settings with the reasoning and the limit chosen here.
+  function choice(target=modelTarget()) {
+    if(!target)return null;
+    const own=usesDevice()?{reasoning:device.reasoning,maxTokens:device.maxTokens}:undefined;
+    const {reasoning,maxTokens}=settings.get(target.model)??own??{};
+    return directTarget(target.endpoint,target.model,undefined,reasoning,target.endpoint,maxTokens);
   }
   function confirm(patch) {
     if (!mounted || !current || !enabled) return;
-    let actual;
-    try { actual=directTarget(endpoint.value,name.value,undefined,effort.value,trust.checked?consent:undefined,+budget.value); } catch { /* fail closed */ }
-    if (actual?.endpoint!==bound || actual.model!==current.model || actual.reasoning!==current.reasoning || actual.maxTokens!==current.maxTokens) {
-      changed();
-      return;
-    }
+    const actual=choice();
+    if (actual?.endpoint!==bound || actual.model!==current.model || actual.reasoning!==current.reasoning || actual.maxTokens!==current.maxTokens) return connect();
     if(patch!==undefined && (!repair || patch!==repair.token || repairNote.hidden ||
        current.endpoint!==repair.target.endpoint || current.model!==repair.target.model))return;
     submit(usingDevice?{...current,device:true}:current,frame,patch===undefined?undefined:repair);
   }
   function connect() {
-    clearTimeout(timer);
-    if (!mounted || current) return;
-    const candidate=privateURL();
-    let sameDevice=false;
-    try { sameDevice=localPage && loopback(new URL(endpoint.value).hostname); } catch { /* still typing */ }
-    shortcuts.hidden=!(candidate || sameDevice);
-    lan.hidden=!candidate;
-    if(candidate) {
-      address.textContent=new URL(candidate).host;
-      if(!trust.checked || candidate!==consent) {
-        note.textContent='Confirma esta IP antes de introducir una clave.';
-        return;
-      }
-    }
-    let target;
-    try {
-      const saved=settings.get(name.value.trim());
-      target=directTarget(endpoint.value,name.value,undefined,saved?.reasoning,consent,saved?.maxTokens);
-    } catch (issue) {
-      note.dataset.invalid='true';
-      note.textContent=issue.message;
-      (issue.field==='model'?name:endpoint).setAttribute('aria-invalid','true');
-      return;
-    }
-    if ((frame && target.endpoint!==bound) || (usingDevice && target.endpoint!==device.endpoint)) discard();
+    if (!mounted) return;
+    const target=choice(), local=usesDevice();
+    if (!target || target.endpoint!==bound || local!==usingDevice) discard();
+    usingDevice=local;
     current=target;
-    keys.hidden=prices.hidden=!target.official;
-    if (target.official) name.setAttribute('list','ai-model-options');
-    else if (target.endpoint===NAN_ENDPOINT) name.setAttribute('list','ai-nan-options');
-    else name.removeAttribute('list');
-    effort.hidden=!target.reasoning;
-    for(const option of effort.options) option.hidden=option.disabled=!target.efforts.includes(option.value);
-    selectDiscovered(target.model);
-    if (target.reasoning) effort.value=target.reasoning;
-    note.textContent = usingDevice ? 'Tu equipo conecta con '+target.host+'. Cambiar el endpoint desactiva el perfil local.' :
-      target.lan ? 'Envío directo a '+target.host+'. Cambiar de destino borra la clave.' :
-      target.local ? 'Conexión local. Puedes dejar la clave vacía.' :
-      target.official ? 'Envío directo. Cambiar de endpoint borra la clave.' :
-      'Usa solo una clave de '+target.host+'. Cambiar de endpoint la borra.';
-    if (!frame) {
-      bound=target.endpoint;
-      frame=import.meta.env.DEV && usingDevice
-        ? mountDevice(slot,device,confirm,showModels,()=>{discard();connect();})
-        : mountKeyBox(slot,target,confirm,showModels);
+    prices.hidden=!target?.official;
+    effort.hidden=!target?.reasoning;
+    if (target) {
+      for(const option of effort.options) option.hidden=option.disabled=!target.efforts.includes(option.value);
+      selectDiscovered(target.model);
+      if (target.reasoning) effort.value=target.reasoning;
+      if (!frame) {
+        bound=target.endpoint;
+        frame=import.meta.env.DEV && local
+          ? mountDevice(slot,device,confirm,showModels,()=>openModelSettings())
+          : mountKeyBox(slot,target,confirm,showModels);
+      }
+      if (!local) frame?.setKey(modelKey());
     }
+    note.textContent=!target?'':local?'Tu equipo conecta con '+target.host+'.':'Envío directo a '+target.host+'.';
     sync();
   }
-  function changed(event) {
-    clearTimeout(timer);
-    if (event?.target===name) {
-      frame?.park();
-      current=null;
-    } else {
-      consent=undefined;
-      trust.checked=false;
-      lan.hidden=shortcuts.hidden=true;
-      discard();
-    }
-    keys.hidden=prices.hidden=effort.hidden=budget.hidden=warning.hidden=true;
-    if (event?.target!==name) name.removeAttribute('list');
-    endpoint.removeAttribute('aria-invalid');
-    name.removeAttribute('aria-invalid');
-    delete note.dataset.invalid;
-    note.textContent=cost.textContent='';
-    sync();
-    if (event?.target && resemblesSecret(event.target.value)) {
-      event.target.value='';
-      note.dataset.invalid='true';
-      note.textContent=keyHint;
-      event.target.setAttribute('aria-invalid','true');
-    } else if (mounted) timer=setTimeout(connect,180);
-  }
-  function complete() {
-    connect();
-    if (current) {
-      endpoint.value=current.endpoint;
-      name.value=current.model;
-    }
-  }
-  for (const input of [endpoint,name]) {
-    input.addEventListener('input',changed);
-    input.addEventListener('blur',complete);
-    input.addEventListener('keydown',event=>{
-      if (event.key!=='Enter' || event.isComposing) return;
-      event.preventDefault();
-      input.blur();
-      if (input===endpoint) name.focus();
-    });
-  }
-  trust.onchange=()=>{
-    discard();
-    consent=trust.checked?privateURL():undefined;
-    keys.hidden=prices.hidden=effort.hidden=budget.hidden=warning.hidden=true;
-    cost.textContent='';
-    sync();
-    connect();
-  };
-  function chooseLocal(id) {
-    if(!id || shortcuts.hidden)return;
-    name.value=id;
-    changed({target:name});
-    connect();
-    if(!lan.hidden && !trust.checked) trust.focus();
-  }
-  el('[data-use-muse]').onclick=()=>chooseLocal(MUSE_MODEL);
-  el('[data-use-mistral]').onclick=()=>chooseLocal(MISTRAL_MODEL);
-  models.onchange=()=>chooseLocal(models.value);
+  models.onchange=()=>{ if(models.value && !usingDevice)changeModel(models.value); };
   budget.onchange=effort.onchange=()=>{
     if (!current) return;
-    current=directTarget(current.endpoint,current.model,undefined,effort.value,consent,+budget.value);
+    current=directTarget(current.endpoint,current.model,undefined,effort.value,current.endpoint,+budget.value);
     if(settings.size>=64)settings.delete(settings.keys().next().value);
     settings.set(current.model,{reasoning:current.reasoning,maxTokens:current.maxTokens});
     showLimit();
   };
-  function preset(url,model) {
-    endpoint.value=url;
-    name.value=model;
-    changed(bound===url?{target:name}:undefined);
-    connect();
-  }
-  function loadDevice() {
-    endpoint.value=device.endpoint;
-    name.value=device.model;
-    changed();
-    consent=privateURL();
-    trust.checked=Boolean(consent);
-    usingDevice=true;
-    settings.set(device.model,{reasoning:device.reasoning,maxTokens:device.maxTokens});
-    connect();
-  }
-  if(device)loadDevice();
-  local.onclick=()=>{
-    if(!localPage)return;
-    if(device)return loadDevice();
-    preset('http://127.0.0.1:8080/v1',MUSE_MODEL);
-    endpoint.focus();
-    endpoint.select();
-    note.textContent='Pega la URL base de tu equipo o de tu red. Puedes elegir otro modelo con «Ver modelos».';
-  };
-  reset.onclick=()=>preset(DEEPSEEK_ENDPOINT,DEEPSEEK_MODEL);
-  nan.onclick=()=>preset(NAN_ENDPOINT,NAN_MODEL);
+  modelLine(el('.ai-direct [data-link]'));
+  watchModel(connect);
   window.addEventListener('pagehide',discard);
-  window.addEventListener('pageshow',event=>{
-    if (event.persisted) device?loadDevice():preset(DEEPSEEK_ENDPOINT,DEEPSEEK_MODEL);
-  });
+  window.addEventListener('pageshow',event=>{ if (event.persisted) connect(); });
   return {
     get maxTokens(){return current?.maxTokens??8192;},
-    park() { frame?.park(); },
     update(next,mode,ready,review,proposal) {
       repair=proposal;
       profile=mode;
@@ -404,8 +250,7 @@ function connectionForm(el, localPage, device, submit) {
       enabled=ready;
       if (mounted!==next) {
         mounted=next;
-        if (mounted) connect();
-        else frame?.park();
+        connect();
       }
       sync();
     },
@@ -546,7 +391,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
   // credential frame. Check the current local mode here as well as inside
   // the frame, including before the asynchronous toggle event arrives.
   const manual = () => paste.open && !paste.hidden;
-  const connection=connectionForm(el,localPage,device,(target,frame,patch)=>{
+  const connection=connectionForm(el,device,(target,frame,patch)=>{
     if (!manual() && (!patch || patch===proposal && !review.pending && patch.profile===mode))
       void run({local:false,target,frame,patch,override:patch?.override});
   });
@@ -670,7 +515,6 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
   };
 
   paste.addEventListener('toggle',()=>{
-    if (paste.open) connection.park();
     inputState();
   });
 
@@ -679,7 +523,6 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
   async function applyLink({plan,edits},view) {
     if (!canStart || !review.current() || (!view.joining && !view.appearance) || view!==review.pending) return;
     const profile=mode;
-    connection.park();
     const job=begin(true);
     if (!job) return;
     clearSuggestions();
@@ -710,7 +553,6 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
     const stagedDrawing=quality() && !view && !recording && !patch && !openSketch && !sample;
     const picked=stagedDrawing?sketches.choice:undefined;
     const brief=sample?.brief ?? recording?.brief ?? view?.base.brief ?? (local&&!stagedDrawing&&!openSketch ? '' : prompt.value.trim());
-    if (local) connection.park();
     const textReview=Boolean(view?.textOnly);
     const visual=Boolean(view) && !textReview;
     const job = begin(local,target,visual,textReview);
@@ -978,7 +820,6 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
       if (mode !== profile) {
         sketches.reset();
         if (mode) {
-          connection.park();
           drafts.set(mode, { value:json.value, message:note.textContent });
         }
         // The local editor belongs to the current kind of plan. Keep each

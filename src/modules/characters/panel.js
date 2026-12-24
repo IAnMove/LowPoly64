@@ -2,8 +2,6 @@
 // parts, sizes and colours, before it enters the scene. Puppets have a cast to
 // use or cross in place of the parts. Any of them takes a voice and leaves as a GLB.
 import './panel.css';
-import { deviceProfile } from '../agent/dev-local.js';
-import { askDevice, requestError } from '../objects/figure-request.js';
 import { getLang } from '../shared/i18n.js';
 import { addCharacter, bakeCharacter, CHARACTER_STYLES, openStyle, styleOf } from './api.js';
 import { CLIPS } from './bake/gestos.js';
@@ -33,7 +31,8 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   </section><section class="cp-tools">
     <fieldset><legend>${lang('Crear', 'Create')}</legend>
       <label>${lang('Describe el personaje', 'Describe the character')}<textarea data-idea rows="2" maxlength="600" placeholder="${lang('una jirafa bombera con seis patas', 'a firefighter giraffe with six legs')}"></textarea></label>
-      <div class="cp-row"><button data-main data-create hidden></button><button data-key hidden>${lang('Poner la clave', 'Set the key')}</button><button data-guide>${lang('Copiar instrucciones', 'Copy instructions')}</button></div>
+      <div class="cp-row"><button data-main data-create hidden></button><button data-guide>${lang('Copiar instrucciones', 'Copy instructions')}</button></div>
+      <p data-link></p>
       <details><summary>${lang('Pegar o ver la ficha', 'Paste or see the plan')}</summary>
         <textarea data-plan rows="7" spellcheck="false" aria-label="${lang('Ficha', 'Plan')}"></textarea>
         <div class="cp-row"><button data-build>${lang('Montar', 'Build')}</button><button data-show>${lang('Ver la de este', 'Show this one')}</button></div></details>
@@ -203,7 +202,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   find('[data-talk]').onclick = () => { if (stage?.speaking) { stage.hush(); says.textContent = ''; } else says.textContent = stage?.say() ?? ''; };
 
   // A sentence, or the answer of any model
-  const idea = find('[data-idea]'), text = find('[data-plan]'), create = find('[data-create]'), key = find('[data-key]');
+  const idea = find('[data-idea]'), text = find('[data-plan]'), create = find('[data-create]');
   async function take(answer) {
     let read;
     try { read = tools.read(answer); }
@@ -218,19 +217,11 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
     catch { find('.cp-tools details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
   async function connect() {
-    const load = ASK['../ask/model.js'], model = load && await load(), device = import.meta.env.DEV ? deviceProfile() : null;
-    if (!dialog.open || !stage) return;
-    let ask;
-    if (model?.modelReady()) ask = async (prompt, options) => (await model.askModel(prompt, options)).value;
-    else if (device) ask = async ({ instructions, brief }, options) => {
-      const answer = await askDevice(device, instructions, brief, options), value = answer.value ?? answer.partial;
-      if (!value) throw new Error(requestError(answer.error ?? 'invalid', es));
-      return value;
-    };
-    key.hidden = !!ask || !model;
-    create.hidden = !ask;
+    const load = ASK['../ask/model.js'], model = load && await load();
+    if (!dialog.open || !stage || !model) return;
+    model.modelLine(find('[data-link]'));
+    create.hidden = false;
     create.textContent = lang('Crear', 'Create');
-    key.onclick = () => { dialog.close(); void model.openAsk({ idea: idea.value }); };
     const ready = () => { create.disabled = busy || !tools || !idea.value.trim(); };
     refreshers.push(ready);
     idea.oninput = ready;
@@ -238,16 +229,17 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
     // Only a person starts a request.
     create.onclick = async event => {
       if (!event.isTrusted || create.disabled) return;
+      if (!model.modelReady()) { void model.openModelSettings(); return; }
       busy = true;
       ready();
       note.textContent = tools.puppet ? lang('El modelo está inventando la marioneta…', 'The model is inventing the puppet…') : lang('El modelo está eligiendo las piezas…', 'The model is choosing the parts…');
       let answer, failed;
-      try { answer = await ask(tools.prompt(idea.value), { signal: closed.signal }); }
+      try { answer = (await model.askModel(tools.prompt(idea.value), { signal: closed.signal })).value; }
       catch (error) { failed = error; }
       busy = false;
       if (!dialog.open) return;
       ready();
-      if (failed) note.textContent = failed.message;
+      if (failed) note.textContent = model.modelError(failed);
       else await take(answer);
     };
   }

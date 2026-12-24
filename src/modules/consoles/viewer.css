@@ -117,11 +117,6 @@
   font: 14px/1.4 system-ui;
   margin-top: 6px;
 }
-.rv-console .rv-apply [data-provider] {
-  color: #aaaeca;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
 .rv-console .rv-prompts {
   display: flex;
   gap: 6px;

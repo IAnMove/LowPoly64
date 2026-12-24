@@ -1,4 +1,7 @@
-import { requestStudioDesign, savedOllama } from '../agent/design-client.js';
+import { requestStudioDesign, studioModel } from '../agent/design-client.js';
+import { design } from '../ask/design.js';
+import { askModel, modelError, modelLine, openModelSettings } from '../ask/model.js';
+import { inItsLanguage } from '../ask/words.js';
 import { planChoices } from './design-plan.js';
 import { machines, machinePlan, isMachine } from './mechanism-plan.js';
 import { COMPONENTS } from './object-components.js';
@@ -141,20 +144,9 @@ export function setupGenerator(dialog, connection, lang, apply) {
     shortcuts.append(start);
   }
   let request;
-  connection ||= savedOllama();
-  const ready = Boolean(connection?.model);
-  advanced.open = !ready;
-  button.hidden = !ready;
-  find('[data-connect]').textContent = ready
-    ? lang('Cambiar', 'Change')
-    : lang('Conectar Ollama', 'Connect Ollama');
-  find('[data-connect]').onclick = () => {
-    dialog.close();
-    window.dispatchEvent(new Event('retrovisor:configure-ollama'));
-  };
-  const name = find('[data-model]');
-  name.textContent = ready ? connection.model : lang('Usa un modelo de tu red', 'Use a local model');
-  name.title = ready ? connection.baseUrl || 'Ollama' : '';
+  const connected = () => connection ?? studioModel();
+  advanced.open = !connected()?.model;
+  modelLine(find('[data-link]'), { other: () => connected()?.model });
   function showChoices(plan) {
     options.replaceChildren();
     const machine = isMachine(plan);
@@ -212,14 +204,21 @@ export function setupGenerator(dialog, connection, lang, apply) {
       brief.focus();
       return;
     }
+    const model = connected();
+    if (!model?.model) return openModelSettings();
     request = new AbortController();
     const { signal } = request;
     const initial = find('#os-json').value;
     brief.disabled = true;
     button.textContent = lang('Cancelar', 'Cancel');
-    note.textContent = lang('Diseñando con ', 'Designing with ') + connection.model + '…';
+    note.textContent = lang('Diseñando con ', 'Designing with ') + model.model + '…';
     try {
-      const data = await requestStudioDesign(connection, brief.value.trim(), signal);
+      const wish = brief.value.trim();
+      // Any model of the shared settings draws the object from scratch. The small
+      // ones of Ollama choose among the bases of the library.
+      const data = model.shared
+        ? { recipe: (await design('object', wish, undefined, question => askModel(inItsLanguage(question, wish), { signal }))).design }
+        : await requestStudioDesign(model, wish, signal);
       if (signal.aborted || !dialog.open) return;
       if (find('#os-json').value !== initial || !find('.os-library').hidden)
         throw new Error(
@@ -228,21 +227,21 @@ export function setupGenerator(dialog, connection, lang, apply) {
             'Kept your edits. Generate again when ready.',
           ),
         );
-      apply(assemblePlan(data.plan), data.plan);
-
+      if (data.recipe) apply(data.recipe);
+      else apply(assemblePlan(data.plan), data.plan);
     } catch (error) {
       note.textContent = signal.aborted
         ? lang('Cancelado.', 'Cancelled.')
-        : error instanceof TypeError
+        : error instanceof TypeError && !model.shared
           ? lang(
               'Revisa la conexión con Ollama y el asistente local.',
               'Check Ollama and the local companion.',
             )
-          : error.message;
+          : model.shared ? modelError(error) : error.message;
     } finally {
       request = null;
       brief.disabled = false;
-      button.textContent = lang('Crear con Ollama', 'Create with Ollama');
+      button.textContent = lang('Crear', 'Create');
     }
   };
   return {

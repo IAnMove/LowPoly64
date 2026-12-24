@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openDirect, clickKeyControl } from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const reply={name:'Alba',draw:[
   'shape #488C99 box 0,25,0 60,50,24',
@@ -24,7 +25,7 @@ test('free character uses only the draw grammar and downloads the same editable 
   await page.locator('#ai-draw-technique').selectOption('curves');
   await page.locator('#ai-brief').fill('Una criatura vaporosa con una cresta');
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await clickKeyControl(page,frame.locator('#send'));
   await isReady(page);
   const post=check();
@@ -153,13 +154,13 @@ test('a drawn model can be revised with measurements only, with distinct image c
   const frame=page.frameLocator('.ai-key-slot iframe'),send=frame.locator('#send');
   await expect(attach).toBeVisible();
   await expect(attach).not.toBeChecked();
+  await setModel(page,{key:TEST_KEY});
   await expect(send).toHaveText('Mejorar sin imagen');
   await attach.check();
   await expect(send).toHaveText('Enviar imagen y mejorar');
   await attach.uncheck();
   await expect(send).toHaveText('Mejorar sin imagen');
   await page.locator('#ai-focus').fill('Pinta la cresta de rosa');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
   await clickKeyControl(page,send);
   await expect(json).toHaveValue(/#CE6398/,{timeout:85000});
   await isReady(page);
@@ -185,7 +186,7 @@ test('painted outlines use the selected instructions and stay in the downloaded 
   await page.locator('#ai-console').selectOption('ps2plus');
   await page.locator('#ai-brief').fill('Dos siluetas de nácar con una orla de oro');
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await clickKeyControl(page,frame.locator('#send'));
   await isReady(page);
   expect(check().messages[0].content).toContain('| border');

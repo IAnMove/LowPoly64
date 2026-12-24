@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { exportGLB } from '../../object-api.js';
 import { openDirect } from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const panel = '.ai-object-plan';
 const asset = (page, id) => openDirect(page, '&asset=' + id, undefined, panel);
@@ -150,7 +151,7 @@ test('pasting a plan disables paid submissions and keeps the selected game look 
   await page.locator('#ai-console').selectOption('ps3');
   const frame=page.frameLocator('.ai-key-slot iframe');
   const send=frame.locator('#send');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await expect(send).toBeEnabled();
   await page.locator('.ai-paste summary').click();
   await expect(page.locator('.ai-direct')).toHaveAttribute('inert','');
@@ -174,7 +175,6 @@ test('pasting a plan disables paid submissions and keeps the selected game look 
   await expect(page.locator('[data-finish=ps3]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.ai-paste')).not.toHaveAttribute('open','');
   await expect(send).toBeEnabled();
-  await expect(frame.locator('#key')).toHaveValue('');
   await expect(page.locator(panel+' textarea')).toHaveValue(/^finish\(ps3\)/);
   check();
 });

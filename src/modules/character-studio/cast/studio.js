@@ -5,7 +5,8 @@ import { pushAction } from '../../shared/undo.js';
 import { emit } from '../../../event-bus.js';
 import { selectMesh, deselect } from '../../viewport/selection.js';
 import { parseModelJSON } from '../../viewport/json-import.js';
-import { requestStudioDesign, savedOllama } from '../../agent/design-client.js';
+import { requestStudioDesign, studioModel } from '../../agent/design-client.js';
+import { modelError, modelLine, openModelSettings } from '../../ask/model.js';
 import {
   bases,
   cast,
@@ -59,7 +60,7 @@ export function openCastStudio(options = {}) {
   if (document.getElementById('cast-studio')) return;
   const es = getLang() === 'es',
     t = (a, b) => (es ? a : b);
-  const connection = options.connection || savedOllama();
+  const connected = () => options.connection || studioModel();
   const target = options.target || null;
   const draft = target ? null : session;
   const dialog = document.createElement('dialog');
@@ -95,7 +96,7 @@ export function openCastStudio(options = {}) {
  <div data-groups></div>
  </div>
  <div class="cast-scroll" data-pane="ai" hidden>
- <div class="cast-line"><strong data-provider></strong><button data-connect>${t('Configurar', 'Settings')}</button></div>
+ <p data-link></p>
  <label>${t('Describe tu personaje', 'Describe your character')}<textarea data-brief maxlength="4000" rows="4" placeholder="${t('Una piloto N64 con gorra y chaqueta verde…', 'A N64 pilot with a cap and green jacket…')}"></textarea></label>
  <div class="cast-line"><button data-generate class="cast-primary">${t('Generar con IA', 'Generate with AI')}</button><button data-offline>${t('Sin IA', 'Offline')}</button></div>
  <p data-choice></p>
@@ -255,14 +256,7 @@ export function openCastStudio(options = {}) {
     play();
   };
   brief.value = options.brief || draft?.brief || '';
-  el('[data-provider]').textContent = connection?.model || t('Ollama sin configurar', 'Set up Ollama');
-  el('[data-provider]').title = connection?.baseUrl || 'Ollama';
-  const configure = () => {
-    closeStudio();
-    window.dispatchEvent(new Event('retrovisor:configure-ollama'));
-  };
-  click('connect', configure);
-  if (!connection?.model) generate.textContent = t('Conectar IA', 'Connect AI');
+  modelLine(el('[data-link]'), { other: () => connected()?.model });
   const describe = (keys) => keys.map((k) => caption(k, es)).join(', ') || '—';
   function checkBrief() {
     if (brief.value.trim()) return true;
@@ -288,8 +282,9 @@ export function openCastStudio(options = {}) {
       request.abort();
       return;
     }
-    if (!connection?.model) return configure();
     if (!checkBrief()) return;
+    const connection = connected();
+    if (!connection?.model) return openModelSettings();
     request = new AbortController();
     const { signal } = request,
       initial = revision,
@@ -317,9 +312,9 @@ export function openCastStudio(options = {}) {
       if (signal.aborted) status(t('Cancelado.', 'Cancelled.'));
       else
         status(
-          e instanceof TypeError
+          e instanceof TypeError && !connection.shared
             ? t('Comprueba la conexión con Ollama y el asistente local.', 'Check Ollama and the local companion.')
-            : e.message,
+            : connection.shared ? modelError(e) : e.message,
           true,
         );
     } finally {

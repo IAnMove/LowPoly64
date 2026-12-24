@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openDirect as open } from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const done=(page,selector,value='true')=>expect(page.locator(selector)).toHaveAttribute('aria-pressed',value,{timeout:85000});
 const source=async page=>JSON.parse(await page.locator('[aria-label="Plano en JSON"]').inputValue());
@@ -50,7 +51,7 @@ test('one direct request honors the PS2 look, character type and explicit shot e
   await expect(page.locator('#ai-console')).toHaveValue('ps2');
   await page.locator('#ai-brief').fill(idea);
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await page.locator('.ai-key-slot').evaluate(node=>node.scrollIntoView({block:'center'}));
   await expect(frame.locator('#send')).toBeEnabled({timeout:30000});
   await frame.locator('#send').hover();

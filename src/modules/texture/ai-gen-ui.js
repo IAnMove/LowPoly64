@@ -1,9 +1,10 @@
 // AI Texture Generation UI — modals, config, prompt expand, pending results
 import { say } from '../shared/i18n.js';
 import { showToast } from '../shared/ui-helpers.js';
+import { modelError, modelReady, openModelSettings } from '../ask/model.js';
 import {
   generateTexture, getTexGenConfig, saveTexGenConfig,
-  fetchOllamaModels, enhancePromptWithOllama, editTile,
+  improvePrompt, editTile,
 } from './texture-generator.js';
 import {
   approveToStrip, applyBase64ToCanvas,
@@ -70,9 +71,6 @@ export function openConfigModal() {
   document.getElementById('cfg-sd-height').value = cfg.sdHeight;
   document.getElementById('cfg-sd-steps').value = cfg.sdSteps;
 
-  document.getElementById('cfg-ollama-url').value = cfg.ollamaUrl;
-  _refreshOllamaModelSelect(cfg.ollamaModel, []);
-
   _updateConfigSections(cfg.method);
   document.getElementById('config-modal').classList.remove('hidden');
 }
@@ -95,48 +93,6 @@ function _updateConfigSections(method) {
   document.getElementById('cfg-section-sd').classList.toggle('hidden', method !== 'stable-diffusion');
 }
 
-export async function loadOllamaModels() {
-  const url = document.getElementById('cfg-ollama-url').value.trim();
-  const btn = document.getElementById('cfg-ollama-load-btn');
-  btn.disabled = true;
-  btn.textContent = say('LOADING...');
-  try {
-    const models = await fetchOllamaModels(url);
-    const saved = getTexGenConfig().ollamaModel;
-    _refreshOllamaModelSelect(saved, models);
-    showToast(`Found ${models.length} Ollama model(s)`);
-  } catch (err) {
-    showToast('Ollama: ' + say(err.message));
-  } finally {
-    btn.disabled = false;
-    btn.textContent = say('LOAD MODELS');
-  }
-}
-
-function _refreshOllamaModelSelect(selectedModel, models) {
-  const sel = document.getElementById('cfg-ollama-model-select');
-  if (!sel) return;
-  sel.innerHTML = '';
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = say(models.length ? '— select model —' : '— click Load Models —');
-  sel.appendChild(placeholder);
-  models.forEach((name) => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    if (name === selectedModel) opt.selected = true;
-    sel.appendChild(opt);
-  });
-  if (selectedModel && !models.includes(selectedModel)) {
-    const opt = document.createElement('option');
-    opt.value = selectedModel;
-    opt.textContent = say(selectedModel + ' (saved)');
-    opt.selected = true;
-    sel.appendChild(opt);
-  }
-}
-
 export function saveConfigModal() {
   const method = document.getElementById('cfg-method-select').value;
   saveTexGenConfig({
@@ -148,8 +104,6 @@ export function saveConfigModal() {
     sdWidth:     document.getElementById('cfg-sd-width').value,
     sdHeight:    document.getElementById('cfg-sd-height').value,
     sdSteps:     document.getElementById('cfg-sd-steps').value,
-    ollamaUrl:   document.getElementById('cfg-ollama-url').value.trim(),
-    ollamaModel: document.getElementById('cfg-ollama-model-select').value,
   });
   closeConfigModal();
   const indicatorData = buildModelIndicator(getTexGenConfig());
@@ -167,8 +121,6 @@ export function openPromptExpandModal() {
   if (large && small) large.value = small.value;
 
   const cfg = getTexGenConfig();
-  const enhanceBtn = document.getElementById('prompt-enhance-btn');
-  if (enhanceBtn) enhanceBtn.classList.toggle('hidden', !cfg.ollamaModel);
 
   const indicatorData = buildModelIndicator(cfg);
   const promptIndicator = document.getElementById('prompt-modal-model-indicator');
@@ -295,19 +247,20 @@ export async function texGenerateVariation() {
   }
 }
 
-// ── Enhance prompt with Ollama ───────────────────────────────────
+// ── Improve the prompt with the shared model ─────────────────────
 export async function enhancePrompt() {
   const large = document.getElementById('tex-gen-prompt-full');
   const btn = document.getElementById('prompt-enhance-btn');
   const prompt = large ? large.value.trim() : '';
   if (!prompt) { showToast('Enter a prompt first'); return; }
+  if (!modelReady()) { void openModelSettings(); return; }
   if (btn) { btn.disabled = true; btn.textContent = say('ENHANCING...'); }
   try {
-    const enhanced = await enhancePromptWithOllama(prompt);
+    const enhanced = await improvePrompt(prompt);
     if (large) large.value = enhanced;
     showToast('Prompt enhanced!');
   } catch (err) {
-    showToast('Ollama: ' + say(err.message));
+    showToast(modelError(err));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = say('ENHANCE'); }
   }

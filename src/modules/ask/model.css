@@ -1,0 +1,6 @@
+/* The line sits inside dialogs that style their own buttons and paragraphs. */
+.ai-link { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:8px 0 0 !important; font:13px/1.45 system-ui,sans-serif; color:#c3c7d2; }
+.ai-link[hidden] { display:none; }
+.ai-link [data-ai-model] { min-width:0; overflow-wrap:anywhere; }
+.ai-link button[data-ai-settings] { width:auto !important; min-height:32px !important; margin:0; padding:5px 11px !important; border:1px solid #ffcc00 !important; border-radius:0; background:#ffcc00 !important; color:#16161b !important; font:600 13px/1.4 system-ui !important; cursor:pointer; }
+.ai-link[data-connected=true] button[data-ai-settings] { min-height:0 !important; padding:2px 9px !important; border-color:#484b59 !important; background:transparent !important; color:#ffcc00 !important; font-weight:500 !important; }

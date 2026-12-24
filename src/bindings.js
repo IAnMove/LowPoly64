@@ -461,7 +461,6 @@ window.texGenerateFromModal = async () => (await loadAiTextureTools()).texGenera
 window.openPromptExpandModal = async () => (await loadAiTextureTools()).openPromptExpandModal();
 window.closePromptExpandModal = async () => (await loadAiTextureTools()).closePromptExpandModal();
 window.applyPromptTemplate = async (...args) => (await loadAiTextureTools()).applyPromptTemplate(...args);
-window.loadOllamaModels = async () => (await loadAiTextureTools()).loadOllamaModels();
 window.enhancePrompt = async () => (await loadAiTextureTools()).enhancePrompt();
 window.texApplyGenerated = async () => (await loadAiTextureTools()).texApplyGenerated();
 window.texDiscardGenerated = async () => (await loadAiTextureTools()).texDiscardGenerated();

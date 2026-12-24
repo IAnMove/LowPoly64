@@ -23,7 +23,7 @@ export function mountDevice(slot,device,submit,showModels,manual) {
   const message=document.createElement('p');
   message.textContent='Perfil local activo. Node en tu PC lee .retrovisor/.env y conecta con el servidor configurado. '+
     (device.hasKey?'La clave se guarda en texto plano en tu equipo y permanece fuera del navegador. ':'')+
-    '«Usar otra clave» activa el envío directo que se explica a continuación. Recarga o pulsa «Local» para restaurar el perfil.';
+    '«Usar otra clave» abre la configuración común. Allí puedes volver a «Mi perfil local».';
   privacy.querySelector('summary').after(message);
   const reset=get('[data-device-manual]'), list=get('[data-device-list]');
   const send=get('[data-device-send]'), repair=get('[data-device-repair]');

@@ -180,16 +180,14 @@ test('rims of glasses stay whole and thin wings never eat the body',()=>{
 });
 
 test('a sentence goes to the local model without its address or its key',async()=>{
-  const {requestFigure,requestError}=await import('../src/modules/objects/figure-request.js');
+  const {figureGuide}=await import('../src/modules/objects/figure-plan.js');
+  const {askDevice,requestError}=await import('../src/modules/objects/figure-request.js');
   const device={ticket:'c'.repeat(64),model:'muse-glimmer-1.5',endpoint:'http://192.168.3.8:8080/v1/chat/completions',reasoning:'low',maxTokens:8192},sent=[];
-  const answer=data=>requestFigure(device,'una rana cantante',{send:async(url,options)=>{sent.push([url,options]);return {ok:true,json:async()=>data};}});
-  assert.deepEqual(await answer({value:{figure:['trunk #43A047 30x30x30']}}),{figure:['trunk #43A047 30x30x30']});
-  assert.deepEqual(await answer({error:'length',partial:{figure:['name Rana']}}),{figure:['name Rana']});
-  assert.deepEqual(await answer({error:'reasoning_length'}),{error:'reasoning_length'});
-  assert.deepEqual(await answer({value:{program:[]}}),{error:'invalid'});
+  const prompt=figureGuide('una rana cantante',undefined,'Spanish'),cut=prompt.lastIndexOf('\n'),reply={value:{figure:['trunk #43A047 30x30x30']}};
+  assert.deepEqual(await askDevice(device,prompt.slice(0,cut),prompt.slice(cut+1),{send:async(url,options)=>{sent.push([url,options]);return {ok:true,json:async()=>reply};}}),reply);
   const [url,{headers,body}]=sent[0],data=JSON.parse(body);
   assert.equal(url,'/__retrovisor_device/generate');assert.equal(headers['X-Retrovisor-Device'],device.ticket);
   assert.ok(data.instructions.length<12000&&!body.includes('192.168')&&data.brief.endsWith('in Spanish: una rana cantante'));
-  assert.deepEqual(await requestFigure(device,'x',{send:async()=>{throw Error();}}),{error:'network'});
+  assert.deepEqual(await askDevice(device,'x','y',{send:async()=>{throw Error();}}),{error:'network'});
   assert.match(requestError('reasoning_length'),/límite/);assert.match(requestError('503',false),/503/);
 });

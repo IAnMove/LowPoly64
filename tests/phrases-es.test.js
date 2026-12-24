@@ -9,7 +9,6 @@ test('texts of the panels are translated by their English text, values included'
   try {
     setLang('es');
     assert.equal(say('Config saved'), 'Ajustes guardados');
-    assert.equal(say('Found 3 Ollama model(s)'), 'Modelos de Ollama encontrados: 3');
     assert.equal(say('FRAME 2/9 @ 0.50s'), 'FOTOGRAMA 2/9 · 0.50 s');
     assert.equal(say('MY KNIGHT'), 'MY KNIGHT');
     assert.equal(say(undefined), undefined);

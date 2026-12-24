@@ -1,7 +1,6 @@
-// Asks the model of the local profile for a figure plan. It exists only in the
+// Asks the model of the local profile. It exists only in the
 // development server: every caller stands behind import.meta.env.DEV, and the
 // key stays in Node, as in the assistant.
-import { figureGuide } from './figure-plan.js';
 
 const reasons={
   401:['El servidor rechazó la clave de .retrovisor/.env.','The server rejected the key in .retrovisor/.env.'],
@@ -28,12 +27,4 @@ export async function askDevice(device,instructions,brief,{signal,send=fetch}={}
     });
     return response.ok?await response.json():{error:'profile'};
   }catch{return {error:signal?.aborted?'cancel':'network'};}
-}
-
-export async function requestFigure(device,brief,{language='Spanish',...options}={}){
-  const prompt=figureGuide(brief,undefined,language),cut=prompt.lastIndexOf('\n');
-  const data=await askDevice(device,prompt.slice(0,cut),prompt.slice(cut+1),options);
-  // A reply cut short still holds its complete lines.
-  const value=data.value??data.partial,figure=Array.isArray(value)?value:value?.figure;
-  return figure?.length?{figure}:{error:data.error??'invalid'};
 }

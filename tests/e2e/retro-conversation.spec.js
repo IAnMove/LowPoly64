@@ -1,6 +1,7 @@
 import { test,expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { clickKeyControl,openDirect } from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const takes=JSON.parse(await readFile(new URL('../../src/data/psx/flash-shots.json',import.meta.url)));
 const selected=(page,field,value)=>expect(page.locator('[data-'+field+'="'+value+'"]'))
@@ -25,7 +26,7 @@ test('one short request builds original equipment and a playable pair, then loca
   const prompt=page.locator('#ai-brief');
   await prompt.fill(trial.brief);
   const box=page.frameLocator('.ai-key-slot iframe');
-  await box.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await clickKeyControl(page,box.locator('#send'));
   await expect(page.locator(controls)).toBeVisible({timeout:80000});
   await selected(page,'look','psx');

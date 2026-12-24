@@ -7,7 +7,7 @@ También se abre con una dirección: `/?studio=puppets&puppet=borrasca`.
 ## Qué se puede hacer
 
 - Elegir una de las 31 que ya vienen: 6 hechas a mano y 25 nacidas de una frase.
-- Crear otra con una frase. Con `npm run dev` y un perfil local en `.retrovisor/.env`, el botón **Crear con** pregunta a ese modelo. En cualquier otro sitio, **Copiar prompt** lleva la frase y las instrucciones a otro modelo, y su respuesta se pega en el cuadro.
+- Crear otra con una frase. **Crear** pregunta al modelo de [la configuración común](pedir-lo-que-quieras.md#la-clave). Sin clave, **Copiar instrucciones**, dentro de **Pegar o editar una ficha**, lleva la frase a otro chat y su respuesta se pega en ese cuadro.
 - Hacer que hable, verla por detrás, abrirle la boca y cambiar el largo del pelo y el color.
 - Guardar una imagen, o un vídeo con voz que dura lo que dura su frase.
 

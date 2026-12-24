@@ -62,12 +62,16 @@ try {
   });
   await page.goto(origin+'/es/?studio=ai&provider=deepseek&reto=faro',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#ai-brief',{timeout:90000});
-  await page.locator('#ai-endpoint').fill('http://'+ip+'/v1');
-  await page.locator('[data-use-muse]').click();
   assert.equal(await page.locator('.ai-key-slot iframe').count(),0);
-  await page.locator('[data-allow-lan]').check();
+  const settings=page.locator('#ai-settings'), open=page.locator('.ai-direct [data-ai-settings]');
+  await open.click();
+  await settings.locator('[data-server=local]').click();
+  await settings.locator('[data-url]').fill('http://'+ip+'/v1');
+  await settings.locator('[data-trust]').check();
+  await settings.locator('[data-key]').fill('example-credential');
+  await settings.locator('[data-save]').click();
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('example-credential');
+  await frame.locator('#send:enabled').waitFor();
   assert.ok(policy.includes('connect-src '+endpoint+' '+modelsURL+';'));
   assert.equal(lookups.length,0);
   async function clickControl(id) {
@@ -83,8 +87,9 @@ try {
   assert.equal(await picker.locator('option').count(),3);
   assert.equal(posts.length,0);
   const status=page.locator('[data-discovery-status]');
-  await page.locator('#ai-model').fill('mi-modelo');
-  await page.locator('#ai-model').blur();
+  await open.click();
+  await settings.locator('[data-model]').fill('mi-modelo');
+  await settings.locator('[data-save]').click();
   await page.locator('[data-discovery-status][data-missing]').waitFor();
   assert.match(await status.textContent(),/no aparece/);
   await frame.locator('#send:enabled').waitFor();
@@ -115,13 +120,14 @@ try {
   await page.waitForFunction(()=>document.querySelector('.ai-outcome')?.textContent?.includes('DeepSeek V4.1 Flash'),
     undefined,{timeout:100000});
   assert.equal(await page.locator('.ai-progress').getAttribute('data-state'),'done');
-  assert.equal(await page.locator('#ai-model').inputValue(),'muse-glimmer-1.5');
-  assert.equal(await page.locator('[data-allow-lan]').isChecked(),true);
+  assert.match(await page.locator('.ai-direct [data-ai-model]').textContent(),/muse-glimmer-1\.5/);
   assert.equal(await frame.locator('#send').isEnabled(),true);
   assert.deepEqual(failures,[]);
   assert.equal(posts.length,1);
   assert.deepEqual(lookups,[true]);
-  await page.locator('[data-allow-lan]').uncheck();
+  await open.click();
+  await settings.locator('[data-forget]').click();
+  await settings.locator('[data-close]').click();
   assert.equal(await page.locator('.ai-key-slot iframe').count(),0);
   console.log('OK · localhost · CSP · 1 envío simulado · 1 grabación sin cuota · sin conexión a proveedores');
 } finally { await browser.close(); }

@@ -105,7 +105,7 @@ test('a sentence goes to the model of the local profile and its card is built', 
   const errors = await open(page, '/?studio=puppets&puppet=volcan');
   const studio = page.locator('#puppet-studio'), create = studio.locator('[data-create]');
   await expect(studio).toHaveAttribute('data-shown', 'volcan', READY);
-  await expect(create).toHaveText('Crear con test-model');
+  await expect(studio.locator('[data-link]')).toContainText('Modelo: test-model');
   await expect(create).toBeDisabled();
   await studio.locator('[data-idea]').fill('un calcetín sin pareja');
   await create.click();

@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { setModel } from './helpers/ai-settings.js';
 import { openDirect } from './helpers/retro-direct.js';
 import { drawingChallenges } from '../../src/modules/agent/drawing-benchmark.js';
 import { assignment } from '../../scripts/benchmark/request.mjs';
@@ -10,8 +11,7 @@ test('RV-02 prepares the same drawings as the CLI at a small budget and never su
   const budget=page.locator('#ai-output');
   await expect(prompt).toHaveValue(drawingChallenges[0].brief);
   await expect(draw).toHaveAttribute('aria-pressed','true');
-  await page.locator('#ai-endpoint').fill('https://models.example/v1');
-  await page.locator('#ai-model').fill('custom-model');
+  await setModel(page,{url:'https://models.example/v1',model:'custom-model',key:'example-private-test'});
   await budget.selectOption('2048');
   await page.locator('#ai-process').selectOption('quality');
   await page.locator('#ai-draw-technique').selectOption('curves');
@@ -29,8 +29,8 @@ test('RV-02 prepares the same drawings as the CLI at a small budget and never su
     await expect(page.locator('#ai-console')).toHaveValue(item.art);
     await expect(page.locator('#ai-process')).toHaveValue('simple');
     await expect(page.locator('#ai-draw-technique')).toHaveValue('paint');
-    await expect(page.locator('#ai-model')).toHaveValue('custom-model');
-    await expect(page.locator('#ai-endpoint')).toHaveValue('https://models.example/v1/chat/completions');
+    await expect(page.locator('.ai-direct [data-link]')).toContainText('custom-model');
+    await expect(page.locator('#ai-target-note')).toContainText('models.example');
     await expect(budget).toHaveValue('2048');
     const paste=page.locator('.ai-paste');
     if(!await paste.evaluate(el=>el.open))await paste.locator('summary').click();
@@ -44,7 +44,7 @@ test('RV-02 prepares the same drawings as the CLI at a small budget and never su
   await expect(page.locator('.ai-baseline')).toBeVisible();
   await page.locator('[data-use-challenge]').click();
   await expect(page.locator('[data-geometry=workshop]')).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#ai-model')).toHaveValue('custom-model');
+  await expect(page.locator('.ai-direct [data-link]')).toContainText('custom-model');
   expect(await page.evaluate(()=>window.__LOWPOLY64_STATE__.userObjects.children.length)).toBe(0);
   check();
 });

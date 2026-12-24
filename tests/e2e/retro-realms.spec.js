@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openDirect as open } from './helpers/retro-direct.js';
+import { TEST_KEY, setModel } from './helpers/ai-settings.js';
 
 const live=page=>page.evaluate(()=>{
   const s=window.__LOWPOLY64_STATE__,c=s.camera;
@@ -55,7 +56,7 @@ test('theme can be selected before the request, copied and sent through the sand
   await expect(theme).toHaveValue('wisp');
   await page.locator('#ai-brief').fill('Un altar renacentista con una sola vela');
   const frame=page.frameLocator('.ai-key-slot iframe');
-  await frame.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   const slot=page.locator('.ai-key-slot');
   await slot.evaluate(node=>node.scrollIntoView({block:'center'}));
   await expect(slot).toBeInViewport({ratio:.99});
@@ -109,7 +110,7 @@ test('the local picker builds a genuine recording without a key',async({page})=>
   // Keep the free action ahead of the paid iframe even when a short
   // viewport scrolls the form. A click is a real pointer interaction.
   expect(await local.evaluate(el=>el.getBoundingClientRect().bottom <
-    document.querySelector('.ai-key-slot').getBoundingClientRect().top)).toBe(true);
+    document.querySelector('.ai-direct [data-link]').getBoundingClientRect().top)).toBe(true);
   await local.click();
   await built(page);
   await stage(page,'wisp','pines');
@@ -122,7 +123,7 @@ test('a free scene remains local while the key form is ready on a short screen',
   await page.setViewportSize({width:390,height:720});
   const check=await open(page);
   const box=page.frameLocator('.ai-key-slot iframe');
-  await box.locator('#key').fill('sk-retrovisor-fictitious-test-only');
+  await setModel(page,{key:TEST_KEY});
   await expect(box.locator('#send')).toBeEnabled();
   await page.locator('[data-realm-trial]').selectOption('shrine');
   const local=page.locator('[data-try-realm]');
