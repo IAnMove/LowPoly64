@@ -3,7 +3,8 @@
 import * as T from 'three';
 import { clone as cloneModel } from 'three/addons/utils/SkeletonUtils.js';
 import { ATLAS } from './bake.js';
-import { isFused, modelMeshes, readModel } from './model.js';
+import { countTriangles, lighten } from '../reduce/reduce.js';
+import { MAX_TRIANGLES, isFused, modelMeshes, readModel } from './model.js';
 
 export const HEIGHT = 1.22;
 
@@ -140,6 +141,20 @@ export function createActor(model) {
     return { bone, at: places[i], n: new T.Vector3(...n), w: note.w ?? .37 * apart, h: note.h ?? .43 * apart, iris: note.iris, brow: note.brow, painted: !!note.brow || !note.w, mood: note.mood };
   });
 
+  // Two moments of each clip, for whoever needs to know how the model bends.
+  function poses(note) {
+    note();
+    for (const clip of clips.slice(0, 5)) for (const at of [.3, .7]) {
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      mixer.setTime(clip.duration * at);
+      root.updateMatrixWorld(true);
+      note();
+    }
+    mixer.stopAllAction();
+    root.updateMatrixWorld(true);
+  }
+
   const actor = {
     root, source, meshes, fused, clips, mixer, bones: nodes, k, eyes, quadruped, span, looks: {}, clean: new Map(), bindPosition,
     bounds: undefined, skin: undefined, maps: undefined,
@@ -169,10 +184,17 @@ export function createActor(model) {
           root.scale.setScalar(1);
           root.position.set(0, 0, 0);
           root.updateMatrixWorld(true);
-          const read = readModel(source, meshes), { data } = read;
-          root.scale.copy(pose[0]);
-          root.position.copy(pose[1]);
-          root.updateMatrixWorld(true);
+          let read;
+          try {
+            const light = countTriangles(meshes) > MAX_TRIANGLES ? await lighten(meshes, { budget: MAX_TRIANGLES, poses }) : undefined;
+            read = readModel(source, light?.meshes ?? meshes, light?.geometries);
+            if (light) actor.lightened = { before: light.before, after: light.after };
+          } finally {
+            root.scale.copy(pose[0]);
+            root.position.copy(pose[1]);
+            root.updateMatrixWorld(true);
+          }
+          const { data } = read;
           geometry = new T.BufferGeometry();
           geometry.setAttribute('position', new T.BufferAttribute(data.position, 3));
           geometry.setAttribute('normal', new T.BufferAttribute(data.normal, 3));
@@ -180,7 +202,7 @@ export function createActor(model) {
           geometry.setAttribute('skinWeight', new T.BufferAttribute(data.weight, 4));
           geometry.setAttribute('aLid', new T.BufferAttribute(new Float32Array(data.position.length / 3), 1));
           open = read.open;
-          made = await runBake({ pieces: { position: data.position, normal: data.normal, group: data.group, texels: data.texels }, options: { span } });
+          made = await runBake({ pieces: { position: data.position, normal: data.normal, group: data.group, fine: data.fine, texels: data.texels }, options: { span } });
           geometry.setAttribute('uv', new T.BufferAttribute(made.uv, 2));
           material = { map: atlasTexture(made.colour, made.size, true) };
           owned.push(geometry, material.map);

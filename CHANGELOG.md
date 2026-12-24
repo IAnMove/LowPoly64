@@ -13,6 +13,7 @@ All notable changes to Retrovisor 3D are documented here.
 - **Puppets as characters**: foam, crypt, dusk and cute puppets are styles to ask for in one sentence, with 71 ready-made ones to use or cross, and they enter the scene as animated objects.
 - **Voice and export**: any character takes your own audio files, each one a clip with the mouth in sync (Retrovisor does not create voices), and downloads as a GLB for video or a lighter one.
 - **Visual styles**: any model of the scene, the catalogue or a GLB file drawn as clay, felt, wind-up tin, paper, crochet, porcelain, wood, coloured shadows, ink engraving or clay on a PSX. Each style has five layers to switch (material, shape, motion, light and set, filter) and saves a picture or an eight-second video.
+- **Heavy models in Visual styles**: a model with more than 90,000 triangles gets a lighter copy made in the browser with [Molde](https://github.com/IAnMove/molde-3d), so every style works. The studio says how many triangles it had and keeps, and the model of the scene does not change.
 - **My scenes**: several named scenes per browser, autosave every few seconds, up to five recovery copies and a question before unsaved work is replaced by another scene, a new one or an imported file.
 - Pairing between the browser and the local companion with a one-time code from the terminal. Without it, no local program can spend the provider keys of the companion.
 - The editor asks before an external agent deletes objects.

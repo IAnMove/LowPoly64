@@ -3,7 +3,8 @@
 import { Color, Matrix3, Matrix4, Vector3 } from 'three';
 import { texturePixels } from '../objects/glb-triangles.js';
 
-const MAX_TRIANGLES = 90000;
+// What a style can prepare. A heavier model is lightened first, in ../reduce.
+export const MAX_TRIANGLES = 90000;
 
 export const shown = (mesh, root) => {
   for (let node = mesh; node && node !== root; node = node.parent) if (!node.visible) return false;
@@ -24,15 +25,16 @@ export function modelMeshes(root) {
 export const isFused = meshes => meshes.length === 1 && meshes[0].isSkinnedMesh && !!meshes[0].material?.map
   && meshes[0].skeleton.bones.some(b => b.name === 'root') && !!meshes[0].geometry.index;
 
-/** @returns arrays by corner: three corners per triangle, nothing shared */
-export function readModel(root, meshes = modelMeshes(root)) {
+/** `geometries` has the lighter copy of some meshes.
+ * @returns arrays by corner: three corners per triangle, nothing shared */
+export function readModel(root, meshes = modelMeshes(root), geometries = new Map()) {
   root.updateMatrixWorld(true);
-  const position = [], normal = [], joint = [], weight = [], group = [], tint = [], uv = [], image = [], images = [], known = new Map(), bones = [], inverses = [];
+  const position = [], normal = [], joint = [], weight = [], group = [], tint = [], uv = [], image = [], fine = [], images = [], known = new Map(), bones = [], inverses = [];
   const bone = (node, inverse) => { bones.push(node); inverses.push(inverse); return bones.length - 1; };
   const p = new Vector3(), n = new Vector3(), c = new Color(), flat = new Matrix3();
-  let open = false;
+  let open = [...geometries.values()].some(g => g.userData.open);
   meshes.forEach((mesh, id) => {
-    const { geometry: g } = mesh, { position: at, normal: facing, color, uv: map, skinIndex, skinWeight } = g.attributes, count = g.index?.count ?? at.count;
+    const g = geometries.get(mesh) ?? mesh.geometry, { position: at, normal: facing, color, uv: map, skinIndex, skinWeight } = g.attributes, count = g.index?.count ?? at.count;
     const list = [mesh.material].flat(), spans = Array.isArray(mesh.material) && g.groups.length ? g.groups : [{ start: 0, count, materialIndex: 0 }];
     const copies = mesh.isInstancedMesh ? mesh.count : 1, skinned = mesh.isSkinnedMesh && skinIndex && skinWeight;
     if (position.length / 9 + copies * count / 3 > MAX_TRIANGLES) throw new RangeError('TOO_LARGE');
@@ -84,13 +86,14 @@ export function readModel(root, meshes = modelMeshes(root)) {
           tint.push(c.r * 255, c.g * 255, c.b * 255);
           image.push(texture ? known.get(texture) : -1);
           group.push(id);
+          fine.push(g.userData.fine ? 1 : 0);
         }
       }
     }
   });
   if (!position.length) throw new RangeError('EMPTY');
   return { bones, inverses, open, data: {
-    position: Float32Array.from(position), normal: Float32Array.from(normal), joint: Uint16Array.from(joint), weight: Float32Array.from(weight), group: Uint32Array.from(group),
+    position: Float32Array.from(position), normal: Float32Array.from(normal), joint: Uint16Array.from(joint), weight: Float32Array.from(weight), group: Uint32Array.from(group), fine: Uint8Array.from(fine),
     texels: { tint: Float32Array.from(tint), uv: Float32Array.from(uv), image: Int32Array.from(image), images },
   } };
 }

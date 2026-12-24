@@ -40,3 +40,4 @@ mcp-session-token.txt
 /tools/rhubarb-lip-sync/
 __pycache__/
 *.py[cod]
+/tools/molde/target/

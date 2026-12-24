@@ -142,3 +142,24 @@ test('a piece that is a mesh by itself keeps its place in a style', async ({ pag
   }
   expect(errors).toEqual([]);
 });
+
+test('a model that is too heavy takes a style through a lighter copy', async ({ page }) => {
+  test.setTimeout(180000);
+  const errors = await open(page, '/', 'en');
+  await page.evaluate(async () => {
+    const [{ state }, { Mesh, MeshStandardMaterial, TorusKnotGeometry }] = await Promise.all([import('/src/modules/shared/state.js'), import('/node_modules/three/build/three.module.js')]);
+    const heavy = new Mesh(new TorusKnotGeometry(1, .35, 400, 130), new MeshStandardMaterial({ color: '#c04020' }));
+    heavy.name = 'Heavy';
+    state.userObjects.add(heavy);
+  });
+  await page.evaluate(() => window.openStyleStudio({ look: 'clay' }));
+  const studio = page.locator('#style-studio'), note = studio.locator('[data-light]');
+  await expect(studio).toHaveAttribute('data-shown', 'clay', { timeout: 120000 });
+  await expect(note).toHaveText(/^Lighter copy for this style: from 104,000 to [78]\d,\d{3} triangles\. Your model does not change\.$/);
+  expect(await colours(page)).toBeGreaterThan(8);
+  await studio.locator('[data-look=engraving]').click();
+  await expect(studio).toHaveAttribute('data-shown', 'engraving', READY);
+  await expect(note).toBeHidden();
+  expect(await page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children[0].geometry.index.count / 3)).toBe(104000);
+  expect(errors).toEqual([]);
+});
