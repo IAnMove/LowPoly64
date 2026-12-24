@@ -102,10 +102,13 @@ export function onDoubleClick(event) {
   }
 }
 
-// A figure with a painted skin keeps its colours while it is selected.
+// A figure with a painted skin keeps its colours while it is selected, and so
+// do the loose parts of a character.
 const strength = new WeakMap();
 
 function highlightMesh(mesh) {
+  let figure = false;
+  for (let node = mesh; node && !figure; node = node.parent) figure = Boolean(node.userData?.character);
   const mark = (node) => {
     const material = node.isMesh && node.material;
     if (!material?.emissive) return;
@@ -113,7 +116,7 @@ function highlightMesh(mesh) {
     strength.set(original, material.emissiveIntensity);
     state.originalEmissive.set(node.uuid, original);
     material.emissive = new THREE.Color(0x4488ff);
-    material.emissiveIntensity = node.isSkinnedMesh ? 0.06 : 0.4;
+    material.emissiveIntensity = figure || node.isSkinnedMesh ? 0.06 : 0.4;
   };
   // If it's a Group, highlight all children
   if (mesh.isGroup) mesh.traverse(mark);
