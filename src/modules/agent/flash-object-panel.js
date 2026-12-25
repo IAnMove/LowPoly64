@@ -12,6 +12,7 @@ import { drawingAngles } from '../objects/drawing-preview.js';
 import { drawingInspector } from './drawing-inspector.js';
 import { decorate } from '../objects/object-detail.js';
 import { state } from '../shared/state.js';
+import { numberLocale } from '../shared/english.js';
 
 // Append each generated print to the editable line it actually belongs to.
 // The validated design is still the source of truth for replay and export.
@@ -81,7 +82,7 @@ function offerMounts(panel,warnings,edit) {
   box.querySelector('summary').textContent='Revisar el montaje · '+names.size+(names.size===1?' pieza':' piezas');
   for(const {part,code,near,count,offset} of warnings) {
     const gap=offset && Math.hypot(...offset);
-    const cm=gap>0 ? ' (≈ '+Number((gap*100).toPrecision(2)).toLocaleString('es-ES',{maximumFractionDigits:3})+' cm)' : '';
+    const cm=gap>0 ? ' (≈ '+Number((gap*100).toPrecision(2)).toLocaleString(numberLocale(),{maximumFractionDigits:3})+' cm)' : '';
     const reason={
       COINCIDENT:near?'Se superpone con '+near:'Geometría duplicada',
       ENCLOSED:near?'Oculta dentro de '+near:'Pieza oculta',

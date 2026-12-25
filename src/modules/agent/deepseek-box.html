@@ -38,20 +38,36 @@
   list.hidden=!target.modelsURL;
   const send = document.getElementById('send');
   const repair = document.getElementById('repair');
-  const actions = {set:'Crear escena',actor:'Crear personaje',object:'Crear objeto'};
+  const texts = {
+    es:{set:'Crear escena',actor:'Crear personaje',object:'Crear objeto',sketches:'Crear 3 bocetos',finish:'Desarrollar boceto ',
+      improve:'Mejorar sin imagen',image:'Enviar imagen y mejorar',again:'Crear de nuevo',repair:'Corregir · 1 petición',
+      repairHelp:'Enviar las líneas con errores al mismo modelo en una petición adicional',list:'Ver modelos',listing:'Buscando…',
+      listHelp:'Consultar /v1/models en este servidor sin generar nada'},
+    en:{set:'Create scene',actor:'Create character',object:'Create object',sketches:'Create 3 sketches',finish:'Develop sketch ',
+      improve:'Improve without image',image:'Send image and improve',again:'Create again',repair:'Fix · 1 request',
+      repairHelp:'Send the lines with errors to the same model in one more request',list:'See models',listing:'Searching…',
+      listHelp:'Read /v1/models on this server without generating anything'},
+  };
   // The editor sends the key of its settings through the private port. This
   // frame can only connect to one address and never sends the key back.
+  let lang = 'es', listing = false;
   let port, profile, review, approved, offer, accepted, enabled = false, waiting = false, timer, request, saved = '', keeper = false;
   const validKey = key => target.official ? /^sk-[A-Za-z0-9._-]{8,250}$/.test(key) : /^[\x21-\x7E]{1,2048}$/.test(key);
   function refresh() {
+    const say = texts[lang];
+    document.documentElement.lang = lang;
+    list.textContent = listing ? say.listing : say.list;
+    list.title = say.listHelp;
+    repair.textContent = say.repair;
+    repair.title = say.repairHelp;
     const busy = Boolean(request) || waiting, able = target.local || Boolean(saved);
     list.disabled = !target.modelsURL || busy || !able;
     send.disabled = !enabled || busy || !able;
     repair.hidden=!offer || Boolean(review);
     repair.disabled=repair.hidden || send.disabled;
-    send.textContent=review?.startsWith('text:sketches:')?'Crear 3 bocetos':
-      review?.startsWith('text:finish:')?'Desarrollar boceto '+review.split(':')[2]:
-      review?.startsWith('text:')?'Mejorar sin imagen':review?'Enviar imagen y mejorar':offer?'Crear de nuevo':actions[profile]??'Crear escena';
+    send.textContent=review?.startsWith('text:sketches:')?say.sketches:
+      review?.startsWith('text:finish:')?say.finish+review.split(':')[2]:
+      review?.startsWith('text:')?say.improve:review?say.image:offer?say.again:say[profile]??say.set;
   }
   function cancel() {
     clearTimeout(timer);
@@ -101,8 +117,8 @@
     let password=saved;
     const job=new AbortController();
     request=job;
+    listing=true;
     refresh();
-    list.textContent='Buscando…';
     const timeout=setTimeout(()=>job.abort(),12000);
     const report=(ids,status)=>{if(request===job) port.postMessage({type:'models',ids,status});};
     try {
@@ -127,8 +143,9 @@
     finally {
       clearTimeout(timeout);
       password='';
-      list.textContent='Ver modelos';
-      if(request===job){request=null;refresh();}
+      listing=false;
+      if(request===job)request=null;
+      refresh();
     }
   });
 
@@ -240,11 +257,12 @@
         refresh();
       }
       else if (data?.type === 'run') void run(data);
-      else if (data?.type === 'state' && Object.hasOwn(actions,data.profile)) {
+      else if (data?.type === 'state' && ['set','actor','object'].includes(data.profile)) {
         enabled = data.enabled === true;
         profile = data.profile;
         review = data.review;
         offer = data.patch;
+        lang = data.lang === 'en' ? 'en' : 'es';
         refresh();
       }
     };

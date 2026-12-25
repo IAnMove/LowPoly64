@@ -18,7 +18,7 @@ test('portable bundle keeps independent audio, video, recipe and facial motion w
   assert.equal(await zip.file(manifest.audio).async('string'), 'voice');
   assert.equal(JSON.parse(await zip.file(manifest.speechTrack).async('string')).frames.at(-1).open, 0);
   assert.equal(JSON.parse(await zip.file(manifest.recipe).async('string')).name, 'Prueba');
-  assert.ok(zip.file('background.png')); assert.match(await zip.file('LEEME.txt').async('string'), /Hocuspocus/);
+  assert.ok(zip.file('background.png')); assert.match(await zip.file('README.txt').async('string'), /Hocuspocus/);
 });
 
 test('silent model export does not invent audio or video filenames', async () => {

@@ -1,6 +1,6 @@
 // Prompt Generator UI — modal for generating LLM prompts for models and skeletons
 import { showToast } from '../shared/ui-helpers.js';
-import { t } from '../shared/i18n.js';
+import { t, say } from '../shared/i18n.js';
 import {
   generateCharacterPrompt, getPromptSkeletons, getPromptProfiles,
   generateSkeletonPrompt as buildSkeletonPrompt, getArchetypeOptions, getPromptMoldsForSkeleton,
@@ -125,7 +125,7 @@ export function promptApplyMoldHint() {
   descriptionEl.value = upsertPreferredMoldHint(descriptionEl.value, moldId);
   descriptionEl.focus();
   descriptionEl.setSelectionRange(descriptionEl.value.length, descriptionEl.value.length);
-  showToast(moldId ? `Molde base sugerido: ${moldId}` : 'Preferencia de molde eliminada');
+  showToast(moldId ? say(`Suggested base mold: ${moldId}`) : say('Mold preference removed'));
 }
 
 export function generateSkeletonPrompt() {

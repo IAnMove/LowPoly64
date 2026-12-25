@@ -9,6 +9,7 @@ import { videoSupported } from '../viewport/video-webm.js';
 import { screenOptions } from '../viewport/console-screen.js';
 import { editScreen } from '../viewport/scene-settings.js';
 import { renderFilm, filmOptions } from '../retro/film.js';
+import { inEnglish } from '../shared/english.js';
 
 export const conversationControls=`
   <section class="ai-dialogue" aria-label="Rodaje" hidden>
@@ -79,7 +80,8 @@ export function mountConversation(el,switchPlan){
   });
   videoSupported(filmOptions('landscape',6)).then(ok=>{
     precise=ok;
-    if(ok&&note.textContent===realtime)note.textContent='';
+    // The note can be showing in English.
+    if(ok&&[realtime,inEnglish(realtime)].includes(note.textContent))note.textContent='';
     if(current)update(current,ready);
   });
 

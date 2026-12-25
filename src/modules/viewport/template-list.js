@@ -1,6 +1,7 @@
 import './template-catalog.css';
 import { emit } from '../../event-bus.js';
 import { getLang, t } from '../shared/i18n.js';
+import englishNames from './template-names-en.js';
 import { TEMPLATE_EDITION, figureLook, figureLooks, getCategories, setFigureLook, setTemplateEdition } from './template-catalog.js';
 
 // The template list on the left panel. The models load with the first click.
@@ -152,7 +153,8 @@ function getCategoryLabel(category) {
 }
 
 function getTemplateLabel(template) {
-  return TEMPLATE_I18N[template.id] ? t(TEMPLATE_I18N[template.id]) : template.name;
+  if (TEMPLATE_I18N[template.id]) return t(TEMPLATE_I18N[template.id]);
+  return getLang() === 'en' && englishNames[template.id] || template.name;
 }
 
 /** Every name of the catalogue by id, in the current language. */

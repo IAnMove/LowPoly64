@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 const wall={camera:[0,1.45,7,0,1.4,0],fov:48,snap:false,watch:['orb','@0'],items:[{kind:'sphere',x:1,y:1.55,z:0,size:[1.24,1.24,1.24],label:'orb'},{kind:'box',x:.59,z:2.9,y:1.47,size:[1.25,2.7,.35]}],actors:[{x:-1,z:.9}]};
 

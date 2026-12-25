@@ -3,6 +3,7 @@
 // use or cross in place of the parts. Any of them takes a voice and leaves as a GLB.
 import './panel.css';
 import { getLang } from '../shared/i18n.js';
+import { speakEnglish } from '../shared/english.js';
 import { addCharacter, bakeCharacter, CHARACTER_STYLES, openStyle, styleOf } from './api.js';
 import { CLIPS } from './bake/gestos.js';
 import EXAMPLES from './examples.json';
@@ -10,6 +11,7 @@ import { leer } from './engine/leer.js';
 import { COLOURS, COUNTS, countOf, PARTS, partWord, SIZES, withCount } from './plan.js';
 import { characterOf } from './scene.js';
 import { characterStage } from './stage.js';
+import WORDS from './words-en.js';
 import { mouthOf, openAudio, VOICE_LIMIT, voiceName } from './voices.js';
 
 // How far a file has come: the clips it acts, the voices and the steps after them.
@@ -57,6 +59,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   </section></div>`;
   const find = s => dialog.querySelector(s), canvas = find('canvas'), status = find('[data-status]'), note = find('[data-note]'), says = find('[data-says]'), insert = find('[data-insert]');
   const closed = new AbortController();
+  speakEnglish(dialog);
   document.body.append(dialog);
   dialog.showModal();
   let stage, plan, style, tools, busy = false, turn = 0;
@@ -180,7 +183,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   }
   for (const field of PARTS) {
     const e = row(field.label, document.createElement('select'), '[data-parts]');
-    for (const word of field.words) e.add(new Option(word, word));
+    for (const word of field.words) e.add(new Option(lang(word, WORDS[word] ?? word), word));
     e.onchange = () => edit(p => field.set(p, e.value));
     onParts(() => { e.value = partWord(structuredClone(plan), field); });
   }

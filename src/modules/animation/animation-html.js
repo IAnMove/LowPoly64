@@ -34,18 +34,18 @@ export function injectAnimationHTML() {
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="block text-zinc-400 text-[9px] mb-1">MOLDE BASE</label>
+                        <label class="block text-zinc-400 text-[9px] mb-1">BASE MOLD</label>
                         <div class="flex gap-2">
                             <select id="prompt-mold-select" class="flex-1 bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] px-2 py-1 font-mono">
-                                <option value="">AUTO / SIN PREFERENCIA</option>
+                                <option value="">AUTO / NO PREFERENCE</option>
                             </select>
-                            <button onclick="promptApplyMoldHint()" class="retro-button bg-zinc-800 border border-[#ff00ff] text-[#ff00ff] px-3 py-1 text-[9px]">USAR</button>
+                            <button onclick="promptApplyMoldHint()" class="retro-button bg-zinc-800 border border-[#ff00ff] text-[#ff00ff] px-3 py-1 text-[9px]">USE</button>
                         </div>
-                        <p class="text-zinc-500 text-[8px] mt-2 leading-relaxed">Inserta una preferencia de molde base en la descripción para que el LLM parta de una topología existente del repo.</p>
+                        <p class="text-zinc-500 text-[8px] mt-2 leading-relaxed">Adds a base mold to the description, so that the LLM starts from a topology that already exists.</p>
                     </div>
                     <div class="mb-3">
                         <label class="block text-zinc-400 text-[9px] mb-1" data-i18n="promptDescription">DESCRIPCI\u00d3N DEL PERSONAJE</label>
-                        <textarea id="prompt-description" rows="3" class="w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] p-2 font-mono resize-none focus:outline-none" placeholder="Ej: Un caballero con armadura oscura, escudo redondo plateado y espada corta."></textarea>
+                        <textarea id="prompt-description" rows="3" class="w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] p-2 font-mono resize-none focus:outline-none" placeholder="E.g. A knight in dark armor with a round silver shield and a short sword."></textarea>
                     </div>
                     <button onclick="generateModelPrompt()" class="retro-button w-full bg-[#ff00ff] text-black py-2 text-[10px] font-bold border-2 border-[#ff00ff]" data-i18n="promptGenerate">GENERAR PROMPT</button>
                 </div>
@@ -60,12 +60,12 @@ export function injectAnimationHTML() {
                                 <input type="checkbox" id="prompt-new-archetype" onchange="onPromptArchetypeChange()" class="accent-[#ff00ff]">
                                 <span class="text-zinc-400 text-[9px]" data-i18n="promptNewArchetype">ARQUETIPO NUEVO</span>
                             </label>
-                            <input id="prompt-new-archetype-name" type="text" placeholder="NOMBRE_NUEVO" class="hidden w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] px-2 py-1 font-mono focus:outline-none uppercase">
+                            <input id="prompt-new-archetype-name" type="text" placeholder="NEW_NAME" class="hidden w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] px-2 py-1 font-mono focus:outline-none uppercase">
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="block text-zinc-400 text-[9px] mb-1" data-i18n="promptSkeletonDesc">DESCRIPCI\u00d3N DE LA CRIATURA / OBJETO</label>
-                        <textarea id="prompt-skeleton-description" rows="3" class="w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] p-2 font-mono resize-none focus:outline-none" placeholder="Ej: Un perro cuadr\u00fapedo con cola larga y orejas ca\u00eddas. Animaciones: idle, walk, run, bark."></textarea>
+                        <textarea id="prompt-skeleton-description" rows="3" class="w-full bg-zinc-800 border border-[#ff00ff]/60 text-white text-[10px] p-2 font-mono resize-none focus:outline-none" placeholder="E.g. A four-legged dog with a long tail and droopy ears. Animations: idle, walk, run, bark."></textarea>
                     </div>
                     <div class="bg-zinc-800/50 border border-zinc-700 p-2 mb-3 text-[9px] text-zinc-400 leading-relaxed">
                         <span data-i18n="promptSkeletonHint">El LLM generar\u00e1 el JSON completo del esqueleto: bones, jerarqu\u00eda, bindings y animaciones. Gu\u00e1rdalo en </span><span class="text-[#ffcc00]">src/data/skeletons/</span><span data-i18n="promptSkeletonHint2"> y haz rebuild.</span>
@@ -199,7 +199,7 @@ export function injectAnimationHTML() {
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div>
                         <h3 class="text-[#00d0ff] text-xs tracking-widest mb-2">MOTION RIPPER</h3>
-                        <p class="text-zinc-400 text-[9px] leading-relaxed">Comparte la pestaña o ventana donde se reproduce YouTube, deja que MediaPipe siga el cuerpo y vuelca la animación al grupo seleccionado o crea un personaje desde la propia captura.</p>
+                        <p class="text-zinc-400 text-[9px] leading-relaxed">Share the tab or window where YouTube is playing, let MediaPipe follow the body and put the animation on the selected group, or create a character from the capture itself.</p>
                     </div>
                     <button onclick="closeMotionRipperModal()" class="text-zinc-400 hover:text-white text-sm px-2">✕</button>
                 </div>
@@ -236,7 +236,7 @@ export function injectAnimationHTML() {
                                 <input id="motion-ripper-local-video-fps" type="number" min="1" max="120" step="1" value="30" class="w-10 bg-zinc-950 border border-[#ff77aa]/60 text-white text-[8px] px-1 py-1 font-mono">
                             </label>
                         </div>
-                        <p class="text-[8px] leading-relaxed text-zinc-500 mt-2">Para capturar mejor, carga un archivo local y reproduce a 0.25x. La animacion conserva el tiempo real del video.</p>
+                        <p class="text-[8px] leading-relaxed text-zinc-500 mt-2">For a better capture, load a local file and play it at 0.25x. The animation keeps the real timing of the video.</p>
                     </div>
                     <div class="mb-3 border border-zinc-700 bg-zinc-900 px-3 py-2">
                         <div class="flex items-center justify-between gap-2 mb-2">
@@ -248,7 +248,7 @@ export function injectAnimationHTML() {
                             <option value="left">FACING SCREEN-LEFT</option>
                             <option value="right">FACING SCREEN-RIGHT</option>
                         </select>
-                        <p id="motion-ripper-capture-facing-hint" class="text-[8px] leading-relaxed text-zinc-500 mt-1">Usa esto si la persona empieza de espaldas o de lado. Solo corrige la direccion del desplazamiento del root.</p>
+                        <p id="motion-ripper-capture-facing-hint" class="text-[8px] leading-relaxed text-zinc-500 mt-1">Use this if the person starts facing away or sideways. It only corrects the direction of travel.</p>
                     </div>
                     <div class="mb-3 border border-zinc-700 bg-zinc-900 px-3 py-2">
                         <div class="flex items-center justify-between gap-2 mb-2">
@@ -257,9 +257,9 @@ export function injectAnimationHTML() {
                         </div>
                         <label class="flex items-start gap-2">
                             <input id="motion-ripper-freeze-lower-body" type="checkbox" class="accent-[#00d0ff] mt-0.5">
-                            <span class="text-zinc-400 text-[8px] leading-relaxed">Congelar piernas en idle si el clip corta el cuerpo o si el tracking inferior mete ruido.</span>
+                            <span class="text-zinc-400 text-[8px] leading-relaxed">Keep the legs still if the clip crops the body or if their tracking is shaky.</span>
                         </label>
-                        <p id="motion-ripper-freeze-lower-body-hint" class="text-[8px] leading-relaxed text-zinc-500 mt-1">Si el video es torso-arriba, esta opcion evita importar piernas temblorosas.</p>
+                        <p id="motion-ripper-freeze-lower-body-hint" class="text-[8px] leading-relaxed text-zinc-500 mt-1">If the video shows only the torso, this option avoids importing shaky legs.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
@@ -301,7 +301,7 @@ export function injectAnimationHTML() {
 
                     <label class="flex items-start gap-2 border border-zinc-700 bg-zinc-900 px-3 py-2 mb-3">
                         <input id="motion-ripper-root-motion" type="checkbox" checked class="accent-[#00d0ff] mt-0.5">
-                        <span class="text-zinc-400 text-[8px] leading-relaxed">Track root motion. Si el desplazamiento queda inestable, desactívalo y captura solo el gesto corporal.</span>
+                        <span class="text-zinc-400 text-[8px] leading-relaxed">Track root motion. If the travel is unstable, turn it off and capture only the gesture.</span>
                     </label>
 
                     <div class="grid grid-cols-2 gap-2">
@@ -339,7 +339,7 @@ export function injectAnimationHTML() {
 
                 <div class="border border-zinc-700 bg-zinc-900/70 p-3">
                     <div class="text-[#00d0ff] text-[8px] mb-2 tracking-widest">CREDIT</div>
-                    <p class="text-zinc-400 text-[8px] leading-relaxed">Esta integración adapta la idea de Motion Ripper del repositorio <span class="text-[#00d0ff]">Animateur</span>, creado por <span class="text-[#ffcc00]">ilatroce</span>, al formato de animación y rig de LowPoly64.</p>
+                    <p class="text-zinc-400 text-[8px] leading-relaxed">This integration adapts the Motion Ripper idea from the repository <span class="text-[#00d0ff]">Animateur</span>, created by <span class="text-[#ffcc00]">ilatroce</span>, to the animation and rig format of LowPoly64.</p>
                 </div>
                 </div>
             </aside>

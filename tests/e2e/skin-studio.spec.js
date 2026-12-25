@@ -87,7 +87,7 @@ test('moving a table built by the model carries its objects, and the scene can b
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/assistant/scene',route=>{errors.push('Unexpected model request');return route.abort();});
   await limitSoftwareRendering(page);
-  await page.goto('/?studio=ai&demo=flash-alfarera',{waitUntil:'domcontentloaded'});
+  await page.goto('/es/?studio=ai&demo=flash-alfarera',{waitUntil:'domcontentloaded'});
   const panel=page.locator('.ai-plan'),shift=panel.locator('.ai-shift'),source=panel.getByLabel('Plano en JSON');
   await expect(panel.getByRole('button',{name:'Probar giro'})).toBeVisible({timeout:95000});
   const before=JSON.parse(await source.inputValue()),table=before.items.findIndex(o=>o.label==='mesa'),bowl=before.items.findIndex(o=>o.label==='palangana');

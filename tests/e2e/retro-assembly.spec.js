@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('a Flash identity has separate face and fabric maps; local UV changes can be undone',async({page})=>{
   test.setTimeout(180000);

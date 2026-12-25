@@ -2,6 +2,7 @@
 import './panel.css';
 import { askModel, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 import { getLang } from '../shared/i18n.js';
+import { speakEnglish } from '../shared/english.js';
 import { puppetFromCard } from './card.js';
 import CARDS from './cards.json';
 import { CAST } from './cast.js';
@@ -42,6 +43,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
   </section></div>`;
   const find = s => dialog.querySelector(s), canvas = find('canvas'), status = find('[data-status]'), says = find('[data-says]'), note = find('[data-note]');
   const own = ownCards(), closed = new AbortController();
+  speakEnglish(dialog);
   document.body.append(dialog);
   dialog.showModal();
   let theatre, audio, recording, spare = 0, turn = 0;

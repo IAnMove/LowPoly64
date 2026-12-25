@@ -117,7 +117,7 @@
         </div>
 
         <div id="workspace-bar">
-        <nav id="workspace-tabs" role="tablist" aria-label="Espacios de trabajo">
+        <nav id="workspace-tabs" role="tablist" aria-label="Workspaces">
             <button id="workspace-scene-tab" role="tab" aria-selected="true" aria-controls="main-workspace" onclick="openSceneWorkspace()"><span aria-hidden="true">◈</span><span data-i18n="workspaceScene">Escena 3D</span></button>
             <button id="workspace-speech-tab" role="tab" aria-selected="false" aria-controls="speech-workspace" tabindex="-1" onclick="openSpeechStudio()"><span aria-hidden="true">◉</span><span data-i18n="workspaceSpeech">Bocas y voz</span></button>
             <button id="workspace-ai-tab" class="rv-agent-launcher" role="tab" aria-selected="false" aria-controls="ai-workspace" tabindex="-1" onclick="openAIWorkspace()"><span aria-hidden="true">✦</span><span>AI</span></button>
@@ -207,7 +207,7 @@
                 <div class="mt-4 pt-3 border-t-2 border-[#00ffcc]">
                     <div class="flex items-center justify-between mb-2">
                         <h2 data-i18n="archetypes" class="text-[#00ffcc] text-xs tracking-widest">ARQUETIPOS</h2>
-                        <button onclick="openPromptModal()" class="retro-button bg-zinc-800 border border-[#ff00ff] text-[#ff00ff] px-2 py-1 text-[9px] hover:bg-[#ff00ff] hover:text-black" title="Generar prompt para LLM">PROMPT LLM</button>
+                        <button onclick="openPromptModal()" class="retro-button bg-zinc-800 border border-[#ff00ff] text-[#ff00ff] px-2 py-1 text-[9px] hover:bg-[#ff00ff] hover:text-black" title="Generate a prompt for an LLM">PROMPT LLM</button>
                     </div>
                     <p data-i18n="archetypesHint" class="text-zinc-500 text-[9px] mb-2">Añade un personaje con rig y abre el panel de animaciones</p>
                     <div class="flex flex-col gap-1">
@@ -320,7 +320,7 @@
                     <button id="btn-play" onclick="playAnim()" data-i18n="play" class="retro-button bg-[#ffcc00] text-black px-3 py-1 font-bold">PLAY</button>
                     <button id="btn-stop" onclick="stopAnim()" data-i18n="stop" class="retro-button bg-zinc-800 border border-[#ffcc00] text-[#ffcc00] px-3 py-1">STOP</button>
                     <div class="flex items-center gap-2">
-                        <input id="anim-progress" type="range" aria-label="Tiempo de animación" min="0" max="1" step="0.001" value="0" class="w-32 accent-[#ffcc00] cursor-pointer">
+                        <input id="anim-progress" type="range" aria-label="Animation time" min="0" max="1" step="0.001" value="0" class="w-32 accent-[#ffcc00] cursor-pointer">
                         <span id="anim-time" class="text-[#ffcc00] min-w-[60px]">0.0 / 0.0</span>
                     </div>
                 </div>
@@ -609,10 +609,10 @@
                                 <option value="">SELECT POINT</option>
                             </select>
                         </label>
-                        <select id="anim-mode-channel" aria-label="Canal de animación" onchange="animModeEditorChangeTrack()" class="bg-zinc-800 border border-[#00d0ff] text-white text-[10px] px-2 py-2">
-                            <option value="position">XYZ · Posición</option>
-                            <option value="rotation">XYZ · Giro (°)</option>
-                            <option value="scale">XYZ · Escala</option>
+                        <select id="anim-mode-channel" aria-label="Animation channel" onchange="animModeEditorChangeTrack()" class="bg-zinc-800 border border-[#00d0ff] text-white text-[10px] px-2 py-2">
+                            <option value="position">XYZ · Position</option>
+                            <option value="rotation">XYZ · Rotation (°)</option>
+                            <option value="scale">XYZ · Scale</option>
                         </select>
                         <label class="flex flex-col gap-1 min-w-[6.5rem] flex-1">
                             <span class="text-zinc-400 text-[9px] tracking-widest">X</span>

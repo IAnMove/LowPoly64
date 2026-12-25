@@ -1,5 +1,6 @@
 import './skin-panel.css';
 import { getLang } from '../shared/i18n.js';
+import { speakEnglish } from '../shared/english.js';
 import { buildObject } from './object-preview.js';
 import { askModel, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 import { figureGuide } from './figure-plan.js';
@@ -69,7 +70,7 @@ export function openSkinPanel({recipe,onDesign}={}){
     </details>
   </section></div>`;
   const find=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)],status=find('[data-status]');
-  document.body.append(dialog);dialog.showModal();
+  speakEnglish(dialog);document.body.append(dialog);dialog.showModal();
   const view=skinView(find('[data-pair]'));
   let look='ps2',source=recipe?{kind:'skin',design:recipe,joints:skeleton?.parts===structure(recipe)?skeleton.joints:undefined}:undefined;
   let done,paint={},turn=0,move='idle',notes=[];

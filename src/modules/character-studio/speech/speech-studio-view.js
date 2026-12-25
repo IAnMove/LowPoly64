@@ -1,5 +1,6 @@
 import './speech-studio.css';
 import { showEditorWorkspace } from '../../shared/editor-workspaces.js';
+import { speakEnglish } from '../../shared/english.js';
 
 export function createSpeechStudioView() {
   const workspace = document.createElement('section');
@@ -8,6 +9,7 @@ export function createSpeechStudioView() {
   workspace.setAttribute('aria-labelledby', 'workspace-speech-tab');
   workspace.setAttribute('role', 'tabpanel');
   workspace.tabIndex = -1;
+  speakEnglish(workspace);
   workspace.innerHTML = `
     <header class="ss-header"><h2 id="speech-studio-title">Bocas y voz <small>BETA</small></h2><span class="ss-workspace-hint">Personaje · voz · grabación</span></header>
     <div class="ss-layout">

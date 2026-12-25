@@ -16,6 +16,7 @@ import { mountTexturePanel } from './texture-panel.js';
 import { carryDependents, shiftRow } from './carry.js';
 import { on } from '../../event-bus.js';
 import './wardrobe.css';
+import { numberLocale } from '../shared/english.js';
 
 export const briefs={
   actor:'Crea un vendedor de mercadillo de los 90 estilo PS2, corpulento, con bigote, gorro ruso y chaqueta de cuero con borreguito. Plano de cintura, con los brazos abiertos como si me ofreciera una ganga.',
@@ -304,7 +305,7 @@ export function mountPlan(panel,busy,onResult) {
       if(!part.value)fits.show(command,parse(),shot,initialSnap);
       refreshTextures();
       const missed=data.contacts?.filter(c=>c.gap>.002)??[];
-      const gap=(100*Math.max(0,...missed.map(c=>c.gap))).toLocaleString('es-ES',{maximumFractionDigits:1});
+      const gap=(100*Math.max(0,...missed.map(c=>c.gap))).toLocaleString(numberLocale(),{maximumFractionDigits:1});
       const note=missed.length===1?' Falta un apoyo por '+gap+' cm.':
         missed.length?' Hay '+missed.length+' apoyos fuera de alcance. Distancia máxima de '+gap+' cm.':'';
       const filled=data.filled?' Piezas apoyadas en superficies ('+data.filled+').':'';
@@ -312,7 +313,7 @@ export function mountPlan(panel,busy,onResult) {
       const room=data.interiors?' Se ha ajustado el interior.':'';
       const rail=data.rails?.length?' Carriles ajustados al apoyo de las ruedas ('+data.rails.length+').':'';
       const hit=data.obstructions?.[0];
-      const turn=hit?' Revisa el panel '+hit.path+'. Choca con '+hit.obstacle+' al '+(hit.travel*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' % del recorrido.':
+      const turn=hit?' Revisa el panel '+hit.path+'. Choca con '+hit.obstacle+' al '+(hit.travel*100).toLocaleString(numberLocale(),{maximumFractionDigits:1})+' % del recorrido.':
         data.slide?.status==='ready'?' Desplazamiento listo para probar y exportar.':
         data.slide?.status==='static'?' Se ha conservado la pose fija. Revisa los apoyos o acorta el desplazamiento.':
         data.swing?.status==='ready'?' Giro listo para probar y exportar.':

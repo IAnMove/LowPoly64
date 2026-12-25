@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import { createCompanionServer } from '../../server/agent/companion.js';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
 import { pairPage } from './helpers/companion.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('AI builds in the requesting tab, restores stopped changes, and groups undo and redo', async ({page, baseURL}) => {
   test.setTimeout(240_000);
@@ -53,7 +56,7 @@ test('AI builds in the requesting tab, restores stopped changes, and groups undo
     await page.goto('/?demo=faro',{waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(()=>window.__LOWPOLY64_STATE__?.userObjects.children.length===4,null,{timeout:90000});
     const old = await names();
-    const tab = page.getByRole('tab',{name:'AI',exact:true});
+    const tab = page.locator('#workspace-ai-tab');
     await tab.click();
     await expect(page.locator('.ai-connection')).toHaveAttribute('data-ready','true',{timeout:60000});
     await page.locator('#ai-workspace [data-mode=chat]').click();

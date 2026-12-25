@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('a linked grip plays in the AI panel and survives the editor and an animated GLB',async({page})=>{
   test.setTimeout(300000);

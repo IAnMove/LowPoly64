@@ -1,8 +1,9 @@
 import { targetPath } from './assembly.js';
+import { numberLocale } from '../shared/english.js';
 
 const names={box:'Bloque',cylinder:'Cilindro',lathe:'Perfil',sphere:'Esfera',ring:'Aro',
   pipe:'Tubo',beam:'Barra',extrude:'Contorno'};
-const metres=y=>y.toLocaleString('es-ES',{maximumFractionDigits:3})+' m';
+const metres=y=>y.toLocaleString(numberLocale(),{maximumFractionDigits:3})+' m';
 
 // Expose the immediate members of the selected definition. The source
 // can be partially edited, so only build a bounded list of valid rows.

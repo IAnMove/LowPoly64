@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('Flash plan keeps hand contact and three pieces of cargo across camera, file and wardrobe changes',async({page})=>{
   test.setTimeout(240000);

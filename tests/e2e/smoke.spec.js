@@ -48,32 +48,23 @@ test('loads the editor shell and the technical reference', async ({ page }) => {
   await assertNoPageErrors(page);
 });
 
-test('shortens redundant role prefixes in the template sidebar', async ({ page }) => {
-  await bootstrapApp(page);
-  await waitForTemplateCatalog(page);
+for (const [language, names] of Object.entries({
+  en: { reference: ['Reference', 'Boo N64'], study: ['Study', 'Mascot Head 64'], mold: ['Mold', 'Mascot N64'] },
+  es: { reference: ['Referencia', 'Boo N64'], study: ['Estudio', 'Cabeza Mascota 64'], mold: ['Molde', 'Mascota N64'] },
+})) {
+  test(`shortens redundant role prefixes in the template sidebar (${language})`, async ({ page }) => {
+    await bootstrapApp(page, '/', { storage: { 'lowpoly64-lang': language } });
+    await waitForTemplateCatalog(page);
 
-  const labels = await page.evaluate(() => {
-    const findByFullTitle = (needle) => {
-      const button = [...document.querySelectorAll('#template-list button[title]')]
-        .find((entry) => entry.title.includes(needle));
-      return button?.textContent?.replace(/\s+/g, ' ').trim() || '';
-    };
-
-    return {
-      reference: findByFullTitle('Referencia Boo N64'),
-      study: findByFullTitle('Estudio Cabeza Mascota 64'),
-      mold: findByFullTitle('Molde Mascota N64'),
-    };
+    for (const [prefix, name] of Object.values(names)) {
+      const button = page.locator(`#template-list button[title*="${prefix} ${name}"]`);
+      const label = await button.first().evaluate((entry) => entry.textContent);
+      expect(label).toContain(name);
+      expect(label).not.toContain(`${prefix} ${name}`);
+    }
+    await assertNoPageErrors(page);
   });
-
-  expect(labels.reference).toContain('Boo N64');
-  expect(labels.reference).not.toContain('Referencia Boo');
-  expect(labels.study).toContain('Cabeza Mascota 64');
-  expect(labels.study).not.toContain('Estudio Cabeza');
-  expect(labels.mold).toContain('Mascota N64');
-  expect(labels.mold).not.toContain('Molde Mascota');
-  await assertNoPageErrors(page);
-});
+}
 
 test('opens an archetype directly into the rig panel', async ({ page }) => {
   await bootstrapApp(page);

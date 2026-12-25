@@ -1,7 +1,8 @@
+import { numberLocale } from '../shared/english.js';
 // The per-result receipt disappears on local undo, recovery or a new scene.
 // Keep only numeric counters in this workspace, never keys, hosts, model IDs,
 // prompts or replies. Count a response before geometry validation.
-const amount=n=>n.toLocaleString('es-ES',{useGrouping:'always'});
+const amount=n=>n.toLocaleString(numberLocale(),{useGrouping:'always'});
 const label={simple:'Simple',drafts:'Bocetos',finish:'Acabado',review:'Revisiones',other:'Otros encargos'};
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const empty=()=>({input:0,output:0,answers:0});

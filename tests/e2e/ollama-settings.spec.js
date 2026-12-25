@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('AGENT remembers a checked Ollama server and keeps conversations separate across servers', async ({ page }) => {
   const probes = [];

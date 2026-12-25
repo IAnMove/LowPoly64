@@ -6,8 +6,9 @@ import { actorCamera } from './actor-camera.js';
 import { panelCamera } from './panel-fit.js';
 import { resolveSet, placementFits } from './layout.js';
 import { actorTargets, itemBasis } from './targets.js';
+import { numberLocale } from '../shared/english.js';
 
-const cm=m=>(m*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' cm';
+const cm=m=>(m*100).toLocaleString(numberLocale(),{maximumFractionDigits:1})+' cm';
 const title=(part,i)=>part.label||part.name||part.of||'Pieza '+(i+1);
 const hand=key=>key==='rightHand'?'Mano derecha':'Mano izquierda';
 

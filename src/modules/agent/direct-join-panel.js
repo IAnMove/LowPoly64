@@ -1,5 +1,6 @@
 import { gripSuggestion } from './direct-grip.js';
 import { linkStatement, linkTargets, prepareJoin } from './direct-join.js';
+import { numberLocale } from '../shared/english.js';
 
 const row=id=>`
   <div class="ai-join-row">
@@ -119,7 +120,7 @@ export function mountJoin(el,apply,close) {
       'A es la varilla o viga y B, el pivote fijo. Puedes elegir una de las articulaciones sugeridas.';
     if(seat) {
       const pair=options.contacts.get(single?.name);
-      const cm=n=>(100*n).toLocaleString('es-ES',{maximumSignificantDigits:3})+' cm';
+      const cm=n=>(100*n).toLocaleString(numberLocale(),{maximumSignificantDigits:3})+' cm';
       guide.textContent=pair && pair.b===b ?
         'Hueco indicado de '+cm(pair.declared)+'. Las superficies están a '+cm(pair.measured)+'. '+
         (pair.shifts.length>1?'Se moverán ambas copias.':'Solo se moverá '+pair.name+'.') :

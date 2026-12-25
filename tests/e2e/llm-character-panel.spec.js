@@ -24,8 +24,8 @@ test('agent panel previews full images, downloads complete JSON and identifies t
     ];
     await route.fulfill({ contentType: 'application/x-ndjson', body: events.map(event => JSON.stringify(event)).join('\n') + '\n' });
   });
-  await bootstrapApp(page, '/', { requireEditorModals: false });
-  await page.getByRole('tab', { name: 'AI', exact: true }).click();
+  await bootstrapApp(page, '/', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
+  await page.locator('#workspace-ai-tab').click();
   await page.getByRole('button', { name: 'Chat local', exact: true }).click();
   await page.getByRole('button', { name: 'COMPROBAR', exact: true }).click();
   await expect(page.locator('.rv-agent-capabilities')).toContainText('visión ✗');
@@ -63,8 +63,8 @@ test('agent remembers the current object across preview, placement and follow-up
     events.push({ type: 'completed', text: 'Listo.' });
     await route.fulfill({ contentType: 'application/x-ndjson', body: events.map(line => JSON.stringify(line)).join('\n') });
   });
-  await bootstrapApp(page, '/', { requireEditorModals: false });
-  await page.getByRole('tab', { name: 'AI', exact: true }).click();
+  await bootstrapApp(page, '/', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
+  await page.locator('#workspace-ai-tab').click();
   await page.getByRole('button', { name: 'Chat local', exact: true }).click();
   const request = async text => {
     await page.locator('.rv-agent-input').fill(text);
