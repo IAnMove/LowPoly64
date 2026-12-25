@@ -84,7 +84,7 @@ Cada línea empieza por un nombre ASCII único que empieza por una letra. Usa `*
 | `stamp@pieza` | Óvalo proporcional con `u,v ancho,alto` en porcentajes. El centro va de −100 a 100 y el tamaño de 1 a 100. El fondo opcional es un porcentaje del lado menor, con un mínimo de 1 cm. |
 | `line@pieza` | Grosor seguido de 2 a 12 pares `u,v` para seguir el frente de una pieza anterior. |
 
-Solo `u,v` están en porcentaje del semiancho y el semialto. El centro es `0,0` y los bordes están en −100 y 100. Para repetir una pieza añade al final ` | row 5,4,0,0` para una fila o ` | orbit 6,y,vaso` para una corona. El primer número incluye la pieza original. Se admiten de 2 a 16 copias por operación. El taller aplica sus límites de geometría, longitud y número de piezas también a los dibujos.
+Solo `u,v` están en porcentaje del semiancho y el semialto. El centro es `0,0` y los bordes están en −100 y 100. Para repetir una pieza añade al final ` | row 5,4,0,0` para una fila o ` | orbit 6,y,vaso` para una corona. ` | grid 10,4 9,0,0 0,2,-8` hace una cuadrícula de 10 por 4 centrada en la pieza: primero las cantidades, después el paso entre columnas y el paso entre filas. El primer número incluye la pieza original. Se admiten de 2 a 16 copias por operación. El taller aplica sus límites de geometría, longitud y número de piezas también a los dibujos.
 
 ### Láminas y huecos reales
 

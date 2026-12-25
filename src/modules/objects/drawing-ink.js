@@ -37,13 +37,13 @@ export function drawingInk(modifiers,palette,reject,kind,coords,amend) {
       holes.push([name??'',...args]);
       continue;
     }
-    if(op==='row'||op==='orbit'){
+    if(op==='row'||op==='orbit'||op==='grid'){
       if(suffix!==undefined)fail('Indica una sola repetición por trazo.');
       suffix=field;
       continue;
     }
     if(!['ink','fill','oval','border'].includes(op))
-      fail('Usa ink, fill, oval o border para pintar y row u orbit para repetir.');
+      fail('Usa ink, fill, oval o border para pintar y row, grid u orbit para repetir.');
     const hex=palette.get(name)?.[0]??name;
     if(!/^#[\da-f]{6}$/i.test(hex))fail('La tinta necesita un color #RRGGBB o un color de palette.');
     colors.add(hex.toLowerCase());

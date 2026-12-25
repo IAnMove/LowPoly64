@@ -369,10 +369,25 @@ function form(op,t,fail,amend,supports){
 
 function copies(suffix,ids,fail,amend,result) {
   if(suffix===undefined)return [];
-  const match=suffix.trim().match(/^(row|orbit)\s+([a-zA-Z0-9_,+\-.\s]+)$/);
-  if(!match)fail('Solo se admite row N,dx,dy,dz u orbit N,eje,centro.');
+  const match=suffix.trim().match(/^(row|orbit|grid)\s([a-zA-Z0-9_,+\-.\s]+)$/);
+  if(!match)fail('Solo se admite row N,dx,dy,dz, grid N,M dx,dy,dz ex,ey,ez u orbit N,eje,centro.');
   const [,kind,raw]=match;
   const [n,...args]=raw.trim().split(/\s*,\s*|\s+/);
+  // Columns and rows around the place of the stroke: a keyboard, a wall of windows.
+  if(kind==='grid'){
+    const [m,...steps]=args,most=v=>/^\d{1,2}$/.test(v)&&+v>=1&&+v<=16;
+    if(!most(n)||!most(m)||steps.length!==6||!steps.every(x=>decimal.test(x)&&Math.abs(+x)<=5000))
+      fail('La rejilla necesita columnas,filas, el paso entre columnas y el paso entre filas en cm.');
+    const across=steps.slice(0,3),down=steps.slice(3),wide=+n>1&&across.some(x=>+x),tall=+m>1&&down.some(x=>+x);
+    if(!wide&&!tall){
+      amend('Rejilla de una sola posición');
+      return [];
+    }
+    // Centred on the middle plane it already holds its own reflection.
+    if(result.axisX===0&&[across,down].every(step=>!+step[0]||!+step[1]&&!+step[2]))result.centered=true;
+    if(!wide||!tall)return [call('repeat',+(wide?n:m),(wide?across:down).map(metres),1,0,0,0)];
+    return [call('repeat',+n,across.map(metres),+m,down.map(metres))];
+  }
   if(!/^\d{1,2}$/.test(n)||+n>32)fail('Indica de 2 a 16 repeticiones.');
   if(kind==='row'){
     if(args.length!==3||!args.every(x=>decimal.test(x)&&Math.abs(+x)<=5000))

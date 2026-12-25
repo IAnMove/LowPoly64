@@ -7,13 +7,21 @@ import { objectGuide } from './object-guide.js';
 import { mendDrawing } from './mend.js';
 import { castNote, sceneGuide } from './scene-guide.js';
 import { readScene } from './scene.js';
+import { surfaceDetails } from './surface.js';
 
 // Reads a reply. What cannot be used in full is used in part before asking again.
 export function readPlan(profile, answer, { art, brief, cast }, notes) {
   if (profile === 'set') return readScene(answer, { art, brief, cast }, notes);
   // The measures that the model writes for itself are not part of the drawing.
   const { plan: _measures, ...value } = answer ?? {};
-  const build = input => initialFinish(prepareDirect(profile, input, notes, { free: true, art, technique: 'paint', brief }), { brief, override: art });
+  const make = input => initialFinish(prepareDirect(profile, input, notes, { free: true, art, technique: 'paint', brief }), { brief, override: art });
+  // An error must name a stroke of the reply, so the reply itself has the last word.
+  const build = input => {
+    let draw;
+    try { draw = surfaceDetails(input.draw); if (draw.every((row, i) => row === input.draw[i])) draw = undefined; } catch { /* It is built as it came. */ }
+    if (draw) try { return make({ ...input, draw }); } catch { /* Same. */ }
+    return make(input);
+  };
   try { return build(value); }
   catch (error) {
     const saved = recoverDrawing(value, error);
