@@ -369,7 +369,7 @@ function form(op,t,fail,amend,supports){
 
 function copies(suffix,ids,fail,amend,result) {
   if(suffix===undefined)return [];
-  const match=suffix.trim().match(/^(row|orbit|grid)\s+([a-zA-Z0-9_,+\-.\s]+)$/);
+  const match=suffix.trim().match(/^(row|orbit|grid)\s([a-zA-Z0-9_,+\-.\s]+)$/);
   if(!match)fail('Solo se admite row N,dx,dy,dz, grid N,M dx,dy,dz ex,ey,ez u orbit N,eje,centro.');
   const [,kind,raw]=match;
   const [n,...args]=raw.trim().split(/\s*,\s*|\s+/);

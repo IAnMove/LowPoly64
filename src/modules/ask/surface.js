@@ -207,7 +207,7 @@ export function surfaceDetails(draw) {
     // One movement for all keeps the grid whole.
     const same = placed.every(({ shift }) => shift.distanceTo(placed[0].shift) < 0.6);
     if (placed.length === 1 || same) return [put(null, placed[0].shift, part.words[0])];
-    const id = part.words[0].replace('*', '');
+    const id = part.words[0].replaceAll('*', '');
     return placed.map(({ off, shift, mark }, j) => put(off, shift, j ? `${id}R${j + 1}${part.twin ? '*' : ''}` : part.words[0], mark));
   });
 }
