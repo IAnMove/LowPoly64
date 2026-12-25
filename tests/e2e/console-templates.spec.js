@@ -168,3 +168,13 @@ test('guided console generation uses the saved Ollama and keeps explicit choices
   await expect(view).toHaveCount(0);
   await assertNoPageErrors(page);
 });
+
+test('a console opens again after the browser closes its window', async ({ page }) => {
+  const view = page.locator('#console-templates');
+  await page.locator('[data-console-template=n64]').click();
+  await view.evaluate(dialog => dialog.close());
+  await expect(view).toHaveCount(0);
+  await page.locator('[data-console-template=ps1]').click();
+  await expect(view.locator('h2').first()).toHaveText('Andén 07');
+  await assertNoPageErrors(page);
+});
