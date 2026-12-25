@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('Flash plan renders textured geometry offline, switches eras and restores the original shoot',async({page})=>{
   test.setTimeout(180000);

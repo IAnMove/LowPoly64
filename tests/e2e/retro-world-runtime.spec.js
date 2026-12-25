@@ -1,5 +1,8 @@
 import {test, expect} from '@playwright/test';
 import {limitSoftwareRendering} from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 test('scenery, an actor and an optional hero survive editing, save, reopen and export',async({page})=>{
   test.setTimeout(280000);

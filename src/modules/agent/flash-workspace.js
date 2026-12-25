@@ -15,6 +15,7 @@ import { reviewButtons, showCorrections } from './direct-improve.js';
 import { directControls, directWorkspace, showDirectUsage } from './deepseek-workspace.js';
 import { companionHeaders } from './companion-link.js';
 import './flash-workspace.css';
+import { fillExample, inEnglish, numberLocale, speakEnglish } from '../shared/english.js';
 
 const streetPrompt = 'Una calle de Hong Kong de noche con lluvia y un deportivo plateado.';
 const examples = [
@@ -29,7 +30,8 @@ const examples = [
 ];
 
 const characterBrief='Un espíritu del bosque con orejas de hoja, ojos grandes, botas de cuero y una linterna de cobre. Estilo juego de PS1.';
-const sampleBrief = text => text===characterBrief || challenges.some(c=>c.brief===text) || Object.values(briefs).includes(text)||examples.some(([,s])=>s===text);
+const sampleBrief = text => [characterBrief,...challenges.map(c=>c.brief),...Object.values(briefs),...examples.map(([,s])=>s)]
+  .some(sample=>sample===text||inEnglish(sample)===text);
 
 const labels = {
   design_actor:'Personaje', compose_set:'Composición', review_view:'Visibilidad del plano', draft_object:'Revisión geométrica',
@@ -70,6 +72,7 @@ async function readEvents(response, receive) {
 
 export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false, webOnly = false }) {
   let direct = webOnly;
+  speakEnglish(host);
   host.innerHTML = `
     <div class="ai-modes">
       <button type="button" data-mode="direct" aria-pressed="false">Mi clave</button>
@@ -202,7 +205,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const params = new URLSearchParams(location.search);
   const picker=mountChallenges(el,(item,focus,recording)=>{
     mode.value=item.profile;
-    prompt.value=item.brief;
+    fillExample(prompt,item.brief);
     // Restore the profile before overriding the settings for the challenge.
     update();
     keyFlow.prepareChallenge(item);
@@ -224,9 +227,9 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const style=params.get('style');
   if (Object.hasOwn(briefs,style)) {
     mode.value=style;
-    if(params.get('libre')!=='1')prompt.value=briefs[style];
+    if(params.get('libre')!=='1')fillExample(prompt,briefs[style]);
   }
-  if (params.get('style') === 'psx') { mode.value = 'psx'; prompt.value = streetPrompt; }
+  if (params.get('style') === 'psx') { mode.value = 'psx'; fillExample(prompt,streetPrompt); }
   if (params.get('studio') === 'ai' && params.has('demo')) mode.value = 'edit';
   const send = el('.ai-generate'), stop = el('.ai-stop'), retry = el('.ai-retry'), keep = el('.ai-keep');
   const progress = el('.ai-progress'), steps = el('.ai-steps'), current = el('.ai-current');
@@ -236,7 +239,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   const choice = name => remix.querySelector('[name="'+name+'"]');
   const vary = remix.querySelector('button'), result = remix.querySelector('[role=status]');
   function showUsage(data) {
-    const fmt = n => n.toLocaleString('es-ES', {useGrouping:'always'});
+    const fmt = n => n.toLocaleString(numberLocale(), {useGrouping:'always'});
     const calls = data.tools===1 ? '1 llamada MCP' : fmt(data.tools)+' llamadas MCP';
     usage.querySelector('summary').textContent = fmt(data.total)+' tokens en total · '+calls;
     usage.querySelector('p').textContent = [
@@ -478,7 +481,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
           (figure?'Personaje por piezas':objectCount());
         showCorrections(el('.ai-corrections'),edits);
         outcome.textContent=(sample ? 'Ejemplo del taller · 0 tokens. Abre el programa para ver las piezas. ' :
-          trial?.shotTrial ? (trial.extra?'Dos respuestas de ':'Respuesta de ')+trial.model+' · '+(trial.inputTokens+trial.outputTokens).toLocaleString('es-ES')+
+          trial?.shotTrial ? (trial.extra?'Dos respuestas de ':'Respuesta de ')+trial.model+' · '+(trial.inputTokens+trial.outputTokens).toLocaleString(numberLocale())+
           ' tokens originales ('+trial.inputTokens+' de entrada y '+trial.outputTokens+' de salida). '+
           (trial.extra?'Pieza adicional incluida · '+(trial.extra.inputTokens+trial.extra.outputTokens)+' tokens. ':'')+
           'Reproducción local · 0 tokens. ':
@@ -576,7 +579,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
   for (const b of el('.ai-retro-picks').children) b.onclick=()=>{
     const key=b.dataset.profile;
     if (!prompt.value.trim() || sampleBrief(prompt.value))
-      prompt.value=direct&&keyFlow.isDrawing()?'':direct&&key==='actor'?characterBrief:briefs[key];
+      fillExample(prompt,direct&&keyFlow.isDrawing()?'':direct&&key==='actor'?characterBrief:briefs[key]);
     mode.value=key;
     update();
     prompt.focus();
@@ -586,7 +589,7 @@ export function mountFlashWorkspace(host, panel, { connect, chatBusy = ()=>false
     button.type = 'button';
     button.textContent = title;
     button.onclick = () => {
-      prompt.value = brief;
+      fillExample(prompt,brief);
       if (direct) mode.value = 'set';
       else if (profile) mode.value = profile;
       else if (title === 'Calle PSX') mode.value = 'psx';

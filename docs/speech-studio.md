@@ -35,7 +35,7 @@ El ZIP contiene:
 | `manifest.json` | Nombres de archivos, duración y datos del encuadre |
 | `character.recipe.json` | Receta de construcción, cuando está disponible |
 | `background.*` | Imagen de fondo, si se utilizó |
-| `LEEME.txt` | Instrucciones de reproducción |
+| `LEEME.txt` (`README.txt` en inglés) | Instrucciones de reproducción |
 
 En Retrovisor puedes importar el GLB, seleccionarlo y volver a abrir Bocas y voz. Para recuperar una actuación, carga primero la voz y después su JSON. Para cambiar lo que dice, carga otra grabación y calcula sus gestos.
 

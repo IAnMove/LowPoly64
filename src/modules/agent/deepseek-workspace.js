@@ -24,6 +24,8 @@ import { mountReview, previewControls } from './direct-improve.js';
 import { retainPrevious, reviewInstructions, revisedInput } from './direct-review.js';
 import { directInstructions, prepareDirect, sceneChoices } from './deepseek-plan.js';
 import { outputLimits, directTarget, keyHint, resemblesSecret } from './direct-target.js';
+import { fillExample, numberLocale } from '../shared/english.js';
+import { onLangChange } from '../shared/i18n.js';
 
 // Keep all free examples before the credential frame in both visual and
 // keyboard order. Scrolling to a free trial must not cross the send button.
@@ -77,7 +79,7 @@ export const directControls = `
     ${previewControls}
     <p class="ai-direct-cost"><span data-request-cost></span>
       <select id="ai-output" aria-label="Límite de tokens de salida" hidden>
-        ${outputLimits.map(n=>'<option value="'+n+'">'+n.toLocaleString('es-ES',{useGrouping:'always'})+' tokens</option>').join('')}
+        ${outputLimits.map(n=>'<option value="'+n+'">'+n.toLocaleString(numberLocale(),{useGrouping:'always'})+' tokens</option>').join('')}
       </select>
       <a data-api-cost target="_blank" rel="noopener noreferrer" href="https://api-docs.deepseek.com/quick_start/pricing"> · Tarifas ↗</a></p>
     <p class="ai-process-cost" hidden></p>
@@ -101,7 +103,7 @@ export const directControls = `
 export function showDirectUsage(el, used, target, previous) {
   el.hidden = !used?.input && !used?.output && !previous?.input && !previous?.output;
   if (el.hidden) return;
-  const format = n=>(n??0).toLocaleString('es-ES',{useGrouping:'always'});
+  const format = n=>(n??0).toLocaleString(numberLocale(),{useGrouping:'always'});
   used??={};
   el.querySelector('summary').textContent = format((used.input??0)+(used.output??0))+' tokens · 1 petición a '+target.provider;
   el.querySelector('p').textContent = format(used.input)+' de entrada ('+format(used.cached)+' de caché) · '+
@@ -125,6 +127,7 @@ export function showDirectUsage(el, used, target, previous) {
 function connectionForm(el, device, submit) {
   const effort=el('#ai-reasoning'), list=el('.ai-local-list'), models=el('#ai-server-models');
   const budget=el('#ai-output'), warning=el('.ai-reasoning-note');
+  onLangChange(()=>{for(const option of budget.options)option.textContent=Number(option.value).toLocaleString(numberLocale(),{useGrouping:'always'})+' tokens';});
   const repairNote=el('.ai-repair-note'),stagePrice=el('.ai-process-cost');
   const slot=el('.ai-key-slot'), note=el('#ai-target-note'), cost=el('[data-request-cost]'), prices=el('[data-api-cost]');
   const settings=new Map();
@@ -761,7 +764,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
       const trial=shotTrial?{...trials.default[id],shotTrial}:trials.default[id];
       if (!canStart || review.pending || trial.profile!==mode || (initial && !initial())) return;
       if([...trialSelect.options].some(option=>option.value===id))trialSelect.value=id;
-      if(initial||shotTrial&&!prompt.value.trim())prompt.value=trial.brief;
+      if(initial||shotTrial&&!prompt.value.trim())fillExample(prompt,trial.brief);
       const params=new URLSearchParams(location.search);
       const override=initial?{finish:params.get('finish'),theme:params.get('theme'),horizon:params.get('horizon'),shot:params.get('shot')}:
         directing.example(mode);
@@ -775,7 +778,7 @@ export function directWorkspace(el, { begin, apply, end, restore }) {
     if (!Object.hasOwn(assetExamples,id) || !canStart || review.pending || mode!=='object' || (initial && !initial())) return;
     const sample=assetExamples[id];
     trialSelect.value=id;
-    if (initial) prompt.value=sample.brief;
+    if (initial) fillExample(prompt,sample.brief);
     const override=initial?{finish:new URLSearchParams(location.search).get('finish')}:directing.example(mode);
     void run({sample,override});
   }

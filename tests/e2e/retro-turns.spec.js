@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 async function load(page,args){
   test.setTimeout(300000);

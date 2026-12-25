@@ -661,11 +661,11 @@ function populateBindings() {
 
       const pieceTitle = document.createElement('div');
       pieceTitle.className = 'text-[#ff00ff] text-[9px] mb-1 flex items-center gap-2';
-      pieceTitle.textContent = 'PIEZAS DEL MODELO';
+      pieceTitle.textContent = say('PIECES OF THE MODEL');
       if (selectedSlot) {
         const hint = document.createElement('span');
         hint.className = 'text-zinc-600 text-[9px]';
-        hint.textContent = '← clic en 3D para asignar';
+        hint.textContent = say('← click in 3D to assign');
         pieceTitle.appendChild(hint);
       }
       pieceSection.appendChild(pieceTitle);
@@ -688,7 +688,7 @@ function populateBindings() {
 
       const slotColorHint = document.createElement('span');
       slotColorHint.className = 'text-zinc-600 text-[8px] flex-1 leading-relaxed';
-      slotColorHint.textContent = 'Aplica color a las piezas asignadas a esta zona.';
+      slotColorHint.textContent = say('Colors the pieces assigned to this slot.');
 
       slotColorRow.appendChild(slotColorLabel);
       slotColorRow.appendChild(slotColorInput);
@@ -698,7 +698,7 @@ function populateBindings() {
       if (allPieces.length === 0) {
         const empty = document.createElement('span');
         empty.className = 'text-zinc-600 text-[9px]';
-        empty.textContent = '(sin piezas detectadas)';
+        empty.textContent = say('(no pieces detected)');
         pieceSection.appendChild(empty);
       } else {
         const pieceWrap = document.createElement('div');
@@ -752,7 +752,7 @@ function populateBindings() {
 
         const bonesTitle = document.createElement('div');
         bonesTitle.className = 'text-[#00ffcc] text-[9px] mb-1';
-        bonesTitle.textContent = 'HUESOS DEL ESQUELETO';
+        bonesTitle.textContent = say('BONES OF THE SKELETON');
         bonesSection.appendChild(bonesTitle);
 
         const boneWrap = document.createElement('div');

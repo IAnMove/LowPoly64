@@ -5,6 +5,7 @@ import { assetExamples } from './game-examples.js';
 import { STYLES } from './object-styles.js';
 import './object-studio.css';
 import { getLang, t } from '../shared/i18n.js';
+import { speakEnglish } from '../shared/english.js';
 import { formatStyleBudgetWarning } from '../viewport/style-budget.js';
 import { parseModelJSON, insertObjectRecipe } from '../viewport/json-import.js';
 import { DEFAULT_PALETTE } from './object-schema.js';
@@ -803,6 +804,7 @@ export function openObjectStudio(options = {}) {
     briefText = brief.value;
     dialog.remove();
   };
+  speakEnglish(dialog);
   document.body.append(dialog);
   dialog.showModal();
   // Detailed assets may take a few seconds to paint on a CPU. Show the

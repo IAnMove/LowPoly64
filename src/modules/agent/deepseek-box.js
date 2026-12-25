@@ -1,6 +1,11 @@
 import { keyDocument } from './key-document.mjs';
 import template from './deepseek-box.html?raw';
 import reader from './direct-json.js?raw';
+import { getLang, onLangChange } from '../shared/i18n.js';
+
+// The buttons in the frame are written there, in both languages.
+const frames = new Set();
+onLangChange(() => frames.forEach(relabel => relabel()));
 
 export function directError(code,target,visual=false) {
   if (visual && ['400','415','422'].includes(String(code)))
@@ -49,7 +54,7 @@ export function mountKeyBox(slot, target, submit, showModels) {
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
   const {port1, port2} = new MessageChannel();
   let active, prepared = false, disposed = false;
-  let state = { type:'state',profile:'set',enabled:false };
+  let state = { type:'state',profile:'set',enabled:false,lang:getLang() };
   const failed = () => {
     if (disposed || prepared) return;
     destroy();
@@ -85,6 +90,11 @@ export function mountKeyBox(slot, target, submit, showModels) {
     frame.src='/__retrovisor_lan/'+target.endpoint.split('/')[2];
   } else frame.srcdoc=keyDocument(template,reader,target,nonce);
   slot.replaceChildren(frame);
+  const relabel = () => {
+    state = {...state,lang:getLang()};
+    if (prepared && !disposed) port1.postMessage(state);
+  };
+  frames.add(relabel);
 
   function cancel() {
     port1.postMessage({type:'cancel'});
@@ -93,6 +103,7 @@ export function mountKeyBox(slot, target, submit, showModels) {
   function destroy() {
     if (disposed) return;
     disposed = true;
+    frames.delete(relabel);
     clearTimeout(timer);
     cancel();
     port1.close();
@@ -105,7 +116,7 @@ export function mountKeyBox(slot, target, submit, showModels) {
       if (!disposed) port1.postMessage({type:'key',key,keeper});
     },
     update(profile,enabled,review,patch) {
-      state = {type:'state',profile,enabled,review,patch};
+      state = {type:'state',profile,enabled,review,patch,lang:getLang()};
       if (prepared && !disposed) port1.postMessage(state);
     },
     request(instructions,brief,signal,selection,view,patch) {

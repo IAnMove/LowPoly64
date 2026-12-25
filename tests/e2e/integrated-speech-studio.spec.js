@@ -8,7 +8,7 @@ test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PA
   args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--mute-audio'] } });
 
 test('native studio reuses the selected character, preserves the scene and exports a recorded performance', async ({ page, context }) => {
-  await bootstrapApp(page, '/', { requireEditorModals: false });
+  await bootstrapApp(page, '/', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
   await page.evaluate(async () => {
     const THREE = await import('/node_modules/three/build/three.module.js');
     const { state } = await import('/src/modules/shared/state.js');
@@ -112,7 +112,7 @@ test('native studio reuses the selected character, preserves the scene and expor
 });
 
 test('closing a pending microphone request stops a late stream and leaves editor shortcuts isolated', async ({ page }) => {
-  await bootstrapApp(page, '/', { requireEditorModals: false });
+  await bootstrapApp(page, '/', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
   await page.locator('#btn-speech-lab').click(); await page.waitForFunction(() => window.__SPEECH_STUDIO__?.ready, null, { timeout: 90000 });
   await page.evaluate(() => {
     const ctx = new AudioContext(), stream = ctx.createMediaStreamDestination().stream;
@@ -130,7 +130,7 @@ test('closing a pending microphone request stops a late stream and leaves editor
 });
 
 test('all mouth modes survive GLB reuse and file audio is captured without a microphone', async ({ page }) => {
-  await bootstrapApp(page, '/?studio=speech', { requireEditorModals: false });
+  await bootstrapApp(page, '/?studio=speech', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
   await page.waitForFunction(() => window.__SPEECH_STUDIO__?.ready, null, { timeout: 90000 });
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => { throw new Error('No microphone should be requested'); }; });
   await page.evaluate(() => window.__SPEECH_STUDIO__.loadDemo(false));

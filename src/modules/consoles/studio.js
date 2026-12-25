@@ -5,6 +5,7 @@ import { requestStudioDesign, studioModel } from '../agent/design-client.js';
 import { modelError, modelLine, openModelSettings } from '../ask/model.js';
 import { prepareConsoleBrief } from './brief.js';
 import { getLang } from '../shared/i18n.js';
+import { speakEnglish } from '../shared/english.js';
 import { disposeCast } from '../character-studio/cast/builder.js';
 import { buildConsole, buildFriend, installConsole } from './build.js';
 import { mountConsole } from './viewer.js';
@@ -14,6 +15,7 @@ export function openConsoleTemplate(id = 'n64', { plan, apply, installed } = {})
   const dialog = document.createElement('dialog');
   dialog.id = 'console-templates';
   dialog.setAttribute('aria-labelledby', 'rv-game-name');
+  speakEnglish(dialog);
   document.body.append(dialog);
   dialog.showModal();
   const close = () => {

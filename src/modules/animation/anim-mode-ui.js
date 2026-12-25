@@ -782,7 +782,7 @@ export function animModeNewClip() {
   const entry = entries.find(item => item.targetName === animEditorState.trackKey)
     || entries.find(item => findAnimationTargetNode(object, item.targetName) !== object);
   const node = entry && findAnimationTargetNode(object, entry.targetName);
-  if (!node) return setAnimEditorStatus('Selecciona un grupo con piezas animables.', 'error');
+  if (!node) return setAnimEditorStatus(say('Select a group with pieces that can be animated.'), 'error');
   stopAnimation();
   restoreGroupLocalPoseSnapshot(object);
   const list = object.userData.animations || [];
@@ -793,7 +793,7 @@ export function animModeNewClip() {
     keyframes: [0, 1, 2].map(time => ({ time, value: node.position.toArray() })),
   }] };
   const clip = compileAnimation(definition, object);
-  if (!clip) return setAnimEditorStatus('No se pudo crear la pista.', 'error');
+  if (!clip) return setAnimEditorStatus(say('The track could not be created.'), 'error');
   const index = upsertLibraryClip(object, definition, clip);
   if (object.userData.nativeGltf) {
     object.userData.animations[index] = { ...definition, tracks: [] };
@@ -806,7 +806,7 @@ export function animModeNewClip() {
   animEditorState.keyframeIndex = 1;
   refreshAnimModeEditor();
   refreshAnimationList();
-  setAnimEditorStatus('Edita la pose central y pulsa SAVE FRAME. La pieza volverá a la pose inicial.', 'success');
+  setAnimEditorStatus(say('Edit the middle pose and press SAVE FRAME. The piece will go back to the first pose.'), 'success');
 }
 
 export function animModeEditorJump(time) {
@@ -995,7 +995,7 @@ export function animModeEditorApply() {
 
   const nextValue = [dom.xInput, dom.yInput, dom.zInput].map(input => input.valueAsNumber);
   if (!nextValue.every(Number.isFinite)) {
-    setAnimEditorStatus('Introduce valores válidos para X, Y y Z.', 'error');
+    setAnimEditorStatus(say('Enter valid values for X, Y and Z.'), 'error');
     return;
   }
   applyPointPositionToCurrentFrame(

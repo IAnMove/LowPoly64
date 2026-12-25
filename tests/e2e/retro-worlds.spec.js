@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { limitSoftwareRendering } from './helpers/scene-rendering.js';
+import { spanish } from './helpers/spanish.js';
+
+test.use(spanish);
 
 const worlds=JSON.parse(readFileSync(new URL('../../src/data/psx/flash-worlds.json',import.meta.url)));
 for(const [id,entry] of Object.entries(worlds)){

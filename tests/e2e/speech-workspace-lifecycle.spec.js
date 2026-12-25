@@ -6,7 +6,7 @@ test.describe.configure({ timeout: 120000 });
 test('the old lab opens the native workspace and a returning user can detect a newly available engine', async ({ page }) => {
   let installed = false;
   await page.route('**/api/speech/rhubarb/status', route => route.fulfill({ json: { ok: true, installed } }));
-  await bootstrapApp(page, '/speech-lab.html', { requireEditorModals: false });
+  await bootstrapApp(page, '/speech-lab.html', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
   await page.waitForFunction(() => window.__SPEECH_STUDIO__?.ready);
   expect(new URL(page.url()).pathname).toBe('/');
   expect(new URL(page.url()).search).toBe('?studio=speech');
@@ -27,7 +27,7 @@ test('the old lab opens the native workspace and a returning user can detect a n
 });
 
 test('leaving while recording preserves the take and cancels an unfinished recording start', async ({ page }) => {
-  await bootstrapApp(page, '/?studio=speech', { requireEditorModals: false });
+  await bootstrapApp(page, '/?studio=speech', { requireEditorModals: false, storage: { 'lowpoly64-lang': 'es' } });
   await page.waitForFunction(() => window.__SPEECH_STUDIO__?.ready);
   await page.evaluate(() => window.__SPEECH_STUDIO__.loadDemo(false));
   await page.locator('#speech-record').click();

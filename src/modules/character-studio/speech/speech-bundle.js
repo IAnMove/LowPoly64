@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { getLang } from '../../shared/i18n.js';
 import { speechTrackToJSON } from './speech-core.js';
 
 export function mediaExtension(blob, fallback = 'webm') {
@@ -28,7 +29,7 @@ export async function createSpeechBundle({ model, track, audio, video, character
   if (video) zip.file(videoName, await video.arrayBuffer());
   if (background) zip.file('background.' + (background.type.includes('png') ? 'png' : background.type.includes('webp') ? 'webp' : 'jpg'), await background.arrayBuffer());
   if (recipe) zip.file('character.recipe.json', JSON.stringify(recipe, null, 2));
-  zip.file('LEEME.txt', `PERSONAJE CON VOZ · RETROVISOR
+  if (getLang() === 'es') zip.file('LEEME.txt', `PERSONAJE CON VOZ · RETROVISOR
 
 model.glb contiene el personaje, su rig y la animación de boca llamada speech.
 La voz NO está dentro del GLB: está en ${audioName || '(esta exportación no incluye audio)'}.
@@ -51,6 +52,30 @@ el editor si también necesitas editar su decorado.
 El formato del ZIP es público (manifest.json, versión 1). Todavía no hay un
 importador verificado para Hocuspocus. Su integración requiere adaptar ese
 programa a estos archivos; no basta con renombrar el ZIP.
+`);
+  else zip.file('README.txt', `CHARACTER WITH VOICE · RETROVISOR
+
+model.glb holds the character, its rig and the mouth animation, called speech.
+The voice is NOT inside the GLB: it is in ${audioName || '(this export has no audio)'}.
+speech.track.json holds the mouth motion with times in seconds.
+${videoName ? videoName + ' is the finished video, ready to play.' : 'This export has no video recording.'}
+
+In Retrovisor: import model.glb into the editor and choose the speech animation.
+To check it or use another voice: select that character, open Speech and voice,
+load the audio and then speech.track.json. Adjust the framing and record again.
+
+In a 3D engine: load model.glb, play speech once and start the voice at the same
+moment. Use the clock of the audio to keep both in sync.
+The model does not listen to the microphone by itself: that needs a controller
+in the target application. SVG mouths are exported as textured planes.
+
+The video keeps the background and the objects of the scene as they were seen
+while recording. model.glb holds only the character; save the whole scene from
+the editor if you also need to edit its set.
+
+The format of the ZIP is public (manifest.json, version 1). There is no tested
+importer for Hocuspocus yet. Using it there means adapting that program to these
+files; renaming the ZIP is not enough.
 `);
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } });
 }

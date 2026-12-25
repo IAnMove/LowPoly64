@@ -1,6 +1,7 @@
 import { previewFocus, sameOutline, sketchBounds } from './sketch-previews.js';
 import { rankDrafts } from './draft-rank.js';
 import { keyHint, resemblesSecret } from './direct-target.js';
+import { numberLocale } from '../shared/english.js';
 
 export const sketchControls = `
   <div class="ai-process" hidden>
@@ -41,7 +42,7 @@ export const sketchControls = `
     </section>
   </div>`;
 
-const format=n=>n.toLocaleString('es-ES',{useGrouping:'always'});
+const format=n=>n.toLocaleString(numberLocale(),{useGrouping:'always'});
 function notes({check,plan,features,similar,intended,size}){
   const summary=[];
   if(similar)summary.push('Contorno casi idéntico a '+similar+' en las cuatro vistas');

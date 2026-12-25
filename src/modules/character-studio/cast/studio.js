@@ -1,5 +1,6 @@
 import './studio.css';
 import { getLang } from '../../shared/i18n.js';
+import { speakEnglish } from '../../shared/english.js';
 import { state } from '../../shared/state.js';
 import { pushAction } from '../../shared/undo.js';
 import { emit } from '../../../event-bus.js';
@@ -427,6 +428,7 @@ export function openCastStudio(options = {}) {
     closeStudio();
   });
   dialog.addEventListener('close', closeStudio, { once: true });
+  speakEnglish(dialog);
   document.body.append(dialog);
   dialog.showModal();
   try {

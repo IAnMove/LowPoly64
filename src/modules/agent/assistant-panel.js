@@ -3,6 +3,7 @@ import { normalizeOllamaEndpoint } from './ollama-endpoint.js';
 import { localAgentEnabled } from './agent-origin.js';
 import { CONFIG_URL, askForPairing, companionConfig, companionHeaders } from './companion-link.js';
 import { mountFlashWorkspace } from './flash-workspace.js';
+import { inEnglish } from '../shared/english.js';
 
 const OLLAMA_SETTINGS = 'retrovisor.agent.ollama.v1';
 
@@ -32,7 +33,7 @@ function injectStyles() {
     '.rv-agent-actions{border-top:1px solid #3f3f46;border-bottom:0;align-items:flex-end}.rv-agent-input{flex:1;resize:none;min-height:52px}.rv-agent-send{background:#ffcc00!important;color:#000!important}.rv-agent-artifact{padding:7px 8px;background:#0f172a;border:1px solid #2563eb}.rv-agent-artifact a{color:#93c5fd}.rv-agent-artifact img{display:block;max-width:100%;max-height:160px;margin-top:5px}',
     '.rv-agent-panel{font:13px/1.48 system-ui,sans-serif;background:#15171e;color:#f5f6fa}.rv-agent-header{padding:10px 12px;background:#1e2029;gap:10px}.rv-agent-header strong{font-size:14px;letter-spacing:.4px}.rv-agent-header button{background:#333641;padding:6px 9px}.rv-agent-header .rv-agent-status{font:10px monospace}.rv-agent-header .rv-agent-close{font:18px/1 system-ui;padding:4px 8px}',
     '.rv-agent-config{padding:12px;gap:8px;grid-template-columns:minmax(0,1fr) 96px;background:#1e2029}.rv-agent-config label{font-size:12px}.rv-agent-config button{font:600 11px system-ui}.rv-agent-config input,.rv-agent-config select{font:13px system-ui;padding:7px 8px;border-color:#424655;background:#111319}.rv-agent-config button.rv-agent-reset{font-size:12px}.rv-agent-note,.rv-agent-capabilities{font-size:12px;color:#c2c6d2}.rv-agent-capabilities{font-family:monospace}.rv-agent-create{margin:12px 12px 0;padding:11px;font:700 14px system-ui}',
-    '.rv-agent-messages{padding:12px;gap:10px}.rv-agent-assistant:empty:before{content:"Generando…";color:#c2c6d2}.rv-agent-user{align-self:flex-end;max-width:92%;background:#252f47}.rv-agent-tool{font-size:12px}.rv-agent-log summary{cursor:pointer;font-size:12px;color:#c2c6d2}.rv-agent-log .rv-agent-tool{font-family:monospace;font-size:11px}.rv-agent-input{font:14px/1.4 system-ui;background:#101117;padding:10px;min-height:66px}.rv-agent-actions{display:grid;grid-template-columns:auto 1fr auto;padding:12px}.rv-agent-input{grid-column:1/-1;width:100%;box-sizing:border-box}.rv-agent-actions button{font:600 12px system-ui;padding:8px 14px}.rv-agent-actions button:disabled{opacity:.45}.rv-agent-actions button:nth-child(3){justify-self:start}.rv-agent-intro{padding:8px 4px;color:#b8bfce;line-height:1.6}.rv-agent-intro b{display:block;color:#f4f4f5;font-size:14px;margin-bottom:4px}.rv-agent-intro button{background:#242732;color:#e9eefb;text-align:left;padding:7px 10px;font:13px system-ui;border:1px solid #404452;margin:8px 6px 0 0;cursor:pointer}.rv-agent-intro button:hover{border-color:#ffcc00}.rv-agent-panel button:focus-visible{outline:2px solid #ffcc00;outline-offset:1px}',
+    '.rv-agent-messages{padding:12px;gap:10px}.rv-agent-assistant:empty:before{content:"Generando…";color:#c2c6d2}html[lang=en] .rv-agent-assistant:empty:before{content:"Working…"}.rv-agent-user{align-self:flex-end;max-width:92%;background:#252f47}.rv-agent-tool{font-size:12px}.rv-agent-log summary{cursor:pointer;font-size:12px;color:#c2c6d2}.rv-agent-log .rv-agent-tool{font-family:monospace;font-size:11px}.rv-agent-input{font:14px/1.4 system-ui;background:#101117;padding:10px;min-height:66px}.rv-agent-actions{display:grid;grid-template-columns:auto 1fr auto;padding:12px}.rv-agent-input{grid-column:1/-1;width:100%;box-sizing:border-box}.rv-agent-actions button{font:600 12px system-ui;padding:8px 14px}.rv-agent-actions button:disabled{opacity:.45}.rv-agent-actions button:nth-child(3){justify-self:start}.rv-agent-intro{padding:8px 4px;color:#b8bfce;line-height:1.6}.rv-agent-intro b{display:block;color:#f4f4f5;font-size:14px;margin-bottom:4px}.rv-agent-intro button{background:#242732;color:#e9eefb;text-align:left;padding:7px 10px;font:13px system-ui;border:1px solid #404452;margin:8px 6px 0 0;cursor:pointer}.rv-agent-intro button:hover{border-color:#ffcc00}.rv-agent-panel button:focus-visible{outline:2px solid #ffcc00;outline-offset:1px}',
   ].join('');
   document.head.appendChild(style);
 }
@@ -163,7 +164,7 @@ export function initAssistantPanel(options = {}) {
     intro.append(element('div'));
     for (const prompt of ['¿Qué hay en la escena?', 'Revisa la escena y corrige el contacto con el suelo y la luz. Conserva el encuadre.', 'Revisa la selección antes de exportar.']) {
       const example = element('button', '', prompt);
-      example.onclick = () => { input.value = prompt; input.focus(); };
+      example.onclick = () => { input.value = inEnglish(prompt); input.focus(); };
       intro.append(example);
     }
   };
