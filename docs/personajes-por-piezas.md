@@ -50,6 +50,8 @@ La lectura admite sinónimos, plurales, erratas y texto alrededor. La ventana av
 - `brazos.lleva` es lo que tiene en las manos. `manos: 2` lo agarra con las dos, `sujeta` dice cómo (levanta, apunta, hombro o muestra) y `hace` qué hace con ello (golpea, toca, bebe, remueve, barre, agita, lee u ofrece). Esa acción se graba como una animación más, `Use`.
 - `monta` es lo que lleva debajo: escoba, silla, taburete, alfombra, tabla o nube, o una pieza libre con su `asiento`, su `manillar` y su `estribo`. El programa lo sienta, dobla las piernas y pone las manos en el manillar.
 - `cuerpo.postura: "sentado"` lo sienta en el suelo.
+- Una pieza libre con `"en":"delante"` se pone en el suelo, delante, a la altura de las manos: una batería, un piano, un caldero, un yunque. Si el personaje va montado, es un pasajero o una carga y va detrás de él.
+- `lleva` puede ser una lista con una cosa por mano, para quien tiene más de dos.
 - `asa` es el punto por donde la mano agarra una pieza libre.
 
 En `engine/agarre.js` están las cuentas de manos, asientos y acciones. No hay un molde por objeto: salen de la forma de cada pieza.

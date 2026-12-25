@@ -6,8 +6,8 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
-- **Characters use things**: they ride a broom, a motorbike or a horse, sit on a chair or on the floor, hold with one or two hands, and sweep, play, read or strike. That action is one more clip, `Use`. Two characters can carry one thing between them.
-- **Fine detail in asked objects**: grids of keys, buttons or windows in one stroke, and small parts that the model buried in the body come out to its surface.
+- **Characters use things**: they ride a broom, a motorbike or a horse, sit on a chair or on the floor, hold with one or two hands, and sweep, play, read or strike. That action is one more clip, `Use`. Two characters can carry one thing between them. Big things such as drums, a piano, a cauldron or an anvil stand in front, within reach.
+- **Fine detail in asked objects**: grids of keys, buttons or windows in one stroke, and small parts that the model buried in the body come out to its surface. Roofs that open upwards, copies left in the air and masses that float over a gap go to their place.
 - Rings of free parts (wheels, handles, rims) have the size that the plan gives.
 - **One AI setup for the whole editor**: the address, the model and the key are set once in **Set up API key**, and puppets, characters, objects, the cast, scenes, the AI panel and textures all use them. The key is kept unencrypted in the browser so that it is not asked for again. A box turns that off and a button deletes it. This replaces the key that each window asked for, and the separate Ollama section in the texture settings: a local server is now one more choice of the same dialog.
 - **Guide** at `/help`, in Spanish and English: a step-by-step tutorial, every studio with pictures, exports, Blender, shortcuts and fixes for common problems. The ask box and **Voice and export** link to it. The formats and model prompts that used to be there are now at `/reference`.
