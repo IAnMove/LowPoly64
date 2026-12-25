@@ -31,7 +31,7 @@ export async function exportar(m, op) {
   const B = [...bocas.values()], A = [...blandos.values()], I = [...soplos.keys()], mira = objs.filter(o => o.userData.mira?.isVector2), abre = mallas.filter(o => o.userData.abre && 'value' in o.userData.abre), viento = mallas.find(o => o.userData.u?.uViento)?.userData.u.uViento || { value: V() };
 
   // 1. Actuar y grabar.
-  const manos = brazos(m), vistos = new Set(), tomas = [], ciclo = 2 * Math.PI / (m.f.compas || 6.2), guion = CLIPS.filter(c => (!op.clips || op.clips.includes(c.nombre)) && !(c.pies === 'andar' && !('accion' in m))).map(c => c.pies && 'accion' in m ? { ...c, mueve: null, dur: c.pies === 'andar' ? ciclo * 2 : ciclo * 4 / 1.15 } : c); if (!guion.some(c => c.nombre === 'Idle')) guion.unshift(CLIPS[0]);
+  const manos = brazos(m), vistos = new Set(), tomas = [], ciclo = 2 * Math.PI / (m.f.compas || 6.2), guion = CLIPS.filter(c => (!op.clips || op.clips.includes(c.nombre)) && !(c.pies === 'andar' && !('accion' in m)) && !(c.usa && !m.f.usa)).map(c => c.pies && 'accion' in m ? { ...c, mueve: null, dur: c.pies === 'andar' ? ciclo * 2 : ciclo * 4 / 1.15 } : c.usa ? { ...c, dur: m.f.usa } : c); if (!guion.some(c => c.nombre === 'Idle')) guion.unshift(CLIPS[0]);
   for (const q of op.sonidos || []) guion.push({ nombre: q.nombre, dur: q.boca.length / FPS, sobre: q.boca });
   Math.random = dado(m.f.semilla ?? 77);
   try {
@@ -42,6 +42,7 @@ export async function exportar(m, op) {
   function actuar(c, t0) {
     const S = c.dice && op.silabas(c.dice === 'frase' ? m.f.frase || 'Hola.' : c.dice, (m.f.voz?.ritmo ?? .16) * (c.ritmo ?? 1)), dur = c.dur ?? S.total + .5, n = Math.round(dur * FPS), extra = c.bucle ? 18 : 0, F = [];
     const base = (m.cabezas || []).map(k => ({ c: k.c, agacha: k.c.agacha ?? 0, vuelve: k.c.vuelve ?? 0, ladeo: k.c.ladeo ?? 0 })), repo = manos.map(j => [...j.d.reposo]); let t = t0; m.habla = S || c.sobre ? 1 : 0; const pies = 'accion' in m && c.pies; if (pies) { m.accion = c.pies; m.marcha = 0; for (let i = 0; i < 90; i++) m.paso(1 / 60, t += 1 / 60); } m.bocaMano = m.ojosMano = null;
+    if ('usa' in m) { m.usa = c.usa ? 1 : 0; if (c.usa) m.usando = 1; }
     if (m.hacer && c.gesto && c.bucle) { m.hacer(c.gesto, 1e9); } if (c.bucle) for (let i = -24; i < 0; i++) cuadro(i / FPS, false); else descansa(); const propioG = m.hacer && c.gesto; if (propioG && !c.bucle) m.hacer(c.gesto, dur);
     for (let i = 0; i < n + extra; i++) cuadro(i / FPS, true);
     function cuadro(x, graba) {
@@ -51,13 +52,13 @@ export async function exportar(m, op) {
       else { m.silaba(0); m.bocaMano = k.boca !== null && k.boca > .01 ? k.boca : null; }
       m.ojosMano = k.ojos; m.mirar.set(k.mira?.[0] ?? 0, (m.f.alturaMira ?? (m.hacer ? 1 : .7)) + (k.mira?.[1] ?? 0), 9);
       base.forEach(b => { b.c.agacha = b.agacha + k.cabeceo; b.c.vuelve = b.vuelve + k.giro; b.c.ladeo = b.ladeo + k.ladeo; });
-      manos.forEach((j, i) => { const p = j.l > 0 ? k.izq : k.der, r = j.d.reposo, q = repo[i]; if (p && !j.fija) { r[0] = j.h[0] + p[0]; r[1] = j.h[1] + p[1]; r[2] = j.h[2] + p[2]; } else { r[0] = q[0]; r[1] = q[1]; r[2] = q[2]; } });
+      manos.forEach((j, i) => { const p = j.l > 0 ? k.izq : k.der, r = j.d.reposo, q = repo[i]; if (p && (!j.fija || j.suelta && c.suelta)) { r[0] = j.h[0] + p[0]; r[1] = j.h[1] + p[1]; r[2] = j.h[2] + p[2]; } else { r[0] = q[0]; r[1] = q[1]; r[2] = q[2]; } });
       for (let h = 0; h < 2; h++) { t += 1 / 60; m.paso(1 / 60, t); m.f.tic?.(m, t); }
       if (!m.cabezas && m.cuello && (k.cabeceo || k.giro || k.ladeo)) { const e = m.cuello.rotation; e.set(e.x + k.cabeceo, e.y + k.giro, e.z + k.ladeo, 'YXZ'); }
       if (graba) F.push(foto());
     }
     function descansa() { m.silaba(0); for (let i = 0; i < 30; i++) m.paso(1 / 60, t += 1 / 60); }
-    base.forEach(b => Object.assign(b.c, { agacha: b.agacha, vuelve: b.vuelve, ladeo: b.ladeo })); manos.forEach((j, i) => repo[i].forEach((v, k) => { j.d.reposo[k] = v; })); m.habla = 0; m.bocaMano = m.ojosMano = null; m.silaba(0); m.hacer?.(null); if (pies) m.accion = 'quieto';
+    base.forEach(b => Object.assign(b.c, { agacha: b.agacha, vuelve: b.vuelve, ladeo: b.ladeo })); manos.forEach((j, i) => repo[i].forEach((v, k) => { j.d.reposo[k] = v; })); m.habla = 0; m.bocaMano = m.ojosMano = null; m.silaba(0); m.hacer?.(null); if (pies) m.accion = 'quieto'; if (c.usa) m.usa = m.usando = 0;
     // El principio de un bucle se funde con lo que venía después del final.
     if (c.bucle) for (let i = 0; i < extra; i++) mezcla(F[i], F[n + i], 1 - (i / extra));
     F.length = n; if (c.bucle) F.push(F[0]);
@@ -235,7 +236,7 @@ export async function exportar(m, op) {
 // Los brazos de cada estilo, con el mismo trato. Cada uno recibe su propia pose de descanso para poder moverlos por separado.
 function brazos(m) {
   return [...(m.brazos || []).map(j => { j.b = { ...j.b, reposo: [...j.b.reposo] }; return { l: j.lado, d: j.b, uB: j.uB, mano: j.mano, h: [j.b.x, j.b.y, j.b.z ?? 0] }; }), ...(m.miembros || []).map(j => { if (j.rep) j.rep = [...j.rep]; else j.q = { ...j.q, reposo: [...j.q.reposo] }; const pata = !!(j.q.apoya || j.q.pierna || j.q.pata), cola = !!(j.q.cola || j.q.menea);
-    return { l: j.l, d: j.rep ? { reposo: j.rep } : j.q, uB: j.uB, mano: j.mano, h: j.q.nace, fija: pata || cola || !!j.lleva, tipo: pata ? 'Leg' : cola ? 'Tail' : 'Arm' }; })];
+    return { l: j.l, d: j.rep ? { reposo: j.rep } : j.q, uB: j.uB, mano: j.mano, h: j.q.nace, fija: pata || cola || !!j.lleva || !!j.q?.firme, suelta: !!j.q?.suelta, tipo: pata ? 'Leg' : cola ? 'Tail' : 'Arm' }; })];
 }
 const local = (f, i) => { const T = f.T, o = i * 10, e = f.oc?.has(i) ? .001 : 1; return new THREE.Matrix4().compose(V(T[o], T[o + 1], T[o + 2]), new THREE.Quaternion(T[o + 3], T[o + 4], T[o + 5], T[o + 6]), V(T[o + 7] * e, T[o + 8] * e, T[o + 9] * e)); };
 // Marco de un miembro blando en el punto t de su curva (la misma cuenta que hace el sombreado).

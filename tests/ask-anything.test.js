@@ -3,6 +3,8 @@ import test from 'node:test';
 import { Box3, Vector3 } from 'three';
 import { design } from '../src/modules/ask/design.js';
 import { partsGuide, readParts } from '../src/modules/ask/parts.js';
+import { surfaceDetails } from '../src/modules/ask/surface.js';
+import { carrying } from '../src/modules/ask/carry.js';
 import { inItsLanguage, styleFor } from '../src/modules/ask/words.js';
 import { inEnglish } from '../src/modules/ask/english.js';
 import { directTarget } from '../src/modules/agent/direct-target.js';
@@ -189,4 +191,35 @@ test('a protagonist leaves the wall that crosses its place', () => {
   const box = (...n) => new Box3(new Vector3(...n.slice(0, 3)), new Vector3(...n.slice(3))), half = new Vector3(1, 1.5, 1), front = new Vector3(0, 0, 1);
   assert.deepEqual(comeForward({ x: 0, z: 0 }, half, [box(-4, 0, -3, 4, 4, -2), box(-0.5, 0, 0.8, 0.5, 0.6, 1.2)], front), { x: 0, z: 0 });
   assert.ok(comeForward({ x: 0, z: 0 }, half, [box(-4, 0, 1, 4, 4, 2)], front).z >= 2.8);
+});
+
+test('what several characters carry is one object, apart from their own plans', () => {
+  const chest = { kind: 'object', name: 'Cofre', brief: 'Un cofre', shared: true, count: 2 };
+  const parts = readParts({ parts: [{ kind: 'character', name: 'Pirata', brief: 'Un pirata', count: 2 }, chest] }, 'Dos piratas con un cofre');
+  assert.deepEqual(parts.map(({ name, count, shared, carries }) => [name, count, shared, carries]), [['Pirata', 2, undefined, 'Cofre'], ['Cofre', 1, true, undefined]]);
+  // One pair of hands carries it alone.
+  const [, alone] = readParts({ parts: [{ kind: 'character', brief: 'Un pirata' }, chest] }, 'Un pirata con un cofre');
+  assert.ok(!alone.shared && alone.count === 2);
+  const plan = carrying({ nombre: 'A', brazos: { cuantos: 4, mano: 'garra', lleva: 'espada' } });
+  assert.deepEqual(plan.brazos, [{ cuantos: 4, mano: 'garra', carga: true }]);
+  assert.equal(carrying({ nombre: 'B' }).brazos[0].cuantos, 2);
+});
+
+test('a grid makes columns and rows around its place, on a slope too', async () => {
+  const draw = rest => ({ name: 'Teclado', palette: { a: '#336E79', b: '#F9BE50' }, draw: ['base a box 0,10,0 100,20,60', 'key b box 0,21,0 6,4,6 | grid ' + rest] });
+  const pattern = async rest => (await design('object', 'Un teclado', '', replies(draw(rest)))).design.parts.find(part => part.name === 'key').repeat;
+  assert.deepEqual(await pattern('9,4 9,0,0 0,1,-9'), { count: 9, rows: 4, step: [0.09, 0, 0], rowStep: [0, 0.01, -0.09], centered: true });
+  assert.deepEqual(await pattern('6,1 9,0,0 0,0,0'), { count: 6, step: [0.09, 0, 0], centered: true });
+  assert.deepEqual(await pattern('1,3 9,0,0 0,0,9'), { count: 3, step: [0, 0, 0.09], centered: true });
+});
+
+test('keys left inside the machine come out, each row to its own height, and the rest stays', () => {
+  const draw = ['body a box 0,20,0 100,40,60', 'bed b box 0,32,20 90,10,40 20,0,0', 'key c cyl 0,30,12 6,4,6 | grid 9,3 9,0,0 0,2,-8', 'dial c cyl 0,20,28 10,3,10 90,0,0', 'roof b box 0,37,0 90,5,50', 'lamp c ball 0,60,0 8,8,8'];
+  const result = surfaceDetails(draw), keys = result.filter(row => row.startsWith('key'));
+  assert.deepEqual([draw[0], draw[1], draw[4], draw[5]].filter(row => !result.includes(row)), []);
+  assert.ok(keys.length >= 1 && keys.every(row => +row.split(/[\s,]+/)[4] > 38), keys.join());
+  assert.match(result.find(row => row.startsWith('dial')), /^dial c cyl 0,20,3[01](\.\d)? /);
+  assert.deepEqual(surfaceDetails(['rim l ring 0,32,0 108,10,100', 'hoop l ring 0,60,0 40,40,4']), ['rim l ring 0,32,0 108,100,10 90,0,0', 'hoop l ring 0,60,0 40,40,4']);
+  // The examples keep every stroke that is not a pattern, feet included.
+  for (const { draw } of objectExamples) assert.deepEqual(draw.filter(row => !/\| *(grid|row)/.test(row) && !surfaceDetails(draw).includes(row)), []);
 });

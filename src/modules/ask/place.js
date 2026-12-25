@@ -79,7 +79,7 @@ export function comeForward(spot, half, obstacles, toCamera) {
   return { x: spot.x, z: spot.z };
 }
 
-function around(others, height) {
+export function around(others, height) {
   const obstacles = [];
   for (const other of others) {
     other.updateWorldMatrix(true, true);

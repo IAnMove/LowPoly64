@@ -234,3 +234,34 @@ test('a character that arrives as little more than a name is asked for again', a
   expect(requests[1].postData()).toContain('in Spanish');
   expect(app.errors).toEqual([]);
 });
+
+test('two characters carry one thing between their hands', async ({ page }) => {
+  test.setTimeout(240000);
+  const app = await open(page), { panel, replies, requests, idea, go, status } = app;
+  await connect(app);
+  const chest = { name: 'Cofre', palette: { w: '#7A4A24 wood', m: '#C9A04E metal' }, draw: ['box w box 0,25,0 120,50,60', 'lid w box 0,58,0 124,18,64', 'band m box 0,30,0 8,66,66 | row 1,0,0,0', 'lock m box 0,46,33 14,16,4'] };
+  replies.push({ parts: [{ kind: 'character', name: 'Pirata', brief: 'Un pirata', size: 1.7, count: 2 }, { kind: 'object', name: 'Cofre', brief: 'Un cofre del tesoro', size: 1.2, shared: true }] },
+    { ...EXAMPLES.find(p => p.nombre === 'Leo'), altura: 1.7 }, chest);
+  await idea.fill('Dos piratas llevando un cofre');
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 200000 });
+  await expect(panel.locator('[data-steps] li[data-state=done]')).toHaveCount(2);
+  expect(requests[1].postDataJSON().messages[1].content).toContain('"Cofre"');
+  const scene = await page.evaluate(() => {
+    const [a, b, chest] = window.__LOWPOLY64_STATE__.userObjects.children, V = a.position.constructor;
+    const hands = [a, b].map(group => { const at = []; group.updateMatrixWorld(true); group.traverse(n => { if (/^(Left|Right)Hand$/.test(n.name)) at.push(n.getWorldPosition(new V())); }); return at[0].add(at[1]).divideScalar(2).toArray(); });
+    let low = Infinity, high = -Infinity;
+    chest.updateMatrixWorld(true);
+    chest.traverse(n => { if (n.isMesh) { n.geometry.computeBoundingBox(); const box = n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld); low = Math.min(low, box.min.y); high = Math.max(high, box.max.y); } });
+    return { hands, low, high, chest: chest.position.toArray(), feet: [a.position.y, b.position.y], apart: a.position.distanceTo(b.position) };
+  });
+  expect(scene.apart).toBeGreaterThan(1.2);
+  expect(scene.low).toBeGreaterThan(0.1);
+  for (const [x, y, z] of scene.hands) {
+    expect(y).toBeGreaterThan(scene.low);
+    expect(y).toBeLessThan(scene.high);
+    expect(Math.hypot(x - scene.chest[0], z - scene.chest[2])).toBeLessThan(0.85);
+  }
+  if (process.env.SHOT) await page.evaluate(() => document.querySelector('#ask-panel').close()).then(() => page.waitForTimeout(1500)).then(() => page.screenshot({ path: process.env.SHOT }));
+  expect(app.errors).toEqual([]);
+});

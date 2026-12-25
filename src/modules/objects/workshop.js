@@ -394,9 +394,10 @@ function modify(part, { op, args }, context) {
     step['xyz'.indexOf(b)] = spacing;
     part.repeat = { count, step, centered:true };
   } else if (op === 'repeat') {
-    arity(op, args, 4);
-    const [count, ...step] = values(args);
-    part.repeat = { count, step };
+    arity(op, args, 4, 8);
+    const [count, x, y, z, rows, ...rowStep] = values(args), step = [x, y, z];
+    // With a second count and step, columns and rows are centred on the part.
+    part.repeat = rows > 1 ? { count, rows, step, rowStep, centered:true } : rows ? { count, step, centered:true } : { count, step };
   } else if (op === 'radial') {
     arity(op, args, 1, 2, 3);
     part.radial = { count: values([a])[0], axis: b || 'z', ...(c ? { pivot: c } : {}) };

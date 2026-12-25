@@ -9,6 +9,7 @@ import { askModel } from './model.js';
 import { bounds, resize, settle } from './place.js';
 import { inItsLanguage } from './words.js';
 import { buildScene } from './scene.js';
+import { carrying } from './carry.js';
 
 // The characters made of pieces arrive with their own folder. Without it a
 // character is drawn from scratch, like an object.
@@ -52,7 +53,7 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
   const built = [], tools = part.kind === 'character' && await characterTools();
   let make, size = together ? part.size : undefined;
   if (tools) {
-    const look = await tools.openStyle(tools.styleOf(style)), question = look.prompt(part.brief);
+    const look = await tools.openStyle(tools.styleOf(style)), free = !look.puppet && part.carries, question = look.prompt(part.brief + (free ? `\n\nIt carries "${part.carries}" together with others. That is made apart: do not model it and leave the hands empty.` : ''));
     const read = async why => {
       const card = look.read((await ask(question, why)).value);
       if (!look.puppet && !hasBody(card.plan)) throw Object.assign(Error('La ficha del personaje ha llegado casi vacía.'), { code: 'bare' });
@@ -66,7 +67,7 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
       if (error.code === 'invalid') count(error.usage);
       answer = await read('fix');
     }
-    const { plan } = answer;
+    const plan = free ? carrying(answer.plan) : answer.plan;
     // A character that brings its own height keeps it, unless it was asked much bigger.
     if (Number(plan.altura) > 0 && !(size > plan.altura * 2)) size = undefined;
     make = () => tools.addCharacter(plan, { style, position: [0, 0, 0], onProgress: text => say('build', text) });

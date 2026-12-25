@@ -19,6 +19,10 @@ Los objetos se dibujan [desde cero](dibujo-libre.md), sin plantillas. En una esc
 
 Las instrucciones que recibe el modelo están en `object-guide.js` y `scene-guide.js`. Primero escribe las medidas (`plan`) y después dibuja con sólidos sencillos. Cada guía lleva un ejemplo que también se comprueba en las pruebas. `mend.js` arregla los despistes habituales de los modelos pequeños, como un nombre repetido con número o un contorno que se cruza.
 
+Si dos personajes llevan la misma cosa (dos piratas con un cofre), esa cosa se dibuja una vez como objeto. `carry.js` coloca los brazos de cada uno y `share.js` los pone a los lados y sube el objeto hasta sus manos.
+
+El detalle fino, como las teclas o los botones, se pide con `row`, `grid` y `orbit`. `surface.js` saca a la superficie los que el modelo deja hundidos dentro del cuerpo y tumba los aros que son un borde.
+
 Una escena sustituye a la abierta. Los personajes y los objetos se añaden a lo que haya. Todo se deshace con **Ctrl+Z**.
 
 ## La clave

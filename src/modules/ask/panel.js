@@ -8,6 +8,7 @@ import { askModel, modelError, modelLine, modelReady, openModelSettings } from '
 import { approach } from './place.js';
 import { styleFor } from './words.js';
 import { partsGuide, readParts } from './parts.js';
+import { share } from './share.js';
 
 const LOOKS = [['psx', 'PS1'], ['n64', 'Nintendo 64'], ['dreamcast', 'Dreamcast'], ['ps2', 'PS2'], ['ps2plus', 'PS2+'], ['ps3', 'PS3']];
 
@@ -127,9 +128,11 @@ function create() {
         steps.append(row);
         return row;
       });
-      const newcomers = [], spots = [], scenic = parts[0].kind === 'scene';
+      const newcomers = [], spots = [], carriers = [];
+      let thing;
+      const scenic = parts[0].kind === 'scene';
       const cast = [];
-      for (const part of parts) if (part.kind !== 'scene') {
+      for (const part of parts) if (part.kind !== 'scene' && !part.shared) {
         part.first = cast.length;
         for (let n = 0; n < part.count; n++) cast.push({ name: part.name, size: part.size });
       }
@@ -140,6 +143,8 @@ function create() {
         try {
           const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles), wish, look: find('[data-look]').value, signal, say, count, together, cast, spots });
           if (part.kind !== 'scene') newcomers.push(...built);
+          if (part.shared) [thing] = built;
+          if (part.carries) carriers.push(...built);
           rows[i].dataset.state = 'done';
           made++;
           speaker = built.findLast(group => group?.userData.character) ?? speaker;
@@ -151,6 +156,7 @@ function create() {
           last = modelError(error);
         }
       }
+      if (thing && carriers.length > 1) share(thing, carriers, spots);
       if (scenic && newcomers.length) approach(newcomers);
       status.textContent = failed
         ? lang('Creado en parte. No se ha podido montar lo marcado con ✕: ', 'Partly created. What has a ✕ could not be built: ') + last

@@ -73,3 +73,36 @@ test('the instructions fit in one request and hold no key', () => {
   assert.ok(instructions.length < 12000);
   assert.equal(resemblesSecret(instructions), false);
 });
+
+test('hands close on what they hold, one or two of them, and know how to use it', () => {
+  const built = arms => armar({ ...child, brazos: { cuantos: 2, ...arms } }, 'dibujo'), hands = f => f.miembros.filter(m => !m.pata && !m.cola);
+  const one = built({ lleva: 'espada' });
+  assert.deepEqual(hands(one).map(m => [!!m.lleva, m.usa]), [[true, 'golpea'], [false, undefined]]);
+  assert.equal(one.usa, 3);
+  assert.equal(armar(child, 'dibujo').usa, 0);
+  // A broom, a guitar and whatever the plan says take both.
+  for (const arms of [{ lleva: 'escoba' }, { lleva: 'guitarra' }, { lleva: 'lanza', manos: 2 }, { lleva: 'libro', manos: 2 }]) {
+    const both = hands(built(arms));
+    assert.ok(both.every(m => m.firme), arms.lleva);
+    assert.ok(Math.abs(both[0].reposo[0] - both[1].reposo[0]) + Math.abs(both[0].reposo[1] - both[1].reposo[1]) > 0.1, arms.lleva);
+  }
+  // A basket hangs from its handle, wherever the model put it.
+  const basket = { asa: [0, 0.4, 0], formas: [{ t: 'copa', p: [0, -0.6, 0], r: [0.5, 0.7], alto: 0.7 }, { t: 'anillo', p: [0, -0.2, 0], R: 0.6, r: 0.06, eje: 'z' }] };
+  const { formas } = hands(built({ lleva: basket }))[0].lleva;
+  assert.ok(formas[0].M.o[1] < -0.05);
+  finite(one.miembros.map(m => [m.nace, m.reposo, m.largo]));
+});
+
+test('whoever rides sits on it, with a leg on each side or both in front', () => {
+  const bike = { que: 'moto', mide: 1.1, asiento: [0, 0.15, -0.2], manillar: [0.35, 0.5, 0.35], formas: [{ t: 'caja', p: [0, 0, 0], r: [0.12, 0.14, 0.7] }, { t: 'hueso', a: [-0.4, 0.5, 0.35], b: [0.4, 0.5, 0.35], r: [0.03, 0.03] }] };
+  for (const { id } of CHARACTER_STYLES.filter(s => !s.puppet)) for (const monta of ['escoba', 'silla', 'taburete', 'alfombra', 'tabla', 'nube', bike]) for (const legs of [0, 1, 2, 5]) {
+    const f = armar({ ...withCount(child, 'legs', legs), monta }, id);
+    assert.deepEqual(f.avisos, []);
+    finite([f.fijas.map(q => q.formas.map(s => s.M)), f.miembros.map(m => [m.nace, m.reposo, m.codo, m.largo]), f.suelo]);
+    assert.ok(f.miembros.every(m => m.reposo[1] > 0), id + ' ' + (monta.que ?? monta));
+  }
+  const legsOf = monta => armar({ ...child, monta }, 'dibujo').miembros.find(m => m.pierna), broom = legsOf('escoba'), chair = legsOf('silla');
+  assert.ok(chair.reposo[2] - chair.nace[2] > broom.reposo[2] - broom.nace[2]);
+  assert.equal(armar({ ...child, monta: 'escoba' }, 'dibujo').miembros.filter(m => m.firme).length, 2);
+  assert.ok(armar({ ...child, cuerpo: { ...child.cuerpo, postura: 'sentado' } }, 'dibujo').sienta);
+});

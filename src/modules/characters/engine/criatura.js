@@ -6,6 +6,7 @@ import { piel } from './piel.js';
 import { pelaje, forro } from './tela.js';
 import { globo, halo } from './ojos.js';
 import { cuerno, abanico, jirones, cadena, capa, SUELTAS } from './piezas.js';
+import { USOS } from './agarre.js';
 
 const V = (...a) => new THREE.Vector3(...a), lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 class Muelle { constructor(v = 0, k = 120, c = 12) { this.x = this.meta = v; this.v = 0; this.k = k; this.c = c; } paso(dt) { this.v += ((this.meta - this.x) * this.k - this.v * this.c) * dt; this.x += this.v * dt; return this.x; } }
@@ -58,6 +59,8 @@ export function crear(f) {
   let mTronco;
   if (f.tronco) { const T = f.tronco; mTronco = fundir(T.formas, mats, { celda: T.celda ?? .034 }); cuerpo.add(malla(mTronco, comun, {}, { ...T, infla: { u: infla, p: T.respira?.p || [0, -.5, .3], r: T.respira?.r || .55 } }, T.manda || manda(T.formas)), ...pelo(mTronco, comun, {}, T.pelo)); for (const q of f.piezas || []) anadir(q, { solido: mTronco.solido, centro: T.centro || [0, -.5, 0], cose: (o, p) => { o.position.copy(p); cuerpo.add(o); }, dentroDe: cuerpo }); }
 
+  for (const q of f.fijas || []) cuerpo.add(malla(fundir(q.formas, mats, { celda: q.celda }), comun, {}, {}, manda(q.formas)));
+
   // Miembro blando de A a D: sirve de cuello, brazo, pata o tentáculo.
   const tubo = (r, largo, m, q = {}) => { const uB = { value: [V(), V(), V(), V()] }, u = { ...comun, uB, uLargo: { value: largo } }, R = [].concat(r), n = Math.max(2, R.length), at = t => R.length < 2 ? R[0] : R[Math.min(n - 1, Math.floor(t * (n - 1)))] + (R[Math.min(n - 1, Math.floor(t * (n - 1)) + 1)] - R[Math.min(n - 1, Math.floor(t * (n - 1)))]) * (t * (n - 1) % 1), F = [], N = Math.max(q.tramos ? 10 : 4, n * 2);
     for (let i = 0; i < N; i++) F.push({ t: 'hueso', a: [0, -largo * i / N, 0], b: [0, -largo * (i + 1) / N, 0], r: [at(i / N), at((i + 1) / N)], mat: m, k: i ? .02 : 0, ...(q.surcos && { surcos: q.surcos }) });
@@ -107,12 +110,14 @@ export function crear(f) {
     if (F.length) { const gm = fundir(F, mats, { celda: .013 * Math.max(.8, s) * (f.forro ? 1.25 : 1) }); mano.add(malla(gm, comun, {}, { humedo: q.humedo || 0, grano: 1.8 }, manda(F)), ...pelo(gm, comun, {}, q.peloMano)); }
     if (q.jirones) { const T = [], J = q.jirones; for (let i = 0; i < (J.n ?? 9); i++) { const a = i / (J.n ?? 9) * 6.28, R = (q.puno ?? .1) * .9; const A = V(Math.sin(a) * R, .02, Math.cos(a) * R), L = (J.largo ?? .35) * (.6 + .7 * az()); T.push({ a: A, m: A.clone().multiplyScalar(1.5).setY(-L * .4), b: A.clone().multiplyScalar(1.7).setY(-L), w: J.ancho ?? .12, c: J.colores[i % J.colores.length] }); } mano.add(jirones(T, comun, { ondea: .6 })); }
     let lleva; if (q.lleva && (l > 0 || !q.espejo || q.lleva.dos)) { lleva = new THREE.Group(); lleva.add(malla(fundir(q.lleva.formas, mats, { celda: q.lleva.celda }), comun, {}, {}, manda(q.lleva.formas))); for (const p of q.lleva.piezas || []) { const x = SUELTAS[p.t]?.(p, mat(p.mat), comun, az); if (!x) continue; x.position.set(...p.en); lleva.add(x); if (x.userData.luz) luces.push({ o: x, ...x.userData.luz }); if (x.userData.llama) tics.push(t2 => { x.userData.llama.userData.t.value = t2; }); } cuerpo.add(lleva); }
-    const eje = k => new Muelle(0, k, q.freno ?? 8), j = { q, l, ...t, mano, lleva, a: V(...refl(q.nace, l)), x: eje(60), y: eje(60), z: eje(60), codo: V(...refl(q.codo || [.3, -.2, 0], l)), codo2: q.codo2 && V(...refl(q.codo2, l)), fase: az() * 6 }, r = q.reposo; ['x', 'y', 'z'].forEach((k, i) => { j[k].x = j[k].meta = refl(r, l)[i]; }); miembros.push(j);
+    const eje = k => new Muelle(0, k, q.freno ?? 8), j = { q, l, ...t, mano, lleva, a: V(...refl(q.nace, l)), x: eje(60), y: eje(60), z: eje(60), codo: V(...refl(q.codo || [.3, -.2, 0], l)), codo2: q.codo2 && V(...refl(q.codo2, l)), fase: q.dupla ? 1.3 : az() * 6 }, r = q.reposo; ['x', 'y', 'z'].forEach((k, i) => { j[k].x = j[k].meta = refl(r, l)[i]; }); miembros.push(j);
   }
 
-  const m = { f, raiz, cuerpo, cabezas, miembros, luces, largo: comun.uLargoPelo, tono: comun.uTono, mirar: V(0, 1, 9), habla: 0, energia: 0, golpe: 0, bocaMano: null, nervio: 0, sube: new Muelle(1, 26, 7), bote: new Muelle(0, 90, 12), fase: az() * 9, y0: 0, turno: 0 };
+  const m = { f, raiz, cuerpo, cabezas, miembros, luces, usa: 0, usando: 0, largo: comun.uLargoPelo, tono: comun.uTono, mirar: V(0, 1, 9), habla: 0, energia: 0, golpe: 0, bocaMano: null, nervio: 0, sube: new Muelle(1, 26, 7), bote: new Muelle(0, 90, 12), fase: az() * 9, y0: 0, turno: 0 };
   const X = V(), T = V(), Z = V(), P = V(), Q = V(), M = new THREE.Matrix4(), W = V(), iq = new THREE.Quaternion(); let vy = 0;
   const cose4 = (uB, A, D, codo, tira) => { const [a, b, c, d] = uB.value; a.copy(A); d.copy(D); b.lerpVectors(A, D, .33).add(codo); c.lerpVectors(A, D, .7).addScaledVector(codo, .75).add(tira); T.subVectors(d, c).normalize(); X.crossVectors(Q.set(0, .02, 1), T).normalize(); Z.crossVectors(T, X); M.makeBasis(X, T.clone().negate(), Z); };
+  // Una pierna que no pisa el suelo: va con el cuerpo y se balancea un poco.
+  const quieta = (j, w, z0) => { const q = j.q, r = refl(q.reposo, j.l), v = Math.sin(w * 1.5 + j.l * .8) * (f.monta?.vuela && q.fija ? .035 : 0) + Math.sin(m.marcha + (j.l < 0 ? Math.PI : 0)) * z0 * (q.fija ? .05 : 0), [a, b, c, e] = j.uB.value; P.set(r[0], r[1] + Math.max(0, v) * .5, r[2] + v); a.copy(j.a); e.copy(P); b.lerpVectors(a, e, .33).add(j.codo); c.lerpVectors(a, e, .7).add(j.codo2 || Q.copy(j.codo).multiplyScalar(.6)); j.mano.position.copy(P); j.mano.rotation.set((q.punta || 0) + v, j.l * (q.abreP ?? .22), 0, 'YXZ'); };
   m.accion = f.accion || 'quieto'; m.marcha = 0; m.zancada = 0; const inv = new THREE.Matrix4(), patas = miembros.filter(j => j.q.pata);
   m.silaba = a => { m.golpe = a; };
   m.paso = (dt, t) => {
@@ -121,9 +126,11 @@ export function crear(f) {
     for (let i = 0; i < n; i++) { m.bote.meta = m.golpe * .04 * hab + Math.sin(w * 1.25) * .012; m.bote.paso(h); m.sube.paso(h); }
     const y = m.y0 + m.bote.x - (1 - m.sube.x) * (f.hundir ?? 3.4); raiz.position.y = y; raiz.visible = m.sube.x > .03; 
     // Andar en el sitio: cada pata lleva su compás; el cuerpo sube y se inclina con ellas.
-    const anda = m.accion === 'andar' ? 1 : 0, baila = m.accion === 'bailar' ? 1 : 0, Lp = f.pierna || .5, varias = patas.length > 2, comp = (f.compas || 6.2) * (baila ? 1.15 : 1); m.zancada += (Math.max(anda, baila) - m.zancada) * Math.min(1, dt * 5); m.marcha += dt * comp; const z0 = m.zancada, F2 = m.marcha;
+    const anda = m.accion === 'andar' ? 1 : 0, baila = m.accion === 'bailar' ? 1 : 0, Lp = f.pierna || .5, varias = patas.length > 2, comp = (f.compas || 6.2) * (baila ? 1.15 : 1); m.zancada += (Math.max(anda, baila) - m.zancada) * Math.min(1, dt * 5); m.usando += (m.usa - m.usando) * Math.min(1, dt * 6); m.marcha += dt * comp; const z0 = m.zancada, F2 = m.marcha;
     cuerpo.position.y = z0 * Math.abs(Math.sin(F2)) * Lp * (varias ? .05 : .11) + (f.flota ? .09 : 0) * Math.sin(w * 1.6) - (baila ? z0 * .06 : 0); cuerpo.position.x = z0 * Math.sin(F2) * Lp * (baila ? .2 : varias ? .02 : .07);
+    const calma = f.monta?.quieto ? .15 : 1;
     cuerpo.rotation.y = Math.sin(w * .31) * .06 * (patas.length ? .5 : 1) + z0 * Math.sin(F2) * (varias ? .02 : .09); cuerpo.rotation.z = Math.sin(w * .53) * .02 - z0 * Math.sin(F2) * (baila ? .13 : varias ? .015 : .05); cuerpo.rotation.x = varias ? 0 : z0 * anda * .05;
+    if (f.sienta !== undefined) { cuerpo.position.x *= .3; cuerpo.position.y *= f.flota ? 1 : .25; } if (calma < 1) { cuerpo.rotation.y *= calma; cuerpo.rotation.x *= calma; cuerpo.rotation.z *= calma; cuerpo.position.y *= calma; }
     raiz.updateMatrixWorld(); let sx = 0;
     cabezas.forEach((c, ci) => {
       const v = c.fase + t, mia = cabezas.length === 1 || Math.floor(m.turno) % cabezas.length === ci, g = mia ? m.golpe : 0; c.boca.meta = m.bocaMano ?? g;
@@ -143,24 +150,30 @@ export function crear(f) {
     comun.uViento.value.lerp(T.set(-sx * .1, -(y - vy) / Math.max(dt, .004) * .14, Math.sin(t * .6) * .06).clampScalar(-.5, .5), Math.min(1, dt * 7)); vy = y;
     cuerpo.updateMatrix(); inv.copy(cuerpo.matrix).invert();
     for (const j of patas) { // pies: plantados en el suelo aunque el cuerpo se mueva
+      if (j.q.fija || f.monta) { quieta(j, w, z0); continue; }
       const q = j.q, r = refl(q.reposo, j.l), ph = F2 + (q.compas || 0) + (j.l < 0 && !q.igual ? Math.PI : 0), A = Lp * (baila ? .05 : .34) * (q.paso ?? 1), alza = Math.max(0, Math.sin(ph)) * z0;
       P.set(r[0], r[1] + alza * Lp * .24 + (f.flota ? cuerpo.position.y + Math.sin(w * 1.3 + j.fase) * .03 : 0), r[2] - Math.cos(ph) * A * z0); P.applyMatrix4(inv); const d = P.distanceTo(j.a); if (d > j.largo * 1.04) P.sub(j.a).setLength(j.largo * 1.04).add(j.a);
       if (q.fin === 'tentaculo') P.x += Math.sin(w * 1.2 + j.fase) * .05; const [a, b, c, e] = j.uB.value; a.copy(j.a); e.copy(P); b.lerpVectors(a, e, .34).add(j.codo); c.lerpVectors(a, e, .7).add(j.codo2 || Q.copy(j.codo).multiplyScalar(.6)); if (alza > 0) { b.z += alza * Lp * .2; c.z += alza * Lp * .1; }
       j.mano.position.copy(P); j.mano.rotation.set((q.punta || 0) + z0 * (Math.sin(ph) > 0 ? .55 * Math.sin(ph) * Math.cos(ph + .6) : 0), j.l * (q.abreP ?? .22), 0, 'YXZ'); }
     for (const j of miembros) { if (j.q.pata) continue; const r = refl(j.q.reposo, j.l), a = j.q.apoya ? 0 : ((Math.sin(w * .43) > 0 ? 1 : -1) === j.l ? hab : hab * .15) * (j.q.gesto ?? 1), v = w + j.fase; j.x.meta = r[0] + a * j.l * (.08 + .08 * Math.sin(v * 2.1)) + (j.q.apoya ? 0 : Math.sin(v * .7) * .02); j.y.meta = r[1] + a * (.22 + .12 * Math.sin(v * 2.7)) + (j.q.apoya ? -m.bote.x : Math.sin(v * .9) * .02); j.z.meta = r[2] + a * .12;
-      if (z0 > .01 && !j.q.cola) { const s = Math.sin(F2 + (j.l < 0 ? Math.PI : 0)) * z0; if (baila) { j.y.meta += j.largo * (.35 + .3 * s) * z0; j.x.meta += j.l * j.largo * .12 * z0; } else if (!j.lleva) { j.z.meta += s * j.largo * .36; j.y.meta += Math.abs(s) * j.largo * .07; } }
+      const U = j.q.usa && m.usando > .01 ? USOS[j.q.usa](t) : null, uk = m.usando * (j.q.brazo ?? j.largo);
+      if (j.q.firme) { j.x.meta = r[0]; j.y.meta = r[1]; j.z.meta = r[2]; if (j.q.dupla && !U) { j.y.meta += Math.sin(v * .9) * .012 + (baila ? .06 * Math.sin(F2) * z0 : 0); } }
+      if (U) { j.x.meta += U.p[0] * uk * (j.q.dupla ? 1 : j.l); j.y.meta += U.p[1] * uk; j.z.meta += U.p[2] * uk; }
+      if (z0 > .01 && !j.q.cola && !j.q.firme) { const s = Math.sin(F2 + (j.l < 0 ? Math.PI : 0)) * z0; if (baila) { j.y.meta += j.largo * (.35 + .3 * s) * z0; j.x.meta += j.l * j.largo * .12 * z0; } else if (!j.lleva) { j.z.meta += s * j.largo * .36; j.y.meta += Math.abs(s) * j.largo * .07; } }
       if (j.q.saluda && j.l < 0) j.x.meta += Math.sin(t * 5.2) * .13;
       if (j.q.cola) { const s = Math.sin(t * (z0 > .3 ? 5 : 2.1) + j.fase) * (.16 + .12 * z0) * j.largo; j.x.meta = r[0] + s; j.y.meta = r[1] + Math.sin(t * 1.3) * .03; }
       for (let i = 0; i < n; i++) { j.x.paso(h); j.y.paso(h); j.z.paso(h); } P.set(j.x.x, j.y.x, j.z.x); const d = P.distanceTo(j.a); if (d > j.largo) P.sub(j.a).setLength(j.largo).add(j.a);
       if (j.q.fin === 'tentaculo' || j.q.cola) { Q.set(Math.sin(v * 1.1) * .12, Math.cos(v * .8) * .08, Math.sin(v * .9) * .1); cose4(j.uB, j.a, P, j.codo, Q.clone()); } else cose4(j.uB, j.a, P, j.codo, Q.set(0, j.q.cae ?? .1, -.04).clone());
       if (j.q.palma) { M.makeBasis(X.set(1, 0, 0), T.set(0, Math.cos(j.q.palma), -Math.sin(j.q.palma)), Z.set(0, Math.sin(j.q.palma), Math.cos(j.q.palma))); } j.mano.quaternion.setFromRotationMatrix(M); j.mano.position.copy(P);
-      if (j.lleva) { j.lleva.position.copy(j.mano.localToWorld(Q.set(0, -.17 * (j.q.mano ?? 1), .07 * (j.q.mano ?? 1)))); cuerpo.worldToLocal(j.lleva.position); if (0) iq; j.lleva.position.copy(Q.set(0, -.17 * (j.q.mano ?? 1), .07 * (j.q.mano ?? 1)).applyQuaternion(j.mano.quaternion).add(P)); j.lleva.rotation.z = -j.l * (j.q.lleva.ladea ?? .06) + (j.x.x - r[0]) * .4; j.lleva.rotation.x = j.q.lleva.inclina ?? 0; } }
+      if (j.lleva) { j.lleva.position.copy(j.mano.localToWorld(Q.set(0, -.17 * (j.q.mano ?? 1), .07 * (j.q.mano ?? 1)))); cuerpo.worldToLocal(j.lleva.position); if (0) iq; j.lleva.position.copy(Q.set(0, -.17 * (j.q.mano ?? 1), .07 * (j.q.mano ?? 1)).applyQuaternion(j.mano.quaternion).add(P)); j.lleva.rotation.z = j.q.lleva.recto ? 0 : -j.l * (j.q.lleva.ladea ?? .06) + (j.x.x - r[0]) * .4; j.lleva.rotation.x = j.q.lleva.inclina ?? 0; if (U) { j.lleva.rotation.x += U.g[0] * m.usando; j.lleva.rotation.z += U.g[1] * m.usando; } } }
     for (const k of tics) k(t, m, dt);
   };
   // Hasta dónde llega, para encuadrarla.
   m.paso(.001, 0); m.boca0 = 0; raiz.updateMatrixWorld(true); const cj = new THREE.Box3(), c1 = new THREE.Box3(); cuerpo.traverse(o => { const doblado = q => q?.material?.defines?.BRAZO !== undefined; if (doblado(o) || doblado(o.parent)) return; if (o.isMesh && !o.geometry.isInstancedBufferGeometry && !o.isInstancedMesh && o.geometry.attributes.position.count > 30) { o.geometry.computeBoundingBox(); cj.union(c1.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
   for (const j of miembros) for (const p of j.uB.value) for (const s of [-1, 1]) cj.expandByPoint(Q.copy(p).applyMatrix4(cuerpo.matrixWorld).addScalar(s * .12));
   m.alcance = { arriba: cj.max.y - raiz.position.y, abajo: cj.min.y - raiz.position.y, lado: Math.max(cj.max.x, -cj.min.x), caja: cj };
+  // Lo que mide de pie, sin contar la silla, la escoba ni la espada en alto.
+  if (f.suelo !== undefined) { c1.makeEmpty(); for (const c of cabezas) c.cuello.traverse(o => { if (o.isMesh && !o.geometry.isInstancedBufferGeometry && !o.isInstancedMesh) { o.geometry.computeBoundingBox(); c1.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); f.talla = c1.max.y - f.suelo; }
   return m;
 }
 // Distancia a la forma sin malla: sirve para buscar dónde van los ojos.

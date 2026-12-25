@@ -45,7 +45,9 @@ export async function bakeCharacter(plan, { style, renderer, quality = 'escena',
   const creature = look.create(plan), own = renderer ? null : new WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false });
   // One unit is a metre. Without a height, a puppet has its own and the rest the size that their proportions give beside a grown person.
   const { min, max } = creature.alcance.caja, wanted = Number(plan.altura);
-  const tall = wanted > 0 ? Math.max(0.2, Math.min(6, wanted)) : height ?? look.height ?? Math.max(0.4, Math.min(4.5, (max.y - min.y) * 0.58));
+  // The height is the character's own when it stands: a seat, a broom or a raised sword do not make it smaller.
+  const share = creature.f?.talla ? Math.max(1, Math.min(2.5, (max.y - min.y) / creature.f.talla)) : 1;
+  const tall = wanted > 0 ? Math.max(0.2, Math.min(6, wanted)) * share : height ?? look.height ?? Math.max(0.4, Math.min(4.5, (max.y - min.y) * 0.58));
   const sounds = voices.map(({ name, mouth }) => ({ nombre: name, boca: Float32Array.from(mouth) }));
   try {
     const { bytes, datos } = await exportar(creature, { renderer: renderer ?? own, alto: tall, silabas, calidad: quality, sonidos: sounds, aviso: onProgress });

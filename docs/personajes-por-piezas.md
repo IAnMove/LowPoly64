@@ -45,11 +45,20 @@ La lectura admite sinónimos, plurales, erratas y texto alrededor. La ventana av
 
 `altura` es lo que mide en la escena, en metros, de 0,2 a 6. Sin ella, la altura sale de las proporciones.
 
+### Lo que usa
+
+- `brazos.lleva` es lo que tiene en las manos. `manos: 2` lo agarra con las dos, `sujeta` dice cómo (levanta, apunta, hombro o muestra) y `hace` qué hace con ello (golpea, toca, bebe, remueve, barre, agita, lee u ofrece). Esa acción se graba como una animación más, `Use`.
+- `monta` es lo que lleva debajo: escoba, silla, taburete, alfombra, tabla o nube, o una pieza libre con su `asiento`, su `manillar` y su `estribo`. El programa lo sienta, dobla las piernas y pone las manos en el manillar.
+- `cuerpo.postura: "sentado"` lo sienta en el suelo.
+- `asa` es el punto por donde la mano agarra una pieza libre.
+
+En `engine/agarre.js` están las cuentas de manos, asientos y acciones. No hay un molde por objeto: salen de la forma de cada pieza.
+
 ## Cómo funciona
 
 1. `guide.js` tiene las instrucciones para el modelo y `plan.js` los cambios que hace la ventana.
 2. `engine/leer.js` entiende la ficha. `engine/armar.js` busca dónde toca cada pieza y calcula las medidas. `engine/criatura.js` crea el personaje vivo, con muelles.
-3. `bake/` graba ese personaje actuando 16 animaciones y lo convierte en un GLB corriente, con esqueleto y texturas.
+3. `bake/` graba ese personaje actuando 16 animaciones, 17 si lleva algo, y lo convierte en un GLB corriente, con esqueleto y texturas.
 4. `scene.js` lo pone en la escena y `saved.js` lo guarda con su ficha.
 
 Otros módulos usan solo `api.js`: `CHARACTER_STYLES`, `openStyle` (que da `prompt`, `read` y `create` de cada estilo), `addCharacter` y `bakeCharacter`.
