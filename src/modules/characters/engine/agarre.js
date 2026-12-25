@@ -25,6 +25,8 @@ export function porte(formas) {
   const { B, ext, medio } = lados(formas), orden = [0, 1, 2].sort((a, b) => ext[b] - ext[a]);
   return { B, ext, medio, eje: orden[0], larga: ext[orden[0]] > ext[orden[1]] * 1.9 };
 }
+/** Un arco de disparar, que va en una sola mano y de canto. */
+export const esArco = que => /^(arco|ballesta|bow|longbow|crossbow)\b(?!.*(viol|chelo|cello|iris))/.test(que || '');
 /** Por dónde se coge una pieza libre con una mano: el sitio que diga la ficha, el palo, el asa de arriba o la base. */
 export function asa(formas, dicha) {
   if (dicha) return dicha;
@@ -41,6 +43,8 @@ export const POSTURAS = {
   levanta: { q: [.34, .56, .34], c: [.24, -.1, 0] },
   apunta: { q: [.02, -.12, .86], c: [.12, -.14, -.06], eje: [0, .12, 1] },
   hombro: { q: [.16, -.3, .52], c: [.22, -.2, -.1], eje: [.12, .8, -.62] },
+  // Un arco se empuña con el brazo tendido.
+  arco: { q: [.1, -.04, .92], c: [.1, -.12, -.06] },
   muestra: { q: [.12, -.16, .8], c: [.16, -.18, -.06] },
 };
 
@@ -64,8 +68,8 @@ function frente(solido, [x, y]) { let z = 3; for (let i = 0; i < 90; i++) { cons
 export function delante(G, { mide, tamano, solido, hombro, brazo, lejos, alto }) {
   const { B, ext, medio } = lados(G), mano = Math.max(.25, hombro[1] - brazo * .62), base = bultos(G), sube = (x, z) => { for (let y = B[1][1] + .1; y > B[1][0];) { const d = base(x, y, z); if (d < .004) return y - B[1][0]; y -= Math.max(.004, Math.min(.1, d * .8)); } return 0; };
   // Lo que cuenta es lo alto que está el lado que se usa: las teclas, y no la tapa del piano.
-  const cerca = [-.3, 0, .3].flatMap(x => [.12, .28].map(z => sube(medio[0] + x * ext[0], B[2][0] + z * ext[2]))).filter(y => y > ext[1] * .2).sort((a, b) => a - b), usa = cerca[cerca.length >> 1] ?? ext[1];
-  const s = Math.min(mide && !cerca.length ? mide * alto / Math.max(...ext) : mano / Math.max(.05, usa), alto * (mide ? Math.max(mide, .6) * 1.3 : 1.7) / Math.max(...ext)) * tamano;
+  const cerca = [-.3, 0, .3].flatMap(x => [.12, .28].map(z => sube(medio[0] + x * ext[0], B[2][0] + z * ext[2]))).filter(y => y > ext[1] * .45), usa = cerca.length ? Math.max(...cerca) : ext[1];
+  const s = Math.min(mide && !cerca.length ? mide * alto / Math.max(...ext) : mano / Math.max(.05, usa), mano * 1.9 / Math.max(.05, ext[1]), alto * (mide ? Math.max(mide, .6) * 1.3 : 1.7) / Math.max(...ext)) * lim(tamano, .7, 1.4);
   const z = Math.max(lejos, ...[.15, .4, .65, .9].map(k => frente(solido, [0, Math.min(ext[1] * s, mano) * k, 0]))) + .05, o = [-medio[0] * s, -B[1][0] * s, z - B[2][0] * s], sol = bultos(G.map(f => ({ ...f, M: { o, R: RECTO, s } })));
   const cae = (x, z2) => { for (let y = ext[1] * s + .1; y > .05;) { const d = sol(x, y, z2); if (d < .004) return y; y -= Math.max(.004, Math.min(.1, d * .8)); } return null; };
   // La mano va al primer sitio firme que encuentra a su alcance, a la altura más cómoda.

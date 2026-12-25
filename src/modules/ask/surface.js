@@ -73,6 +73,10 @@ function pitch(draw) {
     return axis < 0 ? undefined : { i, words, at, size, turn, axis, side: axis === 2 ? 0 : 2, twin: words[0].endsWith('*') };
   }).filter(Boolean);
   const result = [...draw];
+  // A cone on top that points down is a roof upside down.
+  draw.forEach((text, i) => {
+    if (typeof text === 'string' && /^\s*\S*(roof|cap|tejad|techo|spire|aguja|chapitel)\S*\s+\S\s+cone\s/i.test(text)) result[i] = text.replace(/\s-?180,0,0(?=\s*(\||$))/, '');
+  });
   for (const one of slopes) {
     const { i, words, at, size, turn, axis, side } = one, pair = slopes.find(other => other !== one && other.axis === axis && other.turn[axis] * turn[axis] < 0 && Math.abs(other.at[side] + at[side]) < 3 && Math.abs(other.at[1] - at[1]) < 3);
     if (!pair && !(one.twin && axis === 2)) continue;
@@ -89,26 +93,69 @@ function pitch(draw) {
 // "row" starts at the part and "grid" is centred on it. Models mix them up, and
 // the copies end in the air: the reading that keeps them on the thing is the right one.
 function anchor(part, covers) {
-  const at = part.marks.findIndex(text => /^\s*(row|grid)\b/.test(text));
-  if (at < 0) return;
-  const [kind, ...n] = part.marks[at].trim().split(/[\s,]+/).map((v, i) => i ? Number(v) : v), rows = rowsOf(part);
+  const mark = part.marks.find(text => /^\s*(row|grid)\b/.test(text)) ?? 'row 1 0,0,0', small = Math.min(...part.size) <= 6 && Math.max(...part.size) <= 30;
+  const [kind, ...n] = mark.trim().split(/[\s,]+/).map((v, i) => i ? Number(v) : v), rows = rowsOf(part);
   if (!rows || !covers.length) return;
   const half = kind === 'row' ? n.slice(1).map(v => -v * (n[0] - 1) / 2) : [0, 1, 2].map(k => n[2 + k] * (n[0] - 1) / 2 + n[5 + k] * (n[1] - 1) / 2);
-  const reach = part.size.map(v => v / 2 + 1.5), sides = [[0, 0, 0], ...[0, 1, 2].flatMap(k => [-1, 1].map(s => [0, 1, 2].map(j => j === k ? s * reach[k] : 0)))].map(p => new Vector3(...p).applyMatrix4(part.spin));
+  const reach = part.size.map(v => v / 2 + 1.5), sides = [-1, 0, 1].flatMap(a => [-1, 0, 1].flatMap(b => [-1, 0, 1].map(c => new Vector3(a * reach[0], b * reach[1], c * reach[2]).applyMatrix4(part.spin))));
   const loose = shift => rows.flatMap(({ copies }) => copies).filter(copy => !sides.some(p => {
     const [x, y, z] = [0, 1, 2].map(k => part.at[k] + copy[k] + shift[k] + p.getComponent(k));
     return covers.some(other => other.holds(x, y, z) || other.twin && other.holds(-x, y, z));
   })).length;
-  const now = loose([0, 0, 0]);
-  return now && loose(half) < now / 2 ? half : undefined;
+  const now = loose([0, 0, 0]), count = rows.flatMap(({ copies }) => copies).length;
+  if (!now) return;
+  if (loose(half) < now / 2) return half;
+  if (now < count || !small) return;
+  // All of it hangs a little in front of the thing: it goes back to touch it.
+  const thin = part.kind === 'box' ? [2, 1, 0].find(axis => part.size[axis] === Math.min(...part.size)) : 1, way = new Vector3().setComponent(thin, 1).applyMatrix4(part.spin);
+  const main = [0, 1, 2].sort((a, b) => Math.abs(way.getComponent(b)) - Math.abs(way.getComponent(a)))[0];
+  if (way.getComponent(main) * (main === 1 ? 1 : part.at[main]) > 0) way.negate();
+  for (let far = 1; far <= 16; far++) {
+    const [best] = [[0, 0, 0], half].map(read => read.map((v, k) => v + way.getComponent(k) * far)).map(shift => ({ shift, left: loose(shift) })).sort((a, b) => a.left - b.left);
+    if (best.left < count / 2) return best.shift;
+  }
+}
+
+// A big mass that hangs over the rest, with nothing in between, comes down to it.
+function settle(draw) {
+  const parts = draw.map(text => typeof text === 'string' ? solid(text) : undefined), boxes = parts.map((part, i) => {
+    if (!part?.at) return;
+    const wide = [0, 1, 2].map(k => [0, 1, 2].reduce((sum, j) => sum + Math.abs(new Vector3().setComponent(j, 1).applyMatrix4(part.spin).getComponent(k)) * part.size[j] / 2, 0));
+    const rows = rowsOf(part)?.flatMap(({ copies }) => copies) ?? [[0, 0, 0]], end = (k, f) => f(...rows.map(copy => copy[k])) + part.at[k];
+    return { i, volume: part.volume, min: [0, 1, 2].map(k => end(k, Math.min) - wide[k]), max: [0, 1, 2].map(k => end(k, Math.max) + wide[k]) };
+  });
+  // Tubes and turned shapes may be what holds it.
+  const others = draw.flatMap((text, i) => {
+    const heights = boxes[i] || typeof text !== 'string' ? [] : text.split('|')[0].trim().split(/\s+/).slice(3).map(word => +word.split(',')[1]).filter(Number.isFinite);
+    return heights.length ? [[Math.min(...heights), Math.max(...heights)]] : [];
+  });
+  const meet = (a, b) => [0, 1, 2].every(k => a.min[k] <= b.max[k] + 2 && b.min[k] <= a.max[k] + 2), group = new Map();
+  const spread = (box, id) => { group.set(box, id); for (const other of boxes) if (other && !group.has(other) && meet(box, other)) spread(other, id); };
+  let count = 0;
+  for (const box of [...boxes].filter(Boolean).sort((a, b) => a.min[1] - b.min[1])) if (!group.has(box)) spread(box, count++);
+  const members = id => [...group].filter(([, g]) => g === id).map(([box]) => box), weight = id => members(id).reduce((sum, box) => sum + box.volume, 0), ground = members(0);
+  let result = draw;
+  for (let id = 1; id < count; id++) {
+    const above = members(id), low = Math.min(...above.map(box => box.min[1]));
+    if (weight(id) < weight(0) * 0.2) continue;
+    const under = ground.filter(box => box.max[1] <= low && above.some(top => [0, 2].every(k => top.min[k] < box.max[k] && box.min[k] < top.max[k]))), gap = low - Math.max(...under.map(box => box.max[1]));
+    if (!(gap > 2 && gap <= 40) || others.some(([from, to]) => from < low + 2 && to > low - gap - 2)) continue;
+    result = result.map((text, i) => {
+      if (!above.some(box => box.i === i)) return text;
+      const words = [...parts[i].words];
+      words[3] = parts[i].at.map((v, k) => short(k === 1 ? v - gap - 0.5 : v)).join(',');
+      return [words.join(' '), ...parts[i].marks].join(' |');
+    });
+  }
+  return result;
 }
 
 /** The same strokes, with the thin details that were buried on top of what covered them. */
 export function surfaceDetails(draw) {
-  draw = pitch(draw.map(lay));
+  draw = settle(pitch(draw.map(lay)));
   const all = draw.map(text => typeof text === 'string' ? solid(text) : undefined), copied = part => part.marks?.some(text => /^\s*(row|grid|orbit)\b/.test(text));
   draw = draw.map((text, i) => {
-    const part = all[i], half = part?.at && !part.twin && !part.marks.some(mark => /^\s*orbit\b/.test(mark)) && anchor(part, all.filter((other, k) => other && k !== i && !copied(other)));
+    const part = all[i], half = part?.at && !(part.twin && copied(part)) && !part.marks.some(mark => /^\s*orbit\b/.test(mark)) && anchor(part, all.filter((other, k) => other && k !== i && !copied(other)));
     if (!half) return text;
     const words = [...part.words];
     words[3] = part.at.map((v, k) => short(v + half[k])).join(',');
@@ -120,7 +167,7 @@ export function surfaceDetails(draw) {
   const floor = Math.min(...parts.filter(part => part?.at).map(part => part.at[1] - part.size[1] / 2));
   return draw.flatMap((row, i) => {
     // A wide thin part, such as a roof or a shelf, may be sunk on purpose.
-    const part = parts[i], rows = part?.at && !part.marks.some(text => /^\s*(orbit|hole)\b/.test(text)) && Math.min(...part.size) <= 6 && part.at[1] - part.size[1] / 2 > floor + 2 && (repeated(part) || Math.max(...part.size) <= 20) && rowsOf(part);
+    const part = parts[i], rows = part?.at && !part.marks.some(text => /^\s*(orbit|hole)\b/.test(text)) && Math.min(...part.size) <= (repeated(part) ? 12 : 6) && part.at[1] - part.size[1] / 2 > floor + 2 && (repeated(part) || Math.max(...part.size) <= 20) && rowsOf(part);
     if (!rows) return [row];
     const covers = parts.filter((other, k) => other && k !== i && !repeated(other) && other.volume > part.volume * 4);
     const inside = (x, y, z) => covers.some(other => other.holds(x, y, z) || other.twin && other.holds(-x, y, z)) || done.some(holds => holds(x, y, z));
