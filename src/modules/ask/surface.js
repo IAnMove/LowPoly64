@@ -62,9 +62,58 @@ function lay(row) {
   return flat ? row.replace(words[4], () => `${flat.slice(0, 3)} ${flat[3]}`) : row;
 }
 
+// Two slopes that lean the wrong way make a V in place of a roof.
+function pitch(draw) {
+  const slopes = draw.map((row, i) => {
+    const words = typeof row === 'string' ? row.split('|')[0].trim().split(/\s+/) : [];
+    if (!/roof|tejad|techo|gable|alero/i.test(words[0]) || words[2] !== 'box' || words.length !== 6) return;
+    const at = triple(words[3]), size = triple(words[4]), turn = triple(words[5]);
+    if (!at || !size || !turn) return;
+    const axis = Math.abs(turn[2]) >= 8 && !turn[0] ? 2 : Math.abs(turn[0]) >= 8 && !turn[2] ? 0 : -1;
+    return axis < 0 ? undefined : { i, words, at, size, turn, axis, side: axis === 2 ? 0 : 2, twin: words[0].endsWith('*') };
+  }).filter(Boolean);
+  const result = [...draw];
+  for (const one of slopes) {
+    const { i, words, at, size, turn, axis, side } = one, pair = slopes.find(other => other !== one && other.axis === axis && other.turn[axis] * turn[axis] < 0 && Math.abs(other.at[side] + at[side]) < 3 && Math.abs(other.at[1] - at[1]) < 3);
+    if (!pair && !(one.twin && axis === 2)) continue;
+    // Seen from the front, the right slope goes down to the right; the front one, down to the front.
+    const down = axis === 2 ? -1 : 1, place = [...at], lean = [...turn];
+    if (Math.abs(at[side]) < 3) place[side] = short(Math.sign(turn[axis]) * down * size[side] / 2 * Math.cos(turn[axis] * Math.PI / 180) * 0.94);
+    else lean[axis] = Math.sign(at[side]) * down * Math.abs(turn[axis]);
+    if (String(place) === String(at) && String(lean) === String(turn)) continue;
+    result[i] = [[...words.slice(0, 3), place, words[4], lean].join(' '), ...draw[i].split('|').slice(1)].join(' |');
+  }
+  return result;
+}
+
+// "row" starts at the part and "grid" is centred on it. Models mix them up, and
+// the copies end in the air: the reading that keeps them on the thing is the right one.
+function anchor(part, covers) {
+  const at = part.marks.findIndex(text => /^\s*(row|grid)\b/.test(text));
+  if (at < 0) return;
+  const [kind, ...n] = part.marks[at].trim().split(/[\s,]+/).map((v, i) => i ? Number(v) : v), rows = rowsOf(part);
+  if (!rows || !covers.length) return;
+  const half = kind === 'row' ? n.slice(1).map(v => -v * (n[0] - 1) / 2) : [0, 1, 2].map(k => n[2 + k] * (n[0] - 1) / 2 + n[5 + k] * (n[1] - 1) / 2);
+  const reach = part.size.map(v => v / 2 + 1.5), sides = [[0, 0, 0], ...[0, 1, 2].flatMap(k => [-1, 1].map(s => [0, 1, 2].map(j => j === k ? s * reach[k] : 0)))].map(p => new Vector3(...p).applyMatrix4(part.spin));
+  const loose = shift => rows.flatMap(({ copies }) => copies).filter(copy => !sides.some(p => {
+    const [x, y, z] = [0, 1, 2].map(k => part.at[k] + copy[k] + shift[k] + p.getComponent(k));
+    return covers.some(other => other.holds(x, y, z) || other.twin && other.holds(-x, y, z));
+  })).length;
+  const now = loose([0, 0, 0]);
+  return now && loose(half) < now / 2 ? half : undefined;
+}
+
 /** The same strokes, with the thin details that were buried on top of what covered them. */
 export function surfaceDetails(draw) {
-  draw = draw.map(lay);
+  draw = pitch(draw.map(lay));
+  const all = draw.map(text => typeof text === 'string' ? solid(text) : undefined), copied = part => part.marks?.some(text => /^\s*(row|grid|orbit)\b/.test(text));
+  draw = draw.map((text, i) => {
+    const part = all[i], half = part?.at && !part.twin && !part.marks.some(mark => /^\s*orbit\b/.test(mark)) && anchor(part, all.filter((other, k) => other && k !== i && !copied(other)));
+    if (!half) return text;
+    const words = [...part.words];
+    words[3] = part.at.map((v, k) => short(v + half[k])).join(',');
+    return [words.join(' '), ...part.marks].join(' |');
+  });
   const parts = draw.map(row => typeof row === 'string' ? solid(row) : undefined), done = [];
   const repeated = part => part?.marks?.some(text => /^\s*(row|grid|orbit)\b/.test(text));
   // Feet belong under the thing.
@@ -76,10 +125,10 @@ export function surfaceDetails(draw) {
     const covers = parts.filter((other, k) => other && k !== i && !repeated(other) && other.volume > part.volume * 4);
     const inside = (x, y, z) => covers.some(other => other.holds(x, y, z) || other.twin && other.holds(-x, y, z)) || done.some(holds => holds(x, y, z));
     // It looks out along its thinnest side, or upright when it is round.
-    const thin = part.kind === 'box' ? [2, 1, 0].find(axis => part.size[axis] === Math.min(...part.size)) : 1, out = new Vector3().setComponent(thin, 1).applyMatrix4(part.spin);
+    const thin = part.kind === 'box' ? [2, 1, 0].filter(axis => part.size[axis] === Math.min(...part.size)) : [1], outs = thin.map(axis => new Vector3().setComponent(axis, 1).applyMatrix4(part.spin)), [out] = outs;
     // On a side or at the back, outwards is away from the middle.
-    if (Math.abs(out.x) > 0.7 ? out.x * part.at[0] < 0 : Math.abs(out.z) > 0.7 && part.at[2] < -8 ? out.z > 0 : out.y + out.z < 0) out.negate();
-    const half = part.size[thin] / 2, ways = [out, new Vector3(0, 0, 1), new Vector3(0, 1, 0)].slice(0, part.kind === 'ball' || Math.abs(out.x) > 0.7 ? 3 : 1);
+    for (const out of outs) if (Math.abs(out.x) > 0.7 ? out.x * part.at[0] < 0 : Math.abs(out.z) > 0.7 && part.at[2] < -8 ? out.z > 0 : out.y + out.z < 0) out.negate();
+    const half = part.size[thin[0]] / 2, ways = [...outs, ...part.kind === 'ball' || Math.abs(out.x) > 0.7 ? [new Vector3(0, 0, 1), new Vector3(0, 1, 0)] : []];
     const most = repeated(part) ? 26 : 6;
     let moved = false;
     const placed = rows.map(({ copies, off, mark }) => {

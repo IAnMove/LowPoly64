@@ -223,3 +223,11 @@ test('keys left inside the machine come out, each row to its own height, and the
   // The examples keep every stroke that is not a pattern, feet included.
   for (const { draw } of objectExamples) assert.deepEqual(draw.filter(row => !/\| *(grid|row)/.test(row) && !surfaceDetails(draw).includes(row)), []);
 });
+
+test('a roof that opens upwards closes, and copies left in the air go back to the thing', () => {
+  const draw = ['body a box 0,50,0 64,84,28', 'roofL b box -22,102,0 44,12,32 0,0,-30', 'roofR b box 22,102,0 44,12,32 0,0,30', 'rivet c ball -30,40,14 3,3,3 | grid 10,1 6,0,0 0,0,0'];
+  assert.deepEqual(surfaceDetails(draw).slice(0, 3), [draw[0], 'roofL b box -22,102,0 44,12,32 0,0,30', 'roofR b box 22,102,0 44,12,32 0,0,-30']);
+  assert.match(surfaceDetails(draw)[3], /^rivet c ball -3,40,/);
+  const crossed = surfaceDetails(['wall a box 0,80,0 60,40,60', 'tejadoA b box 0,104,0 38,10,58 0,0,26', 'tejadoB b box 0,104,0 38,10,58 0,0,-26']);
+  assert.ok(+crossed[1].split(/[\s,]+/)[3] < -10 && +crossed[2].split(/[\s,]+/)[3] > 10, crossed.join());
+});

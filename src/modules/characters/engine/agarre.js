@@ -60,6 +60,19 @@ export function dosManos({ formas, tamano, solido, pecho, hombro, brazo, mano, u
 }
 function frente(solido, [x, y]) { let z = 3; for (let i = 0; i < 90; i++) { const d = solido(x, y, z); if (d < .004) return z; z -= Math.min(.15, Math.max(.004, d * .8)); if (z < 0) break; } return .1; }
 
+/** Lo que se usa puesto en el suelo, delante: su borde queda pegado al cuerpo y su alto, a mano. */
+export function delante(G, { mide, tamano, solido, hombro, brazo, lejos, alto }) {
+  const { B, ext, medio } = lados(G), mano = Math.max(.25, hombro[1] - brazo * .62), base = bultos(G), sube = (x, z) => { for (let y = B[1][1] + .1; y > B[1][0];) { const d = base(x, y, z); if (d < .004) return y - B[1][0]; y -= Math.max(.004, Math.min(.1, d * .8)); } return 0; };
+  // Lo que cuenta es lo alto que está el lado que se usa: las teclas, y no la tapa del piano.
+  const cerca = [-.3, 0, .3].flatMap(x => [.12, .28].map(z => sube(medio[0] + x * ext[0], B[2][0] + z * ext[2]))).filter(y => y > ext[1] * .2).sort((a, b) => a - b), usa = cerca[cerca.length >> 1] ?? ext[1];
+  const s = Math.min(mide && !cerca.length ? mide * alto / Math.max(...ext) : mano / Math.max(.05, usa), alto * (mide ? Math.max(mide, .6) * 1.3 : 1.7) / Math.max(...ext)) * tamano;
+  const z = Math.max(lejos, ...[.15, .4, .65, .9].map(k => frente(solido, [0, Math.min(ext[1] * s, mano) * k, 0]))) + .05, o = [-medio[0] * s, -B[1][0] * s, z - B[2][0] * s], sol = bultos(G.map(f => ({ ...f, M: { o, R: RECTO, s } })));
+  const cae = (x, z2) => { for (let y = ext[1] * s + .1; y > .05;) { const d = sol(x, y, z2); if (d < .004) return y; y -= Math.max(.004, Math.min(.1, d * .8)); } return null; };
+  // La mano va al primer sitio firme que encuentra a su alcance, a la altura más cómoda.
+  const toca = l => { let mejor = null; for (const x of [.55, .8, .35, 1.1, .15]) for (const dz of [.12, .22, .34, .46]) { const p = [l * hombro[0] * x, 0, z + dz]; p[1] = cae(p[0], p[2]); if (p[1] === null) continue; const v = Math.abs(p[1] - mano) + dz * .4 + Math.abs(x - .55) * .1; if (!mejor || v < mejor.v) mejor = { v, p }; } return mejor?.p ?? [l * hombro[0] * .7, mano, z]; };
+  return { o, R: RECTO, s, z, toca };
+}
+
 /** Lo que monta, ya puesto en su sitio: el asiento cae sobre el eje del cuerpo. */
 export function montar(q, { libres, papeles, tinta, pierna, pie, cadera }) {
   const libre = q.formas?.length, M = libre ? null : MONTURAS[q.tipo]; let G, asiento = q.asiento, manos = q.manillar, pies = q.estribo, s, gira90 = false;

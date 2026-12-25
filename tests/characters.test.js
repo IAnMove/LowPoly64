@@ -106,3 +106,15 @@ test('whoever rides sits on it, with a leg on each side or both in front', () =>
   assert.equal(armar({ ...child, monta: 'escoba' }, 'dibujo').miembros.filter(m => m.firme).length, 2);
   assert.ok(armar({ ...child, cuerpo: { ...child.cuerpo, postura: 'sentado' } }, 'dibujo').sienta);
 });
+
+test('something big to use stands on the floor in front, within reach of both hands', () => {
+  const table = { pieza: 'libre', que: 'mesa', en: 'delante', formas: [{ t: 'caja', p: [0, 0.4, 0], r: [1, 0.05, 0.5], color: '#8a5a2a' }, { t: 'caja', p: [0.85, -0.1, 0], r: [0.06, 0.5, 0.3], color: '#8a5a2a', espejo: true }] };
+  for (const extra of [table, { ...table, en: 'suelo' }]) {
+    const body = armar(leer({ ...child, brazos: { cuantos: 2 }, monta: undefined, extras: [extra] })), arms = body.miembros.filter(m => m.brazo && !m.pata);
+    finite(body.fijas);
+    assert.equal(body.fijas.length, 1);
+    for (const arm of arms) assert.ok(arm.reposo[2] > arm.nace[2] + 0.1 && Math.hypot(...arm.reposo.map((v, i) => v - arm.nace[i])) <= arm.largo * 1.05);
+  }
+  // A lamp left on the floor stays beside it.
+  assert.equal(armar(leer({ ...child, brazos: { cuantos: 2 }, extras: [{ ...table, que: 'cubo de arena', en: 'suelo' }] })).fijas.length, 0);
+});
