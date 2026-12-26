@@ -10,7 +10,7 @@ export function styleFor(text, styles) {
   return (SWEET.test(text) ? has('cute') : undefined) ?? styles[0]?.id;
 }
 
-const SPANISH = /[ñ¿¡]|(?:^|\s)(?:una?|unos|unas|con|el|los|las|del|en|que|y)(?=\s|$)/i;
+const SPANISH = /[ñ¿¡]|(?:^|\s)(?:una?|unos|unas|con|el|los|las|del|en|que|y|su|sus|dos|tres|cuatro|para|por|sobre|delante)(?=\s|$)/i;
 const ENGLISH = /(?:^|\s)(?:an?|the|with|and|of|in|on)(?=\s|$)/i;
 
 /** Small models drift to the language of their examples unless the last thing they read names another. */

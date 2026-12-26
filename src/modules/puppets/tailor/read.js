@@ -120,7 +120,7 @@ const BUILDS = {
   box: [1.15, 1.15, 1.15, 0.95, 0], child: [0.75, 0.75, 0.8, 0.75, 0.2], hourglass: [0.95, 0.62, 1.1, 1, 0], barrel: [1.05, 1.35, 1.05, 1, 0.2], hulk: [1.65, 1.2, 1, 1.1, 0], bell: [0.7, 0.95, 1.6, 1.1, 0],
 };
 const POSES = ['down', 'hips', 'up', 'wave', 'wide', 'point', 'crossed', 'chin', 'hold', 'behind', 'front'];
-const HANDS = ['mitten', 'fist', 'claw', 'paw', 'fin', 'wing', 'hoof', 'pincer', 'hook', 'tentacle', 'none', 'hand'];
+const HANDS = ['boxing', 'mitten', 'fist', 'claw', 'paw', 'fin', 'wing', 'hoof', 'pincer', 'hook', 'tentacle', 'none', 'hand'];
 const FEET = ['shoe', 'boot', 'paw', 'bird', 'hoof', 'flipper', 'ball', 'heel', 'claw', 'none'];
 
 function head(H, base, notes, taken) {
@@ -147,6 +147,13 @@ function head(H, base, notes, taken) {
     return [{ kind, color: color(q.color, undefined), color2: color(q.color2, undefined), size: num(q.size, 1, 0.5, 2), fabric: none(q.fabric) ? undefined : fabric(q.fabric), badge: icon(q.icon) }];
   });
   o.pieces = list(H.pieces).filter(q => !taken.has(q)).slice(0, 8).map(q => piece(q, 'head')).filter(Boolean);
+  // The trunk of an elephant hangs over the mouth, to one side, and does not open with it.
+  if (o.snout && (/trunk|trompa/i.test(obj(H.snout).kind) || o.ears?.shape === 'elephant')) {
+    const l = Math.max(1, o.snout.length), r = clamp(o.snout.width * 0.45, 0.2, 0.36), c = o.snout.color ?? o.color;
+    if (!o.pieces.some(q => /trunk|trompa(?!\w)/i.test(q.what))) o.pieces.push(piece({ what: 'trunk', on: 'nose', color: c, fabric: o.fabric, sway: 0.25, forms: [{ t: 'path', path: [[0, 0.05, -0.25], [0, -0.02, 0.35], [0.12, -0.42 * l, 0.62], [0.32, -0.95 * l, 0.62], [0.62, -1.2 * l, 0.72], [0.92, -1.05 * l, 0.8]], r: [r, r * 0.5] }] }, 'head'));
+    if (o.ears && o.ears.shape !== 'elephant') o.ears = { ...o.ears, shape: 'elephant', size: Math.max(1, o.ears.size) };
+    delete o.snout; delete o.nose;
+  }
   o.neck = none(H.neck) ? undefined : num(obj(H.neck).length ?? H.neck, 0, 0, 5);
   o.tilt = num(H.tilt, 0, -40, 40);
   return o;
@@ -200,6 +207,7 @@ export function readSheet(text) {
   const front = o.body?.stance === 'four' && o.arms && o.arms.count <= 2 && ['hoof', 'paw', 'claw'].includes(o.arms.hand) && !o.arms.holds.some(Boolean);
   const paint = o.arms?.handColor;
   // A crab shows its pincers.
+  if (o.arms && ['fist', 'mitten', 'hand'].includes(o.arms.hand) && !o.arms.holds.some(Boolean) && /\b(boxea|boxe|boxing|boxer)/i.test([o.what, o.name, ...list(j.plan)].join(' '))) o.arms.hand = 'boxing';
   if (o.arms?.hand === 'pincer') o.arms.pose = o.arms.pose.map((p, i) => !o.arms.holds[i] && ['down', 'front'].includes(p) ? 'up' : p);
   if (front) delete o.arms;
   if (none(j.legs) && paws && o.body && !o.body.custom && !o.body.below) o.legs = { count: front ? 4 : 2, length: 1, thick: 1, foot: paws, footColor: paint, pose: 'stand' };

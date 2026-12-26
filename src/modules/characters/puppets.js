@@ -2,6 +2,7 @@
 // look has its cast, its instructions for a model and a way to be born. They
 // are puppets, not figures joined from parts, so they have no counters.
 import { Box3, Vector3 } from 'three';
+import { everybody, readTogether, together } from './company.js';
 
 // `hilo`: the thread of the embroidery in the court of dusk.
 const DUSK_THREAD = 0x9e6b29;
@@ -85,7 +86,13 @@ const open = new Map();
 export function openPuppets(style) {
   if (!open.has(style)) {
     const look = LOOKS[style];
-    const loading = look.load().then(tools => ({ ...tools, id: style, name: look.name, puppet: true, height: 1, create: plan => present(tools.create(plan), look) }));
+    const loading = look.load().then(tools => ({
+      ...tools, id: style, name: look.name, puppet: true, height: 1, read: readTogether(tools.read),
+      create(plan) {
+        const sheets = everybody(plan), made = sheets.map(sheet => present(tools.create(sheet), look));
+        return made.length > 1 ? together(made, sheets.map(sheet => sheet.scale ?? 1)) : made[0];
+      },
+    }));
     open.set(style, loading);
     loading.catch(() => open.delete(style));
   }

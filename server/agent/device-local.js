@@ -106,7 +106,7 @@ function prompt(data,profile,key) {
   // Only the exact models that are known to reason well, and always in pieces.
   if(data.deep!==undefined && (!deep || !deepEffort(target)))return;
   const content=image?[{type:'text',text:brief},{type:'image_url',image_url:{url:image}}]:brief;
-  return {model,max_tokens:maxTokens,stream:data.deep===true,...(data.deep?{stream_options:{include_usage:true},thinking:{type:'enabled'},response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:instructions},{role:'user',content}],
+  return {model,max_tokens:maxTokens,stream:data.deep===true,...(data.deep?{stream_options:{include_usage:true},thinking:{type:'enabled'}}:{}),messages:[{role:'system',content:instructions},{role:'user',content}],
     ...(reasoning && reasoning!=='default'?{reasoning_effort:reasoning}:{})};
 }
 

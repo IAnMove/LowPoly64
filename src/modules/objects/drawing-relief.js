@@ -30,6 +30,8 @@ function candidates(ctx,view) {
     if(row.i<=parent.i||other.area<area*(inset?1.24:2.15)||part.color===parent.part.color)continue;
     if(['glass','light'].includes(parent.part.material))continue;
     const center=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
+    // A hoop that lies around its host shows all the way round. Pushed forward it would come off.
+    if(part.shape==='ring'&&size.y<size.z*.5)continue;
     const body=other.box.getSize(new Vector3());
     if(center.z<other.box.min.z+.28*body.z || center.z>=other.box.max.z)continue;
     if(size.z>body.z*.9||cover.depth>limit||cover.depth>body.z*.68)continue;

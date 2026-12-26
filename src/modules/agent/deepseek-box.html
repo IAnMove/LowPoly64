@@ -198,7 +198,8 @@
         messages:[{role:'system',content:instructions},{role:'user',content}],
         ...(target.openai ? {max_completion_tokens:limit} : {max_tokens:limit}),
       };
-      if (target.official || nanFlash) payload.response_format={type:'json_object'};
+      // Held to the JSON format, the model hardly ever thinks: 1 in 8, against 8 in 8 without it. The reader finds the JSON in the text.
+      if ((target.official || nanFlash) && !deep) payload.response_format={type:'json_object'};
       if (target.official && reasoning==='none') payload.thinking={type:'disabled'};
       else if ((target.lan || target.local || target.official || nanFlash) &&
           ['none','minimal','low','medium','high','xhigh','max'].includes(reasoning))

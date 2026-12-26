@@ -13,13 +13,19 @@ export function apartNote(part, parts) {
   return `\n\nMADE APART, so do not model them, not even small: ${others.map(({ name, count }) => name + (count > 1 ? ' x' + count : '')).join('; ')}. Model only ${part.name}, ${others.every(other => other.host === part && ['pulling', 'pushing', 'chasing'].includes(other.how)) ? 'with all that the request says it carries: they stay outside it' : 'without them, with clear room for them; whatever else the request says it holds is yours to model'}.${alone}`;
 }
 
-const RIDES = /(^|[^a-z])(mont|cabalg|jinete|condu|pilot|pedale|remand|surfe|patin|en (su |un |una |la |el )?(moto|bici|coche|barc|escob|nave|tanque|tractor|trineo|avion|cohete|patinete|silla|trono)|rid(e|ing)|driv|on (a|an|his|her|its|their) |sentad|sitting|seated)/;
+const RIDES = /(^|[^a-z])(mont|cabalg|jinete|condu|pilot|pedale|remand|surfe|patin|(en|sobre|a lomos de) (su |un |una |la |el )?(moto|bici|coche|barc|escob|nave|tanque|tractor|trineo|avion|cohete|patinete|silla|trono)|rid(e|ing)|driv|on (a|an|his|her|its|their) |sentad|sitting|seated)/;
 
 /** The plan of a character without what somebody else makes, or nobody asked for. */
-export function withoutTwins(plan, { made = '', brief = '' } = {}) {
+export function withoutTwins(plan, { made = '', brief = '', seat = '' } = {}) {
   const what = item => typeof item === 'string' ? item : item?.que;
-  const extras = [plan.extras ?? []].flat().filter(extra => !(extra && ['suelo', 'delante'].includes(extra.en) && what(extra) && shares(what(extra), made)));
+  const extras = [plan.extras ?? []].flat().filter(extra => !(extra && (['suelo', 'delante'].includes(extra.en) || extra.en === 'espalda' && extra.tamano >= 1.8) && what(extra) && shares(what(extra), made)));
+  // It sits on something that is made apart.
+  if (seat) extras.splice(0, extras.length, ...extras.filter(extra => !(extra && what(extra) && shares(what(extra), seat))));
+  if (seat && plan.monta && shares(what(plan.monta), seat)) plan = { ...plan, monta: undefined };
   const ride = plan.monta && what(plan.monta), asked = !ride || RIDES.test(plain(brief)) || shares(ride, brief);
+  // The tray that it already has in its hand, again in front of it.
+  const held = [plan.brazos ?? []].flat().flatMap(arms => [arms?.lleva ?? []].flat()).map(what).filter(Boolean).join(' ');
+  const own = held ? extras.filter(extra => !(['suelo', 'delante'].includes(extra?.en) && what(extra) && shares(what(extra), held))) : extras;
   const { monta, ...rest } = plan;
-  return { ...rest, ...(plan.extras && { extras }), ...(monta && asked && !(made && shares(ride, made) && typeof monta === 'object' && !RIDES.test(plain(brief))) && { monta }) };
+  return { ...rest, ...(plan.extras && { extras: own }), ...(monta && asked && !(made && shares(ride, made) && typeof monta === 'object' && !RIDES.test(plain(brief))) && { monta }) };
 }

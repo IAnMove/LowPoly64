@@ -56,11 +56,35 @@ function rowsOf(part) {
 
 // A hoop is written as seen from the front. One as low as a rim is lying down.
 function lay(row) {
-  const words = typeof row === 'string' ? row.split('|')[0].trim().split(/\s+/) : [], size = words[2] === 'ring' && words.length === 5 && triple(words[4]);
+  const words = typeof row === 'string' ? row.split('|')[0].trim().split(/\s+/) : [], size = words[2] === 'ring' && (words.length === 5 || words.length === 6 && /^(-?90,0,0|0,-?90,0)$/.test(words[5])) && triple(words[4]);
   if (!size) return row;
   const [w, h, d] = size, flat = h < Math.min(w, d) * 0.4 ? [w, d, h, '90,0,0'] : w < Math.min(h, d) * 0.4 ? [d, h, w, '0,90,0'] : undefined;
+  // Laid down by its measures and turned as well: said twice, meant once.
+  if (words[5]) return flat && words[5].replace('-', '') === flat[3] ? row.replace(words[4], () => String(flat.slice(0, 3))) : row;
   return flat ? row.replace(words[4], () => `${flat.slice(0, 3)} ${flat[3]}`) : row;
 }
+
+// "cyl 0,50,0 100,100,30 90,0,0" is a wheel with the measures of the finished thing: turned once more it would be a slab.
+function disc(row) {
+  const words = typeof row === 'string' ? row.split('|')[0].trim().split(/\s+/) : [], size = words[2] === 'cyl' && words.length === 6 && triple(words[4]), round = (a, b) => Math.abs(a - b) <= Math.max(a, b) * 0.12;
+  if (!size) return row;
+  const [w, h, d] = size, own = /^-?90,0,0$/.test(words[5]) && round(w, h) && !round(w, d) ? [w, d, h] : /^0,0,-?90$/.test(words[5]) && round(h, d) && !round(w, d) ? [h, w, d] : undefined;
+  return own ? row.replace(words[4], () => String(own)) : row;
+}
+
+// The rim of a wheel that is seen from the front, turned like the wheel. A ring already looks to the front.
+function upright(draw) {
+  const parts = draw.map(row => { const words = typeof row === 'string' ? row.split('|')[0].trim().split(/\s+/) : []; return words.length === 6 && /^-?90,0,0$/.test(words[5]) ? { kind: words[2], at: triple(words[3]), size: triple(words[4]), turn: words[5] } : {}; });
+  const wheels = parts.filter(({ kind, at, size }) => kind === 'cyl' && at && size && size[1] < size[0] * 0.6);
+  return draw.map((row, i) => {
+    const { kind, at, size, turn } = parts[i];
+    const own = kind === 'ring' && at && size && wheels.some(other => Math.abs(other.at[0] - at[0]) < 2 && Math.abs(other.at[1] - at[1]) < 2 && other.size[0] > size[0] * 0.85 && other.size[1] < size[0] * 0.7);
+    return own ? row.replace(' ' + turn, '') : row;
+  });
+}
+
+// A ring of beads has at most sixteen.
+const few = row => typeof row === 'string' ? row.replace(/(\|\s*orbit\s+)(\d+)/, (all, head, n) => n > 16 && n <= 99 ? head + 16 : all) : row;
 
 // Two slopes that lean the wrong way make a V in place of a roof.
 function pitch(draw) {
@@ -166,7 +190,7 @@ export function sunk(draw) {
 
 /** The same strokes, with the thin details that were buried on top of what covered them. */
 export function surfaceDetails(draw) {
-  draw = settle(pitch(draw.map(lay)));
+  draw = settle(pitch(upright(draw.map(row => few(lay(disc(row)))))));
   const all = draw.map(text => typeof text === 'string' ? solid(text) : undefined), copied = part => part.marks?.some(text => /^\s*(row|grid|orbit)\b/.test(text));
   draw = draw.map((text, i) => {
     const part = all[i], half = part?.at && !(part.twin && copied(part)) && !part.marks.some(mark => /^\s*orbit\b/.test(mark)) && anchor(part, all.filter((other, k) => other && k !== i && !copied(other)));

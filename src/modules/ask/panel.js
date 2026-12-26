@@ -175,7 +175,7 @@ function create() {
         if (newcomers.length > 1 && carriers.length < 2) {
           const free = newcomers.filter(group => !guests.some(part => part.groups.includes(group)));
           lineUp(free);
-          for (const host of new Set(guests.map(part => part.host))) gather(host.groups[0], guests.filter(part => part.host === host).flatMap(part => part.groups.map(group => ({ group, how: part.how }))));
+          for (const host of new Set(guests.map(part => part.host))) gather(host.groups[0], guests.filter(part => part.host === host).flatMap(part => part.groups.map(group => ({ group, within: part.within, ends: part.ends, how: part.how, flies: part.flies }))));
           // The panel of properties read their places before they moved.
           selectMesh(newcomers.at(-1));
         }
