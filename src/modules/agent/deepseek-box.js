@@ -134,8 +134,8 @@ export function mountKeyBox(slot, target, submit, showModels) {
         },selection.maxTokens>8192?485000:185000);
         active = {finish};
         signal.addEventListener('abort',cancel,{once:true});
-        const {model,reasoning,nanFlash,maxTokens}=selection;
-        port1.postMessage({type:'run',instructions,brief,model,reasoning,nanFlash,maxTokens,patch,review:view?.id,image:view?.image});
+        const {model,reasoning,nanFlash,maxTokens,deep}=selection;
+        port1.postMessage({type:'run',instructions,brief,model,reasoning,nanFlash,maxTokens,deep,patch,review:view?.id,image:view?.image});
       });
     },
   };

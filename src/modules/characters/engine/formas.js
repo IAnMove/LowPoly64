@@ -13,7 +13,7 @@ export const nubes = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), 
 export function materia(m) {
   const b = MATERIAS[m?.tipo] || MATERIAS.piel, q = { ...b, pelo: 0, ...m };
   const a = lin(q.color), d = lin(q.dos ?? q.color), n = q.n ?? 6;
-  const mez = { rayas: (x, y) => paso(-.2, .2, Math.sin(y * n * 3 + nubes(x * 3, y * 3, 1) * 2)), manchas: (x, y, z) => paso(.5, .62, nubes(x * n, y * n, z * n)), vientre: (x, y, z) => paso(.05, .4, z - Math.abs(x) * .5), bajada: (x, y) => paso(q.y0 ?? .9, q.y1 ?? .1, y), lunares: (x, y, z) => paso(.68, .74, nubes(x * n * 1.7, y * n * 1.7, z * n * 1.7)) }[q.patron];
+  const mez = { rayas: (x, y, z) => paso(-.2, .2, Math.sin((q.tumbada ? z + y * .5 : y) * n * 3 + nubes(x * 3, y * 3, 1) * 2)), manchas: (x, y, z) => paso(.5, .62, nubes(x * n, y * n, z * n)), vientre: (x, y, z) => paso(.05, .4, z - Math.abs(x) * .5), bajada: (x, y) => paso(q.y0 ?? .9, q.y1 ?? .1, y), lunares: (x, y, z) => paso(.68, .74, nubes(x * n * 1.7, y * n * 1.7, z * n * 1.7)) }[q.patron];
   return { ...q, m1: [q.arr, q.por, q.gri, q.esc], m2: [q.tej, q.rug, q.met, q.san], col: mez && q.dos !== undefined ? (x, y, z) => { const t = mez(x, y, z); return [a[0] + (d[0] - a[0]) * t, a[1] + (d[1] - a[1]) * t, a[2] + (d[2] - a[2]) * t]; } : () => a };
 }
 
@@ -42,10 +42,11 @@ function funda(f) {
 }
 function bulto(f) {
   if (f.M) return imantado(f);
+  if (f.t === 'libre') return f; // la distancia y la caja ya vienen hechas
   const p = f.p || [0, 0, 0]; let d, B;
   if (f.t === 'lomo') ({ d, B } = lomo(f)); else if (f.t === 'funda') ({ d, B } = funda(f)); else
   if (f.t === 'hueso') { const [r1, r2 = r1] = [].concat(f.r); d = capsula(f.a, f.b, r1, r2); const R = Math.max(r1, r2); B = [0, 1, 2].map(i => [Math.min(f.a[i], f.b[i]) - R, Math.max(f.a[i], f.b[i]) + R]); }
-  else if (f.t === 'anillo') { d = anillo(...p, f.R, f.r, f.eje || 'y', f.aplasta || 1); const R = f.R + f.r * (f.aplasta > 1 ? f.aplasta : 1); B = p.map(v => [v - R, v + R]); }
+  else if (f.t === 'anillo') { d = anillo(...p, f.R, f.r, f.eje || 'y', f.aplasta || 1); const R = f.R + f.r * (f.aplasta > 1 ? f.aplasta : 1), eje = f.gira || f.aplasta ? -1 : 'xyz'.indexOf(f.eje || 'y'); B = p.map((v, i) => i === eje ? [v - f.r * 1.2, v + f.r * 1.2] : [v - R, v + R]); } // flat along its axis
   else if (f.t === 'copa') { const [R1, R2] = f.r, H = f.alto / 2; // tronco de cono, de R1 abajo a R2 arriba
     d = (x, y, z) => { const t = lim((y - p[1] + H) / (2 * H), 0, 1); return Math.max(hip(x - p[0], (z - p[2]) / (f.aplasta || 1)) - (R1 + (R2 - R1) * t), Math.abs(y - p[1]) - H) * .85; }; const R = Math.max(R1, R2); B = [[p[0] - R, p[0] + R], [p[1] - H, p[1] + H], [p[2] - R, p[2] + R]]; }
   else { const r = tres(f.r); d = f.t === 'caja' ? caja(...p, ...r, f.redondo ?? Math.min(...r) * .4) : elipse(...p, ...r); const R = f.gira ? Array(3).fill(Math.max(...r)) : r; B = p.map((v, i) => [v - R[i], v + R[i]]); }

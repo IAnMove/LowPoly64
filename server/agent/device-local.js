@@ -4,9 +4,9 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { directTarget, privateEndpoint, resemblesSecret, outputLimits as limits } from '../../src/modules/agent/direct-target.js';
+import { DEEP_TOKENS, deepEffort, directTarget, privateEndpoint, resemblesSecret, outputLimits as limits } from '../../src/modules/agent/direct-target.js';
 import { localModelsURL } from '../../src/modules/agent/key-document.mjs';
-import { readDirectJSON } from '../../src/modules/agent/direct-json.js';
+import { readDirectJSON, readAnswerStream } from '../../src/modules/agent/direct-json.js';
 
 const route='/__retrovisor_device/';
 const home={hostname:'127.0.0.1',protocol:'http:'};
@@ -91,19 +91,22 @@ async function json(stream,limit) {
 
 function prompt(data,profile,key) {
   if(!data || Array.isArray(data) || Object.keys(data).some(k=>
-      !['model','instructions','brief','image','textReview','reasoning','maxTokens'].includes(k)))return;
+      !['model','instructions','brief','image','textReview','reasoning','maxTokens','deep'].includes(k)))return;
   const {model,instructions,brief,image,reasoning,maxTokens}=data;
   if(data.textReview!==undefined && (data.textReview!==true || image!==undefined))return;
-  if(!idOK(model) || !limits.includes(maxTokens) || typeof instructions!=='string' ||
+  const deep=data.deep===true && maxTokens===DEEP_TOKENS;
+  if(!idOK(model) || !(deep || limits.includes(maxTokens)) || typeof instructions!=='string' ||
     !instructions.trim() || instructions.length>12000 || typeof brief!=='string' || !brief.trim() ||
     brief.length>(image||data.textReview?49152:4000) || resemblesSecret(brief) || resemblesSecret(instructions) ||
     (key && [brief,instructions,model].some(v=>v.includes(key))) ||
     (image!==undefined && (typeof image!=='string' || image.length>524288 ||
      !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image))))return;
-  const target=directTarget(profile.endpoint,model,home,reasoning,profile.endpoint,maxTokens);
-  if(target.reasoning!==reasoning || target.maxTokens!==maxTokens)return;
+  const target=directTarget(profile.endpoint,model,home,reasoning,profile.endpoint,deep?undefined:maxTokens);
+  if(target.reasoning!==reasoning || !deep && target.maxTokens!==maxTokens)return;
+  // Only the exact models that are known to reason well, and always in pieces.
+  if(data.deep!==undefined && (!deep || !deepEffort(target)))return;
   const content=image?[{type:'text',text:brief},{type:'image_url',image_url:{url:image}}]:brief;
-  return {model,max_tokens:maxTokens,stream:false,messages:[{role:'system',content:instructions},{role:'user',content}],
+  return {model,max_tokens:maxTokens,stream:data.deep===true,...(data.deep?{stream_options:{include_usage:true},thinking:{type:'enabled'},response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:instructions},{role:'user',content}],
     ...(reasoning && reasoning!=='default'?{reasoning_effort:reasoning}:{})};
 }
 
@@ -174,7 +177,7 @@ export function deviceService({root,address,send=fetch}) {
         await response.body?.cancel();
         return finish({error:String(response.status)});
       }
-      const doc=await json(response.body,262144);
+      const doc=payload?.stream && /event-stream/i.test(response.headers.get('content-type') ?? '')?await readAnswerStream(response.body):await json(response.body,262144);
       if(!list)return finish(result(doc,key,payload.model));
       if(!Array.isArray(doc?.data))return finish({error:'invalid'});
       const ids=new Set();

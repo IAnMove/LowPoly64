@@ -52,14 +52,26 @@ function bulto(f) {
   if (f.espejo) { const a = d, b = L; d = (x, y, z) => a(Math.abs(x), y, z); L = (x, y, z) => b(Math.abs(x), y, z); const m = Math.max(Math.abs(B[0][0]), Math.abs(B[0][1])); B[0] = [-m, m]; }
   return { d, B, k: f.k ?? .06, hueco: f.hueco, loc: L, R, H };
 }
+/* Tela que envuelve lo que ya hay: pelo, antifaz, delantal, vestido o capa. "vuelo" la abre hacia abajo y entonces cuelga. */
+function tela(f, antes) {
+  const [cx, cy, cz] = f.p || [0, 0, 0], h = f.alto / 2, g0 = f.grosor ?? .03, v = f.vuelo ?? 0, y1 = cy + h, y0 = cy - h, macizo = antes.filter(q => !q.hueco), B = [0, 1, 2].map(i => [Math.min(...macizo.map(q => q.B[i][0])), Math.max(...macizo.map(q => q.B[i][1]))]), yc = (B[1][0] + B[1][1]) / 2;
+  const [a0, a1] = f.giro || [-3.2, 3.2], medio = (a0 + a1) / 2, mitad = (a1 - a0) / 2, W = g0 + v * f.alto * .6 + .03, primero = macizo[0];
+  const d = (x, y, z) => {
+    const b = compone(antes, x, v ? Math.max(y, yc) : y, z), t = lim((y1 - y) / f.alto, 0, 1), X = x - cx, Z = z - cz, a = Math.atan2(X, Z), g = g0 + v * f.alto * .6 * t + (v ? .022 * t * Math.cos(a * 10) : 0);
+    let e = Math.max(b - g, y - y1, y0 - y) * (v ? .75 : 1); if (v) e = Math.max(e, (g - Math.max(g0, .035) - b) * .75);
+    if (mitad < 3.1) { let q = a - medio; q -= Math.round(q / 6.28319) * 6.28319; e = Math.max(e, (Math.abs(q) - mitad) * Math.max(.06, hip(X, Z))); } return e; };
+  return { d, B: [[B[0][0] - W, B[0][1] + W], [Math.min(y0, y1 - .01), y1], [B[2][0] - W, B[2][1] + W]], k: 0, loc: primero.loc, R: primero.R, H: primero.H };
+}
+const compone = (P, x, y, z) => { let v = 9; for (const p of P) { const e = p.d(x, y, z); v = p.hueco ? -smin(-v, e, Math.max(p.k, .005)) : v > 8 ? e : p.k > 0 ? smin(v, e, p.k) : Math.min(v, e); } return v; };
+const enOrden = L => { const O = []; for (const f of L) O.push(f.t === 'tela' ? tela(f, O.slice()) : bulto(f)); return O; };
 export const centroDe = f => f.t === 'hueso' ? f.a.map((v, i) => (v + f.b[i]) / 2) : f.p || [0, 0, 0];
 
 /* lista de bultos -> malla con telas. rubor: [{ p, r, c, f }] manchas suaves de color. */
 export function fundir(lista, mats, { boca, celda, huecos = [], sinPelo = [], rubor = [] } = {}) {
-  const O = lista.map(f => ({ ...bulto(f), m: mats[f.mat] || Object.values(mats)[0], f })), L = O.filter(p => !p.hueco);
+  const O = enOrden(lista).map((q, i) => ({ ...q, m: mats[lista[i].mat] || Object.values(mats)[0], f: lista[i] })), L = O.filter(p => !p.hueco);
   const B = [[9, -9], [9, -9], [9, -9]]; for (const p of L) p.B.forEach((b, i) => { B[i][0] = Math.min(B[i][0], b[0]); B[i][1] = Math.max(B[i][1], b[1]); });
   const T = Math.max(...B.map(b => b[1] - b[0])); if (!celda) { const fino = Math.min(9, ...L.filter(p => p.f.t === 'hueso' || p.f.t === 'anillo').map(p => Math.max(...[].concat(p.f.r)))); celda = lim(Math.min(T / 62, fino * .5), .008, .03); } const V = B.map(b => b[1] - b[0] + .12); while (V[0] * V[1] * V[2] / celda ** 3 > 3e6) celda *= 1.08; const g = celda * 3 + .02;
-  const d = (x, y, z) => { let v = 9; for (const p of O) { const e = p.d(x, y, z); v = p.hueco ? -smin(-v, e, Math.max(p.k, .005)) : v > 8 ? e : p.k > 0 ? smin(v, e, p.k) : Math.min(v, e); } for (const q of huecos) v = -smin(-v, q.d(x, y, z), q.k); return v; };
+  const d = (x, y, z) => { let v = compone(O, x, y, z); for (const q of huecos) v = -smin(-v, q.d(x, y, z), q.k); return v; };
   const m = esculpir({ piezas: [{ d, c: 0 }], boca, celda, caja: [B[0][0] - g, B[1][0] - g, B[2][0] - g, B[0][1] + g, B[1][1] + g, B[2][1] + g] });
   const N = m.pos.length / 3, F = a => new Float32Array(N * a); m.m1 = F(4); m.m2 = F(4); m.ex = F(2); m.loc = F(3); m.rh = F(3); m.nap = F(1); m.hebras = new Map(); const ru = rubor.map(q => ({ ...q, k: lin(q.c) }));
   for (let i = 0; i < N; i++) {
@@ -74,7 +86,7 @@ export function fundir(lista, mats, { boca, celda, huecos = [], sinPelo = [], ru
   return m;
 }
 // Solo la distancia, sin malla.
-export function bultos(L) { const P = L.map(bulto); return (x, y, z) => { let v = 9; for (const p of P) { const e = p.d(x, y, z); v = p.hueco ? -smin(-v, e, Math.max(p.k, .005)) : v > 8 ? e : p.k > 0 ? smin(v, e, p.k) : Math.min(v, e); } return v; }; }
+export function bultos(L) { const P = enOrden(L); return (x, y, z) => compone(P, x, y, z); }
 // Malla de una distancia cualquiera con una sola tela (párpados).
 export function vestida(d, R, celda, mt, oscuro = 1) {
   const m = esculpir({ piezas: [{ d, c: 0 }], celda, caja: [-R, -R, -R, R, R, R] }), N = m.pos.length / 3, F = a => new Float32Array(N * a); m.m1 = F(4); m.m2 = F(4); m.ex = F(2); m.loc = m.pos; m.rh = F(3); m.nap = F(1); m.hebras = new Map();

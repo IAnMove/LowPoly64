@@ -325,12 +325,15 @@ export function offerObject(panel, plan, busy, onCompare, prepared, onVariant) {
 
 // Frame small props and faces without the editor's five-metre zoom floor.
 // Lighting and camera are part of the same undo step as the assembly.
-function presentObject(group, previousCamera, shot) {
+export const backdrop = () => {
   editLighting({
     reset:true,studio:true,...studioColors,ambient:'#faf7ff',ambient_intensity:1.08,
     sun:'#fff1df',sun_intensity:2.05,sun_position:[-4,7,5],bounce:.84,contact:.8,
     guides:false,fog:false,
   });
+};
+function presentObject(group, previousCamera, shot) {
+  backdrop();
   const camera=state.camera.clone(false);
   camera.fov=34;
   camera.position.set(...(shot && Object.hasOwn(drawingAngles,shot.view)?drawingAngles[shot.view]:drawingAngles.studio));
@@ -340,13 +343,15 @@ function presentObject(group, previousCamera, shot) {
   if (view) editCamera(view);
 }
 
-export async function replayObject(plan, busy = () => false, previousCamera) {
-  const { insertObjectRecipe } = await import('../viewport/json-import.js');
+// `ready` is the same object already built another way.
+export async function replayObject(plan, busy = () => false, previousCamera, ready) {
+  const { insertObjectRecipe, registerImportedGroup } = await import('../viewport/json-import.js');
   const { startSceneSession } = await import('./scene-session.js');
   if (busy()) throw Error('Termina la generación en curso antes de abrir el objeto.');
   const session = startSceneSession('new',plan.figure?'Personaje por piezas':'Objeto por piezas');
   try {
-    const group = insertObjectRecipe(plan.design,[0,0,0],{quiet:true});
+    const group = ready ?? insertObjectRecipe(plan.design,[0,0,0],{quiet:true});
+    if (ready) registerImportedGroup(ready,ready.name,{quiet:true});
     presentObject(group,previousCamera,plan.free?.shot);
     if (!session.finish(true)) throw Error('No se pudo insertar el objeto.');
     return { pieces: group.children.length };

@@ -37,7 +37,7 @@ export function esculpir({ piezas, boca, cortes = [], celda = .03, caja: B }) {
   const total = (x, y, z) => {
     let d = solido(x, y, z);
     if (boca) {
-      const y0 = boca.y + boca.curva * x * x; let w = Math.abs(y - y0) * Math.cos(boca.a) - (z - boca.z) * Math.sin(boca.a); if (boca.ancho) w = Math.max(w, Math.abs(x) - boca.ancho);
+      const y0 = boca.y + boca.curva * x * x; let w = Math.abs(y - y0) * Math.cos(boca.a) - (z - boca.z) * Math.sin(boca.a); if (boca.ancho) w = Math.max(w, Math.abs(x) - boca.ancho); if (boca.hasta) w = Math.max(w, z - boca.hasta); // a trunk in front of the mouth is not cut by it
       d = -smin(-d, w, boca.k || .06);
     }
     for (const c of cortes) d = -smin(-d, c(x, y, z), .04);

@@ -4,9 +4,9 @@ import { isValidAgentId, setRestoredAgentId } from '../agent/agent-object-ids.js
 import { validVoices } from './voices.js';
 import { MAX_GLB_BYTES, parseGlbGroup } from '../viewport/native-gltf.js';
 
-const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every(v => Number.isFinite(v) && Math.abs(v) <= 10000);
+export const numbers = (list, n) => Array.isArray(list) && list.length === n && list.every(v => Number.isFinite(v) && Math.abs(v) <= 10000);
 // What the editor can change on it. If anything did, the GLB is not enough.
-const surface = group => {
+export const surface = group => {
   const seen = [];
   group.traverse(node => {
     seen.push(node.visible ? 1 : 0);
@@ -15,13 +15,13 @@ const surface = group => {
   return seen.join();
 };
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
-async function pack(bytes) {
+export async function pack(bytes) {
   const small = await through(bytes, new CompressionStream('gzip'));
   let text = '';
   for (let i = 0; i < small.length; i += 32768) text += String.fromCharCode(...small.subarray(i, i + 32768));
   return btoa(text);
 }
-const unpack = text => through(Uint8Array.from(atob(text), c => c.charCodeAt(0)), new DecompressionStream('gzip'));
+export const unpack = text => through(Uint8Array.from(atob(text), c => c.charCodeAt(0)), new DecompressionStream('gzip'));
 
 /** From the bytes of a character, or from their packed text, to the group that the editor uses. */
 export async function characterGroup(data, { plan, style, voices = [], name }) {

@@ -36,7 +36,8 @@ export const HOCICOS = {
   pico: { L: .85, R: .42, pico: 1, f: (L, R) => [lomo([[0, .06, -.12], [0, .05, L * .45], [0, -.06, L]], [R, R * .62, R * .1], 'pico', { e: [1, .95, 1], k: .03, pelo: 0 })] },
   'pico curvo': { L: .7, R: .46, pico: 1, f: (L, R) => [lomo([[0, .08, -.12], [0, .1, L * .5], [0, -.04, L * .86], [0, -.3, L * .92]], [R, R * .72, R * .4, R * .07], 'pico', { k: .03, pelo: 0 })] },
   'pico pato': { L: .8, R: .5, pico: 1, f: (L, R) => [lomo([[0, 0, -.12], [0, -.02, L * .5], [0, 0, L * .9]], [R * .72, R * .6, R * .74], 'pico', { e: [1.3, .42, 1], k: .03, pelo: 0 })] },
-  trompa: { L: 1.3, R: .34, tubo: 1, f: (L, R) => [lomo([[0, .1, -.12], [0, .02, L * .3], [0, -.3, L * .46], [0, -.62, L * .44], [0, -.78, L * .62]], [R * 1.1, R * .85, R * .68, R * .55, R * .5], 'piel', { k: .14, surcos: { n: 7, alto: .015 } }), quita(bola([0, -.79, L * .62 + R * .5], [R * .25, R * .28, R * .3], '', { k: .03 }))] },
+  // It rises at the end: hanging down it would cross the mouth, that opens there.
+  trompa: { L: 1.3, R: .34, tubo: 1, f: (L, R) => [lomo([[0, .1, -.12], [0, .02, L * .34], [0, -.14, L * .62], [0, .02, L * .84], [0, .34, L * .88]], [R * 1.1, R * .85, R * .68, R * .55, R * .5], 'piel', { k: .14, surcos: { n: 7, alto: .015 } }), quita(bola([0, .34 + R * .5, L * .88], [R * .25, R * .3, R * .28], '', { k: .03 }))] },
   tubo: { L: .75, R: .24, tubo: 1, f: (L, R) => [lomo([[0, 0, -.1], [0, -.02, L * .85]], [R * 1.3, R * .75], 'dos', { k: .12 }), quita(bola([0, -.02, L * .85 + R * .7], [R * .45, R * .45, R * .5], '', { k: .02 }))] },
 };
 /* Narices: nacen en la superficie y salen hacia +z. Radio 1 = ancho normal. */
@@ -117,6 +118,8 @@ export const CUELLOS = {
 };
 /* Pies: el tobillo en el origen, la suela en y = -h, la punta hacia +z. */
 export const PIES = {
+  // A wooden leg: the shin is turned like the leg of a table.
+  palo: { h: .3, f: m => [copa(-.1, .062, .1, .36, m.madera), anillo([0, .07, 0], .1, .028, m.madera, { k: .01 }), bola([0, -.28, 0], [.066, .025, .066], m.suela)] },
   zapato: { h: .13, f: m => [lomo([[0, -.02, -.02], [0, -.05, .1], [0, -.055, .22]], [.1, .095, .1], m.calzado, { e: [.95, .8, 1] }), quita(caja([0, -.33, .1], [.4, .2, .5], '', { k: .01 })), caja([0, -.12, .1], [.1, .018, .2], m.suela, { redondo: .015, k: 0 })] },
   bota: { h: .15, f: m => [copa(.02, .115, .125, .2, m.calzado), lomo([[0, -.06, -.02], [0, -.07, .12], [0, -.075, .24]], [.11, .105, .1], m.calzado, { k: .05 }), quita(caja([0, -.35, .1], [.4, .2, .5], '', { k: .01 })), caja([0, -.135, .1], [.115, .022, .22], m.suela, { redondo: .015, k: 0 }), anillo([0, .11, 0], .115, .03, m.b, { k: .01 })] },
   pie: { h: .11, f: m => [lomo([[0, .0, -.02], [0, -.05, .08], [0, -.07, .2]], [.085, .08, .075], m.piel, { e: [1.15, .9, 1] }), ...[-.07, -.02, .035, .085].map((x, i) => bola([x, -.075, .27 - i * .012], [.036, .034, .05], m.piel, { k: .02 })), quita(caja([0, -.31, .1], [.4, .2, .5], '', { k: .01 }))] },

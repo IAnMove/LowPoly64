@@ -29,7 +29,7 @@ export function localConnectSources(target) {
 }
 
 export function keyDocument(template,reader,target,nonce) {
-  return template.replace('__JSON_READER__',()=>reader.replace('export function readDirectJSON','function readDirectJSON'))
+  return template.replace('__JSON_READER__',()=>reader.replace(/^export (?=(?:async )?function )/gm,''))
     .replaceAll('__NONCE__',nonce)
     .replace('__ENDPOINT__',()=>localConnectSources(target))
     .replace('__CONFIG__',()=>btoa(JSON.stringify({...target,modelsURL:localModelsURL(target)})));

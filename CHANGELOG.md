@@ -6,6 +6,13 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
+- **Sculpted finish** for asked objects and scenes, now the default under **Graphics**: the solids that the model draws melt into smooth bodies with baked colour, relief, shine and soft shadow, on sculpted floors, walls, caves and sea. Lamps give light, edges are smooth and things cast real shadows. Glass with something inside is see-through. **By pieces** keeps the former finish. Nothing comes from a template.
+- **Quality**: **Careful** lets the model think before it answers, and **Quick** gives less detail in seconds.
+- **Things in their place**: on, under, over or inside another, harnessed to a cart, running after something, or behind the drums, the counter or the oven that they use. The first view takes in who acts and what they are on.
+- **Characters**: lying asleep, galloping, long bodies, level bodies on two legs, short or long fur, a different hand or foot on each side and wooden legs. The same sentence gives a different individual each time.
+- **Puppets that look like what was asked**: a sentence now becomes a sewing pattern with real clothes, capes, emblems, hats, hair styles, poses, things in the hands, legs, tails, wings, several heads and free pieces, instead of a ball with accessories. The model thinks before it answers. Ready-made and saved puppets do not change.
+- **The same sentence, another puppet**: the model first imagines eight different versions of the request and one of them is built, so asking again gives a new design that is still what was asked.
+- **Cute and dark puppets follow the request better**: cute ones wear dresses, capes, hair and masks that wrap round the body, and families and several heads stand side by side. Dark ones have human faces, hair and hoods.
 - **Characters use things**: they ride a broom, a motorbike or a horse, sit on a chair or on the floor, hold with one or two hands, and sweep, play, read or strike. That action is one more clip, `Use`. Two characters can carry one thing between them. Big things such as drums, a piano, a cauldron or an anvil stand in front, within reach.
 - **Fine detail in asked objects**: grids of keys, buttons or windows in one stroke, and small parts that the model buried in the body come out to its surface. Roofs that open upwards, copies left in the air and masses that float over a gap go to their place.
 - Rings of free parts (wheels, handles, rims) have the size that the plan gives.

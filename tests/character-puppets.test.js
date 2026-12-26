@@ -67,6 +67,17 @@ const recording = (sampleRate = 16000) => {
   return { length: data.length, sampleRate, numberOfChannels: 1, duration: 1.5, getChannelData: () => data };
 };
 
+test('cute cloth wraps what is under it, hangs when it is wide and needs a body', async () => {
+  const { leer } = await import('../src/modules/characters/cute/leer.js'), { bultos } = await import('../src/modules/characters/cute/formas.js'), { GUIDE } = await import('../src/modules/characters/cute/guide.js');
+  const ball = { t: 'bola', p: [0, 0, 0], r: [0.3, 0.3, 0.3] }, d = (...f) => bultos(leer({ tronco: { centro: [0, 0, 0], formas: f }, cabezas: [{ en: [0, 1, 0] }] }).tronco.formas);
+  const cape = d(ball, { t: 'tela', desde: -0.6, hasta: 0.2, giro: [1.7, 4.6], vuelo: 0.6 }), mask = d(ball, { t: 'tela', desde: -0.05, hasta: 0.05, grosor: 0.04 });
+  const some = (f, z) => Array.from({ length: 60 }, (_, i) => f(0, -0.5, z * i * 0.02)).some(v => v < 0);
+  assert.ok(some(cape, -1), 'the cape hangs behind, below the body');
+  assert.ok(!some(cape, 1), 'and leaves the front open');
+  assert.ok(mask(0, 0, 0.33) < 0 && mask(0, 0.2, 0.33) > 0);
+  assert.ok(leer({ cabezas: [{ formas: [{ t: 'tela', desde: 0, hasta: 1 }] }] }).cabezas[0].formas.every(q => q.t !== 'tela'), 'cloth alone is nothing');
+  assert.ok(GUIDE.length < 12000, 'every connection accepts the guide');
+});
 test('cute tentacles go all around the body', async () => {
   const cute = await openStyle('marioneta-cute');
   const { plan } = cute.read({ nombre: 'Pulpo', materias: { piel: { tipo: 'felpa', color: '#88aadd' } }, cabezas: [{ formas: [{ t: 'bola', p: [0, 0.5, 0], r: [0.4, 0.4, 0.4], mat: 'piel' }], ojos: [{ dir: [0.4, 0, 0.9], r: 0.1 }] }], miembros: [{ pieza: 'tentaculo', n: 8, mat: 'piel' }] });

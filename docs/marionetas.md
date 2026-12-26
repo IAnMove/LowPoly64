@@ -13,11 +13,25 @@ También se abre con una dirección: `/?studio=puppets&puppet=borrasca`.
 
 Las marionetas creadas se guardan en el navegador, hasta 40. Al llegar a ese número, la más antigua deja sitio.
 
-## La ficha
+## El patrón
 
-El modelo no escribe geometría. Escribe una ficha JSON corta: forma y tela de la cabeza, boca, ojos, y solo lo que la idea pida de nariz, pelo, cuerpo, brazos, prendas y hasta 14 piezas sueltas. `guide.js` tiene las instrucciones y `cards.json` 25 ejemplos.
+El modelo no escribe geometría de triángulos. Escribe un patrón de costura en JSON: primero `plan`, con las cosas visibles que hacen reconocible la idea y dónde irá cada una, y después cabeza o cabezas, cuerpo, ropa, brazos con su postura y lo que sujetan, piernas, cola, alas y piezas libres. Una pieza libre es lo que no está en ninguna lista (una cornamenta, una guitarra, una maceta) y se hace con formas blandas: bola, miembro, camino, caja, cono, anillo, cúpula y recorte de fieltro.
 
-`card.js` decide las medidas, las uniones y los límites. Admite texto alrededor, comas de más, colores por su nombre y respuestas cortadas.
+Las instrucciones están en `tailor/guide.js`. **Crear** deja que el modelo piense antes de contestar, si sabe hacerlo; suele tardar menos de un minuto. Cuando tarda demasiado o se queda sin sitio, se pide la respuesta rápida.
+
+El taller, en `src/modules/puppets/tailor/`, no tiene marionetas hechas:
+
+- `read.js` entiende el patrón y mantiene cada medida dentro de lo que se puede coser.
+- `figure.js` hace el cuerpo de cualquier complexión y lo une todo. `head.js` hace las cabezas, el pelo y los gorros.
+- `clothes.js` corta cada prenda sobre el cuerpo que encuentra, así que la misma chaqueta vale para un palo y para un barril.
+- `cloth.js` pone las telas y asienta las piezas: lo que flota baja hasta tocar y lo que se ha quedado dentro sale.
+- `shapes.js` tiene las formas, los estampados y los recortes.
+
+### La misma frase, otra marioneta
+
+Pedir dos veces lo mismo daba dos veces la misma marioneta. Ahora `src/modules/characters/takes.js` hace antes una pregunta corta: el modelo imagina ocho versiones distintas de la idea, y una al azar se añade a la petición. No se repite ninguna hasta que se han usado todas. Lo que dice la frase es ley en todas: el sexo, los objetos y las señas que la hacen reconocible. Si la pregunta corta falla o la frase es muy larga, se construye tal como se ha pedido.
+
+Las fichas anteriores, las de `cards.json` y las hechas a mano siguen con `card.js` y `puppet.js`, y no cambian. Se distinguen porque un patrón trae `plan`, `clothes`, `pieces`, `legs` o `heads`.
 
 ## Cómo funciona
 
@@ -32,5 +46,5 @@ El modelo no escribe geometría. Escribe una ficha JSON corta: forma y tela de l
 - En la escena y en el GLB las telas se convierten en capas y texturas corrientes, y se ven algo más sencillas. **Voz y GLB** abre esa opción, explicada en [Personajes por piezas](personajes-por-piezas.md#voz-y-exportar).
 - Un modelo que ya existe no se convierte en marioneta. La marioneta nace así desde su ficha.
 - La voz es un balbuceo. No pronuncia palabras.
-- Se le dan peor las cosas que quedan detrás del cuerpo, como colas y caparazones, y los objetos cuya forma no se parece a una cabeza.
+- El modelo decide las formas libres, y a veces una pieza pequeña no se reconoce. Pedir otra vez la misma frase da un patrón distinto.
 - El teatrillo completo dibuja unos 2,8 millones de triángulos. Un equipo lento recibe menos capas de tela y menos resolución.

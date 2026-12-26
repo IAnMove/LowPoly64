@@ -2,6 +2,7 @@ import { restoreGameMaterial } from '../shared/game-material.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { serializeNativeGltfGroup, deserializeNativeGltfGroup, validateNativeGltfJSON } from './native-gltf.js';
+import { deserializeClay, keepsItsClay, serializeClay, shareClay, validateClayData, withOwnClay } from '../ask/clay-saved.js';
 import { deserializeCharacter, keepsItsGlb, serializeCharacter, validateCharacterData } from '../characters/saved.js';
 import { rebuildRigAnimationsForGroup } from '../animation/rigging-utils.js';
 import { createMaterial, surfaceValues } from '../shared/materials.js';
@@ -101,6 +102,7 @@ function validateSerializedObject(data, depth = 0) {
 
   if (data.type === 'gltf-group') return !validateNativeGltfJSON(data.snapshot);
   if (data.type === 'character') return validateCharacterData(data);
+  if (data.type === 'clay') return validateClayData(data);
 
   if (data.type === 'pivot') {
     const mesh = data.mesh;
@@ -202,6 +204,7 @@ function clearUserObjects() {
 
 function serializeObject(obj) {
   if (keepsItsGlb(obj)) return serializeCharacter(obj);
+  if (keepsItsClay(obj)) return serializeClay(obj);
   if (obj.userData?.nativeGltf) return { type: 'gltf-group', snapshot: serializeNativeGltfGroup(obj) };
   if (obj.isGroup && isSkinnedCaptureGroup(obj)) {
     const data = serializeSkinnedCaptureGroup(obj);
@@ -408,6 +411,7 @@ function restoreBaseGeometry(geoType, params) {
 async function deserializeObject(data) {
   if (data.type === 'gltf-group') return deserializeNativeGltfGroup(data.snapshot);
   if (data.type === 'character') return deserializeCharacter(data);
+  if (data.type === 'clay') return deserializeClay(data);
   if (data.type === 'skinned-capture') {
     const group = createSkinnedCaptureCharacter(data.sourceSkeleton, {
       name: data.name,
@@ -633,7 +637,7 @@ export function serializeScene() {
     const data = serializeObject(child);
     if (data) objects.push(data);
   });
-  return { version: 2, objects, ...sceneSettings() };
+  return { version: 2, objects: shareClay(objects), ...sceneSettings() };
 }
 
 export async function deserializeScene(json) {
@@ -643,7 +647,7 @@ export async function deserializeScene(json) {
   }
 
   const settings = readSceneSettings(json);
-  const rebuiltObjects = (await Promise.all(json.objects.map((data) => deserializeObject(data)))).filter(Boolean);
+  const rebuiltObjects = (await Promise.all(withOwnClay(json.objects).map((data) => deserializeObject(data)))).filter(Boolean);
   const avatarHeadMigrationCount = countAvatarHeadMigrations(rebuiltObjects);
   clearUserObjects();
   rebuiltObjects.forEach((obj) => state.userObjects.add(obj));

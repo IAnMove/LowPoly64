@@ -15,7 +15,7 @@ export const plastic = (c, r = 0.22) =>
 const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x0b0a0c, roughness: 0.95 });
 
 // A damped spring. The delay of head, arms and fur comes from here.
-class Spring {
+export class Spring {
   constructor(v = 0, k = 120, c = 12) {
     this.x = this.goal = v;
     this.v = 0;

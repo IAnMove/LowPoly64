@@ -3,6 +3,7 @@ import { screenBuffer } from './console-screen.js';
 import * as THREE from 'three';
 import { state } from '../shared/state.js';
 import { emit } from '../../event-bus.js';
+import { fineRender, isFine } from './fine-look.js';
 
 // ── Low-res rendering ──────────────────────────────────────────────
 const PSX_WIDTH = 320;
@@ -221,9 +222,8 @@ export function retroRender(camera=state.camera,screen=state.stage?.consoleScree
       state.renderer.setRenderTarget(previous);
     }
     state.renderer.render(ditherScene, ditherCamera);
-  } else {
-    state.renderer.render(state.scene, camera);
-  }
+  } else if (!state.lowResEnabled && isFine(state.userObjects)) fineRender(state.renderer, state.scene, camera);
+  else state.renderer.render(state.scene, camera);
 }
 
 // ── Material shader injection ──────────────────────────────────────

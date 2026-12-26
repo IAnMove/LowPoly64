@@ -1,6 +1,7 @@
 // The theatre: the cast, the camera and whoever is talking.
 import * as T from 'three';
 import { createPuppet } from './puppet.js';
+import { sewPuppet } from './tailor/figure.js';
 import { buildSet } from './set.js';
 import { speak, syllables } from './voice.js';
 
@@ -31,12 +32,12 @@ export function createTheatre(canvas) {
     let width = 7.4, height = 4;
     if (!f) goal.set(0.3, aspect < 1 ? 0.7 : 1.32, -0.2);
     else {
-      const object = !f.body || f.id === 'pincho';
-      width = object ? 2.7 : f.alone ? 2.9 : 3.1;
+      const object = f.whole ?? (!f.body || f.id === 'pincho');
+      width = Math.max(object ? 2.7 : f.alone ? 2.9 : 3.1, (f.span ?? 0) * 1.1);
       if (f.alone) {
         const low = object ? 0 : -1.05, high = f.height + 0.3;
         height = (high - low) * 1.12;
-        goal.set(0, f.place[1] + (high + low) / 2 - (object ? 0.1 : 0), f.place[2] + 0.2);
+        goal.set(0, (f.whole === undefined ? f.place[1] : f.whole ? 0 : f.place[1]) + (high + low) / 2 - (object ? 0.1 : 0), f.place[2] + 0.2);
       } else {
         height = object ? 2.35 : 3.1;
         goal.set(f.place[0], f.place[1] + (object ? 0.42 : 0.1), f.place[2] + 0.2);
@@ -45,9 +46,15 @@ export function createTheatre(canvas) {
     const t = Math.tan(camera.fov * Math.PI / 360) * 2;
     wanted = Math.max(height / t, width / t / aspect);
   }
+  // A puppet with legs stands on the board; the others lean over it.
+  function stand(p) {
+    const { min, max } = new T.Box3().setFromObject(p.root), whole = !p.f.body || min.y > -0.1 || p.f.legs || p.f.body?.below;
+    Object.assign(p.f, { alone: true, whole, place: whole ? [0, Math.max(0, -min.y), 0.3] : [0, 1.15, -0.9], height: max.y - (whole ? min.y : 0), span: max.x - min.x });
+  }
   function add(f, { below = false } = {}) {
-    const p = createPuppet(f);
-    p.root.position.set(...f.place);
+    const p = f.sheet ? sewPuppet(f) : createPuppet(f);
+    if (f.sheet) stand(p);
+    p.root.position.set(...p.f.place);
     if (below) p.rise.x = 0;
     scene.add(p.root);
     puppets.push(p);
