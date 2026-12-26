@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sheetGuide } from '../src/modules/puppets/tailor/guide.js';
 import { isSheet, readSheet } from '../src/modules/puppets/tailor/read.js';
-import { askCalmly } from '../src/modules/puppets/tailor/ask.js';
+import { askCalmly, unfinished } from '../src/modules/puppets/tailor/ask.js';
 import { solid } from '../src/modules/puppets/tailor/shapes.js';
 
 const examples = sheetGuide().split('\n').filter(line => line.startsWith('{"plan"')).map(line => JSON.parse(line));
@@ -57,6 +57,17 @@ test('thinking falls back to the quick answer, and a stop stays a stop', async (
   assert.deepEqual(await askCalmly(model, {}), { value: 1 });
   assert.deepEqual(calls, [true, false]);
   await assert.rejects(askCalmly(model, {}, { signal: AbortSignal.abort() }));
+});
+
+test('a card with a plan and nothing drawn is asked for again', async () => {
+  const empty = { plan: ['a hat', 'a cape'], name: 'Lola', head: {} }, full = { head: { shape: 'round', color: '#fff', eyes: { size: 1, color: '#000' }, mouth: { width: 1 }, nose: { shape: 'ball', size: 1 } }, body: { build: 'slim', color: '#fff', belly: '#eee', tall: 1, wide: 1 } };
+  assert.ok(unfinished(empty) && unfinished({ type: 'json_object' }) && !unfinished(full));
+  const replies = [empty, full], calls = [], model = { canThink: () => true, askModel: async (q, o) => { calls.push(!!o.deep); return { value: replies.shift() }; } };
+  let again = 0;
+  assert.equal((await askCalmly(model, {}, { onAgain: () => again++ })).value, full);
+  assert.deepEqual([calls, again], [[true, true], 1]);
+  replies.push(empty, { type: 'json_object' }, { type: 'json_object' });
+  assert.equal((await askCalmly(model, {})).value, empty);
 });
 
 test('the same request gives a different take each time until all are used', async () => {

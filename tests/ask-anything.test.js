@@ -6,6 +6,7 @@ import { partsGuide, readParts } from '../src/modules/ask/parts.js';
 import { surfaceDetails } from '../src/modules/ask/surface.js';
 import { carrying } from '../src/modules/ask/carry.js';
 import { buried, spread } from '../src/modules/ask/room.js';
+import { characterPrompt } from '../src/modules/characters/guide.js';
 import { inItsLanguage, styleFor } from '../src/modules/ask/words.js';
 import { inEnglish } from '../src/modules/ask/english.js';
 import { directTarget } from '../src/modules/agent/direct-target.js';
@@ -29,7 +30,7 @@ test('one sentence becomes up to four parts, with the scene first', () => {
     { kind: 'Objeto', name: 'Cofre', brief: 'Un cofre', size: 900, count: 9 },
   ] }, 'todo');
   assert.deepEqual(parts.map(p => p.kind), ['scene', 'character', 'object']);
-  assert.deepEqual(parts.map(p => p.count), [1, 1, 4]);
+  assert.deepEqual(parts.map(p => p.count), [1, 1, 8]);
   assert.equal(parts[1].size, 6);
   assert.equal(parts[2].size, 40);
 });
@@ -40,6 +41,8 @@ test('a single part keeps the words of the person, and a useless reply still bui
   for (const junk of [undefined, {}, { parts: 'no' }, { parts: [null, 4, { kind: 'song' }] }])
     assert.deepEqual(readParts(junk, 'Un farol'), [{ kind: 'object', brief: 'Un farol', name: 'Un farol', count: 1 }]);
   assert.ok(partsGuide.length < 12000);
+  // Without a word that gives the language away, the guide names it at more length.
+  for (const idea of ['Tortugas ninjas', 'Un cerdito', 'A pig']) assert.ok(inItsLanguage(characterPrompt(idea), idea).instructions.length <= 12000, idea);
 });
 
 test('an object is drawn from scratch with the graphics that the person chose', async () => {

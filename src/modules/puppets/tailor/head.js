@@ -6,7 +6,7 @@ import { strands, fleece, yarn } from '../fabric.js';
 import { headShape } from '../card.js';
 import { plastic, Spring } from '../puppet.js';
 import { dress, sew, isHard, seat, weave } from './cloth.js';
-import { around, clamp, closeGaps, forms, ICONS, lerp, mix, path, print, sheet, smax, smin } from './shapes.js';
+import { around, backwards, clamp, closeGaps, forms, ICONS, lerp, mix, path, print, sheet, smax, smin } from './shapes.js';
 
 const V = (...a) => new THREE.Vector3(...a), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x0b0a0c, roughness: 0.4 });
@@ -81,7 +81,7 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
   const shorter = q => (x, y, z) => { const a = Math.abs(angle(x, y, z)); return z > bz && a < 0.5 ? 0.08 * q : z > bz && a < 0.85 ? 0.35 * q : z > F * 0.45 && Math.abs(x) < W * 0.62 && y < top - A * 0.25 ? 0.38 * q : q; };
   // A muzzle is thought of with the mouth closed. Here its halves open to the pose in which it is sewn.
   const opened = f => (x, y, z) => { const y0 = by + curve * x * x, v = y - y0, u = z - bz, a = Math.min(0.3, Math.abs(Math.atan2(v, u))) * Math.sign(v) * clamp((u + 0.15) / 0.3, 0, 1), c = Math.cos(a), s = Math.sin(a); return f(x, y0 + v * c - u * s, bz + u * c + v * s); };
-  const lips = f => M.lips === undefined || h.beak ? f : (x, y, z) => { const a = angle(x, y, z); return a > -0.41 && a < 0.4 && z > F * 0.5 && Math.abs(x) < W * 0.62 ? M.lips : f(x, y, z); };
+  const sewnLips = M.lips !== undefined && !h.beak && !h.snout && !h.muzzle && h.eyes?.lashes !== undefined, lips = f => M.lips === undefined || h.beak || sewnLips ? f : (x, y, z) => { const a = angle(x, y, z); return a > -0.41 && a < 0.4 && z > F * 0.5 && Math.abs(x) < W * 0.62 ? M.lips : f(x, y, z); };
   const inPlace = f => (x, y, z) => f(x, y - cy, z), skin = print(h.pattern, h.color, W * 2, 0.027), face = h.face;
   // The paler face is painted on, with a soft edge, and does not change the shape.
   const paint = lips(face === undefined ? inPlace(skin) : (x, y, z) => { const e = Math.hypot(x / (W * 0.78), (y - by - A * 0.42) / (A * 0.86)); return z < 0 ? skin(x, y - cy, z) : mix(face, skin(x, y - cy, z), (e - 0.92) / 0.12); });
@@ -149,6 +149,15 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
       attach(sew({ pieces: [sharp ? { d: capsule([0, 0.02, 0], [0, -s * (M.teeth === 'sharp' ? 0.1 : 0.13), 0.02], 0.045, 0.014), c } : { d: box(0, -s * 0.03, 0, M.teeth === 'row' ? span * 0.23 : 0.05, M.teeth === 'row' ? 0.055 : 0.075, 0.028, 0.02), c }], cell: 0.016 }, 'felt', shared), [x, yb, z], s);
     }
   }
+  // The lips of a person are two strips of felt, full in the middle and fine at the corners.
+  if (sewnLips) {
+    const w = W * (M.size === 'small' ? 0.38 : 0.52), high = 0.045 * h.size;
+    for (const up of [1, -1]) hug([{ d: (x, Yy, Zz) => {
+      if (Zz < bz + 0.05) return 0.3;
+      const k = 1 - (x / w) ** 2, full = high * Math.max(0, k) ** 0.6 * (up > 0 ? 0.8 - 0.3 * Math.exp(-((x / (w * 0.16)) ** 2)) : 1), a = angle(x, Yy, Zz) * up, out = Math.hypot(Yy - by - curve * x * x, Zz - bz);
+      return Math.max(mc.solid(x, Yy, Zz) - 0.03 * Math.max(0.2, k), (a - mouth.a) * out - full, (mouth.a - 0.12 - a) * out, (Math.abs(x) - w) * 0.8);
+    }, c: M.lips }], 'felt', { box: [-w - 0.05, by - high * 2 - F * 0.45, bz, w + 0.05, by + high * 2 + F * 0.45, deep[5] + 0.06], cell: 0.016 });
+  }
   if (h.cheeks !== undefined && !h.beak) for (const s of [-1, 1]) { const x = s * W * 0.62, y = by + 0.13; hug([{ d: (X, Yy, Zz) => Zz < 0 ? 0.3 : Math.max(mc.solid(X, Yy, Zz) - 0.012, Math.hypot(X - x, (Yy - y) * 1.15) - 0.095 * h.size), c: h.cheeks }], 'felt', { box: [x - 0.16, y - 0.16, 0, x + 0.16, y + 0.16, deep[5]], cell: 0.016 }); }
 
   // Eyes
@@ -169,16 +178,21 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
     }
     // The lid is a cap of felt over the ball, cut where the mood asks.
     if (lid !== undefined) { const cut = droop * er, q = sew({ pieces: [{ d: (x, y, z) => smax(Math.hypot(x, y, z) - er * 1.1, cut - y - Math.max(0, -z) * 0.6, 0.012), c: lid }], box: [-1, -1, -1, 1, 1, 1].map(v => v * er * 1.25), cell: er / 9 }, 'felt', shared); q.rotation.set(-0.12, 0, -s * slant); g.add(q); }
-    if (E.lashes !== undefined) for (const k of [0, 1, 2]) { const a = (s || 1) * (0.35 + k * 0.38), m = new THREE.Mesh(new THREE.CapsuleGeometry(er * 0.055, er * 0.42, 4, 8), new THREE.MeshStandardMaterial({ color: E.lashes, roughness: 0.9 })); m.position.set(Math.sin(a) * er * 1.16, Math.cos(a) * er * 1.16, er * 0.42); m.rotation.set(0.5, 0, -a); g.add(m); }
+    // Lashes: a fan of curved hairs over a dark line that follows the edge of the eye.
+    if (E.lashes !== undefined) {
+      const ink = new THREE.MeshStandardMaterial({ color: mix(E.lashes, 0x100a0c, 0.6), roughness: 0.9 }), rim = 1.13 * er, at = (a, r, z) => V(Math.sin(a) * r, Math.cos(a) * r, z), o = s || 1, line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.9, -0.3, 0.35, 0.95, 1.5].map(a => at(a * o, rim * 0.98, er * 0.34))), 24, er * 0.055, 6), ink);
+      g.add(line);
+      for (const k of [0, 1, 2, 3, 4]) { const a = o * (0.05 + k * 0.33), long = er * (0.26 + k * 0.05); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(a, rim * 0.97, er * 0.34), at(a + o * 0.05, rim + long * 0.6, er * 0.62), at(a + o * 0.14, rim + long, er * 0.66)]), 8, er * 0.042, 5), ink)); }
+    }
     g.scale.z = 0.85;
     g.rotation.y = side ? s * 1.05 : s * clamp(Math.abs(x) / W, 0, 1) * 0.25;
     attach(g, [px, y, z], 1);
     eyes.push({ x: px, y, z: side ? p.z : z, s });
   }
   if (h.brows && eyes.length) for (const e of eyes.length === 1 ? [{ ...eyes[0], s: 0 }] : eyes.filter(q => q.s && Math.abs(q.y - Math.max(...eyes.map(r => r.y))) < er * 2.1)) {
-    const y = e.y + er * (E.mood === 'angry' ? 1.12 : 1.32), l = er * 1.05, t = 0.036 * h.brows.thick * h.size, a = h.brows.angle * 0.5 * (e.s || 0), P = [{ d: path([[-l, -0.02 * h.size, -0.05], [0, 0.045 * h.size, 0.02], [l, -0.02 * h.size, -0.05]], t, t), c: h.brows.color }];
+    const y = e.y + er * (E.lashes !== undefined ? 1.42 : E.mood === 'angry' ? 1.12 : 1.32), l = er * 1.05, fine = E.lashes !== undefined, t = 0.036 * h.brows.thick * h.size * (fine ? 0.55 : 1), a = h.brows.angle * 0.5 * (e.s || 0), P = [{ d: path([[-l, -0.02 * h.size, -0.05], [0, 0.045 * h.size, 0.02], [l, -0.02 * h.size, -0.05]], t, t), c: h.brows.color }];
     const m = sculpt({ pieces: P, box: around(P, 0.05, 0.5), cell: 0.02 }), g = new THREE.Group();
-    dress(m, g, 'fur', shared, { color: h.brows.color, area: 0.03, hair: { len: 0.06 * h.brows.thick, count: 260, comb: [(e.s || 1) * 0.9, 0.2, 0], width: 0.02 } });
+    dress(m, g, 'fur', shared, { color: h.brows.color, area: 0.03, hair: { len: 0.06 * h.brows.thick * (fine ? 0.45 : 1), count: 260, comb: [(e.s || 1) * 0.9, 0.2, 0], width: 0.02 } });
     g.rotation.z = -a;
     attach(g, [e.x, y, Math.max(e.z + er * 0.3, surfaceAt(e.x, Math.min(y, top - 0.02))) + 0.03], 1);
   }
@@ -281,7 +295,7 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
     const put = (dir, s, turn = 1, scale = 1) => {
       const cast = onTop(q) && !settle ? onHat : cast0, D = V(dir[0] * s, dir[1], dir[2]), origin = V(D.x * W, cy + D.y * A, D.z * F), n0 = V(D.x / W, D.y / A, D.z / F).normalize(); let p = cast(origin.clone().addScaledVector(n0, 2.4 + W).toArray(), n0.clone().negate().toArray());
       if (dir[1] === 1 && !dir[0] && !dir[2]) p = cast([clamp((q.shift?.[0] ?? 0) * W, -W * 0.8, W * 0.8) * s, 3.6, -(q.shift?.[1] ?? 0) * F * 0.5], [0, -1, 0]);
-      else if (q.shift) { p.x += D.x && Math.abs(D.x) > 0.6 ? 0 : q.shift[0] * W * (q.dir?.[0] ? s : 1); p.y += q.shift[1] * A; if (D.z > 0.3) p.z = surfaceAt(p.x, p.y); }
+      else if (q.shift) { p.x += D.x && Math.abs(D.x) > 0.6 ? 0 : q.shift[0] * W * (q.mirror || q.dir?.[0] ? s : 1); p.y += q.shift[1] * A; if (D.z > 0.3) p.z = surfaceAt(p.x, p.y); }
       // A lamp on a helmet sits on its front.
       if (onTop(q) && q.spot === 'forehead') p = onHat([(q.shift?.[0] ?? 0) * W * 0.5, Math.max(ey + er, cy + A * 0.15) + W * 0.45, 3.6], [0, 0, -1]);
       if (settle && R0 > U * 0.4) { let y = p.y; const floor = eyes.length && E.place !== 'top' ? Math.min(top - 0.02, Math.max(...eyes.map(e => e.y)) + er * (h.brows ? 1.6 : 0.95)) : cy + A * 0.3; while (y > floor && halfWidth(y) < R0 * 0.93) y -= 0.02; p.y = y + (h.hair && !['mohawk', 'tuft'].includes(h.hair.style) ? 0.05 : 0); p.z -= F * 0.04; }
@@ -290,7 +304,7 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
       const w = new THREE.Group(); w.add(g);
       if (q.turn) o.rotation.set(...q.turn.map(v => v * Math.PI / 180));
       const nn = normal(p), grow = q.grow ?? (q.n ? flat(q) ? 'face' : 'out' : D.z < -0.5 ? 'behind' : undefined);
-      if (grow === 'out') w.quaternion.setFromUnitVectors(Y, nn); else if (grow === 'face') w.quaternion.setFromUnitVectors(Z, nn); else if (grow === 'behind') w.rotation.y = Math.PI;
+      if (grow === 'out') w.quaternion.setFromUnitVectors(Y, nn); else if (grow === 'face') w.quaternion.setFromUnitVectors(Z, nn); else if (grow === 'behind' && !backwards(F2.pieces)) w.rotation.y = Math.PI;
       w.scale.setScalar(scale);
       p.addScaledVector(nn, settle ? 0 : -0.015);
       // What stands on the head never hides the eyes: it goes up until they look out.
@@ -308,7 +322,13 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
   const widest = P => { let r = 0; for (let x = 0; x < 2; x += 0.02) if (P.some(p => p.d(x, 0.02, 0) < 0 || p.d(-x, 0.02, 0) < 0)) r = x; return r; };
   // Hats first: what grows on top of the head grows on the hat.
   const hatted = h.wear.filter(w => HATS[w.kind] || w.kind === 'hood'); for (const w of hatted) wear(w);
-  for (const q of h.pieces.map(seenFrom)) place(q, forms(q.forms, { u: U * q.size, color: q.color }), { settle: q.spot === 'top' && !q.n && !q.mirror && !q.shift, over: ['top', 'crown'].includes(q.spot) && !q.n });
+  // The brass rims of a diver, the hoops of an owl: a pair of rings near the eyes goes round them.
+  const rims = q => {
+    const e = eyes.find(v => v.s === 1), loop = q.spot === 'face' && q.mirror && q.shift && q.forms.find(p => p.t === 'ring' && p.axis === 'z');
+    if (!e || !loop || Math.hypot(q.shift[0] * W - e.x, cy + q.shift[1] * A - e.y) > er * 2.2) return q;
+    return { ...q, shift: [e.x / W, (e.y - cy) / A], size: Math.max(q.size, er * 1.12 / (loop.r[0] * U)) };
+  };
+  for (const q of h.pieces.map(seenFrom).map(rims)) place(q, forms(q.forms, { u: U * q.size, color: q.color }), { settle: q.spot === 'top' && !q.n && !q.mirror && !q.shift, over: ['top', 'crown', 'forehead'].includes(q.spot) && !q.n });
   for (const w of h.wear) if (!hatted.includes(w)) wear(w);
 
   function wear(w) {
@@ -337,8 +357,9 @@ export function makeHead(h, neck, { shared, tics, seed = 9 }) {
         const o = sew({ pieces: P, cell: 0.02 }, w.fabric ?? 'metal', shared); o.rotation.x = half ? -0.2 : -0.08; attach(o, [0, high ? eyes[0].y + er * 0.55 : top - A * 0.2 + (h.hair ? 0.05 : 0), high ? -R * 0.35 : -F * 0.06], 1); break;
       }
       case 'glasses': case 'goggles': case 'monocle': {
-        const G = new THREE.Group(), gog = w.kind === 'goggles', L = w.kind === 'monocle' ? front.slice(-1) : front, r = er * (gog ? 1.32 : 1.24) * w.size, z = zMax + er * (gog ? 0.55 : 0.9);
-        for (const q of L) { const a = new THREE.Mesh(new THREE.TorusGeometry(r, gog ? 0.045 : 0.02, 10, 40), metal(c)); a.position.set(q.x, q.y, z); a.castShadow = true; G.add(a); if (w.color2 !== undefined || gog) { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshStandardMaterial({ color: e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: gog ? 0.35 : 0.8 })); l.position.set(q.x, q.y, z); G.add(l); } if (!gog && q.s && w.kind !== 'monocle') { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, z + 0.1), metal(c)); p.rotation.x = Math.PI / 2; p.position.set(q.x + q.s * r, q.y + 0.02, z / 2 - 0.05); G.add(p); } }
+        // Only dark glass hides the eyes.
+        const G = new THREE.Group(), clear = new THREE.Color(e).getHSL({}).l > 0.45, gog = w.kind === 'goggles', L = w.kind === 'monocle' ? front.slice(-1) : front, r = er * (gog ? 1.32 : 1.24) * w.size, z = zMax + er * (gog ? 0.55 : 0.9);
+        for (const q of L) { const a = new THREE.Mesh(new THREE.TorusGeometry(r, gog ? 0.045 : 0.02, 10, 40), metal(c)); a.position.set(q.x, q.y, z); a.castShadow = true; G.add(a); if (w.color2 !== undefined || gog) { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshStandardMaterial({ color: e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: clear ? 0.16 : gog ? 0.35 : 0.8 })); l.position.set(q.x, q.y, z); G.add(l); } if (!gog && q.s && w.kind !== 'monocle') { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, z + 0.1), metal(c)); p.rotation.x = Math.PI / 2; p.position.set(q.x + q.s * r, q.y + 0.02, z / 2 - 0.05); G.add(p); } }
         if (L.length === 2) { const l = Math.max(0.02, L[1].x - L[0].x - 2 * r), p = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, l + 0.03), metal(c)); p.rotation.z = Math.PI / 2; p.position.set(0, ey + 0.02, z); G.add(p); }
         if (w.kind === 'monocle' && L[0]) { const k = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(L[0].x + r, L[0].y, z), V(L[0].x + r + 0.1, by, z), V(L[0].x + r, cy - A - 0.05, F * 0.7)]), 20, 0.01, 6), metal(c)); G.add(k); }
         if (gog) band(ey, 0.05, 0.05, null, mix(c, 0, 0.5));

@@ -8,16 +8,17 @@ import { Spring } from '../puppet.js';
 import { dress, seat, sew } from './cloth.js';
 import { garment, sleevesOf } from './clothes.js';
 import { makeHead } from './head.js';
-import { around, clamp, closeGaps, forms, ICONS, lerp, mix, path, print, sheet, smax, smin } from './shapes.js';
+import { around, backwards, clamp, closeGaps, forms, ICONS, lerp, mix, path, print, sheet, smax, smin } from './shapes.js';
 
 const V = (...a) => new THREE.Vector3(...a), T0 = V(), UNIT = 0.56;
 const TONES = { deep: 80, low: 115, mid: 165, high: 225, squeaky: 300 };
 // Where the hand goes from the shoulder, in lengths of the arm, and how far it moves when it talks.
 const POSES = {
-  front: [0.3, -0.58, 0.5, 1], down: [0.22, -0.9, 0.12, 0.5], hips: [0.06, -0.62, 0.22, 0.12], up: [0.32, 0.86, 0.14, 0.4], wave: [0.62, 0.42, 0.3, 0.9], wide: [0.96, 0.02, 0.18, 0.5],
+  front: [0.3, -0.58, 0.5, 1], down: [0.22, -0.9, 0.12, 0.5], low: [0.4, -0.66, 0.46, 0.5], hips: [0.06, -0.62, 0.22, 0.12], up: [0.32, 0.86, 0.14, 0.4], wave: [0.62, 0.42, 0.3, 0.9], wide: [0.96, 0.02, 0.18, 0.5],
   point: [0.12, -0.1, 0.96, 0.4], crossed: [-0.42, -0.5, 0.5, 0.1], chin: [-0.3, 0.05, 0.62, 0.15], hold: [0.16, -0.4, 0.74, 0.35], behind: [-0.1, -0.7, -0.5, 0.05],
 };
 
+const wheel = q => q.behind && !q.mirror && !q.n && /\b(cola|tail|abanico|fan)\b/i.test(q.what ?? '') && q.forms.some(p => p.t === 'sheet');
 const TOPS = ['suit', 'tshirt', 'shirt', 'jumper', 'vest', 'jacket', 'coat', 'robe', 'dress', 'armour'], LOOSE = ['cape', 'scarf', 'bowtie', 'necklace', 'ruff', 'collar', 'tutu', 'skirt'];
 
 /** The body as a distance, with the measures that the clothes ask for. */
@@ -61,6 +62,8 @@ const HAND = {
   fin: s => [{ d: ellipsoid(s * 0.04, -0.24, 0, 0.17, 0.32, 0.045) }],
   wing: s => [0, 1, 2, 3].map(i => ({ d: ellipsoid(s * (0.02 + i * 0.09), -0.34 + i * 0.09, -0.01 * i, 0.075, 0.34 - i * 0.05, 0.04), k: 0.03 })),
   hoof: () => [{ d: capsule([0, -0.02, 0], [0, -0.17, 0], 0.115, 0.15), nail: 2 }],
+  // A boxing glove: a big round fist with its thumb and a tight cuff.
+  boxing: s => [{ d: ellipsoid(0, -0.24, 0.03, 0.19, 0.2, 0.18) }, { d: capsule([-s * 0.12, -0.12, 0.1], [-s * 0.13, -0.24, 0.17], 0.065), k: 0.025 }, { d: capsule([0, -0.06, 0], [0, 0.05, 0], 0.115), k: 0.02 }],
   pincer: () => [{ d: ellipsoid(0, -0.13, 0, 0.18, 0.17, 0.12) }, { d: path([[-0.08, -0.18, 0], [-0.2, -0.38, 0], [-0.02, -0.58, 0]], 0.12, 0.025), k: 0.05 }, { d: path([[0.09, -0.18, 0], [0.2, -0.34, 0], [0.07, -0.52, 0]], 0.09, 0.022), k: 0.04 }],
   hook: () => [{ d: ellipsoid(0, -0.04, 0, 0.11, 0.07, 0.11) }, { d: path([[0, -0.08, 0], [0, -0.26, 0], [0.12, -0.38, 0], [0.22, -0.26, 0]], 0.032, 0.014), hard: 1 }],
 };
@@ -89,6 +92,8 @@ export function sewPuppet(f) {
     // What is sewn on goes over the clothes.
     const worn = outfit.filter(([c]) => !LOOSE.includes(c.kind) || ['skirt', 'tutu'].includes(c.kind)).map(([, g]) => g);
     B.dressed = (x, y, z) => worn.reduce((e, g) => { let v = 9; for (const p of g.pieces) v = Math.min(v, p.d(x, y, z)); for (const c of g.cuts) v = Math.max(v, -c(x, y, z)); return Math.min(e, v); }, B.d(x, y, z));
+    const over = outfit.filter(([c]) => c.kind !== 'cape').map(([, g]) => g), inOutfit = (x, y, z) => over.some(g => g.pieces.some(p => p.d(x, y, z) < 0) && !g.cuts.some(q => q(x, y, z) < 0));
+    B.inClothes = over.length ? inOutfit : undefined;
     const covered = (x, y, z) => outfit.some(([, g]) => g.pieces.some(p => p.d(x, y, z) < 0) && !g.cuts.some(q => q(x, y, z) < 0)) ? 0 : 1;
     // Free forms keep their own colour; the rest of the body takes the paint.
     const own = b.forms.length ? forms(b.forms, { u: UNIT, color: b.color }) : { pieces: [] }, P = [{ d: B.d, c: (x, y, z) => { if (b.forms.some(q => q.color !== undefined)) { let e = 0.03, c; for (const p of own.pieces) { const v = p.d(x, y, z); if (v < e) { e = v; c = p.c(x, y, z); } } if (c !== undefined) return c; } return paint(x, y, z); }, fur: covered }];
@@ -112,6 +117,8 @@ export function sewPuppet(f) {
     }
     const made = makeHead(h, neck, { shared, tics, seed: 9 + i });
     made.turn = crowd > 1 ? off * 0.16 : 0;
+    // A long muzzle seen from the tip looks short: its owner stands a little in profile.
+    made.side = crowd > 1 || f.body?.stance === 'four' ? 0 : clamp((Math.max(h.snout?.length ?? 0, h.beak && h.beak.kind !== 'bird' ? h.beak.length : 0) - 0.95) * 0.9, 0, 0.6);
     heads.push(made);
   });
 
@@ -206,7 +213,7 @@ export function sewPuppet(f) {
     const a = f.arms, h0 = heads[0], r = 0.098 * a.thick, L = (b ? 1.05 : 0.7) * a.length, bare = a.color ?? (b ? undefined : lead.color), sleeve = a.color === undefined && covering ? covering.color : bare ?? b?.color ?? lead.color, short = covering && sleevesOf(covering) === 'short', skin = b && b.color !== lead.color && !covering && a.color === undefined ? b.color : lead.color;
     const paint = print(a.pattern ?? (a.color === undefined ? covering?.pattern : undefined), sleeve, 0.45), fabric = a.fabric ?? (covering && a.color === undefined ? covering.fabric ?? (covering.kind === 'jumper' ? 'knit' : covering.kind === 'suit' ? 'satin' : ['coat', 'robe'].includes(covering.kind) ? 'velvet' : 'felt') : b?.fabric ?? 'fleece'), gauze = r * 1.15 + (covering && !short ? 0.012 : 0);
     for (let i = 0; i < a.count; i++) {
-      const side = i & 1 ? 1 : -1, row = Math.floor(i / 2), pose = POSES[a.pose[i]], uB = { value: [V(), V(), V(), V()] }, u = { ...shared, uB, uLargo: { value: L } }, P = [{ d: capsule([0, -0.02, 0], [0, -L + 0.02, 0], gauze, r), c: short ? (x, y, z) => mix(paint(x, y, z), skin, (-y - L * 0.36) / 0.02) : paint, fur: 1 }];
+      const side = i & 1 ? 1 : -1, row = Math.floor(i / 2), pose = POSES[a.pose[i] === 'down' && a.holds[i] ? 'low' : a.pose[i]], uB = { value: [V(), V(), V(), V()] }, u = { ...shared, uB, uLargo: { value: L } }, P = [{ d: capsule([0, -0.02, 0], [0, -L + 0.02, 0], gauze, r), c: short ? (x, y, z) => mix(paint(x, y, z), skin, (-y - L * 0.36) / 0.02) : paint, fur: 1 }];
       if (a.muscle) P.push({ d: ellipsoid(0, -L * 0.24, 0, r * (1.05 + 0.5 * a.muscle), L * 0.19, r * (1.05 + 0.5 * a.muscle)), c: P[0].c, k: 0.05 }, { d: ellipsoid(0, -L * 0.68, 0, r * (1 + 0.32 * a.muscle), L * 0.16, r * (1 + 0.32 * a.muscle)), c: P[0].c, k: 0.05 });
       if (short) P.push({ d: (x, y, z) => smax(Math.hypot(x, z) - r * 1.42, Math.max(y - 0.05, -L * 0.36 - y), 0.03), c: paint, fur: 1 });
       const R = r * (1.7 + a.muscle * 0.5), m = sculpt({ pieces: P, box: [-R, -L - r * 1.4, -R, R, r * 1.8, R], cell: 0.03 });
@@ -217,8 +224,8 @@ export function sewPuppet(f) {
       if (HAND[a.hand]) {
         const H = HAND[a.hand](side).map(q => ({ ...q, c: q.nail ? q.nail === 2 ? a.handColor ?? 0x3a2c28 : NAIL : q.hard ? 0xc8ccd4 : a.hand === 'hook' ? 0x4a3426 : hc, fabric: q.hard ? 'metal' : undefined }));
         if (gloved || covering && !short) H.push({ d: ring(0, 0, 0, r / size + 0.012, gloved ? 0.045 : 0.034), c: gloved ? hc : covering.color2 ?? mix(sleeve, 0xffffff, 0.2) });
-        const g = sew({ pieces: H, cell: 0.021 }, a.hand === 'wing' ? 'feathers' : ['paw'].includes(a.hand) && ['fur', 'shag'].includes(b?.fabric) ? 'fur' : 'felt', shared, { small: true, area: 0.06 });
-        g.scale.setScalar(size * (a.hand === 'pincer' ? 1.7 : 1)); hand.add(g);
+        const g = sew({ pieces: H, cell: 0.021 }, a.hand === 'wing' ? 'feathers' : a.hand === 'boxing' ? 'satin' : ['paw'].includes(a.hand) && ['fur', 'shag'].includes(b?.fabric) ? 'fur' : 'felt', shared, { small: true, area: 0.06 });
+        g.scale.setScalar(size * ({ pincer: 1.7, boxing: 1.35 }[a.hand] ?? 1)); hand.add(g);
       }
       const held = a.holds[i];
       if (held) { const F = forms(held.forms, { u: UNIT * held.size, color: held.color }), g = new THREE.Group(), o = sew({ pieces: F.pieces, cuts: F.cuts, cell: clamp(0.028 * held.size, 0.018, 0.03) }, held.fabric, shared, { color: held.color }); if (held.turn) o.rotation.set(...held.turn.map(v => v * Math.PI / 180)); g.add(o); g.position.set(0, -0.2 * size, 0.09 * size); hand.add(g); g.name = held.what; inHand.push([g, side]); }
@@ -232,6 +239,11 @@ export function sewPuppet(f) {
       // Raised hands stay beside the head, not behind it.
       if (rest[1] > (b ? B.top : h0.eyeY) && ['up', 'wave'].includes(a.pose[i])) rest[0] = Math.max(rest[0], Math.min(h0.width * 0.95 + 0.22 * size, x + L * 0.95));
       if (b) rest[1] = Math.max(rest[1], B.feet + ({ wing: 0.7, fin: 0.58, pincer: 1 }[a.hand] ?? 0.36) * size);
+      // What is held up stands beside the face, not in front of it.
+      if (held && b && !four && a.pose[i] !== 'chin') {
+        const q = around(forms(held.forms, { u: UNIT * held.size, color: held.color }).pieces, 0, 2), spin = new THREE.Euler(...(held.turn ?? [0, 0, 0]).map(v => v * Math.PI / 180)), box3 = new THREE.Box3().setFromPoints([0, 1, 2, 3, 4, 5, 6, 7].map(i => V(q[i & 1 ? 3 : 0], q[i & 2 ? 4 : 1], q[i & 4 ? 5 : 2]).applyEuler(spin))), e = [...box3.min.toArray(), ...box3.max.toArray()], face = h0.neck.position.y + h0.mouthY - 0.05, free = Math.min(h0.W * 0.8, L * 0.8 + x) - Math.min(0, e[0] * side, e[3] * side);
+        if (e[4] - e[1] > 0.3 && rest[1] + e[4] > face && rest[1] + e[1] < h0.neck.position.y + h0.eyeY && rest[2] > 0.2) rest[0] = Math.max(rest[0], Math.min(free, x + L * 0.85));
+      }
       const spec = { x, y, z: b ? four ? 0.3 : 0 : 0.05, len: L, rest, moves: pose[3] * (held ? 0.5 : 1), row }, axis = v => { const s = new Spring(v, 90, 9); return s; };
       arms.push({ side, uB, hand, rod, x: axis(rest[0] * side), y: axis(rest[1]), z: axis(rest[2]), a: V(x * side, y, spec.z), b: spec });
     }
@@ -271,7 +283,7 @@ export function sewPuppet(f) {
       const t = N > 1 ? lerp(0.02, 0.95, i / (N - 1)) : clamp(q.at[1] - (q.shift?.[1] ?? 0) * 0.45, -0.05, 1.05), y = q.spot === 'ground' ? B.feet - (stands ? box[4] - 0.05 : 0) : lerp(B.top, B.bottom, t), fx = q.at[0] + (side ? 0 : q.shift?.[0] ?? 0);
       const x = (q.spot === 'ground' ? (q.shift?.[0] ?? 0) : q.spot === 'shoulder' ? 0.78 : side ? 1 : clamp(fx, -1.1, 1.1)) * B.rx(y) * s, z = stands ? 0 : q.spot === 'ground' ? Math.max(0.3, q.deep ?? 0) : q.spot === 'hip' && !four ? B.frontAt(x * 0.6, y) * 0.6 : side && Math.abs(fx) > 0.9 ? 0.05 : q.behind ? four ? -0.45 : -(B.back(y) * Math.sqrt(Math.max(0.1, 1 - (x / (B.rx(y) + 0.01)) ** 2)) + 0.03) : front(x, y);
       if (four && q.behind) { const load = f.pieces.filter(p => p.on === 'body' && p.behind && !p.n && !p.mirror), turn = load.indexOf(q), l = N > 1 ? lerp(0.1, -0.95 * b.height - 0.2, i / (N - 1)) : load.length > 1 && turn >= 0 ? lerp(-0.12, -0.9, turn / (load.length - 1)) * b.height : -0.45 * b.height; w.position.set(0, 0, l); let Y = 1.4; while (Y > -0.6 && B.d(0, Y, l) > 0) Y -= 0.02; w.position.y = Y; }
-      else { w.position.set(x, q.spot === 'shoulder' ? y + 0.12 : y, q.spot === 'shoulder' ? 0.14 : z); if (q.behind || q.n) w.rotation.y = q.behind ? Math.PI : 0; if (q.grow === 'out') w.quaternion.setFromUnitVectors(V(0, 1, 0), V(side ? s : 0, 0, side ? 0 : q.behind ? -1 : 1)); }
+      else { w.position.set(x, q.spot === 'shoulder' ? y + 0.12 : y, q.spot === 'shoulder' ? 0.14 : z); if (q.behind || q.n) w.rotation.y = q.behind && !wheel(q) && (q.mirror || !backwards(F.pieces)) ? Math.PI : 0; if (q.grow === 'out') w.quaternion.setFromUnitVectors(V(0, 1, 0), V(side ? s : 0, 0, side ? 0 : q.behind ? -1 : 1)); }
       // A pair on the back opens outwards, each to its side.
       if (q.behind && q.mirror && !four ? s > 0 : s < 0) g.scale.x = -1;
       if (q.turn) o.rotation.set(...q.turn.map(v => v * Math.PI / 180));
@@ -285,6 +297,12 @@ export function sewPuppet(f) {
       if (q.spot !== 'ground') {
         const out = V(side ? s * 0.8 : 0, side ? 0.6 : four && q.behind ? 1 : 0, side || four && q.behind ? 0 : q.behind ? -1 : 1).normalize();
         seat(w, B.dressed, out);
+        // A hose or a sash that an open coat would swallow goes over it.
+        if (!side && !q.behind && !four && B.inClothes) {
+          const P = []; w.updateMatrixWorld(true);
+          w.traverse(e => { const a = !e.geometry?.isInstancedBufferGeometry && e.geometry?.attributes.position; if (a) for (let v = 0; v < a.count; v += 1 + (a.count / 200 | 0)) P.push(T0.fromBufferAttribute(a, v).applyMatrix4(e.matrixWorld).toArray()); });
+          for (let k = 0; k < 24 && P.filter(v => B.inClothes(v[0], v[1], v[2] + k * 0.03)).length > P.length * 0.12; k++) w.position.z += 0.03;
+        }
         // What is embraced stays under the mouth, so that the face is seen over it.
         if (!side && !q.behind && !four && b && q.forms.length && t < 0.75) {
           const k = heads[0], limit = k.neck.position.y + k.mouthY - 0.1, e = around(F.pieces, 0, 2), high = w.position.y + e[4], low = lerp(B.top, B.bottom, 0.8);
@@ -298,9 +316,14 @@ export function sewPuppet(f) {
       if (q.behind && !four && N === 1) {
         const P = [], k = heads[0]; w.updateMatrixWorld(true);
         w.traverse(e => { const a = !e.geometry?.isInstancedBufferGeometry && e.geometry?.attributes.position; if (a) for (let v = 0; v < a.count; v += 1 + (a.count / 300 | 0)) P.push(T0.fromBufferAttribute(a, v).applyMatrix4(e.matrixWorld).sub(w.position).toArray()); });
-        const seen = (scale, dx) => P.filter(([X0, Y0]) => { const X = Math.abs(X0 * scale + w.position.x + dx), Y = Y0 * scale + w.position.y; return Y > B.top ? X > k.W * 1.05 || Y > k.neck.position.y + k.top : X > B.rx(Math.max(Y, lerp(B.top, B.bottom, 0.6))) * 1.06 + 0.06; }).length / P.length, big = P.length && Math.max(...P.map(v => Math.hypot(v[0], v[1]))) > 0.2;
-        if (q.mirror) { let scale = 1; while (big && scale < 1.7 && seen(scale, 0) < 0.55) scale += 0.1; w.scale.setScalar(scale); }
-        else if (big && (t > 0.12 || w.position.y + P.reduce((m, v) => m + v[1], 0) / P.length < B.top - 0.25)) { let scale = 1; while (scale < 1.7 && seen(scale, 0) < 0.2) scale += 0.1; w.scale.setScalar(scale); if (seen(scale, 0) < 0.16) { let dx = 0; while (dx < B.rx(w.position.y) * 1.15 && seen(scale, dx) < 0.45) dx += 0.05; w.position.x += dx; } }
+        const seen = (scale, dx) => P.filter(([X0, Y0]) => { const X = Math.abs(X0 * scale + w.position.x + dx), Y = Y0 * scale + w.position.y; return Y > B.top ? X > k.W * 1.05 || Y > k.neck.position.y + k.top : X > B.rx(Math.max(Y, lerp(B.top, B.bottom, 0.6))) * 1.06 + (f.wings ? 0.45 : 0.06); }).length / P.length, big = P.length && Math.max(...P.map(v => Math.hypot(v[0], v[1]))) > 0.2;
+        if (big && wheel(q)) {
+          // The open tail of a peacock stands behind the head, facing us, and is seen all round it.
+          const high = Math.max(...P.map(v => v[1])), up = k.neck.position.y + k.top + 0.15;
+          w.position.y = Math.max(w.position.y, lerp(B.top, B.bottom, 0.6));
+          w.scale.setScalar(clamp((up - w.position.y) / high, 1, 2.4));
+        } else if (q.mirror) { let scale = 1; while (big && scale < 1.7 && seen(scale, 0) < 0.55) scale += 0.1; w.scale.setScalar(scale); }
+        else if (big && (t > 0.12 || w.position.y + P.reduce((m, v) => m + v[1], 0) / P.length < B.top - 0.25)) { let scale = 1; while (scale < 2.1 && seen(scale, 0) < 0.36) scale += 0.1; w.scale.setScalar(scale); if (seen(scale, 0) < 0.16) { let dx = 0; while (dx < B.rx(w.position.y) * 1.15 && seen(scale, dx) < 0.45) dx += 0.05; w.position.x += dx; } }
         else if (big) { let dx = 0; while (dx < k.W * 1.3 && seen(1, dx) < 0.45) dx += 0.06; w.position.x += dx; if (dx) w.rotation.y = 0.25 * Math.sign(dx); }
       }
       w.name = q.what;
@@ -323,7 +346,7 @@ export function sewPuppet(f) {
       const q = k.life, mine = crowd === 1 || i === whose || !m.talking, v = w + i * 2.3;
       Pv.copy(m.look); body.worldToLocal(Pv).sub(k.neck.position); Pv.y -= k.eyeY;
       q.mouth.goal = m.mouthByHand !== null ? ab : mine ? ab : 0;
-      q.gy.goal = clamp(Math.atan2(Pv.x, Pv.z), -0.75, 0.75) * 0.8 + (Math.sin(v * 0.47) * 0.16 + Math.sin(v * 1.13) * 0.07) * (1 - 0.4 * chat) + chat * Math.sin(v * 2.1) * 0.13 + k.turn * 0.6;
+      q.gy.goal = clamp(Math.atan2(Pv.x, Pv.z), -0.75, 0.75) * 0.8 + (Math.sin(v * 0.47) * 0.16 + Math.sin(v * 1.13) * 0.07) * (1 - 0.4 * chat) + chat * Math.sin(v * 2.1) * 0.13 + k.turn * 0.6 + k.side;
       q.gx.goal = clamp(-Math.atan2(Pv.y, Math.hypot(Pv.x, Pv.z)), -0.4, 0.4) * 0.7 + Math.sin(v * 0.8) * 0.04 - (mine ? m.beat * 0.2 : 0) + chat * 0.07;
       q.gz.goal = Math.sin(v * 0.61 + 1) * 0.06 + chat * Math.sin(v * 1.7) * 0.11 + k.tilt - k.turn;
       for (let s = 0; s < n; s++) for (const e of ['mouth', 'gy', 'gx', 'gz']) q[e].step(h);

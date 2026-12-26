@@ -59,7 +59,7 @@ export function approach(groups, { flying, room, hosts = [] } = {}) {
   const { aspect } = state.camera, people = groups.filter(group => group.userData.character).length;
   const largest = Math.max(2, ...focus[0].getSize(new Vector3()).toArray());
   // Who flies needs the depth of the place around; one alone, some air; a big thing already fills the picture.
-  const fov = flying ? 52 : state.camera.fov, margin = flying ? 1.1 : groups.length === state.userObjects.children.length ? 0.1 : people === 1 && groups.length === 1 ? Math.max(0.35, 1.15 - 0.1 * largest) : people === groups.length ? 0.6 : 0.4;
+  const fov = flying ? 52 : state.camera.fov, margin = flying ? 0.8 : groups.length === state.userObjects.children.length ? 0.1 : people === 1 && groups.length === 1 ? Math.max(0.3, 0.75 - 0.08 * largest) : people === groups.length ? 0.6 : 0.4;
   const view = bestShot({ focus, own: groups, groups: [...state.userObjects.children], margin, below: flying ? 0.7 : 0, fov, aspect, room, hosts, faces: people > 0, flank: groups.length === 1 && people === 1 && Math.abs(groups[0].rotation.y) < 0.3 && lengthwise(groups[0]) });
   if (!view) return;
   editCamera({ position: view.position, target: view.target, fov: view.fov });
@@ -86,14 +86,18 @@ export function present(group) {
 
 // Several things without a place stand in a row, and two that meet look at each other.
 export function lineUp(groups) {
-  const boxes = groups.map(group => bounds(group)), widths = boxes.map(box => box.max.x - box.min.x), gap = Math.min(1.5, Math.max(...widths) * 0.25);
+  // Turned before they are measured: a dragon that looks at its knight must not lie on top of him.
+  if (groups.length === 2 && groups.every(one => one.userData.character)) groups.forEach((group, i) => { group.rotation.y += (i ? -1 : 1) * (lengthwise(group) ? 1.15 : 0.6); });
+  // A pot goes between the two who cook in it, not behind one of them.
+  const things = groups.filter(group => !group.userData.character);
+  if (groups.length === 3 && things.length === 1) groups = [...groups.filter(group => group !== things[0])].toSpliced(1, 0, things[0]);
+  const boxes = groups.map(group => bounds(group)), widths = boxes.map(box => box.max.x - box.min.x), gap = Math.min(1.5, Math.min(...widths) * 0.25);
   let x = -(widths.reduce((sum, width) => sum + width, 0) + gap * (groups.length - 1)) / 2;
   groups.forEach((group, i) => {
     const middle = boxes[i].getCenter(new Vector3());
     group.position.x += x + widths[i] / 2 - middle.x;
     group.position.z -= middle.z;
     group.position.y -= boxes[i].min.y;
-    if (groups.length === 2 && groups.every(one => one.userData.character)) group.rotation.y += i ? -0.6 : 0.6;
     group.updateMatrixWorld(true);
     x += widths[i] + gap;
   });
@@ -145,16 +149,51 @@ export function gather(host, guests) {
   for (const how of ['on', 'under', 'over']) {
     const list = guests.filter(guest => guest.how === how).map(({ group }) => group);
     if (!list.length) continue;
+    // Whoever leaps something long is seen from the side, and in a bath one lies along it.
+    for (const group of list) if (how === 'over' || guests.find(guest => guest.group === group).within) {
+      const own = bounds(group).getSize(new Vector3());
+      if (own.z > own.x * 1.3 && size.x > size.z) { group.rotation.y += Math.PI / 2; group.updateMatrixWorld(true); }
+    }
+    for (const group of list) if (guests.find(guest => guest.group === group).within) {
+      const own = bounds(group).getSize(new Vector3()), fits = Math.min(0.95 * size.x / own.x, 1.1 * size.z / own.z);
+      if (fits < 1) { group.scale.multiplyScalar(Math.max(0.4, fits)); group.updateMatrixWorld(true); }
+    }
     const boxes = list.map(group => bounds(group)), wide = Math.max(...boxes.map(one => one.max.x - one.min.x)), deep = Math.max(...boxes.map(one => one.max.z - one.min.z)), tall = Math.max(...boxes.map(one => one.max.y - one.min.y));
     const across = Math.max(1, Math.min(list.length, how === 'on' ? Math.floor(size.x * 0.9 / (wide * 1.05)) || 1 : list.length)), rows = Math.ceil(list.length / across), step = how === 'on' ? Math.min(wide * 1.7, size.x * 0.85 / across) : wide * 1.2;
     const shelter = how === 'under' && below(host, box, { x: middle.x, z: middle.z, half: [wide * across / 2, deep / 2], tall });
     if (shelter?.raise) { host.position.y += shelter.raise; host.updateMatrixWorld(true); }
+    // One at each end of a seesaw, face to face; in a canoe, one behind the other.
+    const [ends] = how === 'on' && list.length > 1 ? list.map(group => guests.find(guest => guest.group === group).ends) : [];
+    if (ends === 'forward' || ends && list.length === 2) {
+      const long = size.x >= size.z ? 'x' : 'z', body = Math.max(...boxes.map(one => one.max.z - one.min.z));
+      // Close together in a long boat, and smaller when they do not fit on a sled.
+      const room = size[long] * 0.72, need = body * list.length * 0.8, fits = ends === 'forward' && need > room ? Math.max(0.5, room / need) : 1, reach = Math.min(size[long] * 0.5, body * fits * 0.85 * (list.length - 1));
+      if (fits < 1) for (const group of list) { group.scale.multiplyScalar(fits); group.updateMatrixWorld(true); }
+      list.forEach((group, i) => {
+        const side = ends === 'facing' ? i ? 1 : -1 : 0, ahead = long === 'x' ? Math.PI / 2 : 0;
+        group.rotation.y = side ? long === 'x' ? -side * Math.PI / 2 : i ? Math.PI : 0 : ahead;
+        group.updateMatrixWorld(true);
+        const own = bounds(group), half = own.getSize(new Vector3()).multiplyScalar(0.5), at = { x: middle.x, z: middle.z };
+        // In a boat they sit in line and look ahead.
+        at[long] += side ? size[long] * side * 0.42 : (i / (list.length - 1) - 0.5) * reach;
+        const top = (side ? standing(at, half, [host], 0.3, false) : undefined) ?? new Raycaster(new Vector3(at.x, box.max.y + 1, at.z), DOWN).intersectObject(host, true).find(({ object }) => object.visible && !object.userData.isProxy)?.point.y ?? box.max.y;
+        // It rests on its seat, not on the tip of the oar nor on its feet.
+        const here = group.getWorldPosition(new Vector3()), seat = new Raycaster(new Vector3(here.x, own.min.y - 1, here.z), new Vector3(0, 1, 0)).intersectObject(group, true).find(({ object }) => object.visible && !object.userData.isProxy)?.point.y ?? own.min.y;
+        group.position.add(new Vector3(at.x - here.x, top - Math.min(seat, own.min.y + half.y * 0.8), at.z - here.z));
+        group.updateMatrixWorld(true);
+      });
+      continue;
+    }
     list.forEach((group, i) => {
       const row = Math.floor(i / across), inRow = Math.min(across, list.length - row * across), own = boxes[i], half = own.getSize(new Vector3()).multiplyScalar(0.5);
       const x = middle.x + (i % across - (inRow - 1) / 2) * step;
       let z = middle.z + ((rows - 1) / 2 - row) * deep * 1.05, y = how === 'over' ? box.max.y + tall * 0.25 : shelter ? box.min.y + (shelter.lift ?? 0) : undefined;
       if (shelter?.z !== undefined) z = shelter.z + half.z * 1.05;
-      if (how === 'on') {
+      if (how === 'on' && guests.find(guest => guest.group === group).within) {
+        // In a bath or a basket, not on its rim: the feet go under the water or among what fills it.
+        const hit = new Raycaster(new Vector3(x, box.max.y + 1, z), new Vector3(0, -1, 0)).intersectObject(host, true).find(({ object }) => object.visible && !object.userData.isProxy);
+        y = Math.max(box.min.y + size.y * 0.1, (hit?.point.y ?? box.max.y) - Math.min(size.y * 0.22, half.y * 0.5));
+      } else if (how === 'on') {
         // The middle may be taken by what it carries: a drum riser, a cabin, a mast.
         for (const ahead of [0, 0.15, 0.3, -0.15]) {
           const top = standing({ x, z: z + size.z * ahead }, half, [host], 0.5, false);
@@ -167,6 +206,12 @@ export function gather(host, guests) {
       group.position.z += z - (own.min.z + own.max.z) / 2;
       group.updateMatrixWorld(true);
     });
+  }
+  // A broom with its witch and her cat is up in the air, and so are they.
+  const aloft = guests.filter(guest => guest.flies && guest.how === 'on').map(({ group }) => group);
+  if (aloft.length) {
+    const lift = 0.7 * Math.max(...aloft.map(group => bounds(group).getSize(new Vector3()).y));
+    for (const group of [host, ...aloft]) { group.position.y += lift; group.updateMatrixWorld(true); }
   }
 }
 
@@ -257,6 +302,27 @@ export function lengthwise(group, ratio = 1.2) {
   return z > x * ratio || /^(a cuatro patas|tumbado|corriendo)/.test(body ?? '');
 }
 
+// Somebody who sits, with a stool right there, sits on the stool and not beside it.
+export function sitDown(group, others) {
+  const { plan } = group.userData.character ?? {};
+  if (plan?.cuerpo?.postura !== 'sentado' || plan.monta) return false;
+  const own = bounds(group), tall = own.max.y - own.min.y, here = group.getWorldPosition(new Vector3());
+  let best;
+  for (const box of others.flatMap(boxesOf)) {
+    const top = (box.max.y - own.min.y) / tall, wide = box.max.x - box.min.x, deep = box.max.z - box.min.z;
+    const x = Math.min(Math.max(here.x, box.min.x + 0.15 * tall), box.max.x - 0.15 * tall), z = Math.min(Math.max(here.z, box.min.z + 0.15 * tall), box.max.z - 0.15 * tall), far = Math.hypot(x - here.x, z - here.z);
+    if (top < 0.15 || top > 0.4 || Math.min(wide, deep) < 0.2 * tall || Math.max(wide, deep) > 1.8 * tall || far > 0.6 * tall || best && far >= best.far) continue;
+    // Nothing lies on it: neither a back that crosses it nor what a table carries.
+    if (new Raycaster(new Vector3(x, box.max.y + 0.6 * tall, z), DOWN, 0, 0.55 * tall).intersectObjects(others, true).some(({ object }) => object.visible && !object.userData.isProxy)) continue;
+    best = { x, z, far, y: box.max.y };
+  }
+  if (!best) return false;
+  const hips = new Raycaster(new Vector3(here.x, own.min.y - 1, here.z), new Vector3(0, 1, 0)).intersectObject(group, true).find(({ object }) => object.visible && !object.userData.isProxy)?.point.y ?? own.min.y;
+  group.position.add(new Vector3(best.x - here.x, best.y - Math.min(hips, own.min.y + tall * 0.4), best.z - here.z));
+  group.updateMatrixWorld(true);
+  return true;
+}
+
 export function settle(group, others, size, place) {
   resize(group, size);
   let box = bounds(group);
@@ -269,6 +335,14 @@ export function settle(group, others, size, place) {
     group.rotation.y += (long ? (place.turn < 0 || !place.turn && place.x > 0.5 ? -50 : 50) : place.turn) * Math.PI / 180;
     group.position.set(0, 0, 0);
     box = bounds(group);
+    // A train goes along its bridge, a boat along its canal.
+    if (place.on && place.host && !group.userData.character) {
+      const own = box.getSize(new Vector3()), road = place.host.max.clone().sub(place.host.min);
+      if (Math.max(own.x, own.z) > 1.5 * Math.min(own.x, own.z) && Math.max(road.x, road.z) > 2 * Math.min(road.x, road.z) && own.x > own.z !== road.x > road.z && Math.max(own.x, own.z) > 1.2 * Math.min(road.x, road.z)) {
+        group.rotation.y += Math.PI / 2;
+        box = bounds(group);
+      }
+    }
     const half = box.getSize(new Vector3()).multiplyScalar(0.5);
     // It stands on what is there: a stage, a roof, the seat that was asked for.
     let top;
@@ -294,6 +368,7 @@ export function settle(group, others, size, place) {
     const { x, z, y = place.y } = place.flies ? openAir(place, half, around(others, Infinity), toCamera) : top > 0.05 ? { ...place, y: top } : place.y > 0.5 ? place : { ...comeForward(place, half, around(others, measure.y), toCamera), y: 0 };
     group.position.set(x - (box.min.x + box.max.x) / 2, y - box.min.y, z - (box.min.z + box.max.z) / 2);
     group.updateMatrixWorld(true);
+    if (!place.flies && !place.on) sitDown(group, others);
     return;
   }
   const spot = freeSpot(measure.clone().multiplyScalar(0.5), around(others, measure.y), target, toCamera);

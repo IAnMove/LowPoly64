@@ -191,3 +191,76 @@ test('a turtle is not swallowed by its shell', () => {
   const shell = medir(built.piezas.find(p => p.t === 'formas' && medir(p.formas)[2][1] - medir(p.formas)[2][0] > 0.6).formas);
   assert.ok(shell[2][1] - shell[2][0] < long * 1.5, `${shell[2]} on ${long}`);
 });
+
+test('a hood holds the head and keeps the hair in, and empty sockets are deep', () => {
+  const formas = [{ t: 'bola', p: [0, 0.05, -0.05], r: [0.92, 0.95, 0.88] }, { t: 'bola', p: [0, 0.02, 0.5], r: [0.64, 0.7, 0.5], hueco: true }];
+  const plan = leer({ nombre: 'Abuela', cabeza: { forma: 'redonda', pelo: { tipo: 'rizado', largo: 1.2 }, orejas: { tipo: 'humanas' } }, extras: [{ pieza: 'libre', que: 'capucha morada', en: 'cabeza', formas }] });
+  const [head] = armar(plan, 'dibujo').cabezas, hood = head.piezas.find(p => p.t === 'formas' && p.formas.some(f => f.hueco));
+  const [wide, tall] = medir(hood.formas.filter(f => !f.hueco)), skull = medir(head.formas.filter(f => !f.hueco));
+  assert.ok(wide[1] > skull[0][1] * 0.9 && tall[0] + hood.en[1] < skull[1][0] + 0.2, `${wide} ${tall} ${skull}`);
+  assert.equal(plan.cabezas[0].pelo.largo, 0.3);
+  const eye = tipo => armar(leer({ nombre: 'Hueso', cabeza: { forma: 'calavera', ojos: { tipo } } }), 'dibujo').cabezas[0].ojos[0];
+  assert.ok(eye('vacios').r < eye('normal').r && eye('vacios').p[2] < eye('normal').p[2]);
+});
+
+test('a violin goes under the chin with its bow, and who sleeps on a hoard has it below', () => {
+  const formas = [{ t: 'bola', p: [0, -0.4, 0], r: [0.4, 0.3, 0.1] }, { t: 'hueso', a: [0, 0, 0], b: [0, 0.8, 0], r: [0.05, 0.04] }], bow = [{ t: 'hueso', a: [0, -0.8, 0], b: [0, 0.8, 0], r: [0.03, 0.03] }];
+  for (const j of [{ brazos: { cuantos: 2, hace: 'toca', lleva: { que: 'arco largo', formas: bow } }, extras: [{ que: 'violín', en: 'hombro', formas }] }, { brazos: { cuantos: 2, lleva: [{ que: 'arco', formas: bow, hace: 'toca' }, { que: 'violín viejo', formas }] } }]) {
+    const plan = leer({ nombre: 'Rosco', ...j });
+    assert.ok(plan.brazos[0].violin.arco);
+    assert.equal(plan.extras.length, 0);
+    const built = armar(plan, 'dibujo'), [fiddle] = built.fijas, box = medir(fiddle.formas), arms = built.miembros.filter(m => !m.pierna);
+    assert.ok(box[2][1] > 0.3 && box[1][1] - box[1][0] < 1.6, JSON.stringify(box));
+    assert.ok(arms.every(arm => arm.firme));
+  }
+  const coins = leer({ nombre: 'Ascua', cuerpo: { postura: 'tumbado' }, extras: [{ que: 'montón de monedas', en: 'suelo', formas }] });
+  assert.equal(coins.monta.que, 'montón de monedas');
+});
+
+test('a cat has whiskers and a bear has not', () => {
+  const of = nombre => armar(readCharacter(JSON.stringify({ nombre, que: nombre, cuerpo: { forma: 'huevo' }, cabeza: { forma: 'redonda', hocico: { tipo: 'corto' }, nariz: { tipo: 'gato' }, pelo: { tipo: 'corto' } }, piernas: { cuantas: 2 } })).plan, 'dibujo');
+  const whiskers = plan => JSON.stringify(plan).split('0.013,0.008').length - 1;
+  assert.ok(whiskers(of('Gato negro')) >= 3);
+  assert.equal(whiskers(of('Oso pardo')), 0);
+  assert.equal(whiskers(of('Bruja con su gato')), 0);
+});
+
+test('a granddaughter is not bald on top, and an old man may be', () => {
+  const hair = que => leer({ nombre: 'Lola', que, cuerpo: { forma: 'huevo' }, cabeza: { forma: 'redonda', pelo: { tipo: 'lados' } } }).cabezas[0].pelo.tipo;
+  assert.deepEqual(['Nieta que teje', 'Abuelo sabio'].map(hair), ['corto', 'lados']);
+});
+
+test('a cow is not a pipe on legs, and a dachshund is', () => {
+  const long = (que, piernas) => leer({ nombre: 'Lola', que, cuerpo: { postura: 'a cuatro patas', largo: 2 }, piernas: { cuantas: 4, largo: piernas } }).cuerpo.largo;
+  assert.equal(long('Vaca lechera', 0.8), 1.6);
+  assert.equal(long('Perro salchicha', 0.8), 2);
+  assert.equal(long('Perro bajito', 0.3), 2);
+});
+
+test('a braid hangs behind the head, a skirt goes round the waist and flat ice lies under the feet', () => {
+  const parts = extras => { const { plan } = readCharacter(JSON.stringify({ nombre: 'Lola', cuerpo: { forma: 'palo' }, cabeza: { forma: 'redonda' }, piernas: { cuantas: 2 }, extras: [{ pieza: 'libre', ...extras }] })); return armar(plan, 'dibujo'); };
+  const braid = parts({ que: 'trenza con cintas', en: 'cabeza', formas: [{ t: 'hueso', a: [0, 0.2, 0], b: [0, -0.8, 0], r: [0.1, 0.1] }] }).cabezas[0].piezas.at(-1).formas[0];
+  assert.ok(braid.a[2] < -0.5 && braid.b[2] < 0);
+  const skirt = parts({ que: 'falda de volantes', en: 'cintura', formas: [{ t: 'copa', p: [0, -0.5, 0], r: [1, 0.35], alto: 1 }] }).piezas.at(-1);
+  assert.equal(skirt.en[0], 0);
+  const ice = parts({ que: 'pista de hielo', en: 'suelo', formas: [{ t: 'copa', p: [0, 0, 0], r: [1, 1], alto: 0.1 }] }).piezas.at(-1);
+  assert.ok(Math.abs(ice.en[0]) < 0.01 && ice.en[1] < 0.05);
+});
+
+test('people smile with an even row of teeth and keep a face round their eyes', () => {
+  const head = tamano => armar(readCharacter(JSON.stringify({ nombre: 'Eva', cuerpo: { forma: 'pera' }, piel: { tipo: 'lisa' }, cabeza: { forma: 'redonda', nariz: { tipo: 'boton' }, pelo: { tipo: 'coletas' }, ojos: { cuantos: 2, tamano }, boca: { gesto: 'sonrisa', dientes: 'humanos', labios: '#d07080' } }, piernas: { cuantas: 2 } })).plan, 'dibujo').cabezas[0];
+  const [row, ...more] = head(1).dientes;
+  assert.equal(more.length, 0);
+  assert.equal(row.sitios.length, row.n);
+  assert.ok(Math.abs(row.sitios[0][2] - row.sitios.at(-1)[2]) < 0.01);
+  assert.equal(head(1.6).ojos[0].r, head(1.9).ojos[0].r);
+  assert.ok(head(1).ojos[0].pestanas);
+});
+
+test('ruffles are not a steering wheel, and a bow drawn lying down keeps its size', () => {
+  const stick = (a, b) => ({ t: 'hueso', a, b, r: [0.03, 0.03], color: '#4a2a14' });
+  const card = leer({ nombre: 'Nicanor', que: 'Pingüino', brazos: { cuantos: 2, lleva: { que: 'paraguas cerrado con volantes', formas: [stick([0, -0.9, 0], [0, 0.8, 0])] } } });
+  assert.equal(card.brazos[0].lleva[0].que, 'paraguas cerrado con volantes');
+  assert.notEqual(card.brazos[0].sujeta, 'levanta');
+  assert.equal(leer({ brazos: { cuantos: 2, lleva: { que: 'volante', formas: [stick([0, 0, 0], [0, 1, 0])] } } }).brazos[0].lleva[0], null);
+});

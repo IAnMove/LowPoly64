@@ -44,18 +44,18 @@ function nearest(from, direction, list, far) {
 
 /**
  * Where to look from. `focus` are the boxes that must be seen whole, `margin` the air
- * around them as a share of their size, `hosts` what they stand on or use, `groups`
+ * around them as a share of their size (less for small ones far apart), `hosts` what they stand on or use, `groups`
  * everything that could be in between, `faces` that they have a face, which is not
  * seen from high above, `flank` that it is a long body to be seen from the side.
  */
 export function bestShot({ focus, own = [], groups, margin = 0.4, fov = 38, aspect = 1.6, room, below = 0, hosts = [], faces = false, flank = false }) {
   const box = focus.reduce((all, one) => all.union(one), new Box3());
   if (box.isEmpty()) return;
-  const size = box.getSize(new Vector3()), air = Math.max(size.x, size.y, size.z) * margin, framed = box.clone().expandByVector(new Vector3(air, 0, air * 0.5));
+  const size = box.getSize(new Vector3()), long = Math.max(size.x, size.y, size.z), air = focus.length > 1 ? Math.min(long * margin, Math.max(long * 0.2, size.y * 1.2)) : long * margin, framed = box.clone().expandByVector(new Vector3(air, 0, air * 0.5));
   framed.max.y += air * 0.6;
   framed.min.y -= Math.min(air * below, Math.max(0, framed.min.y));
   // The bridge, the drums or the heap where they are is part of the picture, as far as it fits.
-  const near = box.clone().expandByScalar(Math.max(size.x, size.y, size.z) * 1.3);
+  const near = box.clone().expandByScalar(Math.max(size.x, size.y, size.z) * 0.7);
   for (const host of hosts) if (host.intersectsBox(near)) framed.union(host.clone().intersect(near));
   const others = screens(groups.filter(group => !own.includes(group)));
   const points = focus.flatMap(one => {
@@ -82,6 +82,12 @@ export function bestShot({ focus, own = [], groups, margin = 0.4, fov = 38, aspe
       const way = point.clone().sub(camera.position), far = way.length();
       if (nearest(camera.position, way.normalize(), others, far) >= far * 0.985) seen++;
     }
+    // Nor do they hide one another: a cook behind a pot is no picture of a cook.
+    let hidden = 0;
+    for (const [n, one] of focus.entries()) {
+      const eye = one.getCenter(new Vector3()).setY(one.min.y + 0.75 * (one.max.y - one.min.y)), way = eye.clone().sub(camera.position), far = way.length();
+      if (focus.some((other, m) => m !== n && !other.containsPoint(eye) && nearest(camera.position, way.clone().normalize(), [{ box: other }], far) < far * 0.985)) hidden++;
+    }
     // What fills the rest of the picture: things behind are company, things right in front are in the way.
     let company = 0, blocks = 0, left = 0, right = 0;
     if (own.length || groups.length > 1) for (const x of spread) for (const y of spread) {
@@ -95,7 +101,7 @@ export function bestShot({ focus, own = [], groups, margin = 0.4, fov = 38, aspe
         if (x < 0) left += worth; else if (x > 0) right += worth;
       }
     }
-    const n = spread.length ** 2, score = 4 * seen / points.length + (own.length ? 1.2 : 0.3) * Math.min(1, company / n / 0.6) + (own.length ? 0.9 * Math.min(1, Math.min(left, right) / n / 0.2) : 0) - 2.5 * blocks / n - i * 0.12 - j * 0.06 - (faces ? 3.5 * Math.max(0, rise - 0.34) : 0);
+    const n = spread.length ** 2, score = 4 * seen / points.length - 2 * hidden / focus.length + (own.length ? 1.2 : 0.3) * Math.min(1, company / n / 0.6) + (own.length ? 0.9 * Math.min(1, Math.min(left, right) / n / 0.2) : 0) - 2.5 * blocks / n - i * 0.12 - j * 0.06 - (faces ? 3.5 * Math.max(0, rise - 0.34) : 0);
     if (!best || score > best.score) best = { ...view, score, seen: seen / points.length };
   }
   return best && { position: best.position, target: best.target, fov: best.fov, seen: best.seen };

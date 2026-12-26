@@ -20,9 +20,14 @@ const [loadCharacters] = Object.values(import.meta.glob('../characters/api.js'))
 export const characterTools = () => loadCharacters?.();
 
 // A name, a colour and a phrase are not a character yet.
-const hasBody = plan => Object.values(plan ?? {}).filter(value => value && typeof value === 'object').length > 1;
+const hasBody = plan => ['cuerpo', 'cabeza', 'cabezas', 'brazos', 'piernas'].some(key => plan?.[key] && typeof plan[key] === 'object' && Object.keys(plan[key]).length) && Object.values(plan).filter(value => value && typeof value === 'object').length > 1;
 
+// With its reasoning a reply costs far more than what it says.
+const says = ({ value }) => JSON.stringify(value).length, hurried = answer => answer.usage?.output > 0 && says(answer) > 1.3 * answer.usage.output;
+const CALMLY = '\n\nThink it over with care before you write: every part, its measures and what makes it recognisable. Then give the full design, with all its details.';
 const empty = () => !state.userObjects.children.length;
+// One family: two grown up, and the rest smaller and smaller.
+const FAMILY = [1, 0.88, 0.6, 0.48, 0.4];
 export const busy = () => Boolean(state.generationId || state.animationMode || state.transformControls?.dragging);
 
 // The finish of the puppets. If it cannot be made, the object is there with its pieces.
@@ -52,7 +57,17 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     const asked = inItsLanguage(question, wish ?? part.brief), slow = deep;
     say(why ?? (slow ? 'think' : 'design'));
     let answer;
-    try { answer = await askModel(asked, { signal, deep: slow }); }
+    try {
+      answer = await askModel(asked, { signal, deep: slow });
+      // It is asked to think, and sometimes it answers at once, with a poor design: it gets one more chance.
+      if (slow && !why && hurried(answer)) {
+        count(answer.usage);
+        const second = await askModel({ ...asked, brief: asked.brief + CALMLY }, { signal, deep: slow }).catch(error => { if (signal.aborted) throw error; });
+        // When neither was thought over, the one that says more.
+        if (second && !(hurried(second) && says(second) < says(answer))) answer = second;
+        else { count(second?.usage); answer = { ...answer, usage: undefined }; }
+      }
+    }
     catch (error) {
       // Thinking can take all the room or all the time. The quick answer is better than none.
       if (!slow || signal.aborted || !/length|^(invalid|timeout|network|50\d|400|422)$/.test(error.code ?? '')) throw error;
@@ -81,7 +96,7 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     // The same sentence gives another individual each time.
     say('imagine');
     const take = await freshTake({ askModel: async (question, options) => { const answer = await askModel(question, options); count(answer.usage); return answer; } }, part.brief, { signal, about: parts.length > 1 ? part.name : undefined });
-    const look = await tools.openStyle(tools.styleOf(style)), free = !look.puppet && part.carries, question = look.prompt(withTake(part.brief, take) + (free ? `\n\nIt carries "${part.carries}" together with others. That is made apart: do not model it and leave the hands empty.` : '') + (cast ? '\n\nIts place is made apart, with the furniture and the ground: no "monta", "suelo" nor "delante" for a table, a counter, a sofa, a chair, a stage or a rock that belongs to the place. "monta" is only for what it drives or rides.' : ''));
+    const look = await tools.openStyle(tools.styleOf(style)), free = !look.puppet && part.carries, question = look.prompt(withTake(part.brief, take, { parts: !look.puppet }) + (free ? `\n\nIt carries "${part.carries}" together with others. That is made apart: do not model it and leave the hands empty.` : '') + (cast ? '\n\nIts place is made apart, with the furniture and the ground: no "monta", "suelo" nor "delante" for a table, a counter, a sofa, a chair, a stage or a rock that belongs to the place. "monta" is only for what it drives or rides.' : ''));
     const read = async why => {
       const card = look.read((await ask(question, why)).value);
       if (!look.puppet && !hasBody(card.plan)) throw Object.assign(Error('La ficha del personaje ha llegado casi vacía.'), { code: 'bare' });
@@ -93,9 +108,11 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
       // A card sometimes arrives broken or with little more than a name: it is asked for once more.
       if (signal.aborted || (error.code && !['invalid', 'bare'].includes(error.code))) throw error;
       if (error.code === 'invalid') count(error.usage);
+      // It answered without thinking, although it was asked to: thinking again brings the same empty card.
+      if (error.code === 'bare') deep = false;
       answer = await read('fix');
     }
-    const plan = free ? carrying(answer.plan) : look.puppet ? answer.plan : withoutTwins(answer.plan, { made: parts.filter(other => other !== part && other.kind !== 'character').map(({ name, brief }) => `${name} ${brief}`).concat(spots.things ?? []).join(' '), brief: part.brief });
+    const plan = free ? carrying(answer.plan) : look.puppet ? answer.plan : withoutTwins(answer.plan, { made: parts.filter(other => other !== part && other.kind !== 'character').map(({ name, brief }) => `${name} ${brief}`).concat(spots.things ?? []).join(' '), brief: part.brief, seat: part.how === 'on' && part.host ? `${part.host.name} ${part.host.brief}` : '' });
     // What it uses is already in the place.
     if (cast && spots[part.first ?? 0]?.host && Array.isArray(plan.extras)) plan.extras = plan.extras.filter(piece => !/^(delante|suelo)$/.test(piece?.en ?? ''));
     // A character that brings its own height keeps it, unless it was asked much bigger. In a place, the things around were measured for the size of the request.
@@ -127,6 +144,8 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
       const view = frameBounds(eye, box, 1.2);
       if (view) editCamera(view);
     } else if (together) resize(group, size);
+    // Father, mother and little ones.
+    if (part.family && i) { group.scale.multiplyScalar(FAMILY[Math.min(i, FAMILY.length - 1)]); group.updateMatrixWorld(true); }
     built.push(group);
   }
   return built;

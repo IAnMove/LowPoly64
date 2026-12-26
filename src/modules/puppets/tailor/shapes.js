@@ -162,3 +162,6 @@ export function closeGaps(pieces, R = 3) {
   for (const q of L.slice(1)) { const gap = low - (q.hi + up); if (gap > 0.02) up += gap + 0.06; move.set(q.p, up); low = Math.min(low, q.lo + up); }
   return pieces.map(p => { const m = move.get(p); return m ? { ...p, d: (x, y, z) => p.d(x, y - m, z), ...(typeof p.c === 'function' && { c: (x, y, z) => p.c(x, y - m, z) }) } : p; });
 }
+
+/** Whether a piece was drawn growing away from us, as a tail is thought of, and not from its own seam. */
+export const backwards = pieces => { const e = around(pieces, 0, 2); return -e[2] > 0.3 && -e[2] > 2 * Math.max(e[5], 0.1); };

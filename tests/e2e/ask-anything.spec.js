@@ -24,7 +24,7 @@ async function open(page, url = '/?studio=ask') {
     const next = replies.shift();
     if (!next) return route.abort();
     if (typeof next === 'number') return route.fulfill({ status: next, headers: { 'Access-Control-Allow-Origin': 'null' }, body: KEY });
-    return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(next) } }], usage: { prompt_tokens: 1000, completion_tokens: 200 } } });
+    return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(next.atOnce ?? next) } }], usage: { prompt_tokens: 1000, completion_tokens: next.atOnce ? 20 : 9000 } } });
   });
   await page.addInitScript(() => { if (window === window.top) localStorage.setItem('lowpoly64-lang', 'es'); });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -297,4 +297,18 @@ test('a sculpted place is saved in the scene file and opens the same', async ({ 
   });
   expect(await look()).toEqual(before);
   expect(app.errors).toEqual([]);
+});
+
+test('a design that came without thinking is asked for once more', async ({ page }) => {
+  test.setTimeout(180000);
+  const app = await open(page), { replies, requests, idea, go, status } = app;
+  await connect(app);
+  await idea.fill('Un farol');
+  replies.push({ parts: [{ kind: 'object', name: 'Farol', brief: 'Un farol', size: 1 }] }, { atOnce: LAMP }, LAMP);
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 120000 });
+  expect(requests).toHaveLength(3);
+  expect(requests[2].postDataJSON().messages[1].content).toContain('Think it over');
+  // Held to the JSON format it hardly ever thinks. The quick question that sorts the request keeps it.
+  expect(requests.map(request => Boolean(request.postDataJSON().response_format))).toEqual([true, false, false]);
 });
