@@ -119,6 +119,35 @@ export function readDirectJSON(text, { describe = false, truncated = false } = {
   return {value:JSON.parse(next),adjusted:describe ? [...fixes] : true};
 }
 
+// A model that reasons answers in pieces, so that no proxy closes a silent
+// connection. The reasoning is dropped as it arrives and never forwarded.
+export async function readAnswerStream(chunks, limit = 65536) {
+  const decoder=new TextDecoder(), doc={choices:[{message:{content:''}}]}, [answer]=doc.choices;
+  let rest='';
+  const take=line=>{
+    if(!line.startsWith('data:'))return;
+    const data=line.slice(5).trim();
+    if(!data || data==='[DONE]')return;
+    const row=JSON.parse(data), choice=row?.choices?.[0];
+    if(typeof row?.model==='string')doc.model=row.model;
+    if(row?.usage)doc.usage=row.usage;
+    if(typeof choice?.delta?.content==='string')answer.message.content+=choice.delta.content;
+    if(choice?.finish_reason)answer.finish_reason=choice.finish_reason;
+    if(answer.message.content.length>limit)throw Error();
+  };
+  for await(const bytes of chunks) {
+    rest+=decoder.decode(bytes,{stream:true});
+    const lines=rest.split(/\r?\n/);
+    rest=lines.pop();
+    if(rest.length>limit*4)throw Error();
+    lines.forEach(take);
+  }
+  take((rest+decoder.decode()).trim());
+  // A stream that stops halfway has no reason to finish.
+  if(!answer.finish_reason)throw Error();
+  return doc;
+}
+
 // Only on an explicit provider length stop. Keep *whole* array entries,
 // never repair a partial stroke or pass back the raw stream/other fields.
 // This file also runs verbatim inside the private credential frame.

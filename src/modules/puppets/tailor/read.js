@@ -1,0 +1,220 @@
+// Reads the pattern sheet of a puppet, written by a language model or by a person.
+// Everything gets a value that can be sewn; what is not understood is named in `notes`.
+import { hex, oneOf, readCard } from '../card.js';
+import { ICONS, PATTERNS } from './shapes.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v, d, a, b) => { v = typeof v === 'string' ? parseFloat(v) : v; return clamp(Number.isFinite(v) ? v : d, a, b); };
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const list = v => (Array.isArray(v) ? v : v === undefined || v === null || v === 'none' ? [] : [v]).filter(Boolean);
+const none = v => v === undefined || v === null || v === false || v === 'none' || v === 'no';
+const vec = (v, d, m = 4) => Array.isArray(v) ? d.map((e, i) => num(v[i], e, -m, m)) : d;
+const color = (v, d) => none(v) ? d : typeof v === 'number' ? v & 0xffffff : typeof v === 'object' ? hex(v.color, d) : hex(v, d);
+
+export const FABRICS = ['fleece', 'felt', 'velvet', 'fur', 'shag', 'feathers', 'knit', 'towel', 'satin', 'metal', 'plastic', 'glass', 'glow'];
+const FABRIC_WORDS = { leather: 'satin', silk: 'satin', wool: 'knit', crochet: 'knit', foam: 'fleece', cotton: 'felt', cloth: 'felt', wood: 'felt', stone: 'velvet', rubber: 'plastic', gold: 'metal', silver: 'metal', brass: 'metal', plush: 'fleece', ceramic: 'plastic', ice: 'glass', crystal: 'glass', light: 'glow', hair: 'fur', sequins: 'metal', scales: 'velvet', slime: 'plastic', bone: 'felt', paper: 'felt' };
+const fabric = (v, d) => { const s = String(v ?? '').toLowerCase().trim(); return FABRICS.includes(s) ? s : FABRIC_WORDS[s] ?? FABRICS.find(f => s.includes(f)) ?? d; };
+const pattern = (v, base) => {
+  const kind = oneOf(v?.kind ?? v, PATTERNS, null) ?? (/patch/i.test(v?.kind ?? v) ? 'spots' : null);
+  return kind ? { kind, color: color(v.color ?? base, undefined), scale: num(v.scale ?? v.size, 1, 0.3, 3) } : undefined;
+};
+
+const FORM_WORDS = { sphere: 'ball', ellipsoid: 'ball', oval: 'ball', egg: 'ball', capsule: 'limb', stick: 'limb', bone: 'limb', rod: 'limb', horn: 'limb', cylinder: 'cone', disc: 'cone', drum: 'cone', frustum: 'cone', tube: 'path', curve: 'path', tentacle: 'path', torus: 'ring', arch: 'ring', flat: 'sheet', cutout: 'sheet', plate: 'sheet', leaf: 'sheet', cube: 'box', cap: 'dome', half: 'dome' };
+const FORMS = ['ball', 'limb', 'path', 'box', 'cone', 'ring', 'dome', 'sheet'];
+const chaikin = P => P.flatMap((a, i) => { const b = P[(i + 1) % P.length]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]]; });
+function outline(v, soft) {
+  let P = list(v).filter(p => Array.isArray(p) && p.length > 1).slice(0, 48).map(p => [num(p[0], 0, -4, 4), num(p[1], 0, -4, 4)]);
+  if (P.length < 3) return undefined;
+  if (soft) P = chaikin(chaikin(P));
+  return P;
+}
+const icon = v => { const s = String(v ?? '').toLowerCase().trim(); return Object.hasOwn(ICONS, s) ? s : Object.keys(ICONS).find(k => s && s.includes(k)); };
+function form(q) {
+  let t = String(q.t ?? q.shape ?? q.type ?? '').toLowerCase().trim();
+  const drawn = outline(q.outline ?? q.points, q.soft), known = icon(q.icon ?? q.fig ?? t);
+  t = FORMS.includes(t) ? t : FORM_WORDS[t] ?? (drawn || known ? 'sheet' : list(q.path).length > 1 ? 'path' : q.a && q.b ? 'limb' : q.h ? 'cone' : 'ball');
+  const R = Array.isArray(q.r) ? q.r : none(q.r) ? [] : [q.r], r = (i, d) => num(R[i] ?? R.at(-1), d, 0.012, 4);
+  const o = { t, p: vec(q.p ?? q.at ?? q.pos, [0, 0, 0]), k: num(q.k, 0.08, 0, 0.6), color: color(q.color, undefined), fabric: none(q.fabric) ? undefined : fabric(q.fabric), mirror: q.mirror === true || undefined, cut: q.cut === true || undefined };
+  if (q.pattern) o.pattern = pattern(q.pattern, q.color2);
+  if (Array.isArray(q.turn ?? q.rot)) o.turn = vec(q.turn ?? q.rot, [0, 0, 0], 360);
+  else if (q.turn) o.turn = [0, 0, num(q.turn, 0, -360, 360)];
+  if (t === 'limb') {
+    o.a = vec(q.a, [0, 0, 0]);
+    o.b = vec(q.b, [0, 0.5, 0]);
+    if (Math.hypot(...o.a.map((v, i) => v - o.b[i])) < 0.01) o.b[1] += 0.02;
+    o.r = [r(0, 0.1), num(R[1] ?? R[0], 0.1, 0.012, 4)];
+  } else if (t === 'path') {
+    o.path = list(q.path ?? q.points).filter(Array.isArray).slice(0, 14).map(p => vec(p, [0, 0, 0]));
+    if (o.path.length < 2) o.path = [[0, 0, 0], [0, 0.6, 0]];
+    o.r = [r(0, 0.1), num(R[1] ?? R[0], 0.1, 0.012, 4)];
+  } else if (t === 'ring') {
+    o.r = [num(q.R ?? (R.length > 1 ? R[0] : 0.4), 0.4, 0.03, 4), num(q.R === undefined && R.length > 1 ? R[1] : R[0], 0.06, 0.012, 1.5)];
+    o.axis = oneOf(q.axis, ['x', 'y', 'z'], 'y');
+  } else if (t === 'cone') {
+    o.r = [r(0, 0.4), num(R[1] ?? R[0], 0.4, 0.012, 4)];
+    o.h = num(q.h ?? q.height ?? R[2], 0.4, 0.02, 5);
+  } else if (t === 'sheet') {
+    o.outline = drawn ?? ICONS[known ?? 'circle'];
+    const s = drawn ? num(q.size, 1, 0.05, 4) : 0;
+    o.r = drawn ? [s, s, num(q.thick, 0.05, 0.02, 0.6)] : [r(0, 0.4), num(R[1] ?? R[0], 0.4, 0.012, 4), num(q.thick, 0.05, 0.02, 0.6)];
+  } else {
+    o.r = [r(0, 0.3), r(1, 0.3), r(2, 0.3)];
+    if (t === 'box') o.round = num(q.round, 0.3, 0.02, 0.98);
+  }
+  return o;
+}
+const forms = (v, max = 40) => list(v).filter(q => typeof q === 'object').slice(0, max).map(form);
+
+const SPOTS = {
+  top: [0, 1, 0], crown: [0, 0.8, -0.6], forehead: [0, 0.62, 0.8], face: [0, 0, 1], nose: [0, 0.05, 1], cheek: [0.7, -0.15, 0.75], side: [1, 0.1, 0], ear: [1, 0.25, 0], temple: [0.8, 0.6, 0.2], chin: [0, -0.9, 0.5], nape: [0, -0.2, -1], back: [0, 0.2, -1],
+};
+const BODY_SPOTS = { chest: [0, 0.3], belly: [0, 0.62], shoulder: [0.8, 0.08], hip: [1, 0.75], waist: [1, 0.55], back: [0, 0.35], rump: [0, 0.85], flank: [1, 0.5], neck: [0, 0.02], ground: [0, 1] };
+function piece(q, where) {
+  if (typeof q !== 'object') return undefined;
+  const F = forms(q.forms ?? (q.t || q.outline || q.icon ? [q] : [])), s = String(q.on ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!F.some(f => !f.cut)) return undefined;
+  const o = { what: String(q.what ?? q.name ?? '').slice(0, 40), forms: F, size: num(q.size, 1, 0.1, 4), fabric: fabric(q.fabric, 'felt'), color: color(q.color, 0xd8b070), mirror: q.mirror === true, grow: oneOf(q.grow, ['out', 'up', 'face'], undefined), sway: num(q.sway, 0, 0, 1) };
+  if (q.turn) o.turn = Array.isArray(q.turn) ? vec(q.turn, [0, 0, 0], 360) : [0, 0, num(q.turn, 0, -360, 360)];
+  const body = /body|torso/.test(s) || Object.keys(BODY_SPOTS).find(k => s.includes(k) && k !== 'back') && !/head/.test(s) || s === 'back' && where !== 'head';
+  if (where === 'hand') return o;
+  if (body && (where !== 'head' || s.includes('ground'))) {
+    const k = Object.keys(BODY_SPOTS).find(n => s.includes(n)) ?? 'chest';
+    o.on = 'body';
+    o.spot = k;
+    o.at = BODY_SPOTS[k];
+    o.behind = k === 'back' || k === 'rump' || s.includes('back');
+  } else {
+    o.on = 'head';
+    const k = Object.keys(SPOTS).find(n => s.includes(n)) ?? (/chest|belly|neck|front/.test(s) ? 'chin' : /should|hip|waist|flank/.test(s) ? 'side' : /rump/.test(s) ? 'back' : 'top');
+    o.spot = k;
+    o.dir = Array.isArray(q.dir) ? vec(q.dir, SPOTS[k]) : SPOTS[k];
+  }
+  if (Array.isArray(q.at) && num(q.at[0], 0, -2, 2) < -0.05 && !o.mirror) o.left = true;
+  if (Array.isArray(q.at)) o.shift = [num(q.at[0], 0, -2, 2), num(q.at[1], 0, -2, 2)];
+  if (Array.isArray(q.at) && q.at.length > 2) o.deep = num(q.at[2], 0, -2, 2);
+  // Many of the same: spines, petals, scales.
+  if (num(q.n, 1, 1, 60) > 1) { o.n = Math.round(num(q.n, 1, 1, 60)); o.area = oneOf(q.area, ['back', 'top', 'all', 'around', 'front', 'line'], 'back'); }
+  return o;
+}
+
+// The hand can name a piece that is described further on: that piece goes to the hand.
+const words = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').split(' ').filter(w => w.length > 2);
+function handed(name, sheet, taken) {
+  const W = words(name), all = [...list(sheet.pieces), ...list(sheet.head?.pieces)], q = typeof name === 'number' ? list(sheet.pieces)[name] : all.find(p => !taken.has(p) && words(p.what ?? p.name).some(w => W.includes(w)));
+  if (!q || taken.has(q)) return undefined;
+  taken.add(q);
+  return piece(q, 'hand');
+}
+
+const HAIR = ['bald', 'slick', 'quiff', 'sidepart', 'ponytail', 'pigtails', 'braids', 'mohawk', 'spikes', 'mullet', 'curls', 'afro', 'bob', 'bun', 'tuft', 'horsemane', 'mane', 'fringe', 'mop', 'short', 'long'];
+const EARS = ['human', 'pointed', 'cat', 'round', 'rabbit', 'floppy', 'elephant', 'pig', 'cow', 'bat'];
+const HEADWEAR = ['tophat', 'witch', 'beret', 'crown', 'tiara', 'chef', 'cowboy', 'sombrero', 'straw', 'pirate', 'fireman', 'helmet', 'cap', 'beanie', 'bowler', 'turban', 'graduation', 'headband', 'hood', 'mask', 'goggles', 'glasses', 'monocle', 'eyepatch', 'headphones', 'bubble', 'veil', 'bow', 'flower', 'halo'];
+const HEADWEAR_WORDS = { hat: 'bowler', police: 'cap', sailor: 'beret', kippah: 'beanie', wizard: 'witch', antifaz: 'mask', domino: 'mask', visor: 'goggles', sunglasses: 'glasses', spectacles: 'glasses', astronaut: 'bubble', dome: 'bubble', scarf: 'hood', bandana: 'headband', ribbon: 'bow', laurel: 'headband' };
+const CLOTHES = ['tshirt', 'shirt', 'jumper', 'suit', 'trunks', 'trousers', 'shorts', 'overalls', 'belt', 'jacket', 'vest', 'coat', 'robe', 'dress', 'skirt', 'tutu', 'apron', 'armour', 'cape', 'scarf', 'bowtie', 'tie', 'necklace', 'ruff', 'collar', 'sash', 'buttons', 'badge', 'band'];
+const CLOTHES_WORDS = { sweater: 'jumper', pullover: 'jumper', hoodie: 'jumper', jersey: 'tshirt', top: 'tshirt', blouse: 'shirt', jumpsuit: 'suit', bodysuit: 'suit', leotard: 'suit', wetsuit: 'suit', uniform: 'suit', pants: 'trousers', jeans: 'trousers', dungarees: 'overalls', blazer: 'jacket', tuxedo: 'jacket', waistcoat: 'vest', gown: 'dress', kimono: 'robe', toga: 'robe', habit: 'robe', tunic: 'robe', poncho: 'cape', cloak: 'cape', armor: 'armour', breastplate: 'armour', cuirass: 'armour', necktie: 'tie', pearls: 'necklace', chain: 'necklace', emblem: 'badge', logo: 'badge', medal: 'badge', patch: 'badge', print: 'badge', stripe: 'band', bandage: 'band', shawl: 'scarf', bandolier: 'sash', kilt: 'skirt', briefs: 'trunks', swimsuit: 'trunks' };
+const find = (v, L, W) => { const s = String(v ?? '').toLowerCase().replace(/[^a-z]/g, ''); if (!s) return undefined; return L.includes(s) ? s : W[s] ?? L.find(k => s.includes(k)) ?? W[Object.keys(W).find(k => s.includes(k))]; };
+
+const BUILDS = {
+  //        shoulders waist hips height belly
+  normal: [1, 0.95, 1, 1, 0.2], hero: [1.36, 0.8, 0.82, 1.05, 0], slim: [0.72, 0.62, 0.7, 1.1, 0], round: [1.15, 1.5, 1.35, 0.9, 0.6], pear: [0.72, 1.05, 1.4, 1, 0.4], stout: [1.35, 1.45, 1.3, 0.95, 0.7],
+  box: [1.15, 1.15, 1.15, 0.95, 0], child: [0.75, 0.75, 0.8, 0.75, 0.2], hourglass: [0.95, 0.62, 1.1, 1, 0], barrel: [1.05, 1.35, 1.05, 1, 0.2], hulk: [1.65, 1.2, 1, 1.1, 0], bell: [0.7, 0.95, 1.6, 1.1, 0],
+};
+const POSES = ['down', 'hips', 'up', 'wave', 'wide', 'point', 'crossed', 'chin', 'hold', 'behind', 'front'];
+const HANDS = ['mitten', 'fist', 'claw', 'paw', 'fin', 'wing', 'hoof', 'pincer', 'hook', 'tentacle', 'none', 'hand'];
+const FEET = ['shoe', 'boot', 'paw', 'bird', 'hoof', 'flipper', 'ball', 'heel', 'claw', 'none'];
+
+function head(H, base, notes, taken) {
+  const E = obj(H.eyes), M = obj(H.mouth), col = color(H.color, base), o = {
+    shape: oneOf(H.shape, ['round', 'egg', 'box', 'drum', 'pear', 'top-heavy', 'cone', 'tall', 'jaw', 'wide', 'heart', 'custom'], 'round'), size: num(H.size, 1, 0.5, 1.6), wide: num(H.wide, 1, 0.5, 2), tall: num(H.tall, 1, 0.5, 2.2), deep: num(H.deep, 1, 0.5, 1.8),
+    color: col, fabric: fabric(H.fabric, 'fleece'), tips: color(H.tips, undefined), pattern: pattern(H.pattern), face: color(H.face, undefined), forms: forms(H.forms), cheeks: color(H.cheeks ?? M.cheeks, undefined),
+    mouth: { at: num(M.at, 34, 18, 55) / 100, size: oneOf(M.size, ['small', 'medium', 'huge'], 'medium'), smile: num(M.smile, 0.4, -1, 1), lips: color(M.lips, undefined), teeth: oneOf(M.teeth, ['two', 'fangs', 'tusks', 'row', 'sharp', 'one', 'none'], 'none'), tongue: color(M.tongue, 0xe0506a) },
+  };
+  if (!none(H.snout)) { const s = obj(H.snout); o.snout = { length: num(s.length, 0.6, 0.1, 2.6), width: num(s.width, 0.65, 0.2, 1.4), height: num(s.height, 0.55, 0.15, 1.1), color: color(s.color, undefined) }; }
+  if (!none(H.beak)) { const s = obj(H.beak); o.beak = { kind: oneOf(s.kind, ['duck', 'hooked', 'long', 'bird'], 'bird'), length: num(s.length, 0.7, 0.2, 2.4), width: num(s.width, 0.6, 0.2, 1.2), color: color(s.color, 0xf6a821) }; delete o.snout; }
+  o.eyes = none(H.eyes) && H.eyes !== undefined ? { count: 0 } : {
+    count: Math.round(num(E.count, 2, 0, 9)), size: num(E.size, 1, 0.35, 2), gap: num(E.gap, 0.15, 0, 1.5), height: none(E.height) ? undefined : num(E.height, 0.6, 0, 1), mood: oneOf(E.mood, ['wide', 'sleepy', 'angry', 'sad', 'happy', 'neutral'], 'neutral'),
+    iris: color(E.iris, undefined), white: color(E.white, 0xf7f2e6), pupil: num(E.pupil, 0.42, 0.15, 0.9), lid: color(E.lid, undefined), lashes: E.lashes ? color(E.lashes === true ? undefined : E.lashes, 0x1c1418) : undefined,
+    place: oneOf(E.place, ['front', 'top', 'sides', 'stalks'], 'front'), kind: oneOf(E.kind ?? E.shape, ['button', 'glow', 'slit', 'ball'], 'ball'),
+  };
+  if (!none(H.brows)) { const b = obj(H.brows); o.brows = { color: color(H.brows === true ? undefined : b.color ?? H.brows, 0x3a2418), angle: num(b.angle, { angry: -0.7, sad: 0.6 }[o.eyes.mood] ?? 0.1, -1, 1), thick: num(b.thick, 1, 0.4, 2.5) }; }
+  if (!none(H.nose)) { const n = obj(H.nose); o.nose = { shape: oneOf(n.shape, ['button', 'long', 'pig', 'human', 'hooked', 'cat', 'dog', 'flat', 'ball'], 'ball'), size: num(n.size, 1, 0.3, 2.5), color: color(n.color, undefined) }; }
+  if (!none(H.ears)) { const e = obj(H.ears); o.ears = { shape: oneOf(e.shape ?? H.ears, EARS, 'human'), size: num(e.size, 1, 0.4, 2.5), color: color(e.color, col), inner: color(e.inner, undefined) }; }
+  if (!none(H.hair)) { const h = obj(H.hair), s = String(h.style ?? H.hair).toLowerCase().replace(/[^a-z]/g, ''); if (s !== 'none') o.hair = { style: HAIR.find(k => s.includes(k)) ?? ({ swept: 'slick', wavy: 'long', messy: 'mop', pompadour: 'quiff', plait: 'braids', crest: 'mohawk', combed: 'sidepart' })[s] ?? 'short', color: color(h.color, 0x5b3020), tips: color(h.tips, undefined), length: num(h.length, 1, 0.2, 3), volume: num(h.volume, 1, 0.3, 3), fringe: h.fringe === true }; }
+  for (const k of ['beard', 'moustache']) if (!none(H[k])) { const b = obj(H[k]); o[k] = { style: String(b.style ?? '').toLowerCase(), color: color(b.color ?? (typeof H[k] === 'string' ? H[k] : undefined), o.hair?.color ?? 0x5b3020), size: num(b.size ?? b.length, 1, 0.3, 3) }; }
+  o.wear = list(H.wear).slice(0, 5).flatMap(w => {
+    const q = typeof w === 'string' ? { kind: w } : w, kind = find(q.kind, HEADWEAR, HEADWEAR_WORDS);
+    if (!kind) { notes.push(['wear', String(q.kind).slice(0, 30)]); return []; }
+    return [{ kind, color: color(q.color, undefined), color2: color(q.color2, undefined), size: num(q.size, 1, 0.5, 2), fabric: none(q.fabric) ? undefined : fabric(q.fabric), badge: icon(q.icon) }];
+  });
+  o.pieces = list(H.pieces).filter(q => !taken.has(q)).slice(0, 8).map(q => piece(q, 'head')).filter(Boolean);
+  o.neck = none(H.neck) ? undefined : num(obj(H.neck).length ?? H.neck, 0, 0, 5);
+  o.tilt = num(H.tilt, 0, -40, 40);
+  return o;
+}
+
+/** The sheet, with every measure inside what can be sewn. */
+export function readSheet(text) {
+  const j = readCard(text), notes = [], taken = new Set(), A0 = obj(j.arms);
+  // Pieces that were hung from the body or from the arms are pieces like any other.
+  for (const from of [obj(j.body), A0]) if (Array.isArray(from.pieces)) { j.pieces = [...list(j.pieces), ...from.pieces]; delete from.pieces; }
+  const held = (Array.isArray(A0.holds) ? A0.holds : [A0.holds]).map(h => typeof h === 'number' ? handed(h, j, taken) : none(h) ? undefined : typeof h === 'string' ? handed(h, j, taken) : piece(h, 'hand') ?? handed(h.what ?? h.name, j, taken));
+  // Held with both hands, it is played: it hangs in front and the hands go to it.
+  if (Array.isArray(A0.holds) && typeof A0.holds[0] === 'string' && A0.holds[0] === A0.holds[1] && held[0]) { const q = [...list(j.pieces), ...list(obj(j.head).pieces)].find(p => words(p.what ?? p.name).some(w => words(A0.holds[0]).includes(w))); if (q) { taken.delete(q); held[0] = undefined; } }
+  // A piece said to be "on the hand" goes to the first hand that is free.
+  for (const q of list(j.pieces)) if (/hand|mano/i.test(q?.on ?? '') && !taken.has(q)) { const i = /left|izq/i.test(q.on) || held[0] ? 1 : 0; if (!held[i]) { taken.add(q); held[i] = piece(q, 'hand'); } }
+  const B = none(j.body) || obj(j.body).build === 'none' ? undefined : typeof j.body === 'string' ? { build: j.body } : obj(j.body);
+  const H = list(j.heads).filter(h => typeof h === 'object').slice(0, 5), lead = H[0] ?? obj(j.head), skin = color(lead.color ?? j.skin, 0x7b3f9e);
+  const heads = (H.length ? H : [lead]).map(h => head(h, skin, notes, taken)), o = { v: 2, name: String(j.name || '?').slice(0, 40), what: String(j.what ?? '').slice(0, 60), say: String(j.say || 'Hola.').slice(0, 260), voice: oneOf(j.voice, ['squeaky', 'deep', 'low', 'mid', 'high'], 'mid'), pace: num(j.pace, 50, 0, 100), heads, notes };
+  // One face may be asked for many times.
+  const twins = Math.round(num(obj(j.head).count, 1, 1, 5));
+  if (!H.length && twins > 1) while (heads.length < twins) heads.push(structuredClone(heads[0]));
+  const N = obj(j.neck);
+  o.neck = { length: num(N.length ?? (none(j.neck) ? undefined : j.neck), 0, 0, 5), thick: num(N.thick, 1, 0.4, 2), color: color(N.color, skin) };
+  if (B) {
+    const word = String(B.build ?? B.shape ?? '').toLowerCase(), kind = Object.keys(BUILDS).find(k => word.includes(k)) ?? ({ v: 'hero', strong: 'hero', muscular: 'hero', fat: 'round', chubby: 'round', ball: 'round', thin: 'slim', skinny: 'slim', square: 'box', robot: 'box', small: 'child' })[word] ?? 'normal', D = BUILDS[kind];
+    o.body = {
+      kind, shoulders: num(B.shoulders, D[0], 0.4, 2.4), waist: num(B.waist, D[1], 0.35, 2.4), hips: num(B.hips, D[2], 0.35, 2.4), height: num(B.height, D[3], 0.4, 2), belly: num(B.belly, D[4], 0, 1.6), square: num(B.square, kind === 'box' ? 1 : 0, 0, 1),
+      stance: oneOf(B.stance, ['four', 'upright'], 'upright'), color: color(B.color, skin), fabric: fabric(B.fabric, heads[0].fabric), tips: color(B.tips, undefined), pattern: pattern(B.pattern), chest: color(B.chest ?? (typeof B.belly === 'string' ? B.belly : undefined), undefined), forms: forms(B.forms), custom: B.custom === true,
+      below: oneOf(B.below, ['fishtail', 'snail', 'tentacles', 'coil', 'ghost', 'legs', 'none'], undefined), belowColor: color(B.belowColor, undefined),
+    };
+  }
+  o.clothes = list(j.clothes).slice(0, 10).flatMap(c => {
+    const q = typeof c === 'string' ? { kind: c } : c, kind = find(q.kind ?? q.type, CLOTHES, CLOTHES_WORDS);
+    if (!kind) { notes.push(['clothes', String(q.kind).slice(0, 30)]); return []; }
+    const drawn = outline(q.outline, q.soft), out = { kind, color: color(q.color, 0xd8352f), color2: color(q.color2, undefined), fabric: none(q.fabric) ? undefined : fabric(q.fabric), pattern: pattern(q.pattern, q.color2), sleeves: oneOf(q.sleeves, ['long', 'short', 'none'], undefined), length: num(q.length, 1, 0.3, 2.5), wide: num(q.wide, 1, 0.4, 2.5), collar: q.collar === true || q.collar === 'high' ? q.collar : undefined, size: num(q.size, 1, 0.2, 3) };
+    if (kind === 'badge') Object.assign(out, { outline: drawn ?? ICONS[icon(q.icon ?? q.shape) ?? 'star'], behind: icon(q.behind), on: oneOf(q.on, ['belly', 'back', 'chest', 'shoulder'], 'chest'), at: vec(q.at, [0, 0]).slice(0, 2) });
+    if (kind === 'band') Object.assign(out, { from: num(q.from, 0.4, 0, 1), to: num(q.to, 0.6, 0, 1) });
+    return [out];
+  });
+  if (!none(j.arms)) {
+    const A = obj(j.arms), P = Array.isArray(A.pose) ? A.pose : [A.pose, A.pose], count = Math.round(num(A.count, 2, 0, 8));
+    const hand = Array.isArray(A.hand) ? A.hand[0] : A.hand;
+    if (count) o.arms = {
+      count, color: color(A.color, undefined), fabric: none(A.fabric) ? undefined : fabric(A.fabric), pattern: pattern(A.pattern), handColor: color(A.handColor ?? A.glove, undefined), thick: num(A.thick, 1, 0.35, 2.6), length: num(A.length, 1, 0.4, 2), muscle: num(A.muscle, o.body?.kind === 'hero' || o.body?.kind === 'hulk' ? 0.7 : 0, 0, 1.5),
+      hand: oneOf(hand, HANDS, 'hand'), pose: Array.from({ length: count }, (_, i) => oneOf(/^hip/.test(P[i]) ? 'hips' : P[i] ?? (i > 1 ? ['wide', 'down', 'front'][(i >> 1) - 1] : P[0]), POSES, 'front')), holds: held.slice(0, count),
+    };
+  }
+  // An animal with paws or hooves in front has them behind as well.
+  const paws = { hoof: 'hoof', paw: 'paw', claw: 'claw' }[o.arms?.hand];
+  // On four legs the front ones are legs too, not a pair of arms besides.
+  const front = o.body?.stance === 'four' && o.arms && o.arms.count <= 2 && ['hoof', 'paw', 'claw'].includes(o.arms.hand) && !o.arms.holds.some(Boolean);
+  const paint = o.arms?.handColor;
+  // A crab shows its pincers.
+  if (o.arms?.hand === 'pincer') o.arms.pose = o.arms.pose.map((p, i) => !o.arms.holds[i] && ['down', 'front'].includes(p) ? 'up' : p);
+  if (front) delete o.arms;
+  if (none(j.legs) && paws && o.body && !o.body.custom && !o.body.below) o.legs = { count: front ? 4 : 2, length: 1, thick: 1, foot: paws, footColor: paint, pose: 'stand' };
+  if (!none(j.legs)) {
+    const L = obj(j.legs), four = o.body?.stance === 'four';
+    const count = Math.round(num(L.count ?? (typeof j.legs === 'number' ? j.legs : undefined), four ? 4 : 2, 0, 10));
+    if (count) o.legs = { count: front && count === 2 ? 4 : count, length: num(L.length, 1, 0.3, 2.6), thick: num(L.thick, 1, 0.3, 2.6), color: color(L.color, undefined), fabric: none(L.fabric) ? undefined : fabric(L.fabric), pattern: pattern(L.pattern), foot: oneOf(L.foot, FEET, 'shoe'), footColor: color(L.footColor, undefined), pose: oneOf(L.pose, ['sit', 'apart', 'run', 'stand'], 'stand') };
+  }
+  if (!none(j.tail)) { const T = obj(j.tail); o.tail = { length: num(T.length, 1, 0.2, 3), thick: num(T.thick, 1, 0.2, 4), curl: num(T.curl, 0.4, 0, 1), tip: oneOf(T.tip, ['tuft', 'arrow', 'fin', 'ball', 'spikes', 'fan', 'plumes', 'none'], 'none'), color: color(T.color, undefined), tipColor: color(T.tipColor, undefined), fabric: none(T.fabric) ? undefined : fabric(T.fabric), pattern: pattern(T.pattern) }; }
+  if (!none(j.wings)) { const W = obj(j.wings); o.wings = { kind: oneOf(W.kind ?? j.wings, ['bat', 'butterfly', 'insect', 'feather'], 'feather'), size: num(W.size, 1, 0.4, 2.2), color: color(W.color, undefined), color2: color(W.color2, undefined) }; }
+  o.pieces = list(j.pieces).filter(q => !taken.has(q)).slice(0, 10).map(q => piece(q)).filter(Boolean);
+  // Without a body, what was meant for it goes to the head, which is all there is.
+  if (!o.body) { const L = list(j.pieces).filter(q => !taken.has(q)).slice(0, 10).map(q => piece(q, 'head')).filter(Boolean); o.pieces = L.filter(q => q.on === 'body'); heads[0].pieces.push(...L.filter(q => q.on !== 'body')); }
+  o.flies = j.flies === true;
+  return o;
+}
+/** Sheets of the new workshop carry their version, or a word that the old cards did not have. */
+export const isSheet = j => Boolean(j && typeof j === 'object' && (j.v === 2 || j.clothes || j.pieces || j.heads || j.legs || Array.isArray(j.plan)));

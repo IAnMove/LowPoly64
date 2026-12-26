@@ -5,11 +5,12 @@ import { design } from '../src/modules/ask/design.js';
 import { partsGuide, readParts } from '../src/modules/ask/parts.js';
 import { surfaceDetails } from '../src/modules/ask/surface.js';
 import { carrying } from '../src/modules/ask/carry.js';
+import { buried, spread } from '../src/modules/ask/room.js';
 import { inItsLanguage, styleFor } from '../src/modules/ask/words.js';
 import { inEnglish } from '../src/modules/ask/english.js';
 import { directTarget } from '../src/modules/agent/direct-target.js';
-import { comeForward, freeSpot } from '../src/modules/ask/place.js';
-import { sceneExample, sceneGuide } from '../src/modules/ask/scene-guide.js';
+import { comeForward, freeSpot, openAir } from '../src/modules/ask/place.js';
+import { castNote, sceneExample, sceneGuide } from '../src/modules/ask/scene-guide.js';
 import { objectExamples, objectGuide } from '../src/modules/ask/object-guide.js';
 import { readScene } from '../src/modules/ask/scene.js';
 import { validateToolArguments } from '../src/modules/agent/tool-validation.js';
@@ -230,4 +231,36 @@ test('a roof that opens upwards closes, and copies left in the air go back to th
   assert.match(surfaceDetails(draw)[3], /^rivet c ball -3,40,/);
   const crossed = surfaceDetails(['wall a box 0,80,0 60,40,60', 'tejadoA b box 0,104,0 38,10,58 0,0,26', 'tejadoB b box 0,104,0 38,10,58 0,0,-26']);
   assert.ok(+crossed[1].split(/[\s,]+/)[3] < -10 && +crossed[2].split(/[\s,]+/)[3] > 10, crossed.join());
+});
+
+const block = (x, z, w, h, d, y = 0) => { const box = new Box3(new Vector3(x - w / 2, y, z - d / 2), new Vector3(x + w / 2, y + h, z + d / 2)); return { box, parts: [box.clone()] }; };
+
+test('buildings drawn in the same place are parted, and what stands on one goes with it', () => {
+  const things = [block(0, 0, 10, 30, 10), block(3, -2, 9, 20, 9), block(-4, 1, 8, 25, 8), block(3, -2, 1, 1, 1, 20), block(30, 0, 5, 5, 5)];
+  const moves = spread(things), moved = things.slice(0, 3).map(({ box }, i) => box.clone().translate(new Vector3(moves[i].x, 0, moves[i].z)));
+  assert.deepEqual(moves[0], { x: 0, z: 0 });
+  for (const [i, a] of moved.entries()) for (const b of moved.slice(i + 1)) assert.ok(!a.intersectsBox(b));
+  assert.deepEqual(moves[3], moves[1]);
+  assert.deepEqual(moves[4], { x: 0, z: 0 });
+});
+
+test('a stall, a rug and touching walls are not a crash', () => {
+  const stall = { box: new Box3(new Vector3(-2, 0, -2), new Vector3(2, 3, 2)), parts: [block(0, 0, 4, 0.2, 4, 2.8).box, block(-1.9, 0, 0.2, 3, 4).box, block(1.9, 0, 0.2, 3, 4).box] };
+  assert.ok(buried(block(0, 0, 1, 1, 1), stall) === 0);
+  assert.deepEqual(spread([stall, block(0, 0, 1, 1, 1), block(0, 0, 12, 0.1, 12), block(8, 0, 9, 4, 1)]), Array(4).fill({ x: 0, z: 0 }));
+});
+
+test('who flies gets open air in front of the camera, over the roofs if need be', () => {
+  const half = new Vector3(1, 0.5, 1), ahead = new Vector3(0, 0, 1), street = [block(-8, 0, 10, 30, 40).box, block(8, 0, 10, 30, 40).box];
+  const free = openAir({ x: 0, z: 0, y: 0 }, half, street, ahead);
+  assert.deepEqual([free.x, free.z], [0, 0]);
+  assert.ok(free.y > 10 && free.y < 20);
+  const over = openAir({ x: 0, z: 0, y: 2 }, half, [block(0, 0, 60, 6, 60).box], ahead);
+  assert.ok(over.y >= 6);
+});
+
+test('a flight is told from the words, and the place knows about it', () => {
+  const parts = readParts({ parts: [{ kind: 'scene', brief: 'Una ciudad' }, { kind: 'character', brief: 'Una heroína volando' }, { kind: 'character', brief: 'Un gato con un avión que vuelas', flies: false }, { kind: 'object', brief: 'x', flies: true }] }, 'x');
+  assert.deepEqual(parts.map(part => part.flies), [undefined, true, undefined, undefined]);
+  assert.match(castNote([{ name: 'Ana', size: 2, flies: true }]), /1\) Ana, 2 m, FLYING/);
 });

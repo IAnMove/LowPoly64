@@ -1,8 +1,10 @@
 // Finds free floor for a new model, as near as possible to where the camera looks.
 import { Box3, Raycaster, Vector3 } from 'three';
 import { state } from '../shared/state.js';
+import { bestShot } from './shot.js';
+import { boxesOf } from './room.js';
 import { frameBounds } from '../viewport/scene-review.js';
-import { editCamera } from '../viewport/scene-settings.js';
+import { editCamera, editLighting } from '../viewport/scene-settings.js';
 
 const DOWN = new Vector3(0, -1, 0);
 
@@ -51,15 +53,146 @@ export function bounds(...groups) {
 }
 
 // The newcomers of a place are its protagonists: closer, with what surrounds them.
-export function approach(groups) {
-  const box = bounds(...groups);
+export function approach(groups, { flying, room, hosts = [] } = {}) {
+  const focus = groups.map(group => bounds(group)).filter(box => !box.isEmpty());
+  if (!focus.length) return;
+  const { aspect } = state.camera, people = groups.filter(group => group.userData.character).length;
+  const largest = Math.max(2, ...focus[0].getSize(new Vector3()).toArray());
+  // Who flies needs the depth of the place around; one alone, some air; a big thing already fills the picture.
+  const fov = flying ? 52 : state.camera.fov, margin = flying ? 1.1 : groups.length === state.userObjects.children.length ? 0.1 : people === 1 && groups.length === 1 ? Math.max(0.35, 1.15 - 0.1 * largest) : people === groups.length ? 0.6 : 0.4;
+  const view = bestShot({ focus, own: groups, groups: [...state.userObjects.children], margin, below: flying ? 0.7 : 0, fov, aspect, room, hosts, faces: people > 0, flank: groups.length === 1 && people === 1 && Math.abs(groups[0].rotation.y) < 0.3 && lengthwise(groups[0]) });
+  if (!view) return;
+  editCamera({ position: view.position, target: view.target, fov: view.fov });
+  // The haze was measured for the first camera: what is big is seen from farther.
+  const fog = state.stage?.lighting?.fog, far = new Vector3(...view.position).distanceTo(new Vector3(...view.target));
+  // Water and smoke stay thick, but not in front of the protagonist.
+  const [near, last] = state.stage?.lighting?.world ? [1, 3.4] : [0.5, 2.6];
+  if (Array.isArray(fog) && far * near * 0.81 > fog[0]) editLighting({ fog: [far * near, Math.max(fog[1], far * last)] });
+}
+
+// One thing alone. A bicycle is its side; a plane or a house need their depth, and what is
+// low and wide is seen from higher.
+export function present(group) {
+  const box = bounds(group), { x, y, z } = box.getSize(new Vector3());
   if (box.isEmpty()) return;
-  const size = box.getSize(new Vector3()), margin = Math.max(size.x, size.y, size.z) * 0.6;
-  box.expandByVector(new Vector3(margin, 0, margin));
-  box.max.y += margin;
-  const view = frameBounds(state.camera, box, 1.05), { position, target } = view ?? {};
-  // Never farther than the view of the whole place.
-  if (view && new Vector3(...position).distanceTo(new Vector3(...target)) < state.camera.position.distanceTo(state.orbitControls.target)) editCamera(view);
+  const camera = state.camera.clone(false), deep = Math.min(1, z / Math.max(x, 0.01)), flat = Math.min(1, Math.max(0, 1.2 - y / Math.max(Math.min(x, z), 0.01)));
+  camera.fov = 34;
+  camera.position.set(0.3 + 0.5 * deep, 0.2 + 0.3 * flat * deep, 1);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  const view = frameBounds(camera, box, 1.12);
+  if (view) editCamera(view);
+}
+
+// Several things without a place stand in a row, and two that meet look at each other.
+export function lineUp(groups) {
+  const boxes = groups.map(group => bounds(group)), widths = boxes.map(box => box.max.x - box.min.x), gap = Math.min(1.5, Math.max(...widths) * 0.25);
+  let x = -(widths.reduce((sum, width) => sum + width, 0) + gap * (groups.length - 1)) / 2;
+  groups.forEach((group, i) => {
+    const middle = boxes[i].getCenter(new Vector3());
+    group.position.x += x + widths[i] / 2 - middle.x;
+    group.position.z -= middle.z;
+    group.position.y -= boxes[i].min.y;
+    if (groups.length === 2 && groups.every(one => one.userData.character)) group.rotation.y += i ? -0.6 : 0.6;
+    group.updateMatrixWorld(true);
+    x += widths[i] + gap;
+  });
+}
+
+// Where one is under a thing: between the legs of a table, inside a ray of light, at the foot
+// of a tree. What has no such room goes up.
+function below(host, box, { x, z, half, tall }) {
+  const low = new Box3(), point = new Vector3();
+  let blocked = false, ray = false, foot = false;
+  host.traverseVisible(node => {
+    if (!node.isMesh || node.userData.isProxy) return;
+    const { position } = node.geometry.attributes, open = node.material.transparent;
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+      if (point.y > box.min.y + tall * 1.05) continue;
+      if (open) { ray = true; continue; }
+      foot = true;
+      low.expandByPoint(point);
+      if (Math.abs(point.x - x) < half[0] && Math.abs(point.z - z) < half[1]) blocked = true;
+    }
+  });
+  if (ray && !blocked) return { lift: Math.min(tall * 0.35, (box.max.y - box.min.y) * 0.12) };
+  if (foot && !blocked) return {};
+  if (foot && low.max.z + half[1] < box.max.z) return { z: low.max.z };
+  return { raise: tall * 1.35 };
+}
+
+/** Puts each guest on, under or over its host, side by side, looking at the viewer. */
+export function gather(host, guests) {
+  host.updateMatrixWorld(true);
+  const box = bounds(host), size = box.getSize(new Vector3()), middle = box.getCenter(new Vector3());
+  // A cart and its oxen, a car and who runs after it: in line, all looking the same way.
+  for (const how of ['pulling', 'pushing', 'chasing']) {
+    const list = guests.filter(guest => guest.how === how).map(({ group }) => group), along = size.x > size.z ? 'x' : 'z', across = along === 'x' ? 'z' : 'x', turn = along === 'x' ? Math.PI / 2 : 0;
+    if (list.length) list.forEach((group, i) => {
+      group.rotation.y = turn;
+      group.updateMatrixWorld(true);
+      const own = bounds(group), half = own.getSize(new Vector3()).multiplyScalar(0.5), row = Math.floor(i / 2), pair = Math.min(2, list.length - row * 2);
+      const spot = { [across]: middle[across] + (pair === 2 ? (i % 2 - 0.5) * half[across] * 2.3 : 0),
+        // The shafts reach between who pulls.
+        [along]: how === 'pulling' ? box.max[along] - size[along] * 0.12 + half[along] * (1 + row * 2.2) : how === 'pushing' ? box.min[along] + half[along] * 0.1 - half[along] * (1 + row * 2.2) : box.min[along] - half[along] * (1.5 + row * 2.4) };
+      group.position.x += spot.x - (own.min.x + own.max.x) / 2;
+      group.position.z += spot.z - (own.min.z + own.max.z) / 2;
+      group.position.y += box.min.y - own.min.y;
+      group.updateMatrixWorld(true);
+    });
+  }
+  for (const how of ['on', 'under', 'over']) {
+    const list = guests.filter(guest => guest.how === how).map(({ group }) => group);
+    if (!list.length) continue;
+    const boxes = list.map(group => bounds(group)), wide = Math.max(...boxes.map(one => one.max.x - one.min.x)), deep = Math.max(...boxes.map(one => one.max.z - one.min.z)), tall = Math.max(...boxes.map(one => one.max.y - one.min.y));
+    const across = Math.max(1, Math.min(list.length, how === 'on' ? Math.floor(size.x * 0.9 / (wide * 1.05)) || 1 : list.length)), rows = Math.ceil(list.length / across), step = how === 'on' ? Math.min(wide * 1.7, size.x * 0.85 / across) : wide * 1.2;
+    const shelter = how === 'under' && below(host, box, { x: middle.x, z: middle.z, half: [wide * across / 2, deep / 2], tall });
+    if (shelter?.raise) { host.position.y += shelter.raise; host.updateMatrixWorld(true); }
+    list.forEach((group, i) => {
+      const row = Math.floor(i / across), inRow = Math.min(across, list.length - row * across), own = boxes[i], half = own.getSize(new Vector3()).multiplyScalar(0.5);
+      const x = middle.x + (i % across - (inRow - 1) / 2) * step;
+      let z = middle.z + ((rows - 1) / 2 - row) * deep * 1.05, y = how === 'over' ? box.max.y + tall * 0.25 : shelter ? box.min.y + (shelter.lift ?? 0) : undefined;
+      if (shelter?.z !== undefined) z = shelter.z + half.z * 1.05;
+      if (how === 'on') {
+        // The middle may be taken by what it carries: a drum riser, a cabin, a mast.
+        for (const ahead of [0, 0.15, 0.3, -0.15]) {
+          const top = standing({ x, z: z + size.z * ahead }, half, [host], 0.5, false);
+          if (top !== undefined && (y === undefined || top < y - 0.05)) { y = top; if (ahead) z += size.z * ahead; break; }
+        }
+        y ??= box.max.y;
+      }
+      group.position.x += x - (own.min.x + own.max.x) / 2;
+      group.position.y += y - own.min.y;
+      group.position.z += z - (own.min.z + own.max.z) / 2;
+      group.updateMatrixWorld(true);
+    });
+  }
+}
+
+const UP = 0.7;
+// The surface on which a thing of this size can stand: a ring, a roof, a sofa. `reach` is
+// how much of its footprint must be held, as a share of its half.
+export function standing({ x, y = 0 , z }, half, others, reach, floor = true) {
+  const levels = (px, pz) => {
+    const down = new Raycaster(new Vector3(px, 500, pz), DOWN), normal = new Vector3();
+    const found = down.intersectObjects(others, true).filter(({ object, face }) => !object.userData.isProxy && object.visible && (!face || normal.copy(face.normal).transformDirection(object.matrixWorld).y > UP)).map(({ point }) => point.y);
+    return [...found.filter(top => top > 0.02), ...floor ? [0] : []];
+  };
+  const near = half.y * 0.3, tall = half.y * 2, middle = levels(x, z);
+  const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, k]) => levels(x + half.x * reach * i, z + half.z * reach * k));
+  // Nothing over the head either: the underside of an arch or of a roof.
+  const roomy = top => !new Raycaster(new Vector3(x, top + 0.02, z), new Vector3(0, 1, 0), 0, tall * 0.92).intersectObjects(others, true).some(({ object }) => !object.userData.isProxy && object.visible);
+  const free = middle.filter(top => roomy(top) && !middle.some(other => other > top + 0.04 && other < top + tall) && around.filter(list => list.some(other => Math.abs(other - top) < Math.max(0.09, near))).length >= 3);
+  return free.sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+}
+
+// The height of a heap, a nest or a bush under the middle of who lies on it.
+function over({ x, z }, half, others) {
+  const tops = [-0.5, -0.25, 0, 0.25, 0.5].flatMap(i => [-0.5, 0, 0.5].map(k => new Raycaster(new Vector3(x + half.x * i, 500, z + half.z * k), DOWN)
+    .intersectObjects(others, true).find(({ object }) => !object.userData.isProxy && !object.userData.isTerrain && object.visible)?.point.y ?? 0)).filter(y => y > 0.05).sort((a, b) => a - b);
+  // Some of it may be a wall or a roof.
+  return tops.length > 4 ? tops[Math.floor(tops.length * 0.6)] : undefined;
 }
 
 // `size` is the largest measure that the thing should have.
@@ -79,10 +212,35 @@ export function comeForward(spot, half, obstacles, toCamera) {
   return { x: spot.x, z: spot.z };
 }
 
+// Who flies needs open air: nothing where it is nor between it and the camera. It goes
+// towards the camera, and when that is not enough, over the roofs.
+export function openAir(spot, half, obstacles, toCamera) {
+  const tops = obstacles.map(box => box.max.y).filter(top => top > 6).sort((a, b) => a - b), middle = tops[tops.length >> 1] ?? 0;
+  const low = Math.max(half.y * 2, 1.5), first = spot.y > low ? spot.y : Math.max(low, middle * 0.45), roof = Math.max(first, ...obstacles.map(box => box.max.y + half.y));
+  const air = half.clone().multiplyScalar(1.15), view = Math.max(10, Math.max(half.x, half.y, half.z) * 9);
+  let best;
+  for (const y of [first, first * 1.35, first * 1.8, roof]) {
+    const near = obstacles.filter(box => box.max.y > y - half.y && box.min.y < y + half.y * 3);
+    for (let far = 0; far <= 30; far += 1) {
+      const cost = far + (y - first) * 0.8;
+      if (best && cost >= best.cost) break;
+      const x = spot.x + toCamera.x * far, z = spot.z + toCamera.z * far;
+      let open = true;
+      for (let ahead = 0; open && ahead <= view; ahead += 0.5) {
+        const px = x + toCamera.x * ahead, pz = z + toCamera.z * ahead;
+        open = near.every(b => px + air.x < b.min.x || px - air.x > b.max.x || pz + air.z < b.min.z || pz - air.z > b.max.z);
+      }
+      if (open) best = { x, y, z, cost };
+    }
+  }
+  return best ?? { x: spot.x, y: roof, z: spot.z };
+}
+
 export function around(others, height) {
   const obstacles = [];
   for (const other of others) {
     other.updateWorldMatrix(true, true);
+    if (other.userData.clay?.boxes) { obstacles.push(...boxesOf(other).filter(own => own.min.y < Math.max(0.5, height))); continue; }
     other.traverseVisible(node => {
       if (!node.isMesh || node.userData.isTerrain || node.userData.isProxy) return;
       const own = new Box3().setFromObject(node);
@@ -93,6 +251,12 @@ export function around(others, height) {
   return obstacles;
 }
 
+// A long body, like that of a horse, is not understood from the front.
+export function lengthwise(group, ratio = 1.2) {
+  const { x, z } = bounds(group).getSize(new Vector3()), body = group.userData.character?.plan?.cuerpo?.postura;
+  return z > x * ratio || /^(a cuatro patas|tumbado|corriendo)/.test(body ?? '');
+}
+
 export function settle(group, others, size, place) {
   resize(group, size);
   let box = bounds(group);
@@ -101,12 +265,34 @@ export function settle(group, others, size, place) {
   if (toCamera.lengthSq() < 1e-6) toCamera.set(0, 0, 1);
   toCamera.normalize();
   if (place) {
-    group.rotation.y += place.turn * Math.PI / 180;
+    const long = group.userData.character && lengthwise(group, 1.35) && Math.abs(place.turn) < 40;
+    group.rotation.y += (long ? (place.turn < 0 || !place.turn && place.x > 0.5 ? -50 : 50) : place.turn) * Math.PI / 180;
     group.position.set(0, 0, 0);
     box = bounds(group);
     const half = box.getSize(new Vector3()).multiplyScalar(0.5);
-    const { x, z } = place.y > 0.5 ? place : comeForward(place, half, around(others, measure.y), toCamera);
-    group.position.set(x - (box.min.x + box.max.x) / 2, place.y - box.min.y, z - (box.min.z + box.max.z) / 2);
+    // It stands on what is there: a stage, a roof, the seat that was asked for.
+    let top;
+    if (place.at && place.host) {
+      const { min, max } = place.host, tall = max.y - min.y > measure.y * 0.62, side = place.turn > 0 ? -1 : 1;
+      // Behind drums, a counter or a desk; beside what would hide more than their legs, and turned to it.
+      if (tall) { group.rotation.y += (-55 * side - place.turn) * Math.PI / 180; box = bounds(group); }
+      group.position.set((tall ? (side > 0 ? max.x : min.x) + side * half.x * 0.9 : (min.x + max.x) / 2) - (box.min.x + box.max.x) / 2,
+        -box.min.y, (tall ? (min.z + max.z) / 2 + half.z * 0.4 : min.z - half.z * 0.55) - (box.min.z + box.max.z) / 2);
+      group.updateMatrixWorld(true);
+      return;
+    }
+    if (place.on) {
+      // The very middle may be a cushion, a rope or a gap: some steps to each side too.
+      const w = place.wide ?? { x: 0, z: 0 };
+      for (const [i, k] of [[0, 0], [0, 0.12], [0, 0.24], [0.2, 0.1], [-0.2, 0.1], [0, -0.15], [0.3, 0], [-0.3, 0]]) {
+        const spot = { ...place, x: place.x + w.x * i, z: place.z + w.z * k };
+        top = standing(spot, half, others, 0.45, false);
+        if (top !== undefined) { place = spot; break; }
+      }
+      top ??= over(place, half, others) ?? standing(place, half, others, 0.5);
+    } else if (!place.flies) top = standing(place, half, others, place.y > 0.1 ? 0.8 : 1.4);
+    const { x, z, y = place.y } = place.flies ? openAir(place, half, around(others, Infinity), toCamera) : top > 0.05 ? { ...place, y: top } : place.y > 0.5 ? place : { ...comeForward(place, half, around(others, measure.y), toCamera), y: 0 };
+    group.position.set(x - (box.min.x + box.max.x) / 2, y - box.min.y, z - (box.min.z + box.max.z) / 2);
     group.updateMatrixWorld(true);
     return;
   }

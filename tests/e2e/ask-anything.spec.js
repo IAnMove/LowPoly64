@@ -18,6 +18,8 @@ async function open(page, url = '/?studio=ask') {
   await page.route(target => target.origin !== origin, route => {
     const request = route.request();
     if (request.method() !== 'POST' || ![DEEPSEEK, OTHER].includes(request.url())) return route.abort();
+    // The versions of a character that the model imagines first: here there are none.
+    if (request.postData().includes('{\\"takes\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
     requests.push(request);
     const next = replies.shift();
     if (!next) return route.abort();
@@ -191,7 +193,9 @@ test('a puppet style invents a puppet, asks again after a broken card and offers
   replies.push('{"nombre": ', card);
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 150000 });
-  await expect(panel.locator('[data-cost]')).toContainText('2 peticiones');
+  // Two are in `requests`. The first one, for the versions of the puppet, counts only if
+  // this route was already in the key's frame when it left; without it the puppet is built all the same.
+  await expect(panel.locator('[data-cost]')).toContainText(/^[23] peticiones/);
   expect(requests).toHaveLength(2);
   expect(requests[1].postData()).toContain('Un verdugo que no habla');
   expect(await page.evaluate(() => window.__LOWPOLY64_STATE__.userObjects.children[0].userData.character.style)).toBe('marioneta-ocaso');
@@ -263,5 +267,34 @@ test('two characters carry one thing between their hands', async ({ page }) => {
     expect(Math.hypot(x - scene.chest[0], z - scene.chest[2])).toBeLessThan(0.85);
   }
   if (process.env.SHOT) await page.evaluate(() => document.querySelector('#ask-panel').close()).then(() => page.waitForTimeout(1500)).then(() => page.screenshot({ path: process.env.SHOT }));
+  expect(app.errors).toEqual([]);
+});
+
+test('a sculpted place is saved in the scene file and opens the same', async ({ page }) => {
+  test.setTimeout(180000);
+  const app = await open(page), { panel, replies, idea, go, status } = app;
+  await connect(app);
+  await idea.fill('Un taller con una mesa y un farol');
+  const box = (size, draw) => ({ size, draw });
+  replies.push({ parts: [{ kind: 'scene', name: 'Taller', brief: 'Un taller con una mesa y un farol' }] },
+    { name: 'Taller', world: { light: 'warm', ground: 'wood', room: { w: 6, d: 5, h: 3, wall: '#7A9A8A' } }, palette: { w: '#7A5233 wood', k: '#2A2A30 metal', f: '#FFB03A light' },
+      models: { table: box(1.6, ['top w box 0,60,0 120,8,60', 'legA w box -50,28,20 8,58,8', 'legB w box 50,28,20 8,58,8', 'legC w box -50,28,-20 8,58,8', 'legD w box 50,28,-20 8,58,8']), lamp: box(0.4, ['base k cyl 0,6,0 60,12,60', 'glow f ball 0,50,0 60,80,60']) },
+      place: ['table 0 -0.5 0', 'lamp 0.3 -0.5 0 1 0.9', 'lamp -1.5 1 0'] });
+  await go.click();
+  await expect(status).toContainText('Creado.', { timeout: 120000 });
+  const look = () => page.evaluate(() => {
+    const { userObjects, stage } = window.__LOWPOLY64_STATE__;
+    return { things: userObjects.children.map(o => [o.name, o.position.toArray().map(v => Math.round(v * 100) / 100), Boolean(o.userData.backdrop)]), meshes: userObjects.getObjectByName('Suelo').children.length, points: stage.lighting.points.length,
+      papered: userObjects.children.some(o => o.name === 'room'), textured: userObjects.children.every(o => { let map = false; o.traverse(node => { map ||= Boolean(node.material?.map); }); return map; }) };
+  });
+  const before = await look();
+  expect(before.things.map(([name]) => name).sort()).toEqual(['Suelo', 'lamp', 'lamp', 'table']);
+  expect(before).toMatchObject({ papered: false, textured: true });
+  expect(before.points).toBeGreaterThan(0);
+  await page.evaluate(async () => {
+    const { deserializeScene, sceneText } = await import('/src/modules/viewport/persistence.js');
+    await deserializeScene(JSON.parse(sceneText()));
+  });
+  expect(await look()).toEqual(before);
   expect(app.errors).toEqual([]);
 });

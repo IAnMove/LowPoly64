@@ -6,7 +6,7 @@ A viewer must guess the idea from the picture alone, without the name. So start 
 SPACE. x right, y up, z towards the viewer. A head is about 1 tall. HEAD coordinates: neck at [0,0,0], skull centre [0,0.65,0], face towards +z. BODY coordinates: shoulders y -0.2, bottom y -1.9, half width 0.4 to 1. "espejo": true adds the mirrored twin (give the x>0 one, once).
 
 MATERIALS "materias": { name: { "tipo": piel | humeda | escama | hueso | cera | corteza | hongo | quitina | piedra | cuero | tela | metal, "color": "#rrggbb", "dos": second colour, "patron": manchas | rayas | lunares | bajada | vientre, "n": 3-12, "arr": wrinkles 0-1.2, "pelo": 1 on the material where fur or feathers grow } }
-Pick the palette from the idea (porcelain white, moss green, ash blue, blood red cloth, bruise violet, sulphur...). Brown, gold and yellow eyes are NOT the default. Face and clothes must contrast in lightness.
+Pick the palette from the idea and paint it: a witch of any other colour than brown, a tree with coloured moss (porcelain white, moss green, ash blue, blood red cloth, bruise violet, sulphur...). Brown, gold and yellow eyes are NOT the default. Face and clothes must contrast in lightness.
 
 FORMS melt together in order: { "t", "mat", "k": join softness 0.01-0.2, "espejo" }
 bola: p, r[rx,ry,rz] | hueso (tapered): a, b, r[r1,r2] | caja: p, r, redondo | anillo: p, R, r, eje "x"|"y"|"z" | copa (cone, bell, skirt): p centre, r[bottom,top], alto
@@ -15,10 +15,14 @@ bola: p, r[rx,ry,rz] | hueso (tapered): a, b, r[r1,r2] | caja: p, r, redondo | a
 FACE RECIPES (adapt the numbers; only one per head)
 beak: hueso a[0,.58,.25] b[0,.3,1.05] r[.2,.02] mat hueso + lower hueso a[0,.27,.2] b[0,.24,.7] r[.13,.02]; boca y .3
 long snout: hueso a[0,.6,.15] b[0,.48,.75] r[.26,.15] + jaw hueso a[0,.22,.05] b[0,.26,.62] r[.2,.11] + nose bola p[0,.56,.88] r[.1,.08,.07] mat dark; boca y .34
+wolf, fox, dog, bear: the long snout in the colour of the FUR, and two ears hueso a[.2,.9,0] b[.34,1.3,-.05] r[.14,.02] espejo; never a beak
 flat wide (toad, fish): bola p[0,.55,0] r[.6,.3,.45] + jaw bola p[0,.2,.12] r[.52,.15,.4]; boca y .33, curva -.3
 drooping nose: hueso a[0,.7,.35] b[0,.42,.75] r[.08,.13]; boca y .28
+person (queen, witch, vampire, mermaid, monk, child): skull bola p[0,.65,0] r[.35,.42,.38] + cheeks bola p[.16,.5,.22] r[.13,.12,.12] espejo + chin bola p[0,.22,.2] r[.11,.08,.09] + SMALL nose hueso a[0,.62,.34] b[0,.46,.46] r[.04,.065]; boca y .32. A long drooping nose is for goblins and old hags only.
 skull: bola p[0,.7,0] r[.38,.4,.42] mat hueso + jaw caja p[0,.22,.12] r[.2,.12,.2] redondo .1 + nose hueco bola p[.04,.5,.4] r[.035,.07,.1] espejo; eyes hunde 1.4, cuenca 2, parpado false
 no face, an object as head (bell, lantern, jar, helmet): copa or caja, one dark hueco for the slot, eyes small with brillo 1.2 inside
+HAIR of a person: its own material with "pelo":1, a cap bola p[0,.76,-.09] r[.4,.4,.4] and locks hueso a[.32,.7,-.05] b[.42,-.1,.05] r[.13,.05] espejo in it, and "pelo" in the head: cuantos 9000, largo .12-.4. A wig or a bun: more bolas on top.
+HOOD: bola p[0,.68,-.06] r[.47,.52,.47] of cloth and a hueco bola p[0,.55,.5] r[.3,.38,.35], both BEFORE the face, which then shows inside.
 Everything on the nose stays above boca.y: what is below that line moves with the jaw. Add brow, cheeks and chin with 2 or 3 bolas so it has character.
 
 HEAD: { "en":[x,y,z] of the neck joint (one head [0,.15,.15]; several: x apart by .75, different heights), "escala": .5-1, "vuelve": 0 (.6 to .9 turns the head sideways: ALWAYS with a beak or long snout, or it is not seen), "humedo": 0-1, "formas", "boca":{"y","z":0,"a":.1,"curva":-.4 sad to .5,"max":.6}, "ojos":[{"dir":[.5,.12,.8],"r":.05-.16,"hunde":.6,"cuenca":1.25,"iris","iris2","blanco","pupila": redonda|rendija|barra|cruz|nada,"tam":.4,"brillo":0 (1.5 only if they glow),"abre":.1 tired to .6 startled,"gesto":-.5 angry to .4 sad,"espejo"}] or [] if blind, "cuello":{"nace":[x,-.3,-.05],"largo","r":[.2,.15],"mat","surcos"}, "piezas":[] }

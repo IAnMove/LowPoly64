@@ -23,6 +23,30 @@ Si dos personajes llevan la misma cosa (dos piratas con un cofre), esa cosa se d
 
 El detalle fino, como las teclas o los botones, se pide con `row`, `grid` y `orbit`. `surface.js` saca a la superficie los que el modelo deja hundidos dentro del cuerpo y tumba los aros que son un borde. También endereza los tejados puestos del revés, devuelve a su sitio las copias que quedan en el aire y baja lo que flota sobre un hueco.
 
+### El acabado
+
+En **Gráficos**, la opción de salida es **Esculpido y suave**. El dibujo del modelo es el mismo; cambia cómo se construye:
+
+- `clay.js` convierte los sólidos en una sola superficie: los del mismo color que se tocan se funden y los de colores distintos se cierran con una junta limpia. `clay-bake.js` la reduce a pocos triángulos con color, relieve, brillo y sombra suave, y la guarda en un GLB corriente. La madera lleva su veta a lo largo de cada tabla.
+- El cristal que tiene algo dentro (una pecera, un invernadero) y los rayos de luz son transparentes.
+- `ground.js` pinta el suelo, las paredes, las cuevas y el mar. Las lámparas de la escena dan luz.
+- `viewport/fine-look.js` suaviza los bordes y añade sombras cuando hay algo esculpido.
+- En el archivo de la escena, las copias de una misma cosa comparten su GLB.
+
+**Por piezas** conserva el acabado anterior, con sólidos sueltos que se editan uno a uno.
+
+En **Calidad**, **Con calma** deja que el modelo piense antes de responder. Tarda unos minutos y dibuja mejor. **Rápido** responde en segundos con menos detalle.
+
+### Cada uno en su sitio
+
+El modelo dice con palabras dónde va cada cosa, y el programa busca el punto exacto midiendo lo construido: `on`, `under`, `over`, `inside`, `pulling` (unos bueyes y su carreta) y `chasing`. En una escena, `on sofa` lo pone encima y `at drums` detrás de lo que usa.
+
+La primera cámara se elige entre varias. Busca que los protagonistas se vean enteros, con aquello sobre lo que están.
+
+### La misma frase, otro resultado
+
+Antes de diseñar un personaje, `characters/takes.js` pide al modelo ocho versiones distintas de la frase en una pregunta corta y sortea una. No repite ninguna hasta gastarlas todas. Lo que dice la frase vale para las ocho.
+
 Una escena sustituye a la abierta. Los personajes y los objetos se añaden a lo que haya. Todo se deshace con **Ctrl+Z**.
 
 ## La clave

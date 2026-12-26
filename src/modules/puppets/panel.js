@@ -1,12 +1,16 @@
 // The puppet studio: a small theatre, a cast, and a card for any new character.
 import './panel.css';
-import { askModel, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
+import { askModel, canThink, modelError, modelLine, modelReady, openModelSettings } from '../ask/model.js';
 import { getLang } from '../shared/i18n.js';
 import { speakEnglish } from '../shared/english.js';
 import { puppetFromCard } from './card.js';
 import CARDS from './cards.json';
 import { CAST } from './cast.js';
-import { puppetBrief, puppetGuide } from './guide.js';
+import { freshTake, takesBrief, withTake } from '../characters/takes.js';
+import { puppetBrief } from './guide.js';
+import { askCalmly } from './tailor/ask.js';
+import { sheetGuide } from './tailor/guide.js';
+import { isSheet, readSheet } from './tailor/read.js';
 import { ownCards } from './own.js';
 import { createTheatre } from './stage.js';
 
@@ -100,7 +104,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
         status.textContent = lang('Cosiendo: ', 'Sewing: ') + (f?.name ?? titleOf(card)) + '…';
         await pause();
         if (mine !== turn) return false;
-        theatre.add(f ? spoken(f) : puppetFromCard(card, each), { below: !!dialog.dataset.shown });
+        theatre.add(f ? spoken(f) : isSheet(card) ? { ...readSheet(card), id: each, sheet: true } : puppetFromCard(card, each), { below: !!dialog.dataset.shown });
       }
     } catch (error) {
       if (mine === turn) status.textContent = lang('No se ha podido montar: ', 'It could not be built: ') + error.message;
@@ -156,7 +160,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     return show(own.list().at(-1)?.id ?? 'all');
   };
   find('[data-guide]').onclick = async () => {
-    const prompt = puppetGuide(lang('Spanish', 'English')) + '\n\n' + puppetBrief(idea.value.trim() || lang('[Describe aquí tu marioneta]', '[Describe your puppet here]'));
+    const prompt = sheetGuide(lang('Spanish', 'English')) + '\n\n' + takesBrief(puppetBrief(idea.value.trim() || lang('[Describe aquí tu marioneta]', '[Describe your puppet here]')));
     try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Instrucciones copiadas.', 'Instructions copied.'); }
     catch { find('details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
@@ -174,7 +178,10 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     ready();
     note.textContent = lang('El modelo está diseñando tu marioneta…', 'The model is designing your puppet…');
     let card, failed;
-    try { card = (await askModel({ instructions: puppetGuide(lang('Spanish', 'English')), brief: puppetBrief(idea.value) }, { signal: AbortSignal.any([mine.signal, closed.signal]) })).value; }
+    try {
+      const model = { askModel, canThink }, signal = AbortSignal.any([mine.signal, closed.signal]), brief = puppetBrief(idea.value);
+      card = (await askCalmly(model, { instructions: sheetGuide(lang('Spanish', 'English')), brief: withTake(brief, await freshTake(model, idea.value, { signal })) }, { signal })).value;
+    }
     catch (error) { failed = error; }
     request = undefined;
     if (!dialog.open) return;
@@ -182,7 +189,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     if (mine.signal.aborted) note.textContent = lang('Parado. Una petición ya enviada puede gastar saldo.', 'Stopped. A request already sent may still cost credit.');
     else if (failed) note.textContent = modelError(failed);
     // A reply cut short still holds what it had time to say.
-    else if (!card?.head) note.textContent = lang('El modelo no ha devuelto una marioneta completa. Vuelve a intentarlo.', 'The model did not return a complete puppet. Try again.');
+    else if (!card?.head && !card?.heads?.length) note.textContent = lang('El modelo no ha devuelto una marioneta completa. Vuelve a intentarlo.', 'The model did not return a complete puppet. Try again.');
     else await keep(card);
   };
   create.onclick = ask;

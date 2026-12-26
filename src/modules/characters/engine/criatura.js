@@ -130,12 +130,14 @@ export function crear(f) {
     cuerpo.position.y = z0 * Math.abs(Math.sin(F2)) * Lp * (varias ? .05 : .11) + (f.flota ? .09 : 0) * Math.sin(w * 1.6) - (baila ? z0 * .06 : 0); cuerpo.position.x = z0 * Math.sin(F2) * Lp * (baila ? .2 : varias ? .02 : .07);
     const calma = f.monta?.quieto ? .15 : 1;
     cuerpo.rotation.y = Math.sin(w * .31) * .06 * (patas.length ? .5 : 1) + z0 * Math.sin(F2) * (varias ? .02 : .09); cuerpo.rotation.z = Math.sin(w * .53) * .02 - z0 * Math.sin(F2) * (baila ? .13 : varias ? .015 : .05); cuerpo.rotation.x = varias ? 0 : z0 * anda * .05;
+    // Who flies lies on the air, turning about the hips.
+    if (f.vuelo) { cuerpo.rotation.x += f.vuelo; cuerpo.position.y += f.talle * (1 - Math.cos(f.vuelo)); cuerpo.position.z = -f.talle * Math.sin(f.vuelo); }
     if (f.sienta !== undefined) { cuerpo.position.x *= .3; cuerpo.position.y *= f.flota ? 1 : .25; } if (calma < 1) { cuerpo.rotation.y *= calma; cuerpo.rotation.x *= calma; cuerpo.rotation.z *= calma; cuerpo.position.y *= calma; }
     raiz.updateMatrixWorld(); let sx = 0;
     cabezas.forEach((c, ci) => {
       const v = c.fase + t, mia = cabezas.length === 1 || Math.floor(m.turno) % cabezas.length === ci, g = mia ? m.golpe : 0; c.boca.meta = m.bocaMano ?? g;
       P.copy(m.mirar); cuerpo.worldToLocal(P).sub(c.cuello.position); P.y -= .7 * (c.c.escala ?? 1); const ay = Math.atan2(P.x, P.z), ax = -Math.atan2(P.y, Math.hypot(P.x, P.z));
-      const vago = Math.sin(v * .29) * .2 + Math.sin(v * .71) * .08; c.gy.meta = lim(ay, -.7, .7) * .65 + vago * (1 - .5 * hab) + hab * Math.sin(v * 1.6) * .1 + (c.c.vuelve ?? 0); c.gx.meta = lim(ax, -.35, .35) * .55 + Math.sin(v * .61) * .04 - g * .1 + hab * .06 + (c.c.agacha ?? 0); c.gz.meta = Math.sin(v * .37 + 1) * .07 + hab * Math.sin(v * 1.2) * .08 + (c.c.ladeo ?? 0);
+      const vago = Math.sin(v * .29) * .2 + Math.sin(v * .71) * .08; c.gy.meta = lim(ay, -.7, .7) * .65 + vago * (1 - .5 * hab) + hab * Math.sin(v * 1.6) * .1 + (c.c.vuelve ?? 0); c.gx.meta = lim(ax, -.35, .35) * .55 + Math.sin(v * .61) * .04 - g * .1 + hab * .06 + (c.c.agacha ?? 0) - (f.vuelo ?? 0) * .7; c.gz.meta = Math.sin(v * .37 + 1) * .07 + hab * Math.sin(v * 1.2) * .08 + (c.c.ladeo ?? 0);
       if (c.c.quieta) for (const k of ['gy', 'gx', 'gz']) c[k].meta *= c.c.quieta; const suelto = c.c.quieta ? 0 : c.nuca ? Math.min(1, c.nuca.largo * 1.1) : .35; c.px.meta = (Math.sin(v * .33) * .1 + lim(ay, -.6, .6) * .12) * suelto; c.py.meta = (Math.sin(v * .47) * .05 + g * .05 * hab) * suelto;
       for (let i = 0; i < n; i++) for (const k of ['gy', 'gx', 'gz', 'px', 'py', 'boca']) c[k].paso(h);
       c.cuello.position.set(c.base.x + c.px.x, c.base.y + c.py.x, c.base.z + Math.cos(v * .33) * .04 * suelto); c.cuello.rotation.set(c.gx.x, c.gy.x, c.gz.x, 'YXZ'); sx += c.gy.v;

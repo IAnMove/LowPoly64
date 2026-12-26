@@ -21,9 +21,11 @@ export function acopla(f) {
   if (f.tronco && (pierna.length || cab.some(c => !c.en))) { const A = ajuste(f.tronco.formas), dy = alto + .015 - A.y0; if (A.y0 < 8) { mueve(f.tronco.formas, dy); if (f.tronco.centro) f.tronco.centro[1] += dy; for (const p of f.piezas || []) if (p.en) p.en = [p.en[0], p.en[1] + dy, p.en[2]]; for (const c of cab) if (c.en) c.en = [c.en[0], c.en[1] + dy, c.en[2]]; for (const m of L) if (m.nace) { m.nace[1] += dy; if (m.reposo) m.reposo[1] += dy; } } }
   if (f.tronco) base = ajuste(f.tronco.formas);
   for (const p of f.piezas || []) if (p.cuello) { p.en = [0, base ? base.y1 - .06 : .6, .02]; delete p.cuello; }
-  cab.forEach((c, i) => { if (c.en) return; const A = ajuste(c.formas), e = c.escala ?? 1, n = cab.filter(q => !q.en || q._i).length, k = i - (cab.length - 1) / 2; c._i = 1; let x = cab.length > 1 ? k * (.62 * e + .1) : 0, z = c.delante ?? .03, sube = c.cuello ? (c.cuello.largo ?? .35) : 0;
+  // Varias cabezas se ponen una al lado de otra según lo anchas que son, y el grupo queda centrado.
+  const sitio = cab.length > 1 && cab.every(c => c.ancho && !c.en) ? cab.reduce((S, c, i) => [...S, i ? S[i - 1] + Math.max(base ? .62 * (c.escala ?? 1) + .1 : 0, (cab[i - 1].ancho + c.ancho) * (base ? .92 : .97)) : 0], []) : undefined, medio = sitio && (sitio[0] - cab[0].ancho + sitio.at(-1) + cab.at(-1).ancho) / 2;
+  cab.forEach((c, i) => { if (c.en) return; const A = ajuste(c.formas), e = c.escala ?? 1, n = cab.filter(q => !q.en || q._i).length, k = i - (cab.length - 1) / 2; c._i = 1; let x = cab.length > 1 ? sitio ? sitio[i] - medio : k * (.62 * e + .1) : 0, z = c.delante ?? .03, sube = c.cuello ? (c.cuello.largo ?? .35) : 0;
     if (!base) { c.en = [x, alto + .015 - A.y0 * e, 0]; return; } const t = rayo(base.d, [x * .5, 4, z], [0, -1, 0]) || [0, base.y1, 0]; c.en = [x, t[1] - .055 - A.y0 * e + sube, z]; if (cab.length > 1 && !c.cuello) c.cuello = { r: .11 }; if (c.cuello) { c.cuello.nace = [x * .4, t[1] - .12, z * .5]; c.cuello.largo = hip(x * .6, c.en[1] + A.y0 * e + .12 - t[1] + .1) * 1.06 + .08; c.cuello.mete = Math.max(.02, A.y0 + .08) * e; } });
-  cab.forEach(c => delete c._i);
+  cab.forEach(c => { delete c._i; delete c.ancho; });
   if (!base) { const c = cab[0], e = c.escala ?? 1, d = bultos(c.formas), B = ajuste(c.formas); base = { d: (x, y, z) => d((x - c.en[0]) / e, (y - c.en[1]) / e, (z - c.en[2]) / e) * e, y0: B.y0 * e + c.en[1], y1: B.y1 * e + c.en[1] }; }
   const H = base.y1 - base.y0; let zc = 0, z0 = -.3, z1 = .3; { const m = base.y0 + H * .4, a = rayo(base.d, [0, m, 4], [0, 0, -1]), b = rayo(base.d, [0, m, -4], [0, 0, 1]); if (a && b) { z1 = a[2]; z0 = b[2]; zc = (z0 + z1) / 2; } }
   for (const m of L) { if (m.nace || !m.pieza) continue; const r = [].concat(m.r ?? .085)[0];

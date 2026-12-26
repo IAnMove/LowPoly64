@@ -110,8 +110,10 @@ test('a sentence goes to the model of the local profile and its card is built', 
   await studio.locator('[data-idea]').fill('un calcetín sin pareja');
   await create.click();
   await expect(studio).toHaveAttribute('data-shown', 'own-1', READY);
-  expect(sent).toHaveLength(1);
-  expect(sent[0].brief).toBe('The puppet to build: un calcetín sin pareja');
-  expect(sent[0].instructions).toContain('in Spanish');
+  // First the takes on the request, and here the model gives none; then the puppet.
+  expect(sent).toHaveLength(2);
+  expect(sent[0].brief).toBe('The request: un calcetín sin pareja');
+  expect(sent[1].brief).toBe('The puppet to build: un calcetín sin pareja');
+  expect(sent[1].instructions).toContain('in Spanish');
   expect(errors).toEqual([]);
 });

@@ -100,6 +100,29 @@ test('two HTTPS providers are accepted by their exact address and need a key',as
   }
 });
 
+test('a model that thinks answers in pieces and its reasoning stays in the server',async t=>{
+  const f=fixture(t);
+  f.save({URL:'https://api.nan.builders/v1',MODEL:'deepseek-v4-flash',TRUST_HTTP:'false',REASONING:'none',MAX_TOKENS:'8192'});
+  const {ticket,model}=f.meta(), question={instructions:'Test',brief:'Una moto',model,reasoning:'medium',maxTokens:65536,deep:true};
+  const rows=[{choices:[{delta:{reasoning_content:'secreto'}}]},{choices:[{delta:{content:'{"name":"Mo'}}]},{choices:[{delta:{content:'tó"}'},finish_reason:'stop'}]},{choices:[],usage:{prompt_tokens:5,completion_tokens:90}}];
+  const bytes=new TextEncoder().encode(rows.map(row=>'data: '+JSON.stringify(row)+'\n\n').join('')+'data: [DONE]\n\n');
+  // Cut anywhere, even in the middle of a letter.
+  const stream=list=>new Response(new ReadableStream({start(c){for(let i=0;i<list.length;i+=7)c.enqueue(list.slice(i,i+7));c.close();}}),{headers:{'Content-Type':'text/event-stream; charset=utf-8'}});
+  f.reply(()=>stream(bytes));
+  const result=await f.ask(ticket,question);
+  assert.deepEqual(result.value,{name:'Motó'});
+  assert.equal(result.usage.output,90);
+  assert.ok(!JSON.stringify(result).includes('secreto'));
+  const sent=JSON.parse(f.calls[0].body);
+  assert.equal(sent.stream,true);
+  assert.deepEqual(sent.thinking,{type:'enabled'});
+  assert.equal(sent.max_tokens,65536);
+  f.reply(()=>stream(bytes.slice(0,120)));
+  assert.equal((await f.ask(ticket,question)).value,undefined);
+  // The large limit is only for thinking.
+  assert.equal((await f.ask(ticket,{...question,deep:undefined})).error,'input');
+});
+
 test('same-origin request, bound host and the current file are all required before contacting the configured model',async t=>{
   const f=fixture(t);
   f.save();

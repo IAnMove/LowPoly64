@@ -14,7 +14,7 @@ export function ownCards(storage = localStorage) {
     // The oldest leaves when there is no room.
     add(text) {
       const card = readCard(text);
-      if (!card.head || typeof card.head !== 'object') throw Error('NO_CARD');
+      if (!(card.head && typeof card.head === 'object') && !card.heads?.length) throw Error('NO_CARD');
       const id = 'own-' + (1 + Math.max(0, ...list.map(c => Number(c.id.slice(4)) || 0)));
       list = [...list, { id, card }].slice(-MOST);
       return { id, card, saved: save() };

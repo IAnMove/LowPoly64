@@ -23,7 +23,7 @@ export async function askDevice(device,instructions,brief,{signal,send=fetch}={}
     const response=await send('/__retrovisor_device/generate',{
       method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal,
       headers:{'Content-Type':'application/json','X-Retrovisor-Device':device.ticket},
-      body:JSON.stringify({model:device.model,instructions,brief,reasoning:device.reasoning,maxTokens:device.maxTokens}),
+      body:JSON.stringify({model:device.model,instructions,brief,reasoning:device.reasoning,maxTokens:device.maxTokens,...(device.deep?{deep:true}:{})}),
     });
     return response.ok?await response.json():{error:'profile'};
   }catch{return {error:signal?.aborted?'cancel':'network'};}

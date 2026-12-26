@@ -150,6 +150,20 @@ function settle(draw) {
   return result;
 }
 
+/** How much of a heap or a hill was drawn under the ground: a share of its whole height. */
+export function sunk(draw) {
+  let low = 0, high = 0;
+  for (const text of draw) {
+    const part = typeof text === 'string' ? solid(text) : undefined;
+    if (!part?.at) continue;
+    const [, y] = part.at, half = part.size[1] / 2;
+    high = Math.max(high, y + half);
+    if (part.kind === 'ball' && y - half < -4) low = Math.min(low, y - half);
+  }
+  const share = -low / (high - low || 1);
+  return share > 0 && share < 0.56 ? share : 0;
+}
+
 /** The same strokes, with the thin details that were buried on top of what covered them. */
 export function surfaceDetails(draw) {
   draw = settle(pitch(draw.map(lay)));
@@ -181,10 +195,18 @@ export function surfaceDetails(draw) {
     const placed = rows.map(({ copies, off, mark }) => {
       const from = copies.map(copy => new Vector3(...copy).add(new Vector3(...part.at)));
       const hidden = (way, far) => from.filter(p => inside(p.x + way.x * far, p.y + way.y * far, p.z + way.z * far)).length;
+      // Fins that wrap a cylinder already show at the front and at the ends.
+      const shows = [0, 1, 2].some(axis => axis !== thin[0] && [-1, 1].some(side => {
+        const way = new Vector3().setComponent(axis, side).applyMatrix4(part.spin);
+        return way.y > -0.5 && (way.z > -0.5 || part.at[2] < 0) && part.size[axis] > 2 && hidden(way, part.size[axis] / 2 - 0.4) < copies.length / 2;
+      }));
       let best = { far: 0 };
-      if (hidden(out, half * 0.9) > copies.length / 2) {
+      if (!shows && hidden(out, half * 0.9) > copies.length / 2) {
         const reach = way => { for (let far = half; far < half + most; far += 0.5) if (hidden(way, far) <= copies.length * 0.2) return far + half * 0.4; return Infinity; };
         best = ways.map(way => ({ way, far: reach(way) })).sort((a, b) => a.far - b.far)[0];
+        // What is drawn towards the front and has a long way up comes out through the front.
+        const front = new Vector3(0, 0, 1);
+        if (part.at[2] > 4 && best.far > 8 && reach(front) * 2 < best.far) best = { way: front, far: reach(front) };
         if (!Number.isFinite(best.far)) best = { far: 0 };
       }
       if (best.far) moved = true;

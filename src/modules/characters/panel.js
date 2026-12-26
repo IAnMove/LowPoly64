@@ -1,6 +1,7 @@
 // The studio of characters: a sentence, a style, how many of each limb, and the
 // parts, sizes and colours, before it enters the scene. Puppets have a cast to
 // use or cross in place of the parts. Any of them takes a voice and leaves as a GLB.
+import { askCalmly } from '../puppets/tailor/ask.js';
 import './panel.css';
 import { getLang } from '../shared/i18n.js';
 import { speakEnglish } from '../shared/english.js';
@@ -11,6 +12,7 @@ import { leer } from './engine/leer.js';
 import { COLOURS, COUNTS, countOf, PARTS, partWord, SIZES, withCount } from './plan.js';
 import { characterOf } from './scene.js';
 import { characterStage } from './stage.js';
+import { freshTake, takesBrief, withTake } from './takes.js';
 import WORDS from './words-en.js';
 import { mouthOf, openAudio, VOICE_LIMIT, voiceName } from './voices.js';
 
@@ -215,7 +217,7 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   find('[data-build]').onclick = () => take(text.value);
   find('[data-show]').onclick = () => { text.value = JSON.stringify(plan, null, 1); };
   find('[data-guide]').onclick = async () => {
-    const { instructions, brief } = tools.prompt(idea.value || lang('[Describe aquí tu personaje]', '[Describe your character here]')), prompt = instructions + '\n\n' + brief;
+    const { instructions, brief } = tools.prompt(idea.value || lang('[Describe aquí tu personaje]', '[Describe your character here]')), prompt = instructions + '\n\n' + (tools.puppet ? takesBrief(brief) : brief);
     try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Copiadas. Pégalas en cualquier modelo y trae aquí su respuesta.', 'Copied. Paste them into any model and bring its answer here.'); }
     catch { find('.cp-tools details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
@@ -235,9 +237,12 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
       if (!model.modelReady()) { void model.openModelSettings(); return; }
       busy = true;
       ready();
-      note.textContent = tools.puppet ? lang('El modelo está inventando la marioneta…', 'The model is inventing the puppet…') : lang('El modelo está eligiendo las piezas…', 'The model is choosing the parts…');
+      note.textContent = tools.puppet ? model.canThink?.() ? lang('El modelo piensa la marioneta con calma. Suele tardar menos de un minuto…', 'The model is thinking the puppet over. It usually takes less than a minute…') : lang('El modelo está inventando la marioneta…', 'The model is inventing the puppet…') : lang('El modelo está eligiendo las piezas…', 'The model is choosing the parts…');
       let answer, failed;
-      try { answer = (await model.askModel(tools.prompt(idea.value), { signal: closed.signal })).value; }
+      try { const question = tools.prompt(idea.value);
+        // It comes out different each time it is asked for.
+        question.brief = withTake(question.brief, await freshTake(model, idea.value, { signal: closed.signal }));
+        answer = (await (tools.puppet ? askCalmly(model, question, { signal: closed.signal, onQuick: () => { note.textContent = lang('Está tardando demasiado: pido una respuesta rápida…', 'It is taking too long: asking for a quick answer…'); } }) : model.askModel(question, { signal: closed.signal }))).value; }
       catch (error) { failed = error; }
       busy = false;
       if (!dialog.open) return;

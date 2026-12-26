@@ -26,6 +26,8 @@ export function crear(f) {
       else { malla ||= fundir(q.formas, mats, { celda: q.celda }); if (l < 0) { const m = { ...malla }; x = tejer(m, comun, {}, q); x.scale.x = -1; } else x = tejer(malla, comun, {}, q); }
       if (q.brillo) { const h = halo(q.luz ?? 0xffe0a0, q.brillo, .35); x.add(h); luces.push({ o: h, c: q.luz ?? 0xffe0a0, f: q.brillo, y: 0 }); }
       o.add(x);
+      // Un sombrero o una corona baja hasta que su aro apoya, en vez de quedarse en la punta.
+      if (q.aro && q.posa === 'pie' && !q.en && !(q.n > 1) && d.y > .9) { const s = q.escala ?? 1, D = bultos(q.formas); let R = 0; for (let x = 0; x < 1.2; x += .02) if (D(x, .09, 0) < 0) R = x; const t = R * s > .14 && rayo([p.x + R * s * .82, p.y + 1, p.z], [0, -1, 0]); if (t) p.y = Math.max(p.y - .17, Math.min(p.y, t.y)); }
       if (q.posa) { const e = .004, n = V(solido(p.x + e, p.y, p.z) - solido(p.x - e, p.y, p.z), solido(p.x, p.y + e, p.z) - solido(p.x, p.y - e, p.z), solido(p.x, p.y, p.z + e) - solido(p.x, p.y, p.z - e)).normalize(); o.quaternion.setFromUnitVectors(q.posa === 'pie' ? V(0, 1, 0) : V(0, 0, 1), n); if (q.gira) o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(q.gira[0], q.gira[1] * l, q.gira[2] * l + giro, 'YXZ'))); else if (giro) o.rotateZ(giro); }
       else if (q.gira) o.rotation.set(q.gira[0], q.gira[1] * l, q.gira[2] * l, 'YXZ');
       o.scale.setScalar(k * (q.escala ?? 1)); if (q.sube) p.y += q.sube; if (q.hunde) p.addScaledVector(d, -q.hunde);

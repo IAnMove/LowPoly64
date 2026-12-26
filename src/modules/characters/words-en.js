@@ -4,7 +4,7 @@ export default {
   // Body and stance
   pera: 'pear', barril: 'barrel', huevo: 'egg', bola: 'ball', reloj: 'hourglass', forzudo: 'strongman', palo: 'stick', saco: 'sack', gota: 'drop',
   huesudo: 'bony', caja: 'box', lata: 'can', campana: 'bell',
-  'de pie': 'standing', encorvado: 'hunched', 'a cuatro patas': 'on all fours', centauro: 'centaur', arrastrado: 'crawling', flotando: 'floating', sentado: 'sitting', 'solo cabeza': 'head only',
+  'de pie': 'standing', encorvado: 'hunched', 'a cuatro patas': 'on all fours', tumbado: 'lying down', centauro: 'centaur', arrastrado: 'crawling', volando: 'flying', flotando: 'floating', sentado: 'sitting', 'solo cabeza': 'head only',
   // Skin
   lisa: 'smooth', humeda: 'wet', escamas: 'scales', pelo: 'fur', plumas: 'feathers', hueso: 'bone', piedra: 'stone', metal: 'metal', madera: 'wood', cera: 'wax', tela: 'cloth',
   hongo: 'fungus', caparazon: 'shell', cuero: 'leather', barro: 'mud',

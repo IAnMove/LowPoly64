@@ -2,16 +2,20 @@
 export const KINDS = ['character', 'object', 'scene'];
 const MOST = 4;
 
-export const partsGuide = `You sort one request for a 3D editor into the things that must be built. You do not design them. Return JSON only: {"parts":[{"kind":"character|object|scene","name":"2-4 words","brief":"...","size":1.7,"count":1,"shared":false}]}
-character: one being that should move: person, animal, monster, robot, or a thing with a face. It may have any number of heads, arms, legs, eyes or tails.
-object: one thing without a life of its own: tool, vehicle, building, furniture, plant, food.
+export const partsGuide = `You sort one request for a 3D editor into the things that must be built. You do not design them. Return JSON only: {"parts":[{"kind":"character|object|scene","name":"2-4 words","brief":"...","size":1.7,"count":1,"shared":false,"flies":false,"where":""}]}
+character: one being that should move: person, animal, monster, robot, or a thing that the request itself gives a face, feelings or a trade. It may have any number of heads, arms, legs, eyes or tails.
+object: one thing without a life of its own: tool, vehicle, building, furniture, plant, food. A vehicle that travels or explores (a submarine, a ship, a rocket) is still an object.
 scene: a place with its surroundings, light and weather. At most one.
 Most requests are ONE part. Use more, up to ${MOST}, only when the request names several things that deserve their own model, such as a creature inside a place.
 When the request says WHERE it happens (on the moon, in a castle, at the beach, inside a kitchen), there is always one scene part for that place, with the things they use in it.
 In a request with a place, its furniture, its plants and ordinary people belong to the scene. Creatures and named protagonists are characters, and the scene brief must leave them out and keep open floor for them.
+A group whose members do or play different things (a band, a crew, a family) is one character part for each different member, up to 3, each brief with its own look and its own instrument or task.
 brief: say again everything the person asked about that part, in their language, with every number, colour, material, pose and style. Never drop a count such as "three heads". Do not add ideas.
-What ONE character holds, wears, rides or sits on is not a part: say it in the brief of that character, with what it does with it.
+What ONE character holds, wears, rides, uses or sits on is not a part, even when it is an animal or a machine: a knight on a giant snail, a girl on a dragon, a bear chopping a log are ONE character part. Say it in the brief of that character, with what it does with it.
 shared: true only for an object that two or more of the characters carry or hold together (a chest, a ladder, a banner, a giant cake). It is then its own object part, and the briefs of the characters do not repeat it.
+flies: true only for a character that is up in the air in this request, flying or floating. The scene brief then says what it flies over or between, at full size, and that the air is open there.
+where: only without a scene part, when one part is placed on another: "on <name>", "under <name>", "over <name>", "inside <name>", "pulling <name>" (harnessed in front of it), "pushing <name>" (behind it, the one who pushes and never the thing pushed), "chasing <name>" (running after it). A band on a stage: each musician "on Stage". A cow taken by a flying saucer: the cow is "under Saucer".
+The brief of each part never asks for the other parts.
 size: its largest measure in metres in real life. count: how many equal copies, 1 to 4.
 Example. "Dos gatos jugando al ajedrez en la luna": {"parts":[{"kind":"scene","name":"La luna","brief":"La superficie de la luna, con cráteres, la Tierra en el cielo y una mesa de ajedrez en el centro, con sitio libre a los lados","size":14,"count":1},{"kind":"character","name":"Gato","brief":"Un gato sentado que juega al ajedrez","size":0.7,"count":2}]}`;
 
@@ -21,7 +25,24 @@ const words = {
   object: /^(object|objeto|prop|thing|cosa|vehicle|building|item)/i,
 };
 const kindOf = value => KINDS.find(kind => words[kind].test(String(value ?? '').trim()));
+// "Volando", "vuela", "flying": a flying saucer or a kite in its hand is not a flight.
+const FLYING = /(^|[\s(,])(volando|vuela|sobrevolando|sobrevuela|planeando|levitando|flying over|flying through|flying between|flies|hovering|levitating)(?=$|[\s.,;)])/i;
 const within = (value, low, high, other) => Number.isFinite(+value) && +value > 0 ? Math.min(high, Math.max(low, +value)) : other;
+
+// The rock of a mermaid, the hammock of who sleeps: one character makes its own seat, to its
+// measure. Given apart as well, there would be two, and nobody on the second.
+const plain = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const RESTS = /(^|[^a-z])(sentad|tumbad|acostad|recostad|durm|dormid|montad|montand|cabalg|sitting|seated|sits|lying|lies|sleep|asleep|rid(?:es|ing))[a-z]*\s(?:[^.;]*\s)?(sobre|encima de|en|on|in|upon|a lomos de)\s(.{0,40})/;
+function withoutSeats(parts) {
+  const people = parts.filter(part => part.kind === 'character');
+  if (people.length !== 1 || people[0].count !== 1) return;
+  const [person] = people, rest = RESTS.exec(plain(person.brief))?.[4].split(/[^a-z]+/).slice(0, 5) ?? [];
+  const seat = parts.findIndex(part => part.kind === 'object' && part.count === 1 && plain(part.name).split(/[^a-z]+/).some(word => word.length > 3 && rest.includes(word)));
+  if (seat < 0) return;
+  const [{ name, brief }] = parts.splice(seat, 1);
+  delete person.where;
+  if (brief.length > name.length + 12) person.brief += ` (${name}: ${brief})`;
+}
 
 // Small models wrap, rename and repeat. Whatever arrives, there is always
 // something to build: the sentence as the person wrote it.
@@ -38,9 +59,12 @@ export function readParts(answer, idea) {
       name: (text(row.name) || brief).slice(0, 48),
       size: within(row.size, 0.1, 40, undefined),
       shared: kind === 'object' && /^(true|yes|s[ií])$/i.test(String(row.shared)),
+      ...(kind === 'character' && (/^(true|yes|s[ií])$/i.test(String(row.flies)) || FLYING.test(brief)) && { flies: true }),
+      where: text(row.where),
       count: kind === 'scene' ? 1 : Math.round(within(row.count, 1, MOST, 1)),
     });
   }
+  withoutSeats(parts);
   if (!parts.length) return [{ kind: 'object', brief: idea, name: idea.slice(0, 48), count: 1 }];
   // A single part is the whole request: nothing gets lost on the way.
   if (parts.length === 1) parts[0].brief = idea;
@@ -52,5 +76,27 @@ export function readParts(answer, idea) {
     if (part !== thing) delete part.shared;
   }
   if (thing) thing.count = 1;
-  return parts.sort((a, b) => (b.kind === 'scene') - (a.kind === 'scene'));
+  // "on Escenario": the part that has that name, and never itself nor one that waits for it.
+  const words = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 2);
+  for (const part of parts) {
+    const [, said, name] = /^\s*(pulling|pushing|chasing|tirando de|empujando(?: a)?|persiguiendo(?: a)?|on top of|on|under|over|inside|in|encima de|por encima de|sobre|en lo alto de|dentro de|en|debajo de|bajo)\s+(.+)$/i.exec(part.where ?? '') ?? [];
+    // The model often answers in the language of the request.
+    const how = said && (/^(pull|tira)/i.test(said) ? 'pulling' : /^(push|empuj)/i.test(said) ? 'pushing' : /^(chas|persig)/i.test(said) ? 'chasing' : /^(under|debajo|bajo)/i.test(said) ? 'under' : /^(over|por encima)/i.test(said) ? 'over' : 'on');
+    delete part.where;
+    if (!how || parts.some(other => other.kind === 'scene')) continue;
+    const host = parts.filter(other => other !== part && !other.host && words(other.name).some(word => words(name).includes(word)))[0];
+    if (host && part.kind === 'object' && host.kind === 'character' && part.count === 1 && ['pulling', 'pushing'].includes(how)) {
+      // Said the other way round: a cart does not pull the miner, the miner moves the cart.
+      if (parts.some(other => other.host === host)) continue;
+      const moves = /push|empuj/i.test(`${said} ${part.brief} ${host.brief}`) ? 'pushing' : 'pulling';
+      Object.assign(host, { host: part, how: moves });
+      if (part.size > 2.5 * host.size) part.size = 2.5 * host.size;
+    } else if (host && host.count === 1) {
+      Object.assign(part, { host, how });
+      // Seen together: beside a saucer of 20 metres nobody finds the cow.
+      const most = ({ on: 6, pulling: 2.5, pushing: 2.5, chasing: 4 }[how] ?? 2.2) * part.size;
+      if (host.size > most) host.size = most;
+    }
+  }
+  return parts.sort((a, b) => (b.kind === 'scene') - (a.kind === 'scene') || Number(Boolean(a.host)) - Number(Boolean(b.host)));
 }

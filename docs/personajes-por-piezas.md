@@ -49,7 +49,9 @@ La lectura admite sinónimos, plurales, erratas y texto alrededor. La ventana av
 
 - `brazos.lleva` es lo que tiene en las manos. `manos: 2` lo agarra con las dos, `sujeta` dice cómo (levanta, apunta, hombro o muestra) y `hace` qué hace con ello (golpea, toca, bebe, remueve, barre, agita, lee u ofrece). Esa acción se graba como una animación más, `Use`.
 - `monta` es lo que lleva debajo: escoba, silla, taburete, alfombra, tabla o nube, o una pieza libre con su `asiento`, su `manillar` y su `estribo`. El programa lo sienta, dobla las piernas y pone las manos en el manillar.
-- `cuerpo.postura: "sentado"` lo sienta en el suelo.
+- `cuerpo.postura: "sentado"` lo sienta en el suelo. `tumbado` lo echa a dormir y `corriendo` lo pone al galope. `a cuatro patas` con dos piernas es un tiranosaurio o un avestruz.
+- `cuerpo.largo` es lo que mide un cuerpo a cuatro patas del pecho a la cola: 1 un gato, 2 un perro salchicha.
+- `piernas.pie` y `brazos.mano` admiten dos valores, derecha e izquierda. `palo` es una pata de palo.
 - Una pieza libre con `"en":"delante"` se pone en el suelo, delante, a la altura de las manos: una batería, un piano, un caldero, un yunque. Si el personaje va montado, es un pasajero o una carga y va detrás de él.
 - `lleva` puede ser una lista con una cosa por mano, para quien tiene más de dos.
 - `asa` es el punto por donde la mano agarra una pieza libre.

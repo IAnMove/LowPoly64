@@ -5,6 +5,7 @@ import { validateToolArguments } from '../agent/tool-validation.js';
 import { applySky, defaultLighting, makeLights } from './scene-lighting.js';
 import { addWorldEffects } from '../retro/world-effects.js';
 import { createContactShadows } from './contact-shadows.js';
+import { fineShadows } from './fine-look.js';
 import { emit } from '../../event-bus.js';
 
 export function initSceneSettings(lights, guides) {
@@ -55,6 +56,8 @@ export function rememberView() {
 function setLights(settings) {
   const { stage, scene } = state;
   if (stage.rig) {
+    stage.removeFine?.();
+    stage.removeFine=null;
     stage.removeWorld?.();
     stage.removeWorld=null;
     scene.remove(stage.rig);
@@ -69,12 +72,25 @@ function setLights(settings) {
     stage.rig = makeLights(settings);
     stage.removeWorld=addWorldEffects(stage.rig,settings,state.renderer,state.userObjects);
     scene.add(stage.rig);
+    shadeFine();
   } else {
     scene.background = stage.originalSky;
     scene.fog = stage.originalFog;
   }
   stage.shadows.update(settings, true);
   emit('scene:lighting', settings);
+}
+
+function shadeFine() {
+  const { stage, orbitControls: { target }, camera } = state;
+  stage.removeFine = fineShadows(stage.rig, stage.lighting, state.renderer, state.userObjects, { focus: target.clone(), distance: camera.position.distanceTo(target) });
+}
+/** Sculpted things that arrived, or a new view, after the light was set. */
+export function refreshShadows() {
+  const { stage } = state;
+  if (!stage?.rig) return;
+  stage.removeFine?.();
+  shadeFine();
 }
 
 export function editLighting({ reset, ...patch }) {
@@ -144,6 +160,8 @@ export function restoreSceneSettings({ camera, lighting, consoleScreen='native' 
   if (consoleScreen!==stage.consoleScreen) setScreen(readScreen(consoleScreen));
   if (lighting || stage.lighting) setLights(lighting ? { ...defaultLighting, ...lighting } : null);
   if (camera || stage.cameraSet) setView({ ...stage.initialView, ...camera }, Boolean(camera));
+  // The view that has just been set decides where the shadows are sharp.
+  refreshShadows();
 }
 
 export function attachSceneSettings(group) {

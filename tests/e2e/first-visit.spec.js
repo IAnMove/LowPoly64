@@ -39,6 +39,8 @@ async function visit(page, language) {
   const queue = [], sent = [], errors = [], origin = new URL(test.info().project.use.baseURL).origin;
   page.on('pageerror', e => errors.push(e.message));
   await page.route(target => target.origin !== origin, route => {
+    // The versions of a character, imagined first, did not exist on the day of the recording.
+    if (route.request().postData()?.includes('{\\"takes\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
     const request = route.request(), next = request.method() === 'POST' && request.url() === SERVER && queue.shift();
     if (!next) return route.abort();
     sent.push(request);

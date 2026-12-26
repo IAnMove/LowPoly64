@@ -24,6 +24,10 @@ const credentials=/(?<![a-zA-Z0-9_-])(?:sk[-_][a-zA-Z0-9_-]{18,}|gsk_[a-zA-Z0-9]
 export const containsCredential = text => credentials.test(text);
 export const keyHint = 'Parece una clave API. Pégala solo en el campo de clave.';
 
+/** The effort with which this exact model thinks before it answers, when it can. */
+export const DEEP_TOKENS = 65536;
+export const deepEffort = target => target?.nanFlash ? 'medium' : target?.official && target.efforts?.includes('high') ? 'high' : undefined;
+
 function problem(field,message) {
   throw Object.assign(new Error(message), {field});
 }

@@ -3,9 +3,11 @@
 import './panel.css';
 import { resemblesSecret } from '../agent/direct-target.js';
 import { getLang } from '../shared/i18n.js';
+import { state } from '../shared/state.js';
+import { selectMesh } from '../viewport/selection.js';
 import { buildPart, busy, characterTools } from './build.js';
-import { askModel, modelError, modelLine, modelReady, openModelSettings } from './model.js';
-import { approach } from './place.js';
+import { askModel, canThink, modelError, modelLine, modelReady, openModelSettings } from './model.js';
+import { approach, gather, lineUp } from './place.js';
 import { styleFor } from './words.js';
 import { partsGuide, readParts } from './parts.js';
 import { share } from './share.js';
@@ -39,9 +41,10 @@ function create() {
       <button type="button" data-kind="" aria-pressed="true">${lang('Según la idea', 'From the idea')}</button><button type="button" data-kind="character">${lang('Personaje', 'Character')}</button><button type="button" data-kind="object">${lang('Objeto', 'Object')}</button><button type="button" data-kind="scene">${lang('Escena', 'Scene')}</button>
     </div>
     <div class="ask-pair">
-      <label>${lang('Gráficos', 'Graphics')}<select data-look><option value="">${lang('Según la idea', 'From the idea')}</option>${LOOKS.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select></label>
+      <label>${lang('Gráficos', 'Graphics')}<select data-look><option value="">${lang('Esculpido y suave', 'Sculpted and smooth')}</option><option value="pieces">${lang('Por piezas, según la idea', 'In pieces, from the idea')}</option>${LOOKS.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select></label>
       <label data-style-label hidden>${lang('Estilo del personaje', 'Character style')}<select data-style></select></label>
     </div>
+    <label data-care-label hidden>${lang('Calidad', 'Quality')}<select data-care><option value="deep">${lang('Con calma: el modelo piensa antes (unos minutos)', 'Careful: the model thinks first (a few minutes)')}</option><option value="">${lang('Rápido: menos detalle (unos segundos)', 'Quick: less detail (a few seconds)')}</option></select></label>
     <div class="ask-row"><button data-go>${lang('Crear', 'Create')}</button><button type="button" data-stop hidden>${lang('Parar', 'Stop')}</button></div>
     <p data-status role="status"></p><ol data-steps></ol><div class="ask-row"><button type="button" data-voice hidden>${lang('Ponerle voz y exportar', 'Add a voice and export')}</button></div><p class="ask-note" data-cost></p>
   </form>`;
@@ -55,7 +58,10 @@ function create() {
     find('[data-examples]').hidden = Boolean(idea.value.trim());
     go.disabled = Boolean(job) || !idea.value.trim();
   }
-  modelLine(find('[data-link]'));
+  const care = find('[data-care]'), QUICK = 'retrovisor.ask.quick';
+  try { if (localStorage.getItem(QUICK)) care.value = ''; } catch { /* Only for this time. */ }
+  care.onchange = () => { try { if (care.value) localStorage.removeItem(QUICK); else localStorage.setItem(QUICK, '1'); } catch { /* Same. */ } };
+  modelLine(find('[data-link]'), { tell: () => { find('[data-care-label]').hidden = !canThink(); } });
 
   // The request
   for (const text of examples) {
@@ -82,7 +88,7 @@ function create() {
   idea.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); find('form').requestSubmit(); } };
 
   const names = { character: lang('personaje', 'character'), object: lang('objeto', 'object'), scene: lang('escena', 'scene') };
-  const doing = { design: lang('el modelo lo está diseñando', 'the model is designing it'), fix: lang('el modelo está corrigiendo su diseño', 'the model is fixing its design'), build: lang('montando las piezas', 'putting the pieces together') };
+  const doing = { imagine: lang('el modelo imagina varias versiones', 'the model is imagining several versions'), think: lang('el modelo lo piensa con calma, puede tardar un par de minutos', 'the model is thinking it over, it can take a couple of minutes'), design: lang('el modelo lo está diseñando', 'the model is designing it'), fix: lang('el modelo está corrigiendo su diseño', 'the model is fixing its design'), build: lang('montando las piezas', 'putting the pieces together'), finish: lang('esculpiendo y dando el acabado', 'sculpting and finishing') };
   find('form').onsubmit = async event => {
     event.preventDefault();
     const wish = idea.value.trim();
@@ -106,7 +112,7 @@ function create() {
     const ticking = setInterval(clock, 1000);
     clock();
     refresh();
-    let made = 0, failed = 0, last = '';
+    let made = 0, failed = 0, last = '', oven;
     voice.hidden = true;
     speaker = undefined;
     try {
@@ -134,14 +140,18 @@ function create() {
       const cast = [];
       for (const part of parts) if (part.kind !== 'scene' && !part.shared) {
         part.first = cast.length;
-        for (let n = 0; n < part.count; n++) cast.push({ name: part.name, size: part.size });
+        for (let n = 0; n < part.count; n++) cast.push({ name: part.name, size: part.size, flies: part.flies, brief: n ? undefined : part.brief });
       }
+      const bare = !state.userObjects.children.length, look = find('[data-look]').value;
+      // The graphics of a console are made of plain pieces.
+      if (!look) oven = (await import('./clay-object.js')).openKiln();
       const together = parts.length > 1 || parts[0].count > 1;
       for (const [i, part] of parts.entries()) {
         rows[i].dataset.state = 'work';
-        const say = (step, text) => { doingNow = part.name + ': ' + (text || doing[step]); clock(); };
+        const say = (step, text) => { doingNow = part.name + ': ' + (step === 'finish' ? doing.finish + (text ? ' ' + text : '') : text || doing[step]); clock(); };
         try {
-          const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles), wish, look: find('[data-look]').value, signal, say, count, together, cast, spots });
+          const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles), wish, look: look === 'pieces' ? '' : look, oven, signal, say, count, together, cast: scenic ? cast : undefined, spots, parts, deep: Boolean(care.value) && canThink() });
+          part.groups = built;
           if (part.kind !== 'scene') newcomers.push(...built);
           if (part.shared) [thing] = built;
           if (part.carries) carriers.push(...built);
@@ -157,7 +167,21 @@ function create() {
         }
       }
       if (thing && carriers.length > 1) share(thing, carriers, spots);
-      if (scenic && newcomers.length) approach(newcomers);
+      const people = newcomers.some(group => group?.userData.character);
+      if (bare && !scenic && (people || newcomers.length > 1)) {
+        const { backdrop } = await import('../agent/flash-object-panel.js');
+        backdrop();
+        const guests = parts.filter(part => part.host?.groups && part.groups);
+        if (newcomers.length > 1 && carriers.length < 2) {
+          const free = newcomers.filter(group => !guests.some(part => part.groups.includes(group)));
+          lineUp(free);
+          for (const host of new Set(guests.map(part => part.host))) gather(host.groups[0], guests.filter(part => part.host === host).flatMap(part => part.groups.map(group => ({ group, how: part.how }))));
+          // The panel of properties read their places before they moved.
+          selectMesh(newcomers.at(-1));
+        }
+      }
+      if (newcomers.length && (scenic || bare && (people || newcomers.length > 1))) approach(newcomers, { flying: spots.some(spot => spot?.flies), room: spots.room, hosts: spots.map(spot => spot?.host).filter(Boolean) });
+      if (newcomers.length) (await import('../viewport/scene-settings.js')).refreshShadows();
       status.textContent = failed
         ? lang('Creado en parte. No se ha podido montar lo marcado con ✕: ', 'Partly created. What has a ✕ could not be built: ') + last
         : lang('Creado. Ya está en tu escena: puedes moverlo, editarlo, deshacerlo con Ctrl+Z o exportarlo.', 'Created. It is in your scene: move it, edit it, undo it with Ctrl+Z or export it.');
@@ -165,6 +189,7 @@ function create() {
     } catch (error) {
       status.textContent = signal.aborted ? lang('Parado. Una petición ya enviada puede gastar saldo.', 'Stopped. A request already sent may still cost credit.') : modelError(error);
     } finally {
+      oven?.close();
       clearInterval(ticking);
       if (job === mine) job = undefined;
       stop.hidden = true;

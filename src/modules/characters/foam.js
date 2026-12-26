@@ -4,8 +4,11 @@ import { getLang } from '../shared/i18n.js';
 import { puppetFromCard, readCard } from '../puppets/card.js';
 import CARDS from '../puppets/cards.json';
 import { CAST } from '../puppets/cast.js';
-import { puppetBrief, puppetGuide } from '../puppets/guide.js';
+import { puppetBrief } from '../puppets/guide.js';
 import { createPuppet } from '../puppets/puppet.js';
+import { sheetGuide } from '../puppets/tailor/guide.js';
+import { isSheet, readSheet } from '../puppets/tailor/read.js';
+import { sewPuppet } from '../puppets/tailor/figure.js';
 
 const alias = (target, names) => {
   for (const [name, [object, key]] of Object.entries(names)) Object.defineProperty(target, name, { enumerable: true, get: () => object[key], set: value => { object[key] = value; } });
@@ -38,14 +41,15 @@ export function foam() {
   const es = getLang() === 'es', n = es ? 0 : 1;
   const words = card => es ? card : { ...card, ...card.en };
   return {
-    prompt: idea => ({ instructions: puppetGuide(es ? 'Spanish' : 'English'), brief: puppetBrief(String(idea ?? '').slice(0, 3900)) }),
+    prompt: idea => ({ instructions: sheetGuide(es ? 'Spanish' : 'English'), brief: puppetBrief(String(idea ?? '').slice(0, 3900)) }),
     read(answer) {
       let plan;
       try { plan = readCard(answer); } catch { /* Explained below. */ }
-      if (!plan?.head && !plan?.cast) throw new Error('La respuesta no trae ninguna ficha de marioneta.');
+      if (!plan?.head && !plan?.heads && !plan?.cast) throw new Error('La respuesta no trae ninguna ficha de marioneta.');
       return { plan, notices: [] };
     },
     create(plan) {
+      if (isSheet(plan)) return asCreature(sewPuppet(readSheet(words(plan))));
       const made = CAST.find(f => f.id === plan.cast), f = made ? { ...made, what: made.what[n], say: made.say[n] } : puppetFromCard(words(plan));
       return asCreature(createPuppet({ ...f, place: [0, 0, 0] }));
     },

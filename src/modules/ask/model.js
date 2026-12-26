@@ -5,7 +5,7 @@
 import './model.css';
 import { deviceProfile } from '../agent/dev-local.js';
 import { directError, mountKeyBox } from '../agent/deepseek-box.js';
-import { directTarget } from '../agent/direct-target.js';
+import { DEEP_TOKENS, deepEffort, directTarget } from '../agent/direct-target.js';
 import { getLang } from '../shared/i18n.js';
 import { askDevice, requestError } from '../objects/figure-request.js';
 import { inEnglish } from './english.js';
@@ -73,20 +73,29 @@ export const modelError = error => getLang() === 'es' ? error.message : inEnglis
 // The small limit only fits a model that is not going to reason.
 const thrifty = (quick, full) => quick.reasoning && quick.reasoning !== 'none' ? full : { ...full, reasoning: quick.reasoning, maxTokens: quick.maxTokens };
 
-async function send({ instructions, brief }, { signal = new AbortController().signal, short = false } = {}) {
+/** Whether the connected model can think before it answers. */
+export const canThink = () => { try { return Boolean(deepEffort(fullTarget(modelTarget()))); } catch { return false; } };
+const fullTarget = asked => asked && directTarget(asked.endpoint, asked.model, undefined, undefined, asked.endpoint);
+// Reasoning is written in the same answer: it needs far more room.
+function thinking(asked) {
+  const effort = deepEffort(fullTarget(asked)), target = effort && directTarget(asked.endpoint, asked.model, undefined, effort, asked.endpoint);
+  return target ? { reasoning: target.reasoning, maxTokens: DEEP_TOKENS, deep: true } : {};
+}
+
+async function send({ instructions, brief }, { signal = new AbortController().signal, short = false, deep = false } = {}) {
   signal.throwIfAborted();
   if (!modelReady()) throw noModel();
   let reply, explain;
   if (import.meta.env.DEV && usesDevice()) {
     const quick = short ? directTarget(device.endpoint, device.model, undefined, 'none', device.endpoint, 2048) : device;
-    reply = await askDevice({ ...device, ...thrifty(quick, device) }, instructions, brief, { signal });
+    reply = await askDevice({ ...device, ...thrifty(quick, device), ...(deep && thinking(device)) }, instructions, brief, { signal });
     explain = requestError;
   } else {
     const asked = target, box = sender();
     if (!box) throw Error('Para usar una clave, abre Retrovisor directamente por HTTPS o en localhost.');
     // A short question gains nothing from reasoning and could spend it all there.
     const quick = short ? directTarget(asked.endpoint, asked.model, undefined, 'none', asked.endpoint, 2048) : asked;
-    reply = await box.request(instructions, brief, signal, thrifty(quick, asked));
+    reply = await box.request(instructions, brief, signal, { ...thrifty(quick, asked), ...(deep && thinking(asked)) });
     explain = code => directError(code, asked);
   }
   signal.throwIfAborted();

@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     v = typeof v === 'string' ? parseFloat(v) : v;
     return clamp(Number.isFinite(v) ? v : d, a, b);
   };
-const oneOf = (v, l, d) => {
+export const oneOf = (v, l, d) => {
   v = String(v ?? '')
     .toLowerCase()
     .trim();
@@ -49,7 +49,7 @@ export const hex = (v, d) => {
   );
   return n ? parseInt(COLOR_NAMES[n], 16) : d;
 };
-const blend = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+export const blend = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 
 // Text around the card, spare commas and replies cut short are accepted.
 export function readCard(t) {
@@ -109,7 +109,7 @@ function drawPattern(p, base, c, r) {
   return base;
 }
 const FABRICS = ['shag', 'fur', 'feathers', 'knit', 'fleece'];
-function cloth(kind, base, tips, area) {
+export function cloth(kind, base, tips, area) {
   const p = hex(tips, blend(base, 0xffffff, 0.5));
   if (kind === 'fur')
     return {
@@ -126,7 +126,7 @@ function cloth(kind, base, tips, area) {
   if (kind === 'knit') return { fleece: { nap: 0.036, layers: 14, grain: 2.3, seam: 0.3 } };
   return { fleece: { nap: 0.027, layers: 14, seam: 0.6 } };
 }
-function headShape(kind, c, r) {
+export function headShape(kind, c, r) {
   const [x, y, z] = c,
     [a, b, d] = r,
     m = Math.min(a, b, d);

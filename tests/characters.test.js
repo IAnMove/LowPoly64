@@ -6,6 +6,7 @@ import { characterPrompt, CHARACTER_STYLES, readCharacter } from '../src/modules
 import { armar } from '../src/modules/characters/engine/armar.js';
 import { COUNTS, countOf, PARTS, partWord, SIZES, withCount } from '../src/modules/characters/plan.js';
 import { leer } from '../src/modules/characters/engine/leer.js';
+import { medir } from '../src/modules/characters/engine/formas.js';
 
 const EXAMPLES = JSON.parse(await readFile(new URL('../src/modules/characters/examples.json', import.meta.url), 'utf8'));
 const finite = value => {
@@ -117,4 +118,76 @@ test('something big to use stands on the floor in front, within reach of both ha
   }
   // A lamp left on the floor stays beside it.
   assert.equal(armar(leer({ ...child, brazos: { cuantos: 2 }, extras: [{ ...table, que: 'cubo de arena', en: 'suelo' }] })).fijas.length, 0);
+});
+
+test('a wooden leg is one of the two legs, also when it comes as a part of its own', () => {
+  const legs = plan => armar(readCharacter(JSON.stringify({ nombre: 'Ana', cuerpo: { forma: 'pera' }, cabeza: { forma: 'redonda' }, ...plan })).plan, 'dibujo').miembros.filter(one => one.pierna);
+  assert.equal(legs({ piernas: { cuantas: 2, pie: ['bota', 'palo'] } }).length, 2);
+  const mended = legs({ piernas: { cuantas: 1, pie: 'bota' }, extras: [{ pieza: 'libre', que: 'pata de palo', en: 'suelo', formas: [{ t: 'hueso', a: [0, 0, 0], b: [0, 1, 0], r: [0.1, 0.1] }] }] });
+  assert.equal(mended.length, 2);
+  assert.ok(mended.some(leg => leg.formasMano.some(shape => shape.mat === 'madera')));
+});
+
+test('a cap modelled for one character goes round its head and the ears make room for it', () => {
+  const plan = que => ({ nombre: 'Ana', cuerpo: { forma: 'pera' }, cabeza: { forma: 'redonda', orejas: { tipo: 'punta', tamano: 1.6 } }, extras: [{ pieza: 'libre', que, en: 'cabeza', formas: [{ t: 'anillo', p: [0, -0.2, 0], R: 0.8, r: 0.1, eje: 'y' }, { t: 'copa', p: [0, 0.2, 0], r: [0.8, 0.5], alto: 0.8 }] }] });
+  const piece = que => armar(readCharacter(JSON.stringify(plan(que))).plan, 'dibujo').cabezas[0].piezas.find(one => one.fijo && one.t === 'formas');
+  const cap = piece('gorro de cuero'), lamp = piece('linterna del faro');
+  assert.ok(cap.formas[0].M.s > lamp.formas[0].M.s, 'as wide as the head');
+  assert.ok(cap.en[1] < lamp.en[1], 'on the forehead, not on top');
+});
+
+test('long hair falls on the other side of what sits on a shoulder', () => {
+  const hair = extras => JSON.stringify(armar(readCharacter(JSON.stringify({ nombre: 'Ana', cuerpo: { forma: 'pera' }, cabeza: { forma: 'redonda', pelo: { tipo: 'coletas' } }, extras })).plan, 'dibujo').cabezas);
+  const parrot = [{ pieza: 'libre', que: 'loro', en: 'hombro', formas: [{ t: 'bola', p: [0, 0, 0], r: [0.4, 0.5, 0.4] }] }];
+  assert.notEqual(hair(parrot), hair([]));
+});
+
+test('asleep on four legs the body lies on the floor with the head low and the paws in front', () => {
+  const cat = postura => armar(readCharacter(JSON.stringify({ nombre: 'Miga', cuerpo: { forma: 'huevo', postura }, cabeza: { forma: 'redonda', hocico: { tipo: 'corto' } }, brazos: { cuantos: 0 }, piernas: { cuantas: 4, pie: 'pata' }, cola: { tipo: 'peluda' } })).plan, 'dibujo');
+  const up = cat('a cuatro patas'), down = cat('tumbado'), front = body => body.miembros.filter(one => one.pierna).sort((a, b) => b.nace[2] - a.nace[2])[0];
+  assert.ok(down.cabezas[0].en[1] < up.cabezas[0].en[1] - 0.2);
+  assert.ok(front(down).reposo[2] - front(down).nace[2] > 0.15);
+  assert.ok(down.miembros.find(one => one.cola).reposo[1] < 0.2);
+});
+
+test('the mouth of an elephant does not cut its trunk', () => {
+  const head = tipo => armar(readCharacter(JSON.stringify({ nombre: 'Bimba', cuerpo: { forma: 'barril' }, cabeza: { forma: 'redonda', hocico: { tipo, largo: 1.6 }, boca: { gesto: 'sonrisa' } } })).plan, 'dibujo').cabezas[0];
+  assert.ok(head('trompa').boca.hasta > 0);
+  assert.equal(head('largo').boca.hasta, undefined);
+});
+
+test('many tentacles without legs are an octopus that walks on them', () => {
+  const plan = brazos => readCharacter(JSON.stringify({ nombre: 'Tinta', cuerpo: { forma: 'saco' }, cabeza: { forma: 'redonda', hocico: { tipo: 'pico' } }, brazos: { cuantos: 8, mano: 'tentaculo', ...brazos }, piernas: { cuantas: 0 } })).plan;
+  const bare = leer(plan({})), juggler = leer(plan({ lleva: ['taza', 'taza'] }));
+  assert.equal(bare.cuerpo.postura, 'solo cabeza');
+  assert.equal(bare.piernas.cuantas, 8);
+  assert.equal(bare.cabezas[0].hocico, null);
+  assert.equal(bare.brazos.length, 0);
+  assert.equal(juggler.piernas.cuantas, 6);
+  assert.equal(juggler.brazos[0].pares, 1);
+});
+
+test('a guitar drawn by the model is played with both hands, and a crab has its claws', () => {
+  const formas = [{ t: 'bola', p: [0, -0.45, 0], r: [0.5, 0.45, 0.22] }, { t: 'hueso', a: [0, 0.3, 0.05], b: [0, 0.9, 0.05], r: [0.09, 0.08] }];
+  const arms = armar(leer({ nombre: 'Braulio', piel: { tipo: 'caparazon' }, brazos: { cuantos: 2, mano: 'pinza', hace: 'toca', lleva: { que: 'guitarra de madera', formas } } }), 'dibujo').miembros.filter(m => m.codo && !m.pierna);
+  assert.equal(arms.length, 2);
+  // Both hands are in front of the belly, at the instrument.
+  for (const arm of arms) assert.ok(arm.nace[2] + arm.reposo[2] > 0.2, JSON.stringify(arm.reposo));
+});
+
+test('who sleeps in a hammock lies on it, and a mermaid hangs her tail over the rock', () => {
+  const formas = [{ t: 'caja', p: [0, 0, 0], r: [0.9, 0.08, 0.5] }];
+  const sleeper = leer({ nombre: 'Nando', cuerpo: { postura: 'tumbado' }, extras: [{ que: 'hamaca tejida', en: 'espalda', formas }, { que: 'parche', en: 'pecho', formas }] });
+  assert.equal(sleeper.monta.que, 'hamaca tejida');
+  assert.deepEqual(sleeper.extras.map(extra => extra.en), ['pecho']);
+  const rock = [{ t: 'bola', p: [0, -0.2, 0], r: [0.9, 0.6, 0.8] }], mermaid = armar(leer({ nombre: 'Maren', cuerpo: { postura: 'sentado' }, piernas: { cuantas: 0, tipo: 'pez' }, monta: { que: 'roca', formas: rock, mide: 1, asiento: [0, 0.4, 0] } }), 'dibujo');
+  const tail = mermaid.tronco.formas.filter(f => f.t === 'lomo').map(f => f.P.at(-1)).filter(end => end[1] < 0.4);
+  assert.ok(tail.length && tail.every(end => end[2] > 0.3), JSON.stringify(tail));
+});
+
+test('a turtle is not swallowed by its shell', () => {
+  const built = armar(leer({ nombre: 'Tula', cuerpo: { postura: 'a cuatro patas', forma: 'huevo', ancho: 1.1, largo: 1.15 }, piernas: { cuantas: 4 }, extras: [{ pieza: 'caparazon', en: 'espalda', tamano: 1.4 }] }), 'dibujo');
+  const spine = built.tronco.formas.find(f => f.t === 'lomo').P, long = spine.at(-1)[2] - spine[0][2];
+  const shell = medir(built.piezas.find(p => p.t === 'formas' && medir(p.formas)[2][1] - medir(p.formas)[2][0] > 0.6).formas);
+  assert.ok(shell[2][1] - shell[2][0] < long * 1.5, `${shell[2]} on ${long}`);
 });
