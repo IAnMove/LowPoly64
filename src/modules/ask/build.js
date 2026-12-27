@@ -9,14 +9,15 @@ import { design } from './design.js';
 import { askModel } from './model.js';
 import { KEYS, bounds, lengthwise, present, resize, settle } from './place.js';
 import { flat, joinsOf, pointTrouble } from './joins.js';
-import { besideHolder, hang, hangHigh, inArms, missed, placedAt, pointOf, press, roomFor, shelter, touching } from './touch.js';
+import { besideHolder, hang, hangHigh, inArms, missed, placedAt, pointOf, press, roomFor, shelter, stiff, touching } from './touch.js';
+import { fromBase } from './origin.js';
 import { freshVersion, withVersion } from './variety.js';
 import { inItsLanguage } from './words.js';
 import { buildScene, landmarkOf } from './scene.js';
 import { carrying } from './carry.js';
 import { sameClay } from './clay-saved.js';
 import { freshTake, withTake } from '../characters/takes.js';
-import { apartNote, joinNote, withoutTwins } from './apart.js';
+import { apartNote, joinNote, puppetNote, withoutTwins } from './apart.js';
 
 // The characters made of pieces arrive with their own folder. Without it a
 // character is drawn from scratch, like an object.
@@ -83,7 +84,7 @@ function keepPlace(part, i, host, group) {
   (part.placed ??= [])[i] = { host, matrix: host.matrixWorld.clone().invert().multiply(group.matrixWorld) };
 }
 // The body adapts to the points: it is built already sitting, with its hands and its feet there.
-async function joined(part, i, at, plan, size, add, host, ways = []) {
+async function joined(part, i, at, plan, size, add, host, ways = [], { puppet, rigid } = {}) {
   if (at.held) {
     const group = await add({ ...plan, monta: undefined });
     resize(group, size);
@@ -93,7 +94,7 @@ async function joined(part, i, at, plan, size, add, host, ways = []) {
   }
   // Who lies keeps lying, and goes down on that point.
   if ((at.belly || at.back) && (part.pose === 'lying' || /tumbado/.test(plan.cuerpo?.postura ?? ''))) {
-    const group = await add({ ...plan, monta: undefined, cuerpo: { ...plan.cuerpo, postura: 'tumbado' } }), own = bounds(group).getSize(new Vector3()), room = bounds(host).getSize(new Vector3());
+    const group = await add(puppet ? plan : { ...plan, monta: undefined, cuerpo: { ...plan.cuerpo, postura: 'tumbado' } }), own = bounds(group).getSize(new Vector3()), room = bounds(host).getSize(new Vector3());
     resize(group, size);
     if (own.z > own.x * 1.2 && room.x > room.z) group.rotation.y += Math.PI / 2.6;
     group.updateMatrixWorld(true);
@@ -105,6 +106,14 @@ async function joined(part, i, at, plan, size, add, host, ways = []) {
   const tall = Math.max(0.2, Math.min(6, own > 0 && (!size || own > 0.5 * size && own < 1.6 * size) ? own : size ?? 1.6)), [way] = ways, { touch, matrix, ahead, hangs } = touching(host, at, tall, way, part.pose === 'hanging');
   // Whoever says nothing else looks the way of the driver.
   ways.push(ahead);
+  // A puppet that cannot bend goes there as it is.
+  if (rigid) {
+    const group = await add(plan);
+    resize(group, size);
+    stiff(group, { touch, matrix, ahead, hangs }, at);
+    keepPlace(part, i, host, group);
+    return group;
+  }
   const group = await add({ ...plan, altura: tall, monta: undefined, toca: touch });
   matrix.decompose(group.position, group.quaternion, group.scale);
   group.position.y += group.userData.lift ?? 0;
@@ -169,12 +178,12 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     roomFor(part.host.groups[0], seats.map(one => ({ ...one, hands: one.hands ?? one['right hand'] })));
   }
   const built = [], tools = part.kind === 'character' && await characterTools();
-  let make, drawnFrom, size = together ? part.size : undefined;
+  let make, size = together ? part.size : undefined;
   if (tools) {
     // The same sentence gives another individual each time.
     say('imagine');
     const take = await freshTake({ askModel: async (question, options) => { const answer = await askModel(question, options); count(answer.usage); return answer; } }, part.brief, { signal, about: part.is ? `${part.name} (${part.is}${part.age ? ', ' + part.age : ''})` : parts.length > 1 ? part.name : undefined });
-    const look = await tools.openStyle(tools.styleOf(style)), free = !look.puppet && (part.carries || part.holds), question = look.prompt(withTake(part.brief, take, { parts: !look.puppet }) + (free ? `\n\nIt carries "${free}"${part.holds ? ' in its arms' : ' together with others'}. That is made apart: do not model it and leave the hands empty.` : '') + (look.puppet ? '' : joinNote(part, parts)) + (cast ? '\n\nIts place is made apart, with the furniture and the ground: no "monta", "suelo" nor "delante" for a table, a counter, a sofa, a chair, a stage or a rock that belongs to the place. "monta" is only for what it drives or rides.' : ''));
+    const look = await tools.openStyle(tools.styleOf(style)), free = !look.puppet && (part.carries || part.holds), question = look.prompt(withTake(part.brief, take, { parts: !look.puppet }) + (free ? `\n\nIt carries "${free}"${part.holds ? ' in its arms' : ' together with others'}. That is made apart: do not model it and leave the hands empty.` : '') + (look.puppet ? puppetNote : joinNote)(part, parts) + (cast ? '\n\nIts place is made apart, with the furniture and the ground: no "monta", "suelo" nor "delante" for a table, a counter, a sofa, a chair, a stage or a rock that belongs to the place. "monta" is only for what it drives or rides.' : ''));
     const read = async why => {
       const card = look.read((await ask(question, why)).value);
       if (!look.puppet && !hasBody(card.plan)) throw Object.assign(Error('La ficha del personaje ha llegado casi vacía.'), { code: 'bare' });
@@ -201,14 +210,13 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
     // A character that brings its own height keeps it, unless it was asked much bigger. In a place, the things around were measured for the size of the request.
     if (Number(plan.altura) > 0 && !(size > plan.altura * (cast ? 1.3 : 2))) size = undefined;
     make = i => {
-      const spot = spots[(part.first ?? 0) + i], there = !look.puppet && !part.host?.groups && pointsIn(spot), at = there || part.host?.groups && !look.puppet && pointsFor(part, i), host = there ? spot.thing : at && (part.host.groups[joinsOf(part, i)[0].hostCopy] ?? part.host.groups[0]), ways = at && ((there ? spot : part.host).ways ??= []);
+      const spot = spots[(part.first ?? 0) + i], there = !part.host?.groups && pointsIn(spot), at = there || part.host?.groups && part.how === 'joined' && pointsFor(part, i), host = there ? spot.thing : at && (part.host.groups[joinsOf(part, i)[0].hostCopy] ?? part.host.groups[0]), ways = at && ((there ? spot : part.host).ways ??= []);
       if (!at) return tools.addCharacter(plan, { style, position: [0, 0, 0], onProgress: text => say('build', text) });
-      return joined(part, i, at, plan, part.size, touch => tools.addCharacter(touch, { style, position: [0, 0, 0], onProgress: text => say('build', text) }), host, ways);
+      return joined(part, i, at, plan, part.size, touch => tools.addCharacter(touch, { style, position: [0, 0, 0], onProgress: text => say('build', text) }), host, ways, look.puppet ? { puppet: true, rigid: !look.perches(plan) } : {});
     };
   } else {
     const plan = await design(part.kind === 'character' ? 'actor' : 'object', withVersion(part.brief, await version()) + apartNote(part, parts), look, ask, undefined, plan => pointTrouble(plan, part, parts));
-    part.points = plan.points;
-    drawnFrom = plan.free?.extents?.length ? 100 * Math.min(...plan.free.extents.map(({ center, size }) => center[1] - size[1] / 2)) : undefined;
+    part.points = fromBase(plan.points, plan.design);
     let first;
     make = async () => {
       if (oven && !built.length) say('finish');
@@ -240,11 +248,6 @@ export async function buildPart(part, { style, look, signal, say, count, togethe
       const view = frameBounds(eye, box, 1.2);
       if (view) editCamera(view);
     } else if (together) resize(group, size);
-    // A trapeze drawn from its bar up goes down to the floor when it is made, and its points with it.
-    if (part.kind === 'object' && part.points && !i && drawnFrom !== undefined) {
-      const moved = 100 * (bounds(group).min.y - group.position.y) / group.scale.y - drawnFrom;
-      if (Math.abs(moved) > 6) part.points = Object.fromEntries(Object.entries(part.points).map(([name, at]) => [name, Array.isArray(at) ? [at[0], at[1] + moved, at[2]] : at]));
-    }
     if (part.covers) {
       shelter(group, pointOf(group, parts.find(other => other.host === part && other.joins)?.joins[0].point, part.points), part.covers.flatMap(one => Array(one.count).fill(one.size ?? 1.6)));
       part.lifted = group.position.y;

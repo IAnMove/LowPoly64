@@ -8,7 +8,7 @@ import { puppetBrief } from '../puppets/guide.js';
 import { createPuppet } from '../puppets/puppet.js';
 import { sheetGuide } from '../puppets/tailor/guide.js';
 import { isSheet, readSheet } from '../puppets/tailor/read.js';
-import { sewPuppet } from '../puppets/tailor/figure.js';
+import { canPerch, perch, sewPuppet } from '../puppets/tailor/figure.js';
 
 const alias = (target, names) => {
   for (const [name, [object, key]] of Object.entries(names)) Object.defineProperty(target, name, { enumerable: true, get: () => object[key], set: value => { object[key] = value; } });
@@ -48,8 +48,13 @@ export function foam() {
       if (!plan?.head && !plan?.heads && !plan?.cast) throw new Error('La respuesta no trae ninguna ficha de marioneta.');
       return { plan, notices: [] };
     },
+    // Its body goes to the points of a thing that is made apart.
+    perches: plan => isSheet(plan) && canPerch(readSheet(words(plan))),
     create(plan) {
-      if (isSheet(plan)) return asCreature(sewPuppet(readSheet(words(plan))));
+      if (isSheet(plan)) {
+        const sheet = readSheet(words(plan));
+        return asCreature(plan.toca && canPerch(sheet) ? perch(sheet, plan.toca) : sewPuppet(sheet));
+      }
       const made = CAST.find(f => f.id === plan.cast), f = made ? { ...made, what: made.what[n], say: made.say[n] } : puppetFromCard(words(plan));
       return asCreature(createPuppet({ ...f, place: [0, 0, 0] }));
     },

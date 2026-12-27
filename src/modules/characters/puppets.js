@@ -105,6 +105,7 @@ export function openPuppets(style) {
     const look = LOOKS[style];
     const loading = look.load().then(tools => ({
       ...tools, id: style, name: look.name, puppet: true, height: 1, read: readTogether(tools.read),
+      perches: plan => everybody(plan).length === 1 && Boolean(tools.perches?.(plan)),
       create(plan) {
         const sheets = everybody(plan), made = sheets.map(sheet => present(turned(tools.create(sheet), sheet.sentado === true ? 0.55 : 0), look));
         return made.length > 1 ? together(made, sheets.map(sheet => sheet.scale ?? 1)) : made[0];

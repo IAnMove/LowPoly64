@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Box3, BoxGeometry, Group, Mesh, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Matrix4, Mesh, Vector3 } from 'three';
 import { apartNote, withoutTwins } from '../src/modules/ask/apart.js';
 import { sculpt } from '../src/modules/ask/clay.js';
 import { design, readPlan } from '../src/modules/ask/design.js';
@@ -359,4 +359,45 @@ test('two children on a seesaw sit on the one that was made, one at each end', (
   assert.deepEqual([canoe.name, friend.host, friend.ends, friend.carries], ['Canoa', canoe, 'forward', undefined]);
   assert.deepEqual(withoutTwins({ brazos: { lleva: { que: 'bandeja con copas' } }, extras: [{ que: 'bandeja ovalada', en: 'delante' }] }).extras, []);
   assert.equal(withoutTwins({ monta: { que: 'balancín', formas: [] } }, { brief: child.brief, seat: 'Balancín' }).monta, undefined);
+});
+
+test('two assemblies in one request make room for each other whole', async () => {
+  const { assemble, followHost } = await import('../src/modules/ask/touch.js');
+  const block = (size, x) => { const group = new Group(), mesh = new Mesh(new BoxGeometry(...size)); mesh.position.y = size[1] / 2; group.add(mesh); group.position.x = x; group.updateMatrixWorld(true); return group; };
+  // Two thin poles, each with somebody wide on top.
+  const poles = [-0.3, 0.3].map(x => ({ name: 'Poste', groups: [block([0.2, 2, 0.2], x)] }));
+  const guests = poles.map(host => { const group = block([2, 1, 1], 0), matrix = new Group().translateY(2); matrix.updateMatrix(); return { host, groups: [group], placed: [{ host: host.groups[0], matrix: matrix.matrix }] }; });
+  // A cat on the head of the first one, listed before its host.
+  const cat = { host: guests[0], groups: [block([0.3, 0.3, 0.3], 9)], placed: [{ host: guests[0].groups[0], matrix: new Group().translateY(1).matrix }] };
+  cat.placed[0].matrix.makeTranslation(0, 1, 0);
+  assert.equal(assemble([cat, ...guests], poles.flatMap(({ groups }) => groups)).size, 2);
+  const box = group => new Box3().setFromObject(group), [left, right] = guests.map(({ groups }) => groups[0]);
+  poles.forEach(({ groups: [pole] }, i) => assert.ok(Math.abs(pole.position.x - guests[i].groups[0].position.x) < 1e-6));
+  assert.ok(Math.abs(cat.groups[0].position.x - left.position.x) < 1e-6 && Math.abs(cat.groups[0].position.y - 3) < 1e-6);
+  assert.ok(box(left).max.x < box(right).min.x);
+  const before = right.position.x;
+  followHost(guests[1]);
+  assert.ok(Math.abs(right.position.x - before) < 1e-6);
+});
+
+test('the points of a drawing made off the centre of its grid are on the thing that is built', async () => {
+  const { fromBase } = await import('../src/modules/ask/origin.js');
+  const plan = readPlan('object', { name: 'Banco', palette: { a: '#336E79' }, draw: ['seat a box 100,60,40 60,40,20'], points: { seat: [100, 80, 40] } }, {}, []);
+  const bench = buildObject(plan.design), { min, max } = new Box3().setFromObject(bench), at = pointOf(bench, 'seat', fromBase(plan.points, plan.design));
+  assert.ok(Math.abs(at.x - (min.x + max.x) / 2) < 0.01 && Math.abs(at.y - max.y) < 0.01 && Math.abs(at.z - (min.z + max.z) / 2) < 0.01);
+  assert.equal(fromBase(undefined, plan.design), undefined);
+});
+
+test('a puppet goes where it is told: a foam one bends, the others go whole', async () => {
+  const { stiff } = await import('../src/modules/ask/touch.js');
+  const { canPerch } = await import('../src/modules/puppets/tailor/figure.js');
+  const { puppetNote } = await import('../src/modules/ask/apart.js');
+  assert.deepEqual([{ body: {} }, { body: { stance: 'four' } }, {}, { body: {}, mount: {} }].map(canPerch), [true, false, false, false]);
+  const puppet = new Group(), mesh = new Mesh(new BoxGeometry(0.5, 1, 0.5));
+  puppet.add(mesh);
+  stiff(puppet, { touch: { y: 0.6 }, matrix: new Matrix4().makeTranslation(1, 0.2, 0), ahead: new Vector3(0, 0, 1) }, {});
+  const { min } = new Box3().setFromObject(puppet);
+  assert.ok(Math.abs(min.y - 0.8) < 1e-6 && Math.abs(puppet.position.x - 1) < 1e-6);
+  const [seesaw, boy] = readParts({ parts: [{ kind: 'character', name: 'Niño', brief: 'Un niño', size: 1.2 }, { kind: 'object', name: 'Balancín', brief: 'Un balancín', size: 2.5 }], joins: ['Niño.seat on Balancín.left seat'] }, 'x');
+  assert.match(puppetNote(boy, [seesaw, boy]), /Draw nothing of Balancín/);
 });

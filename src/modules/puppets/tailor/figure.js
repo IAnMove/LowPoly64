@@ -190,6 +190,28 @@ function resting(f, q) {
   m.root.position.y = 0;
   return m;
 }
+/** Whether the body can go to the points of a thing that is made apart: two legs or none, and no mount of its own. */
+export const canPerch = f => Boolean(f.body) && !f.mount && f.body.stance !== 'four';
+/**
+ * On a thing that is not sewn with it. `touch` says where the body meets it, in the units of the puppet, from the
+ * place where it stands and looking ahead: `y` is the height of the seat, `manos` and `pies` have the side as key.
+ */
+export function perch(f, touch) {
+  const at = L => L && V(...L), seated = touch.sienta === true, wide = torso(f.body, !!f.legs), leg = f.legs ? 0.64 * f.legs.length : 0, y = touch.y ?? 0;
+  const home = V(0, seated ? y - wide.bottom - 0.04 : y + leg - wide.bottom, 0), inside = p => p && p.clone().sub(home);
+  const soles = [-1, 1].map(s => at(touch.pies?.[s])), grips = [-1, 1].map(s => at(touch.manos?.[s]));
+  // Without points for the feet they hang forward from the seat, outside of what it is astride.
+  if (seated) soles.forEach((p, i) => { soles[i] = p ?? V((i ? 1 : -1) * clamp((touch.ancho ?? 0) + 0.08, 0.2, 0.6), Math.max(0, y - leg * 0.75), 0.42); });
+  // What it brought to sit on would be there twice.
+  const own = q => q.touch && Object.keys(q.touch).some(key => key === 'seat' || /foot/.test(key)), kept = f.pieces.filter(q => !own(q));
+  const busy = i => f.arms?.holds[i], feet = soles.some(Boolean), m = sew1({ ...f, flies: false, pieces: kept, clothes: seated || feet ? f.clothes.map(gathered) : f.clothes, legs: f.legs && { ...f.legs, count: Math.min(2, f.legs.count), ...(feet && { at: soles.map(inside) }) }, reach: grips.map((p, i) => busy(i) ? undefined : inside(p)) }), up = new THREE.Group();
+  while (m.root.children.length) up.add(m.root.children[0]);
+  up.position.copy(home);
+  m.root.add(up);
+  m.step(0.05, 0);
+  m.root.position.y = 0;
+  return m;
+}
 // A bicycle or a motorbike goes between the legs, with its rider on the saddle.
 const NOT_IT = String.raw`(?!\s+(?:helmet|bell|basket|wheels?|horn|lights?|lamp|seat|chain|pump|gloves?|keys?|jacket)\b)`;
 // In English the colour goes before the name: "red bicycle with a basket".

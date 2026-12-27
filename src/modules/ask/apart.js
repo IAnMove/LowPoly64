@@ -18,6 +18,8 @@ export function apartNote(part, parts) {
 
 /** What a character must know of the thing that it touches and another request draws. */
 export const joinNote = (part, parts = []) => hostNote(part, parts) + roofNote(part, parts) + (part.how !== 'joined' ? '' : `\n\n${part.host.name} is made apart, and the program puts the body on it with its hands and feet in their places: no "monta", no "delante", and nothing of ${part.host.name} in "extras" or "lleva". The size of this body is ${part.size ?? 1.7} m.`);
+/** The same for a puppet, whose sheet has other words. */
+export const puppetNote = (part, parts = []) => hostNote(part, parts) + roofNote(part, parts) + (part.how !== 'joined' ? '' : `\n\n${part.host.name} is made apart, and the program puts the puppet on it. Draw nothing of ${part.host.name} in any piece, and nothing to sit or stand on: only the puppet, whole, with its legs if it has them and its hands empty.`);
 const roofNote = (part, parts) => { const roof = parts.find(other => other.covers?.includes(part)); return roof ? `\n\n${roof.name} is made apart and covers it: draw no ${roof.name}, not even small, in "extras", "lleva" or anywhere.` : ''; };
 const hostNote = (part, parts) => { const guests = parts.filter(other => other.host === part && other.how === 'joined'); return guests.length ? `\n\nMade apart, and put on it by the program: ${guests.map(({ name }) => name).join(', ')}. Do not model that, not even small, whatever the request says: leave its place free.` : ''; };
 
