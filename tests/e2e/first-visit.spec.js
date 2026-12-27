@@ -40,7 +40,10 @@ async function visit(page, language) {
   page.on('pageerror', e => errors.push(e.message));
   await page.route(target => target.origin !== origin, route => {
     // The versions of a character, imagined first, did not exist on the day of the recording.
-    if (route.request().postData()?.includes('{\\"takes\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
+    if (route.request().postData()?.includes('You are the art director of a workshop of characters')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
+    if (route.request().postData()?.includes('{\\"versions\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"versions":[]}' } }] } });
+    // The recorded replies were not thought over, and the app asks such a one to try once more: here the first is what there is.
+    if (route.request().postData()?.includes('Think it over with care')) return route.abort();
     const request = route.request(), next = request.method() === 'POST' && request.url() === SERVER && queue.shift();
     if (!next) return route.abort();
     sent.push(request);

@@ -6,6 +6,7 @@ All notable changes to Retrovisor 3D are documented here.
 
 ### Added
 
+- Ask for anything: the model names the points of each thing and writes what joins what, in any language, and the editor builds the bodies on those points. Objects and places come out different each time.
 - **Sculpted finish** for asked objects and scenes, now the default under **Graphics**: the solids that the model draws melt into smooth bodies with baked colour, relief, shine and soft shadow, on sculpted floors, walls, caves and sea. Lamps give light, edges are smooth and things cast real shadows. Glass with something inside is see-through. **By pieces** keeps the former finish. Nothing comes from a template.
 - **Quality**: **Careful** lets the model think before it answers, and **Quick** gives less detail in seconds.
 - **Things in their place**: on, under, over or inside another, harnessed to a cart, running after something, or behind the drums, the counter or the oven that they use. The first view takes in who acts and what they are on.
@@ -15,6 +16,8 @@ All notable changes to Retrovisor 3D are documented here.
 - **Cute and dark puppets follow the request better**: cute ones wear dresses, capes, hair and masks that wrap round the body, and families and several heads stand side by side. Dark ones have human faces, hair and hoods.
 - **Puppets with clearer faces**: women and girls have lashes, fine brows and sewn lips that follow the speech, glasses let the eyes be seen, and what is held stays beside the face. Candles held in the hand burn.
 - Puppets: families, couples and trios with a whole body for each one; an answer that comes empty is asked for again; elephants have a trunk and long snouts are seen; the tail of a peacock opens behind the head.
+- Puppets: hoods and petals go round the face, vehicles are as big as their riders, and "una bruja" is never "un brujo".
+- Puppets: a building language shared with the model. It says where a body touches a thing (seat, hands, feet), what floats, what goes along the skin and who stands beside, and the puppet sits, rides, plays or holds it there. The model, and not lists of words, says how many are asked for, their sex and age and what they ride, in any language. New: tall wigs, braided beards, big feet, one thing in each of many arms.
 - **Characters use things**: they ride a broom, a motorbike or a horse, sit on a chair or on the floor, hold with one or two hands, and sweep, play, read or strike. That action is one more clip, `Use`. Two characters can carry one thing between them. Big things such as drums, a piano, a cauldron or an anvil stand in front, within reach.
 - **Fine detail in asked objects**: grids of keys, buttons or windows in one stroke, and small parts that the model buried in the body come out to its surface. Roofs that open upwards, copies left in the air and masses that float over a gap go to their place.
 - Rings of free parts (wheels, handles, rims) have the size that the plan gives.

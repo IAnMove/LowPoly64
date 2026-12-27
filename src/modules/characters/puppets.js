@@ -1,7 +1,7 @@
 // Puppets with a look of their own: foam, crypt, court of dusk and cute. Each
 // look has its cast, its instructions for a model and a way to be born. They
 // are puppets, not figures joined from parts, so they have no counters.
-import { Box3, Vector3 } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import { everybody, readTogether, together } from './company.js';
 
 // `hilo`: the thread of the embroidery in the court of dusk.
@@ -53,14 +53,22 @@ export const isPuppet = style => Object.hasOwn(LOOKS, style);
 // What it takes up. Hair, rags and sleeves are left out: their place is only known by the graphics card.
 // Fleece is many copies of one skin, and the skin is enough.
 function reach(root) {
-  const all = new Box3(), one = new Box3();
+  const all = new Box3(), one = new Box3(), tight = new Box3(), point = new Vector3();
   root.updateMatrixWorld(true);
   root.traverse(o => {
     if (!o.isMesh || !o.visible || (o.geometry.isInstancedBufferGeometry && !o.userData.u?.uNap) || 'BRAZO' in (o.material.defines ?? {}) || o.material.colorWrite === false) return;
     if (o.geometry.attributes.position.count < 200) return;
     o.geometry.computeBoundingBox();
-    all.union(one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+    one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    // The box of a box that is turned is too big: some of the points themselves say it better.
+    const at = o.geometry.attributes.position, step = Math.ceil(at.count / 1500);
+    tight.makeEmpty();
+    for (let i = 0; i < at.count; i += step) tight.expandByPoint(point.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld));
+    all.union(one.intersect(tight.expandByScalar(0.04)));
   });
+  // The end of an arm is known even if the arm is not.
+  const end = new Vector3();
+  root.traverse(o => { if (!o.userData.armEnd || all.isEmpty()) return; o.getWorldPosition(end); const m = (o.userData.armEnd === true ? 0.2 : o.userData.armEnd) + Math.max(0, end.z) * 0.3; /* What is nearer looks bigger. */ all.min.x = Math.min(all.min.x, end.x - m); all.max.x = Math.max(all.max.x, end.x + m); });
   return all;
 }
 
@@ -82,6 +90,15 @@ function present(creature, { light, stands }) {
   return creature;
 }
 
+function turned(creature, angle) {
+  if (!angle) return creature;
+  const pivot = new Group();
+  pivot.add(...creature.raiz.children);
+  pivot.rotation.y = angle;
+  creature.raiz.add(pivot);
+  return creature;
+}
+
 const open = new Map();
 export function openPuppets(style) {
   if (!open.has(style)) {
@@ -89,7 +106,7 @@ export function openPuppets(style) {
     const loading = look.load().then(tools => ({
       ...tools, id: style, name: look.name, puppet: true, height: 1, read: readTogether(tools.read),
       create(plan) {
-        const sheets = everybody(plan), made = sheets.map(sheet => present(tools.create(sheet), look));
+        const sheets = everybody(plan), made = sheets.map(sheet => present(turned(tools.create(sheet), sheet.sentado === true ? 0.55 : 0), look));
         return made.length > 1 ? together(made, sheets.map(sheet => sheet.scale ?? 1)) : made[0];
       },
     }));

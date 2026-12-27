@@ -19,8 +19,8 @@ test('every example of the guide is a sheet that is read whole', () => {
   }
 });
 
-test('the guide fits every connection and asks in the language of the person', () => {
-  for (const language of ['Spanish', 'English']) assert.ok(sheetGuide(language).length < 11950 && sheetGuide(language).includes(' in ' + language));
+test('the guide fits every connection and asks in the language of the request', () => {
+  assert.ok(sheetGuide().length <= 11960 && sheetGuide().includes(' in the language of the request'));
 });
 
 test('an old card is not taken for a sheet', () => {

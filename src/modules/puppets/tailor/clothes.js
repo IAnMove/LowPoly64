@@ -1,7 +1,7 @@
 // Clothes. They have no patterns of their own size: each one covers the body that
 // it finds, whatever its shape, so the same coat fits a stick and a barrel.
 import { capsule, ellipsoid, box, ring } from '../mesh.js';
-import { clamp, ICONS, lerp, mix, print, sheet, smax } from './shapes.js';
+import { clamp, ICONS, lerp, mix, print, sheet, smax, smin } from './shapes.js';
 
 const SLEEVED = { shirt: 'long', jumper: 'long', suit: 'long', jacket: 'long', coat: 'long', robe: 'long', tshirt: 'short', dress: 'short' };
 export const sleevesOf = c => c.sleeves ?? SLEEVED[c.kind] ?? 'none';
@@ -18,7 +18,8 @@ export function garment(c, B, { flies, under = 0, bare = false, whole = false, h
     // However wide it is asked, it falls like cloth instead of lying like a plate.
     const R = Math.min(wide, Math.max(B.rx(y0) * 1.3, (y0 - y1) * 1.35 + 0.15));
     const r0 = B.rx(y0) + th * 0.7, k = clamp(B.front(y0) / Math.max(0.1, B.rx(y0)), 0.62, 1), zk = t => lerp(k, 0.85, t);
-    return { d: (x, y, z) => { const t = clamp((y0 - y) / (y0 - y1), 0, 1), q = z / zk(t), a = Math.atan2(x, q); return smax((Math.hypot(x, q) - lerp(r0, R, t ** bend) * (1 + fold * t * Math.cos(a * n))) * 0.62, Math.max(y - y0, y1 - y), 0.03); }, c: col };
+    // A big belly pushes the cloth out: it never comes through it.
+    return { d: (x, y, z) => { const t = clamp((y0 - y) / (y0 - y1), 0, 1), q = z / zk(t), a = Math.atan2(x, q); return smax(smin((Math.hypot(x, q) - lerp(r0, R, t ** bend) * (1 + fold * t * Math.cos(a * n))) * 0.62, B.d(x, y, z) - th * 0.8, 0.06), Math.max(y - y0, y1 - y), 0.03); }, c: col };
   };
   const opening = (top, low, hem = low) => (x, y, z) => { const t = (B.top - y) / H, w = t < 0.5 ? lerp(top, low, clamp(t / 0.42, 0, 1)) : lerp(low, hem, clamp((t - 0.5) / 0.7, 0, 1)); return z < 0 ? -0.2 : w - Math.abs(x); };
   const lapels = (top, low) => {

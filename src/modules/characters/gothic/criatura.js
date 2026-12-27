@@ -65,7 +65,7 @@ export function crear(f, { hilo } = {}) {
     // Primero se buscan los ojos en la forma lisa; luego se les abre la cuenca.
     const liso = fundirSolo(c.formas, mats), ray0 = rayoEn(liso), centro = c.centro || [0, .6, 0], ojos = [], huecos = [];
     for (const o of c.ojos || []) for (const l of lados(o)) { const d = V(...refl(o.dir, l)).normalize(), p = ray0(V(...centro).addScaledVector(d, 2.6).toArray(), d.clone().negate().toArray()); if (!p) continue; const r = o.r ?? .14; p.addScaledVector(d, -r * (o.hunde ?? .45)); ojos.push({ o, l, d, p, r }); const R = r * (o.cuenca ?? 1.16); huecos.push({ d: elipse(p.x, p.y, p.z, R, R, R), k: r * .7 }); if (o.cuenca > 1.4) { const q = p.clone().addScaledVector(d, r * .8); huecos.push({ d: elipse(q.x, q.y, q.z, R * .85, R * .85, R * .85), k: r * .7 }); } }
-    const m = fundir(c.formas, mats, { boca: B, celda: c.celda, huecos, ojeras: c.ojeras && { alto: .011, n: 2.4, hasta: 3, ...c.ojeras }, sinPelo: ojos.map(o => [o.p.x, o.p.y, o.p.z, o.r]) });
+    const m = fundir(c.formas, mats, { boca: B, celda: c.celda, huecos, ojeras: c.ojeras && { alto: .011, n: 2.4, hasta: 3, ...c.ojeras }, sinPelo: [...ojos.map(o => [o.p.x, o.p.y, o.p.z, o.r]), ...(c.despeja ? ojos.flatMap(o => [.2, .42, .64].map(a => [o.p.x * .7, o.p.y + a, o.p.z + .06, .24])) : [])] });
     cab.add(piel(m, u, { BOCA: '' }, { ...c, hilo: hebra(c.hilo), foco: c.foco, infla: c.papo && { u: { value: 0 }, ...c.papo } }), ...pelo(m, u, { BOCA: '' }, c.pelo));
     const uPapo = cab.children[0].userData.u.uInfla, pegadas = [], pega = (o, p, lado) => { const g = new THREE.Group(); g.add(o); cab.add(g); pegadas.push({ g, p: V(p.x, p.y, p.z), lado }); return g; };
     const rayo = rayoEn(m.solido);

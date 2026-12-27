@@ -53,14 +53,15 @@ export function bounds(...groups) {
 }
 
 // The newcomers of a place are its protagonists: closer, with what surrounds them.
-export function approach(groups, { flying, room, hosts = [] } = {}) {
+export function approach(groups, { flying, room, hosts = [], landmark } = {}) {
   const focus = groups.map(group => bounds(group)).filter(box => !box.isEmpty());
   if (!focus.length) return;
   const { aspect } = state.camera, people = groups.filter(group => group.userData.character).length;
   const largest = Math.max(2, ...focus[0].getSize(new Vector3()).toArray());
   // Who flies needs the depth of the place around; one alone, some air; a big thing already fills the picture.
   const fov = flying ? 52 : state.camera.fov, margin = flying ? 0.8 : groups.length === state.userObjects.children.length ? 0.1 : people === 1 && groups.length === 1 ? Math.max(0.3, 0.75 - 0.08 * largest) : people === groups.length ? 0.6 : 0.4;
-  const view = bestShot({ focus, own: groups, groups: [...state.userObjects.children], margin, below: flying ? 0.7 : 0, fov, aspect, room, hosts, faces: people > 0, flank: groups.length === 1 && people === 1 && Math.abs(groups[0].rotation.y) < 0.3 && lengthwise(groups[0]) });
+  // From the front, the chair of who sits is hidden behind the body.
+  const view = bestShot({ focus, own: groups, groups: [...state.userObjects.children], margin, below: flying ? 0.7 : 0, fov, aspect, room, hosts, landmark, faces: people > 0, profile: people > 0 && groups.every(group => group.userData.character && new Vector3(0, 0, 1).applyQuaternion(group.quaternion).z < -0.3), flank: groups.length === 1 && people === 1 && Math.abs(groups[0].rotation.y) < 0.3 && (lengthwise(groups[0]) || Boolean(groups[0].userData.character?.plan?.monta)) });
   if (!view) return;
   editCamera({ position: view.position, target: view.target, fov: view.fov });
   // The haze was measured for the first camera: what is big is seen from farther.
@@ -85,13 +86,50 @@ export function present(group) {
 }
 
 // Several things without a place stand in a row, and two that meet look at each other.
-export function lineUp(groups) {
+export function lineUp(groups, { close = false, round = false } = {}) {
+  // Who plays cards or sits by a fire makes a circle, open towards who looks.
+  const party = groups.filter(group => group.userData.character);
+  if (round && party.length > 2) {
+    const middle = groups.filter(group => !party.includes(group)), wide = Math.max(...party.map(group => bounds(group).getSize(new Vector3()).x)), core = middle.length ? Math.max(...middle.map(group => { const { x, z } = bounds(group).getSize(new Vector3()); return Math.max(x, z) / 2; })) : 0;
+    const arc = 3.9, reach = Math.max(core + wide * 0.45, wide * 1.12 * (party.length - 1) / arc);
+    const put = (group, x, z) => { const box = bounds(group), centre = box.getCenter(new Vector3()); group.position.add(new Vector3(x - centre.x, -box.min.y, z - centre.z)); group.updateMatrixWorld(true); };
+    middle.forEach(group => put(group, 0, 0));
+    party.forEach((group, i) => { const angle = Math.PI + (i / (party.length - 1) - 0.5) * arc; group.rotation.y = angle + Math.PI; put(group, Math.sin(angle) * reach, Math.cos(angle) * reach); });
+    return;
+  }
   // Turned before they are measured: a dragon that looks at its knight must not lie on top of him.
-  if (groups.length === 2 && groups.every(one => one.userData.character)) groups.forEach((group, i) => { group.rotation.y += (i ? -1 : 1) * (lengthwise(group) ? 1.15 : 0.6); });
+  if (groups.length === 2 && groups.every(one => one.userData.character)) groups.forEach((group, i) => { group.rotation.y += (i ? -1 : 1) * (close || lengthwise(group) ? 1.15 : 0.6); });
   // A pot goes between the two who cook in it, not behind one of them.
   const things = groups.filter(group => !group.userData.character);
   if (groups.length === 3 && things.length === 1) groups = [...groups.filter(group => group !== things[0])].toSpliced(1, 0, things[0]);
-  const boxes = groups.map(group => bounds(group)), widths = boxes.map(box => box.max.x - box.min.x), gap = Math.min(1.5, Math.min(...widths) * 0.25);
+  // A dog and its five sheep: the flock in two rows behind, and the one who is alone in front of it.
+  const kind = group => group.userData.character?.plan?.nombre, flock = groups.filter(group => kind(group) && groups.filter(other => kind(other) === kind(group)).length > 3);
+  if (flock.length && groups.length > flock.length && groups.length - flock.length < 3) {
+    const row = Math.ceil(flock.length / 2), leaders = groups.filter(group => !flock.includes(group)), wide = Math.max(...flock.map(group => { const { x, z } = bounds(group).getSize(new Vector3()); return Math.max(x, z); }));
+    const put = (group, x, z) => { const box = bounds(group), middle = box.getCenter(new Vector3()); group.position.add(new Vector3(x - middle.x, -box.min.y, z - middle.z)); group.updateMatrixWorld(true); };
+    flock.forEach((group, i) => { group.rotation.y += (i % 3 - 1) * 0.35; put(group, ((i % row) - (row - 1) / 2 + (i < row ? 0 : 0.5)) * wide * 0.85, i < row ? 0 : -wide * 0.95); });
+    leaders.forEach((group, i) => { group.rotation.y += 0.7; put(group, (i - (leaders.length - 1) / 2) * wide * 1.1 - wide * row * 0.42, wide * 0.85); });
+    return;
+  }
+  // The eggs of a dragon are a clutch at its feet, big enough to be seen, and not a row of dots.
+  const alike = groups.filter(group => !group.userData.character && groups.filter(other => !other.userData.character && other.name === group.name).length > 2), others = groups.filter(group => !alike.includes(group));
+  if (alike.length > 2 && others.length === 1 && others[0].userData.character) {
+    const [keeper] = others;
+    if (!lengthwise(keeper)) keeper.rotation.y += 0.35;
+    const own = bounds(keeper), tall = own.getSize(new Vector3()), large = Math.max(tall.x, tall.y, tall.z), one = Math.max(...bounds(alike[0]).getSize(new Vector3()).toArray()), grow = Math.max(1, 0.16 * large / one);
+    if (one < 0.5 * large) {
+      const step = one * grow * 0.8, x0 = own.min.x - step * 0.4, z0 = own.max.z - step * 0.2;
+      alike.forEach((group, i) => {
+        group.scale.multiplyScalar(grow);
+        group.rotation.y += i * 1.3;
+        const angle = i * 2.4, far = step * Math.sqrt(i) * 0.95, box = bounds(group), middle = box.getCenter(new Vector3());
+        group.position.add(new Vector3(x0 + Math.sin(angle) * far - middle.x, own.min.y - box.min.y, z0 + Math.cos(angle) * far - middle.z));
+        group.updateMatrixWorld(true);
+      });
+      return;
+    }
+  }
+  const boxes = groups.map(group => bounds(group)), widths = boxes.map(box => box.max.x - box.min.x), gap = Math.min(1.5, Math.min(...widths) * (close ? -0.18 : 0.25)); // who dances or hugs does it with the hands on the other
   let x = -(widths.reduce((sum, width) => sum + width, 0) + gap * (groups.length - 1)) / 2;
   groups.forEach((group, i) => {
     const middle = boxes[i].getCenter(new Vector3());
@@ -101,6 +139,21 @@ export function lineUp(groups) {
     group.updateMatrixWorld(true);
     x += widths[i] + gap;
   });
+}
+
+// What was put together takes more room than its first piece: the others step aside.
+export function makeRoom(cluster, others) {
+  const box = bounds(...cluster), middle = (box.min.x + box.max.x) / 2;
+  for (const side of [-1, 1]) {
+    let edge = side < 0 ? box.min.x : box.max.x;
+    const row = others.map(group => ({ group, own: bounds(group) })).filter(({ own }) => ((own.min.x + own.max.x) / 2 < middle ? -1 : 1) === side).sort((a, b) => side * (a.own.min.x - b.own.min.x));
+    for (const { group, own } of row) {
+      const gap = 0.12 * (own.max.x - own.min.x), push = side < 0 ? Math.min(0, edge - gap - own.max.x) : Math.max(0, edge + gap - own.min.x);
+      group.position.x += push;
+      group.updateMatrixWorld(true);
+      edge = side < 0 ? own.min.x + push : own.max.x + push;
+    }
+  }
 }
 
 // Where one is under a thing: between the legs of a table, inside a ray of light, at the foot
@@ -123,12 +176,30 @@ function below(host, box, { x, z, half, tall }) {
   if (ray && !blocked) return { lift: Math.min(tall * 0.35, (box.max.y - box.min.y) * 0.12) };
   if (foot && !blocked) return {};
   if (foot && low.max.z + half[1] < box.max.z) return { z: low.max.z };
+  // A tree has its roots in the ground: nobody lifts it, one stands before the trunk.
+  if (foot && low.min.y < box.min.y + tall * 0.1 && Math.max(low.max.x - low.min.x, low.max.z - low.min.z) < 0.75 * (box.max.x - box.min.x)) return { z: low.max.z - half[1] * 0.4 };
   return { raise: tall * 1.35 };
+}
+
+// A leaf, a rug or a raft drawn like a picture on a wall: who is on it needs it lying down, and wide enough for all.
+const FLAT = /(^|[^a-z])(hojas?|nenufar|alfombra|manta|toalla|estera|balsa|nube|lily|leaf|pad|rug|carpet|mat|blanket|towel|raft|cloud)(?=$|[^a-z])/;
+export function layFlat(host, guests) {
+  const on = guests.filter(({ how }) => how === 'on'), name = String(host.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!on.length || !FLAT.test(name)) return;
+  const before = bounds(host), size = before.getSize(new Vector3());
+  if (size.z < 0.3 * Math.min(size.x, size.y)) host.rotation.x -= Math.PI / 2;
+  host.updateMatrixWorld(true);
+  const now = bounds(host).getSize(new Vector3()), room = on.reduce((sum, { group }) => sum + bounds(group).getSize(new Vector3()).x, 0) * 1.25;
+  if (now.y < 0.5 * now.x && now.x < room) host.scale.multiplyScalar(Math.min(20, room / now.x));
+  host.updateMatrixWorld(true);
+  host.position.y += before.min.y - bounds(host).min.y;
+  host.updateMatrixWorld(true);
 }
 
 /** Puts each guest on, under or over its host, side by side, looking at the viewer. */
 export function gather(host, guests) {
   host.updateMatrixWorld(true);
+  layFlat(host, guests);
   const box = bounds(host), size = box.getSize(new Vector3()), middle = box.getCenter(new Vector3());
   // A cart and its oxen, a car and who runs after it: in line, all looking the same way.
   for (const how of ['pulling', 'pushing', 'chasing']) {
@@ -146,6 +217,50 @@ export function gather(host, guests) {
       group.updateMatrixWorld(true);
     });
   }
+  // A lion through its hoop: half of it is already out at the other side.
+  for (const { group } of guests.filter(guest => guest.how === 'through').slice(0, 1)) {
+    group.rotation.y = 0;
+    group.updateMatrixWorld(true);
+    let own = bounds(group).getSize(new Vector3());
+    if (own.x > own.z * 1.2) { group.rotation.y = Math.PI / 2; group.updateMatrixWorld(true); own = bounds(group).getSize(new Vector3()); }
+    if (size.z > size.x * 1.2) { host.rotation.y += Math.PI / 2; host.updateMatrixWorld(true); }
+    const ring = bounds(host).getSize(new Vector3()), wide = 1.5 * Math.max(own.x, own.y);
+    if (Math.min(ring.x, ring.y) < wide) { host.scale.multiplyScalar(wide / Math.min(ring.x, ring.y)); host.updateMatrixWorld(true); }
+    const frame = bounds(host), mine = bounds(group), centre = frame.getCenter(new Vector3());
+    host.position.y += box.min.y - frame.min.y;
+    group.position.add(centre.sub(mine.getCenter(new Vector3()))).y += box.min.y - frame.min.y + 0.04 * (frame.max.y - frame.min.y);
+    // Seen half from the side, or the hoop is a line and the lion a head.
+    for (const one of [host, group]) {
+      one.position.sub(middle).applyAxisAngle(new Vector3(0, 1, 0), 0.9).add(middle);
+      one.rotation.y += 0.9;
+      one.updateMatrixWorld(true);
+    }
+  }
+  // Up a tree, holding on to its trunk where it is seen, and not lost on top of the leaves.
+  for (const { group } of guests.filter(guest => guest.how === 'up')) {
+    const own = bounds(group), half = own.getSize(new Vector3()).multiplyScalar(0.5), high = box.min.y + size.y * 0.36, ray = new Raycaster(new Vector3(), new Vector3(0, 0, -1));
+    // The trunk is what the ray finds near the middle, in front.
+    let at;
+    for (const y of [0, 0.25, -0.25, 0.5]) for (const x of [0, 0.1, -0.1, 0.2, -0.2]) {
+      ray.ray.origin.set(middle.x + x * size.x, high + half.y * y, box.max.z + 1);
+      const hit = ray.intersectObject(host, true).find(({ object }) => object.visible && !object.userData.isProxy);
+      if (hit && !at) at = hit.point;
+    }
+    at ??= new Vector3(middle.x, high, middle.z);
+    group.position.add(new Vector3(at.x - (own.min.x + own.max.x) / 2, high - half.y - own.min.y, at.z - half.z * 0.35 - own.min.z));
+    group.updateMatrixWorld(true);
+  }
+  // A fish in its bowl swims in the middle, and fits.
+  const afloat = guests.filter(guest => guest.within && guest.flies);
+  afloat.forEach(({ group }, i) => {
+    const own = bounds(group).getSize(new Vector3());
+    if (own.z > own.x * 1.2 && size.x >= size.z) { group.rotation.y += Math.PI / 2.4; group.updateMatrixWorld(true); bounds(group).getSize(own); }
+    group.scale.multiplyScalar(Math.min(0.6 * size.x / afloat.length / own.x, 0.5 * size.y / own.y, 0.6 * size.z / own.z));
+    group.updateMatrixWorld(true);
+    group.position.add(middle.clone().add(new Vector3((i - (afloat.length - 1) / 2) * size.x * 0.6 / afloat.length, 0, 0)).sub(bounds(group).getCenter(new Vector3())));
+    group.updateMatrixWorld(true);
+  });
+  guests = guests.filter(guest => !afloat.includes(guest));
   for (const how of ['on', 'under', 'over']) {
     const list = guests.filter(guest => guest.how === how).map(({ group }) => group);
     if (!list.length) continue;
@@ -190,9 +305,15 @@ export function gather(host, guests) {
       let z = middle.z + ((rows - 1) / 2 - row) * deep * 1.05, y = how === 'over' ? box.max.y + tall * 0.25 : shelter ? box.min.y + (shelter.lift ?? 0) : undefined;
       if (shelter?.z !== undefined) z = shelter.z + half.z * 1.05;
       if (how === 'on' && guests.find(guest => guest.group === group).within) {
+        // A cow is not lost in the basket of its balloon.
+        const small = 0.36 * size.x / Math.max(half.x, half.z) / 2;
+        if (list.length === 1 && size.y > half.y * 6 && small > 1) { group.scale.multiplyScalar(small); group.updateMatrixWorld(true); own.copy(bounds(group)); own.getSize(half).multiplyScalar(0.5); }
         // In a bath or a basket, not on its rim: the feet go under the water or among what fills it.
-        const hit = new Raycaster(new Vector3(x, box.max.y + 1, z), new Vector3(0, -1, 0)).intersectObject(host, true).find(({ object }) => object.visible && !object.userData.isProxy);
-        y = Math.max(box.min.y + size.y * 0.1, (hit?.point.y ?? box.max.y) - Math.min(size.y * 0.22, half.y * 0.5));
+        const hits = new Raycaster(new Vector3(x, box.max.y + 1, z), new Vector3(0, -1, 0)).intersectObject(host, true).filter(({ object, face }) => object.visible && !object.userData.isProxy && (!face || face.normal.clone().transformDirection(object.matrixWorld).y > 0.3));
+        // In the basket of a balloon, and not on top of it: the lowest floor with room over it.
+        const roof = new Vector3(0, 1, 0), open = ({ point }) => !new Raycaster(point.clone().add(new Vector3(0, 0.03, 0)), roof, 0, half.y * 1.5).intersectObject(host, true).some(({ object }) => object.visible && !object.userData.isProxy);
+        const deepIn = hits.filter(hit => open(hit) && size.y > half.y * 4).at(-1), hit = deepIn ?? hits[0];
+        y = deepIn && deepIn !== hits[0] ? deepIn.point.y : Math.max(box.min.y + size.y * 0.1, (hit?.point.y ?? box.max.y) - Math.min(size.y * 0.22, half.y * 0.5));
       } else if (how === 'on') {
         // The middle may be taken by what it carries: a drum riser, a cabin, a mast.
         for (const ahead of [0, 0.15, 0.3, -0.15]) {
@@ -323,6 +444,45 @@ export function sitDown(group, others) {
   return true;
 }
 
+/** What is played from its far side: a piano, an organ. */
+export const KEYS = /piano|organ|teclado|keyboard|clavic|harpsi/i;
+// Turned almost in profile, the hands on the keys are seen, and so is the face.
+export function atTheKeys(group, piece) {
+  const centre = bounds(piece).getCenter(new Vector3()), old = piece.rotation.y;
+  piece.rotation.y = 0;
+  piece.updateMatrixWorld(true);
+  const flat = bounds(piece), deep = (flat.max.z - flat.min.z) / 2, turn = old + (old > 0.2 ? -1.25 : 1.25);
+  piece.rotation.y = turn;
+  piece.updateMatrixWorld(true);
+  const moved = bounds(piece).getCenter(new Vector3());
+  piece.position.x += centre.x - moved.x;
+  piece.position.z += centre.z - moved.z;
+  piece.updateMatrixWorld(true);
+  group.rotation.y = 0;
+  group.position.set(0, 0, 0);
+  const own = bounds(group), far = deep + (own.max.z - own.min.z) * 0.22, middle = own.getCenter(new Vector3());
+  group.rotation.y = turn;
+  const shift = middle.setY(0).applyAxisAngle(new Vector3(0, 1, 0), turn);
+  group.position.set(centre.x - Math.sin(turn) * far - shift.x, -own.min.y, centre.z - Math.cos(turn) * far - shift.z);
+  group.updateMatrixWorld(true);
+}
+
+// Who lies on a hill lies on the belly: a beard or an arm that hangs does not hold the body up.
+function layDown(group, others) {
+  const box = bounds(group), size = box.getSize(new Vector3()), gaps = [];
+  const seen = ({ object }) => object.visible && !object.userData.isProxy;
+  for (const i of [-0.25, 0, 0.25]) for (const k of [-0.15, 0, 0.15]) {
+    const x = (box.min.x + box.max.x) / 2 + i * size.x, z = (box.min.z + box.max.z) / 2 + k * size.z;
+    const belly = new Raycaster(new Vector3(x, box.min.y - 0.5, z), new Vector3(0, 1, 0)).intersectObject(group, true).find(seen)?.point.y;
+    if (belly === undefined) continue;
+    const ground = new Raycaster(new Vector3(x, belly + 0.3 * size.y, z), DOWN).intersectObjects(others, true).find(seen)?.point.y;
+    if (ground !== undefined) gaps.push(belly - ground);
+  }
+  gaps.sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length * 0.4)];
+  if (gap > 0.05 * size.y) { group.position.y -= Math.min(gap, size.y); group.updateMatrixWorld(true); }
+}
+
 export function settle(group, others, size, place) {
   resize(group, size);
   let box = bounds(group);
@@ -346,6 +506,7 @@ export function settle(group, others, size, place) {
     const half = box.getSize(new Vector3()).multiplyScalar(0.5);
     // It stands on what is there: a stage, a roof, the seat that was asked for.
     let top;
+    if (place.at && place.piece && KEYS.test(place.at) && group.userData.character) return atTheKeys(group, place.piece);
     if (place.at && place.host) {
       const { min, max } = place.host, tall = max.y - min.y > measure.y * 0.62, side = place.turn > 0 ? -1 : 1;
       // Behind drums, a counter or a desk; beside what would hide more than their legs, and turned to it.
@@ -365,10 +526,16 @@ export function settle(group, others, size, place) {
       }
       top ??= over(place, half, others) ?? standing(place, half, others, 0.5);
     } else if (!place.flies) top = standing(place, half, others, place.y > 0.1 ? 0.8 : 1.4);
+    // The water of a river has waves and stones: what floats on it is held all the same.
+    if (top === undefined && !place.on && !place.flies && place.y > 0.05) {
+      const under = over(place, half, others);
+      if (under < place.y + 0.3) top = under;
+    }
     const { x, z, y = place.y } = place.flies ? openAir(place, half, around(others, Infinity), toCamera) : top > 0.05 ? { ...place, y: top } : place.y > 0.5 ? place : { ...comeForward(place, half, around(others, measure.y), toCamera), y: 0 };
     group.position.set(x - (box.min.x + box.max.x) / 2, y - box.min.y, z - (box.min.z + box.max.z) / 2);
     group.updateMatrixWorld(true);
     if (!place.flies && !place.on) sitDown(group, others);
+    if (place.on && /^tumbado/.test(group.userData.character?.plan?.cuerpo?.postura ?? '')) layDown(group, others);
     return;
   }
   const spot = freeSpot(measure.clone().multiplyScalar(0.5), around(others, measure.y), target, toCamera);

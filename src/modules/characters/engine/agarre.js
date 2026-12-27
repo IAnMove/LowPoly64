@@ -69,7 +69,8 @@ export function delante(G, { mide, tamano, solido, hombro, brazo, lejos, alto })
   const { B, ext, medio } = lados(G), mano = Math.max(.25, hombro[1] - brazo * .62), base = bultos(G), sube = (x, z) => { for (let y = B[1][1] + .1; y > B[1][0];) { const d = base(x, y, z); if (d < .004) return y - B[1][0]; y -= Math.max(.004, Math.min(.1, d * .8)); } return 0; };
   // Lo que cuenta es lo alto que está el lado que se usa: las teclas, y no la tapa del piano.
   const cerca = [-.3, 0, .3].flatMap(x => [.12, .28].map(z => sube(medio[0] + x * ext[0], B[2][0] + z * ext[2]))).filter(y => y > ext[1] * .45), usa = cerca.length ? Math.max(...cerca) : ext[1];
-  const s = Math.min(mide && !cerca.length ? mide * alto / Math.max(...ext) : mano / Math.max(.05, usa), mano * 1.9 / Math.max(.05, ext[1]), alto * (mide ? Math.max(mide, .6) * 1.3 : 1.7) / Math.max(...ext)) * lim(tamano, .7, 1.4);
+  // Whoever plays an upright piano is seen over it.
+  const s = Math.min(hombro[1] * 1.02 / Math.max(.05, ext[1]), Math.min(mide && !cerca.length ? mide * alto / Math.max(...ext) : mano / Math.max(.05, usa), mano * 1.9 / Math.max(.05, ext[1]), alto * (mide ? Math.max(mide, .6) * 1.3 : 1.7) / Math.max(...ext)) * lim(tamano, .95, 1.4));
   const z = Math.max(lejos, ...[.15, .4, .65, .9].map(k => frente(solido, [0, Math.min(ext[1] * s, mano) * k, 0]))) + .05, o = [-medio[0] * s, -B[1][0] * s, z - B[2][0] * s], sol = bultos(G.map(f => ({ ...f, M: { o, R: RECTO, s } })));
   const cae = (x, z2) => { for (let y = ext[1] * s + .1; y > .05;) { const d = sol(x, y, z2); if (d < .004) return y; y -= Math.max(.004, Math.min(.1, d * .8)); } return null; };
   // La mano va al primer sitio firme que encuentra a su alcance, a la altura más cómoda.
@@ -97,6 +98,16 @@ export function montar(q, { libres, papeles, tinta, pierna, pie, cadera }) {
   return { formas, sol, y, ancho, borde, delante, B, modo: q['de pie'] ? 'de pie' : caballo ? 'horcajadas' : 'silla', manos: suyo(manos), pies: suyo(pies), palo: M?.palo, vuela: !!q.vuela, arriba: (x, z) => { const v = baja(x - o[0], z - o[2]); return v === null ? null : v + sube; } };
 }
 
+/**
+ * Lo que toca y está hecho aparte: no se dibuja, solo se sabe dónde. `T` viene en unidades del personaje,
+ * con el asiento (o los pies) sobre el eje y mirando a +z: `y` del asiento o del suelo, `sienta`, `ancho`, `borde`
+ * y `delante` de lo que hay bajo él, y dónde va cada mano y cada pie, 1 la suya derecha en x positiva.
+ */
+export function tocar(T) {
+  const m = T.manos ?? {}, p = T.pies ?? {}, pies = p[1] && p[-1] ? [(Math.abs(p[1][0]) + Math.abs(p[-1][0])) / 2, (p[1][1] + p[-1][1]) / 2, (p[1][2] + p[-1][2]) / 2] : p[1] ?? p[-1], ancho = T.ancho ?? .3, delante = T.delante ?? .3;
+  return { formas: [], sol: () => 9, y: T.y, ancho, borde: T.borde ?? .3, delante, B: [[-ancho, ancho], [0, T.y], [-.3, delante]], modo: !T.sienta ? 'de pie' : T.abraza || ancho < .42 && delante > ancho * 1.6 ? 'horcajadas' : 'silla', manos: m[1] ?? m[-1], cada: m, pies: T.sienta ? pies : undefined, inclina: T.inclina ?? 0, vuela: false, arriba: () => null };
+}
+
 /** Las piernas de quien va sentado: rodilla y pie. */
 export function sentada(x, y, z, { monta, pierna, pie, grueso, orden = 0 }) {
   if (!monta) { const fuera = x * 1.25 + .06, re = [fuera, pie + .02, z + pierna * .92]; return { re, codo: [.03, pierna * .1, 0], codo2: [.02, pierna * .06, 0], largo: pierna * 1.04 }; }
@@ -104,6 +115,8 @@ export function sentada(x, y, z, { monta, pierna, pie, grueso, orden = 0 }) {
     const fx = Math.max(monta.ancho + grueso * 1.15, x * 1.05) + orden * .12, re = monta.pies ? [Math.max(Math.abs(monta.pies[0]), fx * .8), monta.pies[1] + pie, monta.pies[2]] : [fx, Math.max(pie, y - pierna * .8), z + pierna * .2];
     const dobla = Math.max(0, pierna - largo(menos(re, [x, y, z]))); return { re, codo: [fx - x + .02, pierna * .16, pierna * .34 + dobla * .5], codo2: [(fx - x) * .4, pierna * .04, pierna * .2 + dobla * .5], largo: pierna * 1.12 };
   }
+  // El borde queda lejos: las piernas descansan sobre lo mismo en que se sienta, con la rodilla un poco alta.
+  if (monta.cada && !monta.pies && monta.borde > pierna * .85) return { re: [x * 1.25 + .04, y + pie * .9, z + pierna * .8], codo: [.03, pierna * .22, 0], codo2: [.02, pierna * .14, 0], largo: pierna * 1.04 };
   const zr = Math.max(monta.borde + grueso, z + pierna * .3) + .03, re = monta.pies ? [Math.max(x, Math.abs(monta.pies[0])), monta.pies[1] + pie, monta.pies[2]] : [x * 1.1, Math.max(pie, y - pierna * .62), zr + pierna * .06], rod = [x * 1.08, y + grueso * .7, zr];
   const en = (p, t) => [0, 1, 2].map(i => mez([x, y, z][i], p[i], t)); return { re, codo: menos(mas(en(rod, .82), [0, .03, 0]), en(re, .33)), codo2: menos(mas(rod, [0, .02, .04]), en(re, .7)), largo: largo(menos(rod, [x, y, z])) + largo(menos(re, rod)) };
 }

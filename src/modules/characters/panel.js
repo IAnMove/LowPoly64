@@ -12,7 +12,7 @@ import { leer } from './engine/leer.js';
 import { COLOURS, COUNTS, countOf, PARTS, partWord, SIZES, withCount } from './plan.js';
 import { characterOf } from './scene.js';
 import { characterStage } from './stage.js';
-import { companyBrief, freshTake, missing, takesBrief, withTake } from './takes.js';
+import { companyBrief, freshTake, missing, mountBrief, onlyAsked, takesBrief, withTake } from './takes.js';
 import WORDS from './words-en.js';
 import { mouthOf, openAudio, VOICE_LIMIT, voiceName } from './voices.js';
 
@@ -216,8 +216,9 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
   }
   find('[data-build]').onclick = () => take(text.value);
   find('[data-show]').onclick = () => { text.value = JSON.stringify(plan, null, 1); };
+  const rides = () => tools.id === 'marioneta-espuma' ? mountBrief(idea.value) : '';
   find('[data-guide]').onclick = async () => {
-    const { instructions, brief } = tools.prompt(idea.value || lang('[Describe aquí tu personaje]', '[Describe your character here]')), prompt = instructions + '\n\n' + (tools.puppet ? takesBrief(brief) + companyBrief(idea.value) : brief);
+    const { instructions, brief } = tools.prompt(idea.value || lang('[Describe aquí tu personaje]', '[Describe your character here]')), prompt = instructions + '\n\n' + (tools.puppet ? takesBrief(brief) + companyBrief(idea.value) + rides() : brief);
     try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Copiadas. Pégalas en cualquier modelo y trae aquí su respuesta.', 'Copied. Paste them into any model and bring its answer here.'); }
     catch { find('.cp-tools details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
@@ -241,14 +242,14 @@ export function openCharacterPieces({ plan: wanted, style: look, target = charac
       let answer, failed;
       try { const question = tools.prompt(idea.value);
         // It comes out different each time it is asked for.
-        question.brief = withTake(question.brief, await freshTake(model, idea.value, { signal: closed.signal }), { parts: !tools.puppet }) + (tools.puppet ? companyBrief(idea.value) : '');
+        question.brief = withTake(question.brief, await freshTake(model, idea.value, { signal: closed.signal }), { parts: !tools.puppet }) + (tools.puppet ? companyBrief(idea.value) + rides() : '');
         answer = (await (tools.puppet ? askCalmly(model, question, { signal: closed.signal, lacks: card => missing(idea.value, card), onQuick: () => { note.textContent = lang('Está tardando demasiado: pido una respuesta rápida…', 'It is taking too long: asking for a quick answer…'); }, onAgain: () => { note.textContent = lang('La respuesta ha llegado a medias: la pido otra vez…', 'The answer came half empty: asking again…'); } }) : model.askModel(question, { signal: closed.signal }))).value; }
       catch (error) { failed = error; }
       busy = false;
       if (!dialog.open) return;
       ready();
       if (failed) note.textContent = model.modelError(failed);
-      else await take(answer);
+      else await take(tools.puppet ? onlyAsked(idea.value, answer) : answer);
     };
   }
 

@@ -19,7 +19,8 @@ async function open(page, url = '/?studio=ask') {
     const request = route.request();
     if (request.method() !== 'POST' || ![DEEPSEEK, OTHER].includes(request.url())) return route.abort();
     // The versions of a character that the model imagines first: here there are none.
-    if (request.postData().includes('{\\"takes\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
+    if (request.postData().includes('You are the art director of a workshop of characters')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"takes":[]}' } }] } });
+    if (request.postData().includes('{\\"versions\\"')) return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': 'null' }, json: { choices: [{ finish_reason: 'stop', message: { content: '{"versions":[]}' } }] } });
     requests.push(request);
     const next = replies.shift();
     if (!next) return route.abort();
@@ -53,7 +54,7 @@ test('a key, a sentence, and a scene with an object inside', async ({ page }) =>
   await go.click();
   await expect(status).toContainText('Creado.', { timeout: 150000 });
   await expect(panel.locator('[data-steps] li[data-state=done]')).toHaveCount(2);
-  await expect(panel.locator('[data-cost]')).toContainText('3 peticiones');
+  await expect(panel.locator('[data-cost]')).toContainText('5 peticiones');
   const lamp = await page.evaluate(() => {
     const group = window.__LOWPOLY64_STATE__.userObjects.children.at(-1);
     let low = Infinity, high = -Infinity;

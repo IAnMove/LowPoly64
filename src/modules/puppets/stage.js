@@ -49,7 +49,7 @@ export function createTheatre(canvas) {
   // A puppet with legs stands on the board; the others lean over it.
   function stand(p) {
     const { min, max } = new T.Box3().setFromObject(p.root), whole = !p.f.body || min.y > -0.1 || p.f.legs || p.f.body?.below;
-    Object.assign(p.f, { alone: true, whole, place: whole ? [0, Math.max(0, -min.y), 0.3] : [0, 1.15, -0.9], height: max.y - (whole ? min.y : 0), span: max.x - min.x });
+    Object.assign(p.f, { alone: true, whole, place: whole ? [0, Math.max(0, -min.y), 0.3] : [0, 1.15, -0.9], height: max.y - (whole ? min.y : 0), span: Math.max(max.x - min.x, ...(p.arms ?? []).filter(a => a.b).map(a => 2 * (Math.abs(a.b.rest[0]) + 0.35))) });
   }
   function add(f, { below = false } = {}) {
     const p = f.sheet ? sewPuppet(f) : createPuppet(f);

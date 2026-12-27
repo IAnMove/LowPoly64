@@ -213,7 +213,7 @@ export async function exportar(m, op) {
     for (const g of mallasG.values()) if (g.mandos.length) canal(new Float32Array(t.F.flatMap(f => g.mandos.map(([a, b]) => ((a === 'v' ? f.v['xyz'.indexOf(b)] - f0.v['xyz'.indexOf(b)] : f.i[b] - f0.i[b]) / REF)))), g.mandos.length, 4e-3, g.nodo, 'weights');
     j.animations.push(an);
   }
-  if (padre) padre.add(m.raiz); const bytes = glb.fin(); return { bytes, datos: { nombre: m.f.nombre, triangulos: tri, vertices: vert, huesos: nh, clips: tomas.map(t => ({ nombre: t.nombre, segundos: (t.F.length - 1) / FPS, bucle: t.bucle })), mb: +(bytes.length / 1048576).toFixed(1) } };
+  if (padre) padre.add(m.raiz); const bytes = glb.fin(); return { bytes, datos: { base: -alto.y, nombre: m.f.nombre, triangulos: tri, vertices: vert, huesos: nh, clips: tomas.map(t => ({ nombre: t.nombre, segundos: (t.F.length - 1) / FPS, bucle: t.bucle })), mb: +(bytes.length / 1048576).toFixed(1) } };
 
   async function materialG(clave, q) {
     const M = { name: clave, pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 } }, P = M.pbrMetallicRoughness;
