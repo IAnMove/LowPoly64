@@ -44,6 +44,8 @@ export async function addCharacter(plan, { style, position, replace, voices = []
   const look = styleOf(style, plan), baked = await bakeCharacter(plan, { style: look, quality, voices, onProgress });
   const name = String(getLang() !== 'es' && plan.en?.name || plan.nombre || plan.name || 'Personaje').slice(0, 60);
   const group = await characterGroup(baked.bytes, { plan: structuredClone(plan), style: look, voices: voices.map(({ name, mouth }) => ({ name, mouth: Array.from(mouth) })), name });
+  // How high over the ground of what it touches its lowest point is.
+  if (plan.toca) group.userData.lift = baked.facts.base;
   const old = replace?.parent === state.userObjects ? replace : null;
   if (old) { group.position.copy(old.position); group.quaternion.copy(old.quaternion); group.scale.copy(old.scale); }
   else if (position) group.position.fromArray(position);

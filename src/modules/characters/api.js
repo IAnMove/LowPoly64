@@ -27,6 +27,8 @@ export function readCharacter(text) {
   return { plan, notices: [...new Set(leer(plan).avisos)] };
 }
 
+const inUnits = (value, k) => typeof value === 'number' ? value * k : Array.isArray(value) ? value.map(v => inUnits(v, k)) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, inUnits(v, k)])) : value;
+
 /** A living creature made of parts: `raiz` goes in any three.js scene, `paso(dt, t)` moves it. */
 export const createCharacter = (plan, style) => crear(armar(plan, styleOf(style, plan)));
 
@@ -42,12 +44,19 @@ export async function openStyle(style) {
  */
 export async function bakeCharacter(plan, { style, renderer, quality = 'escena', height, voices = [], onProgress } = {}) {
   const [{ exportar }, { silabas }, look] = await Promise.all([import('./bake/exporta.js'), import('./engine/voz.js'), openStyle(styleOf(style, plan))]);
-  const creature = look.create(plan), own = renderer ? null : new WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false });
+  // What it touches comes in metres; its body is measured first, standing.
+  let creature, unit;
+  if (plan.toca) {
+    const alone = look.create({ ...plan, toca: undefined, monta: undefined, cuerpo: { ...plan.cuerpo, postura: /cuatro/.test(plan.cuerpo?.postura ?? '') ? plan.cuerpo.postura : 'de pie' } }), { min, max } = alone.alcance.caja;
+    unit = Math.max(0.2, Math.min(6, Number(plan.altura) || 1.6)) / (alone.f?.talla ?? max.y - min.y);
+    creature = look.create({ ...plan, toca: inUnits(plan.toca, 1 / unit) });
+  } else creature = look.create(plan);
+  const own = renderer ? null : new WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false });
   // One unit is a metre. Without a height, a puppet has its own and the rest the size that their proportions give beside a grown person.
   const { min, max } = creature.alcance.caja, wanted = Number(plan.altura);
   // The height is the character's own when it stands: a seat, a broom or a raised sword do not make it smaller.
   const share = creature.f?.talla ? Math.max(1, Math.min(2.5, (max.y - min.y) / creature.f.talla)) : 1;
-  const tall = wanted > 0 ? Math.max(0.2, Math.min(6, wanted)) * share : height ?? look.height ?? Math.max(0.4, Math.min(4.5, (max.y - min.y) * 0.58));
+  const tall = unit ? (max.y - min.y) * unit : wanted > 0 ? Math.max(0.2, Math.min(6, wanted)) * share : height ?? look.height ?? Math.max(0.4, Math.min(4.5, (max.y - min.y) * 0.58));
   const sounds = voices.map(({ name, mouth }) => ({ nombre: name, boca: Float32Array.from(mouth) }));
   try {
     const { bytes, datos } = await exportar(creature, { renderer: renderer ?? own, alto: tall, silabas, calidad: quality, sonidos: sounds, aviso: onProgress });

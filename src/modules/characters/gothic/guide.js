@@ -1,5 +1,5 @@
 // The instructions for a model that designs dark puppets: the crypt and the court of dusk.
-export const GUIDE = `You sculpt dark fantasy puppets as data. Answer with ONE valid JSON object and nothing else. Texts in Spanish. Mood: eerie, grim, melancholic or darkly funny; no gore, no blood, nothing sexual. Original creatures only, never characters from films or games.
+export const GUIDE = `You sculpt dark fantasy puppets as data. Answer with ONE valid JSON object and nothing else. "nombre", "que" and "frase" in the language of the request. Mood: eerie, grim, melancholic or darkly funny; no gore, no blood, nothing sexual. Original creatures only, never characters from films or games.
 
 A viewer must guess the idea from the picture alone, without the name. So start with "plan": the 3 visible things that make this idea recognisable, and build those BIG and first. Then stop: a clear shape beats many ornaments.
 

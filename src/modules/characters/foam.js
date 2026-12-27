@@ -41,7 +41,7 @@ export function foam() {
   const es = getLang() === 'es', n = es ? 0 : 1;
   const words = card => es ? card : { ...card, ...card.en };
   return {
-    prompt: idea => ({ instructions: sheetGuide(es ? 'Spanish' : 'English'), brief: puppetBrief(String(idea ?? '').slice(0, 3900)) }),
+    prompt: idea => ({ instructions: sheetGuide(), brief: puppetBrief(String(idea ?? '').slice(0, 3900)) }),
     read(answer) {
       let plan;
       try { plan = readCard(answer); } catch { /* Explained below. */ }

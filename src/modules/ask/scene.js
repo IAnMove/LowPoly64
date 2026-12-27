@@ -1,5 +1,6 @@
 // A place, from the reply of the model to the editor: the ground, sky, light and
 // people of the stage, and each different thing drawn once and put where it goes.
+import { castJoins } from './joins.js';
 import { Color, MathUtils, PerspectiveCamera, Vector3, Box3 } from 'three';
 import { prepareDirect } from '../agent/deepseek-plan.js';
 import { initialFinish } from '../agent/direct-appearance.js';
@@ -78,6 +79,23 @@ function faceToFace(spots) {
   return spots;
 }
 
+// A double bass, a guitar: who plays it brings it in its hands, and the place must not have another in its way.
+const HELD = /^(contrabajo|violonchelo|chelo|guitarra|violin|saxo|saxofon|trompeta|acordeon|flauta|doublebass|double_bass|bass|cello|guitar|sax|saxophone|trumpet|accordion|flute)\d*$/i;
+export function handOver(answer) {
+  const spots = [answer.spots ?? []].flat(), place = [answer.place ?? []].flat();
+  const named = row => typeof row === 'string' ? /^\s*at\s+(\S+)/i.exec(row)?.[1] : undefined;
+  if (!spots.some(row => HELD.test(named(row) ?? ''))) return answer;
+  const gone = new Set();
+  const moved = spots.map(row => {
+    const id = named(row), at = HELD.test(id ?? '') && place.findIndex((one, i) => !gone.has(i) && typeof one === 'string' && one.trim().split(/[\s,]+/)[0] === id);
+    if (typeof at !== 'number' || at < 0) return row;
+    gone.add(at);
+    const [, x, z, turn = 0, , y = 0] = place[at].trim().split(/[\s,]+/);
+    return `${x} ${z} ${turn} ${y}`;
+  });
+  return { ...answer, spots: moved, place: place.filter((_, i) => !gone.has(i)) };
+}
+
 // Where the protagonists go. A small thing in that place gives way.
 function readSpots(answer, cast, models = {}) {
   return cast.map(({ size = 1.7, flies }, i) => {
@@ -99,6 +117,7 @@ function readSpots(answer, cast, models = {}) {
 
 export function readScene(answer, { art, brief, cast = [] }, notes = []) {
   if (!isRecord(answer) || !isRecord(answer.models)) throw Error('Faltan los modelos de la escena («models»).');
+  answer = handOver(answer);
   // The people of the place, written among its things.
   if (Array.isArray(answer.models.people)) answer = { ...answer, people: answer.people ?? answer.models.people, models: Object.fromEntries(Object.entries(answer.models).filter(([id]) => id !== 'people')) };
   const look = art === 'natural' ? undefined : known(world.properties.art, art), models = {};
@@ -112,13 +131,14 @@ export function readScene(answer, { art, brief, cast = [] }, notes = []) {
       let plan;
       try { plan = build(drawing); }
       catch (error) { plan = mendDrawing(drawing, build); if (!plan) throw error; }
-      models[id] = { size: within(model.size, 0.05, 80, 1), design: plan.design, under: sunk(draw) };
+      models[id] = { size: within(model.size, 0.05, 80, 1), design: plan.design, under: sunk(draw), ...(isRecord(model.points) && { points: model.points }) };
     } catch (error) {
       why = error;
       notes.push('Se ha dejado fuera «' + id.slice(0, 40) + '».');
     }
   }
   const spots = faceToFace(readSpots(answer, cast, models));
+  castJoins(answer.joins, cast, models).forEach((touch, i) => { if (touch.length) spots[i] = { x: 0, z: 0, y: 0, turn: 0, size: cast[i].size ?? 1.7, ...spots[i], touch }; });
   const gives = p => spots.some(spot => spot && !spot.on && !spot.at && models[p.model].size * p.scale < spot.size && Math.hypot(p.x - spot.x, p.z - spot.z) < spot.size * 0.35);
   const place = [answer.place ?? []].flat().map(row => readSpot(row, models)).filter(Boolean).filter(p => !gives(p)).slice(0, MOST.copies);
   // Half a place is not the place that was asked.
@@ -203,6 +223,17 @@ const guess = ({ x, y, z, scale }, { size }) => {
   return new Box3(new Vector3(x - half, y, z - half), new Vector3(x + half, y + half * 1.6, z + half));
 };
 
+/** The box of the big thing that the request names, the lighthouse or the organ, to have it in the picture. */
+export function landmarkOf(place, models, groups, wish) {
+  const plain = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), said = plain(wish).split(/[^a-z]+/).filter(word => word.length > 3);
+  const named = new Set(place.map(({ model }) => model).filter(id => models[id].size > 3 && plain(id).split(/[^a-z]+/).some(part => part.length > 3 && said.includes(part))));
+  if (named.size !== 1) return;
+  const { name } = models[[...named][0]].design, own = groups.filter(group => group.name === name || group.name === [...named][0]);
+  if (own.length !== 1) return;
+  own[0].updateMatrixWorld(true);
+  return new Box3().setFromObject(own[0]);
+}
+
 export async function buildScene({ name, args, size, air, floor, models, place, spots = [] }, { make, say } = {}) {
   const [{ executeAgentCommand }, { startSceneSession }, { insertObjectRecipe, registerImportedGroup }, { editCamera, editLighting }] = await Promise.all([
     import('../agent/agent-command-api.js'), import('../agent/scene-session.js'), import('../viewport/json-import.js'), import('../viewport/scene-settings.js'),
@@ -256,10 +287,17 @@ export async function buildScene({ name, args, size, air, floor, models, place, 
         spot.z = at.z - Math.sin(group.rotation.y) * beside * spot.size;
       });
     }
+    // Whose body has its points in one of the things: that very copy, or one for each.
+    const taken = {};
+    for (const spot of spots) if (spot?.touch) {
+      const [{ model, copy }] = spot.touch, copies = place.flatMap((one, i) => one.model === model ? [groups[i]] : []), same = spots.filter(other => other?.touch?.some(({ point }) => spot.touch.some(mine => mine.point === point && mine.model === model)));
+      const turn = same.length > 1 && !copy ? taken[model] = (taken[model] ?? -1) + 1 : copy;
+      if (copies.length) Object.assign(spot, { thing: copies[Math.min(turn, copies.length - 1)], points: models[model].points });
+    }
     // Who plays or uses something goes behind it.
     for (const spot of spots) if (spot?.at) {
       const i = place.findIndex(({ model }) => model === spot.at);
-      if (i >= 0) spot.host = new Box3().setFromObject(groups[i]);
+      if (i >= 0) Object.assign(spot, { host: new Box3().setFromObject(groups[i]), piece: groups[i] });
     }
     // The thing that makes the place, the one drawn with most care, is seen whole.
     const worth = id => models[id].design.parts?.length ?? 0, chief = place.map((spot, i) => i).filter(i => Math.hypot(place[i].x, place[i].z) < 8).sort((a, b) => worth(place[b].model) - worth(place[a].model))[0];

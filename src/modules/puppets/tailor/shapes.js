@@ -22,7 +22,7 @@ export function print(pattern, base, size = 1, cell = 0.03) {
   const wave = v => Math.asin(Math.sin(v * Math.PI / s)) * s / Math.PI;
   switch (kind) {
     case 'stripes': return (x, y) => mix(base, color, edge(wave(y), w));
-    case 'vstripes': return (x, y, z) => mix(base, color, edge(wave(Math.atan2(x, z) * size * 0.5), w));
+    case 'vstripes': return (x, y, z) => mix(base, color, edge(wave(Math.atan2(x, z) * size * 0.62), w));
     case 'checks': return (x, y, z) => mix(base, color, (edge(wave(y), w) + edge(wave(Math.atan2(x, z) * size * 0.5), w)) / 2);
     case 'diamonds': return (x, y, z) => { const a = Math.atan2(x, z) * size * 0.5; return mix(base, color, edge(wave(y + a) * wave(y - a) * 5, w * 3)); };
     case 'dots': return (x, y, z) => {
@@ -152,15 +152,18 @@ export function around(pieces, m = 0.06, R = 2.6) {
     B[0] = Math.min(B[0], x); B[1] = Math.min(B[1], y); B[2] = Math.min(B[2], z); B[3] = Math.max(B[3], x); B[4] = Math.max(B[4], y); B[5] = Math.max(B[5], z);
     break;
   }
+  // A swing or a rope that goes on over the edge is looked for farther away.
+  if (R === 2.6 && Math.max(...B.slice(3), -B[0], -B[2]) > R - s * 1.5) return around(pieces, m, 4.5);
   return B[0] > B[3] ? [-0.1, -0.1, -0.1, 0.1, 0.1, 0.1] : B.map((v, i) => v + (i < 3 ? -m : m));
 }
 
 /** The things that stack up touch each other: a gap left between two layers is closed. */
-export function closeGaps(pieces, R = 3) {
+export function closeGaps(pieces, R = 3, down = false) {
   const L = pieces.map(p => { const b = around([p], 0, R); return { p, lo: b[1], hi: b[4] }; }).sort((a, b) => b.hi - a.hi), move = new Map();
   let low = L[0]?.lo, up = 0;
   for (const q of L.slice(1)) { const gap = low - (q.hi + up); if (gap > 0.02) up += gap + 0.06; move.set(q.p, up); low = Math.min(low, q.lo + up); }
-  return pieces.map(p => { const m = move.get(p); return m ? { ...p, d: (x, y, z) => p.d(x, y - m, z), ...(typeof p.c === 'function' && { c: (x, y, z) => p.c(x, y - m, z) }) } : p; });
+  const drop = down ? move.get(pieces[0]) ?? 0 : 0;
+  return pieces.map(p => { const m = (move.get(p) ?? 0) - drop; return m ? { ...p, d: (x, y, z) => p.d(x, y - m, z), ...(typeof p.c === 'function' && { c: (x, y, z) => p.c(x, y - m, z) }) } : p; });
 }
 
 /** Whether a piece was drawn growing away from us, as a tail is thought of, and not from its own seam. */

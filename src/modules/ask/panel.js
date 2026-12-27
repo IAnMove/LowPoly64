@@ -7,8 +7,9 @@ import { state } from '../shared/state.js';
 import { selectMesh } from '../viewport/selection.js';
 import { buildPart, busy, characterTools } from './build.js';
 import { askModel, canThink, modelError, modelLine, modelReady, openModelSettings } from './model.js';
-import { approach, gather, lineUp } from './place.js';
+import { approach, gather, lineUp, makeRoom } from './place.js';
 import { styleFor } from './words.js';
+import { followHost, showFace } from './touch.js';
 import { partsGuide, readParts } from './parts.js';
 import { share } from './share.js';
 
@@ -150,7 +151,7 @@ function create() {
         rows[i].dataset.state = 'work';
         const say = (step, text) => { doingNow = part.name + ': ' + (step === 'finish' ? doing.finish + (text ? ' ' + text : '') : text || doing[step]); clock(); };
         try {
-          const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles), wish, look: look === 'pieces' ? '' : look, oven, signal, say, count, together, cast: scenic ? cast : undefined, spots, parts, deep: Boolean(care.value) && canThink() });
+          const built = await buildPart(part, { style: find('[data-style]').value || styleFor(wish + ' ' + part.brief, styles, parts.look), wish, look: look === 'pieces' ? '' : look, oven, signal, say, count, together, cast: scenic ? cast : undefined, spots, parts, deep: Boolean(care.value) && canThink() });
           part.groups = built;
           if (part.kind !== 'scene') newcomers.push(...built);
           if (part.shared) [thing] = built;
@@ -174,13 +175,23 @@ function create() {
         const guests = parts.filter(part => part.host?.groups && part.groups);
         if (newcomers.length > 1 && carriers.length < 2) {
           const free = newcomers.filter(group => !guests.some(part => part.groups.includes(group)));
-          lineUp(free);
-          for (const host of new Set(guests.map(part => part.host))) gather(host.groups[0], guests.filter(part => part.host === host).flatMap(part => part.groups.map(group => ({ group, within: part.within, ends: part.ends, how: part.how, flies: part.flies }))));
+          lineUp(free, { close: parts.group === 'close', round: parts.group === 'round' });
+          // Whoever is on somebody who is on something goes with all of them.
+          const root = part => { let one = part, left = 12; while (one.host && left--) one = one.host; return one; };
+          for (const host of new Set(guests.map(part => part.host))) {
+            if (host.lifted !== undefined) { host.groups[0].position.y = host.lifted; host.groups[0].updateMatrixWorld(true); }
+            const own = guests.filter(part => part.host === host), loose = own.filter(part => !part.placed), top = root(host), cluster = [top.groups?.[0] ?? host.groups[0], ...guests.filter(part => root(part) === top).flatMap(part => part.groups)];
+            if (loose.length) gather(host.groups[0], loose.flatMap(part => part.groups.map(group => ({ group, within: part.within, ends: part.ends, how: part.how, flies: part.flies }))));
+            for (const part of own) followHost(part);
+            makeRoom(cluster, free.filter(group => !cluster.includes(group)));
+          }
+          const tops = new Set(guests.map(root)), held = guests.filter(part => part.placed && !part.joins?.some(({ body }) => ['seat', 'belly', 'back'].includes(body)));
+          if (tops.size === 1 && free.length === 1 && held.length && showFace(free[0], held.flatMap(part => part.groups))) for (const part of guests) followHost(part);
           // The panel of properties read their places before they moved.
           selectMesh(newcomers.at(-1));
         }
       }
-      if (newcomers.length && (scenic || bare && (people || newcomers.length > 1))) approach(newcomers, { flying: spots.some(spot => spot?.flies), room: spots.room, hosts: spots.map(spot => spot?.host).filter(Boolean) });
+      if (newcomers.length && (scenic || bare && (people || newcomers.length > 1))) approach(newcomers, { flying: spots.some(spot => spot?.flies), room: spots.room, hosts: spots.map(spot => spot?.host).filter(Boolean), landmark: spots.landmark });
       if (newcomers.length) (await import('../viewport/scene-settings.js')).refreshShadows();
       status.textContent = failed
         ? lang('Creado en parte. No se ha podido montar lo marcado con ✕: ', 'Partly created. What has a ✕ could not be built: ') + last

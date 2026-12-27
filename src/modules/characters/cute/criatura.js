@@ -17,10 +17,12 @@ export function crear(f) {
   const mancha = (L, rayo, C) => [].concat(L || []).flatMap(q => lados(q).map(l => { const d = V(...refl(q.dir || [.6, -.05, .75], l)).normalize(), p = q.en ? V(...refl(q.en, l)) : rayo(C.clone().addScaledVector(d, 2.4).toArray(), d.clone().negate().toArray()); return p && { p: p.toArray(), r: q.r ?? .1, c: q.color ?? 0xff8f9e, f: q.fuerza ?? .7 }; })).filter(Boolean);
 
   // Cose una pieza a una superficie: "dir" dice hacia dónde, y la pieza se posa donde toca.
-  function anadir(q, { solido, centro, cose }) {
+  function anadir(q, { solido, centro, cose, libre = [] }) {
     const rayo = rayoEn(solido), C = V(...(q.centro || centro)); let malla;
     const pon = (dir, l, k = 1, giro = 0) => {
       const d = V(...dir).normalize(), p = q.en ? V(...refl(q.en, l)) : rayo(C.clone().addScaledVector(d, 2.6).toArray(), d.clone().negate().toArray()); if (!p) return;
+      // Lo que se esparce por la cabeza deja libres los ojos y la boca.
+      if (q.suelta && q.n > 1 && libre.some(([a, r]) => Math.hypot(p.x - a[0], p.y - a[1]) < r && p.z > 0)) return;
       const g = new THREE.Group(), o = new THREE.Group(); g.add(o); let x;
       if (q.t === 'hilo') { const c = q.puntos.map(P => P.map((a, i) => i === 0 ? a * l : a)); x = hilo([c], q.color ?? 0x4a2430, q.r ?? .01); }
       else { malla ||= fundir(q.formas, mats, { celda: q.celda }); if (l < 0) { const m = { ...malla }; x = tejer(m, comun, {}, q); x.scale.x = -1; } else x = tejer(malla, comun, {}, q); }
@@ -35,7 +37,7 @@ export function crear(f) {
       if (q.bate) { const fz = l > 0 ? 0 : .15; tics.push((t, m) => { g.rotation.y = l * q.bate * (Math.sin(t * 1.7 + fz) * .35 + (.25 + m.aleteo) * Math.sin(t * (14 + m.aleteo * 6) + fz) * (m.aleteo > .05 ? 1 : Math.max(0, Math.sin(t * .6)) ** 6)); }); }
       cose(g, p);
     };
-    if (q.n > 1) { const z = q.zona || {}, [a0, a1] = z.giro || [-3.14, 3.14], [e0, e1] = z.alza || [-.2, 1.3]; for (let i = 0; i < q.n; i++) { const t = (i + .5) / q.n, y = Math.sin(e0) + (Math.sin(e1) - Math.sin(e0)) * ((i * .618 + .3) % 1), a = z.fila ? a0 + (a1 - a0) * t : a0 + (a1 - a0) * ((i * .7549 + az() * .12) % 1), Y = z.fila ? Math.sin((e0 + e1) / 2) : y, h = Math.sqrt(Math.max(0, 1 - Y * Y)); pon([Math.sin(a) * h, Y, Math.cos(a) * h], 1, z.fila ? 1 : .8 + .4 * az(), q.posa && !z.fila ? az() * 6.28 : 0); } }
+    if (q.n > 1) { const z = q.zona || {}, [a0, a1] = z.giro || [-3.14, 3.14], [e0, e1] = z.alza || [-.2, 1.3]; for (let i = 0; i < q.n; i++) { const t = (i + .5) / q.n, y = Math.sin(e0) + (Math.sin(e1) - Math.sin(e0)) * ((i * (z.parejo ? .5698 : .618) + .3) % 1), a = z.fila ? a0 + (a1 - a0) * t : a0 + (a1 - a0) * ((i * .7549 + az() * .12) % 1), Y = z.fila ? Math.sin((e0 + e1) / 2) : y, h = Math.sqrt(Math.max(0, 1 - Y * Y)); pon([Math.sin(a) * h * (q.ambos && i & 1 ? -1 : 1), Y, Math.cos(a) * h], 1, z.fila ? 1 : .8 + .4 * az(), q.posa && !z.fila ? az() * 6.28 : 0); } }
     else for (const l of lados(q)) pon(refl(q.dir || [0, 1, 0], l), l);
   }
 
@@ -73,25 +75,26 @@ export function crear(f) {
       }
       pega(g, p, 1); vivos.push({ b, g, pv, o, l, bo, cierre, sueno, x: new Muelle(0, 170, 20), y: new Muelle(0, 170, 20), base: n });
     }
-    for (const q of c.piezas || []) anadir(q, { solido: m.solido, centro: C.toArray(), cose: (o, p) => pega(o, p, q.abajo ? -1 : q.fijo ? 1 : undefined) });
+    for (const q of c.piezas || []) anadir(q, { solido: m.solido, centro: C.toArray(), libre: [...ojos.map(o => [o.p.toArray(), o.r * 2.1]), ...(c.boca ? [[[c.boca.x ?? 0, c.boca.y ?? .3], (c.boca.ancho ?? .13) * 1.7]] : [])], cose: (o, p) => pega(o, p, q.abajo ? -1 : q.fijo ? 1 : undefined) });
     let nuca; if (c.cuello) nuca = { ...tubo(c.cuello.r ?? .12, c.cuello.largo ?? .6, c.cuello.mat || c.formas[0].mat, c.cuello), nace: V(...c.cuello.nace), comba: V(...(c.cuello.comba || [0, 0, 0])) };
     const eje = (v, k, c2) => new Muelle(v, k, c2);
     cabezas.push({ c, B, cuello, cab, uBoca, pegadas, vivos, nuca, bq, base: V(...c.en), gy: eje(0, 36, 9), gx: eje(0, 52, 10), gz: eje(0, 30, 7), px: eje(0, 20, 6), py: eje(0, 60, 9), boca: eje(0, 340, 28), fase: az() * 9, parpadeo: 1 + az() * 4, cierra: 0, sx: 0, sy: 0, salta: 0 });
   }
 
   for (const q of f.miembros || []) for (const l of lados(q)) {
-    const R0 = [].concat(q.r ?? .09), rf = R0.at(-1), t = tubo(R0, q.largo ?? .45, q.mat, q), mano = new THREE.Group(), s = (q.mano ?? 1) * Math.max(rf, .05) * 11, F = [], fin = q.fin || 'manopla', mm = q.matMano || q.mat, mp = q.matPalma; cuerpo.add(mano);
+    const R0 = [].concat(q.r ?? .09), rf = R0.at(-1), t = tubo(R0, q.largo ?? .45, q.mat, q), mano = new THREE.Group(), s = (q.mano ?? 1) * Math.max(rf, .05) * 11, F = [], fin = q.fin || 'manopla', mm = q.matMano || q.mat, mp = q.matPalma; cuerpo.add(mano); if (q.asoma) mano.userData.armEnd = .2 + rf * 2;
     if (fin === 'manopla') F.push({ t: 'bola', p: [0, -.05 * s, 0], r: [.105 * s, .115 * s, .09 * s], mat: mm }, { t: 'bola', p: [-l * .09 * s, -.02 * s, .035 * s], r: [.042 * s, .06 * s, .042 * s], mat: mm, k: .04 * s });
     else if (fin === 'dedos') { F.push({ t: 'bola', p: [0, -.04 * s, 0], r: [.09 * s, .09 * s, .065 * s], mat: mm }); const n = q.dedos ?? 3; for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) * 2 - 1) * .75 : 0; F.push({ t: 'hueso', a: [Math.sin(a) * .06 * s, -.07 * s, 0], b: [Math.sin(a) * .15 * s, -.05 * s - Math.cos(a) * .12 * s, .02 * s], r: [.038 * s, .042 * s], mat: mm, k: .03 * s }); } }
     else if (fin === 'pie') { F.push({ t: 'bola', p: [0, -.01 * s, .045 * s], r: [.11 * s, .085 * s, .15 * s], mat: mm }); if (mp) F.push({ t: 'silueta', fig: 'huella', p: [0, .005 * s, .185 * s], r: .075 * s, grosor: .02 * s, mat: mp, k: 0, gira: [-.15, 0, 0] }); }
     else if (fin === 'pezuna') F.push({ t: 'copa', p: [0, -.035 * s, 0], r: [.1 * s, .09 * s], alto: .1 * s, redondo: .03 * s, mat: mp || mm }, { t: 'caja', p: [0, -.04 * s, .1 * s], r: [.008 * s, .06 * s, .04 * s], redondo: .004, hueco: true, k: .015 * s });
     else if (fin === 'pompon') F.push({ t: 'bola', p: [0, -.03 * s, 0], r: .12 * s, mat: mp || mm });
     else if (fin === 'aleta') F.push({ t: 'silueta', fig: 'gota', p: [0, -.06 * s, 0], r: .16 * s, grosor: .045 * s, gira: [0, 0, 0], mat: mm });
+    else if (fin === 'pez') F.push({ t: 'bola', p: [0, -.02 * s, 0], r: [.07 * s, .08 * s, .045 * s], mat: mm }, ...[1, -1].map(i => ({ t: 'bola', p: [i * .13 * s, -.12 * s, 0], r: [.19 * s, .075 * s, .035 * s], gira: [0, 0, -i * .6], mat: mm, k: .05 * s })));
     else if (FIN[fin]) F.push({ t: 'silueta', fig: fin, p: [0, -.08 * s, 0], r: .14 * s, grosor: .05 * s, mat: mp || mm });
     if (mp && (fin === 'manopla' || fin === 'dedos')) F.push({ t: 'silueta', fig: 'corazon', p: [0, -.05 * s, .078 * s], r: .045 * s, grosor: .018 * s, gira: [0, 0, 3.14], mat: mp, k: 0 });
     if (q.puno) F.push({ t: 'anillo', p: [0, .02 * s, 0], R: rf * .95, r: rf * .38, mat: q.puno, k: 0 });
     if (F.length) mano.add(tejer(fundir(F, mats, { celda: lim(.0095 * s, .006, .014) }), comun));
-    let lleva; if (q.lleva && l === (q.lleva.lado ?? 1)) { lleva = new THREE.Group(); const L = q.lleva, x = tejer(fundir(L.formas, mats, { celda: L.celda }), comun); x.scale.setScalar(L.escala ?? 1); if (L.gira) x.rotation.set(...L.gira); lleva.add(x); if (L.brillo) { const h = halo(L.luz ?? 0xffe0a0, L.brillo, .4); h.position.set(...(L.foco || [0, .3, 0])); x.add(h); luces.push({ o: h, c: L.luz ?? 0xffe0a0, f: L.brillo, y: 0 }); } cuerpo.add(lleva); }
+    let lleva; if (q.lleva && l === (q.lleva.lado ?? 1)) { lleva = new THREE.Group(); const L = q.lleva, x = tejer(fundir(L.formas, mats, { celda: L.celda }), comun); x.scale.setScalar(L.escala ?? 1); if (L.gira) x.rotation.set(...L.gira); lleva.add(x); if (L.brillo) { const h = halo(L.luz ?? 0xffe0a0, L.brillo, .4); h.position.set(...(L.foco || [0, .3, 0])); x.add(h); luces.push({ o: h, c: L.luz ?? 0xffe0a0, f: L.brillo, y: 0 }); } const X = L.formas.flatMap(f => { const p = f.p ?? [0, 0, 0], r = Math.max(...[].concat(f.r ?? .1), f.R ?? 0); return (f.a ? [f.a, f.b] : [p]).flatMap(v => [v[0] - r, v[0] + r]); }), fin = new THREE.Object3D(), k = L.escala ?? 1; fin.position.x = (Math.max(...X) + Math.min(...X)) / 2 * k; fin.userData.armEnd = (Math.max(...X) - Math.min(...X)) / 2 * k; lleva.add(fin); cuerpo.add(lleva); }
     const eje = k => new Muelle(0, k, q.freno ?? 8), rep = q.reposo || (q.apoya ? [q.nace[0] * 1.1, .07, q.nace[2] + .1] : [q.nace[0] + .2, q.nace[1] - .25, q.nace[2] + .15]), j = { q, l, rep, ...t, mano, lleva, s, a: V(...refl(q.nace, l)), x: eje(70), y: eje(70), z: eje(70), codo: V(...refl(q.codo || (q.apoya ? [.02, 0, .03] : [.05, -.05, 0]), l)), fase: az() * 6, i: miembros.length }; ['x', 'y', 'z'].forEach((k, i) => { j[k].x = j[k].meta = refl(rep, l)[i]; }); miembros.push(j);
   }
 

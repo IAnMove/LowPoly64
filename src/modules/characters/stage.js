@@ -31,7 +31,7 @@ export function characterStage(canvas) {
     camera.updateProjectionMatrix();
     if (!who || !again) return;
     const { min, max } = who.alcance.caja, low = Math.min(0, Math.max(-0.3, min.y)), tall = max.y - low, tan = Math.tan(camera.fov * Math.PI / 360) * 2;
-    const wide = Math.max(max.x - min.x, (max.z - min.z) * 0.85), far = Math.max(tall * 1.35 / tan, wide * 1.15 / tan / camera.aspect) + (max.z - min.z) * 0.4;
+    const wide = Math.max(max.x - min.x, 1.85 * Math.max(max.x, -min.x), (max.z - min.z) * 0.85, max.z - min.z > max.x - min.x ? (max.x - min.x) * 0.9 + (max.z - min.z) * 0.55 : 0), far = Math.max(tall * 1.35 / tan, wide * 1.15 / tan / camera.aspect) + (max.z - min.z) * 0.4;
     controls.target.set(0, low + tall / 2, 0);
     camera.position.set(-Math.sin(who.f.giro) * far, low + tall / 2 + far * 0.1, Math.cos(who.f.giro) * far);
     controls.minDistance = far * 0.25;

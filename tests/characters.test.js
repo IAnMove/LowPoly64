@@ -230,6 +230,57 @@ test('a granddaughter is not bald on top, and an old man may be', () => {
   assert.deepEqual(['Nieta que teje', 'Abuelo sabio'].map(hair), ['corto', 'lados']);
 });
 
+test('a drummer gets a stool, a dressed granny a blouse and a girl with a bow her hair', () => {
+  const drums = { que: 'batería roja', en: 'delante', formas: [{ t: 'copa', p: [0, 0, 0], r: [0.5, 0.5], alto: 0.6 }, { t: 'bola', p: [0.6, 0.2, 0], r: [0.3, 0.2, 0.3] }] };
+  const drummer = leer({ nombre: 'Tito', que: 'Baterista', cuerpo: { postura: 'sentado' }, cabeza: {}, extras: [drums] });
+  assert.equal(drummer.monta?.tipo, 'taburete');
+  const dressed = (que, ropa) => leer({ nombre: 'Lola', que, cuerpo: { postura: 'sentado' }, cabeza: { orejas: { tipo: 'humanas' } }, piel: { tipo: 'lisa' }, ropa }).ropa.map(({ tipo }) => tipo);
+  assert.deepEqual(dressed('Abuela tejedora', ['falda', 'capa']), ['camiseta', 'falda', 'capa']);
+  assert.deepEqual(dressed('Boxeador', ['bermudas']), ['bermudas']);
+  assert.deepEqual(dressed('Abuela tejedora', ['vestido']), ['vestido']);
+  const hair = sombrero => JSON.stringify(armar({ nombre: 'Lola', que: 'Niña', cuerpo: { forma: 'palo' }, cabeza: { forma: 'redonda', pelo: { tipo: 'coletas' }, sombrero } }, 'dibujo').cabezas[0].piezas);
+  assert.notEqual(hair('lazo'), hair('chistera'));
+});
+
+test('a contrabass stands on the floor, tusks come out of the coat and a black coat keeps its folds', () => {
+  const bass = { que: 'contrabajo', formas: [{ t: 'bola', p: [0, -0.5, 0], r: [0.5, 0.45, 0.2] }, { t: 'caja', p: [0, 0.5, 0], r: [0.06, 0.6, 0.05] }] };
+  const player = armar({ nombre: 'Beto', que: 'Contrabajista', cuerpo: { forma: 'barril' }, cabeza: {}, brazos: { cuantos: 2, lleva: bass } }, 'dibujo');
+  const hands = player.miembros.filter(m => m.firme && !m.pierna);
+  assert.equal(hands.length, 2);
+  assert.ok(hands.find(m => m.lado > 0).reposo[1] > hands.find(m => m.lado < 0).reposo[1]);
+  const mammoth = piel => armar({ nombre: 'Brumo', que: 'Mamut', colores: { piel }, piel: { tipo: 'pelo' }, cuerpo: { postura: 'a cuatro patas' }, cabeza: {}, extras: [{ pieza: 'libre', que: 'colmillos', en: 'cara', formas: [{ t: 'hueso', a: [0.2, -0.4, 0.4], b: [0.5, 0, 0.7], r: [0.3, 0.3], espejo: true }] }] }, 'dibujo');
+  const tusk = mammoth('#1a1512').cabezas[0].piezas.find(p => p.t === 'formas' && p.formas.some(f => f.t === 'hueso'));
+  assert.ok(tusk.en[2] > 0);
+  assert.equal(JSON.stringify(mammoth('#0d0a09').materias.piel), JSON.stringify(mammoth('#1a1412').materias.piel));
+  assert.notEqual(JSON.stringify(mammoth('#1a1412').materias.piel), JSON.stringify(mammoth('#8a6a50').materias.piel));
+});
+
+test('tusks drawn with a furry head stay out of the coat, and houses rest on the shell that carries them', () => {
+  const tusk = { t: 'hueso', a: [0.34, -0.15, 0.35], b: [0.56, 0.3, 0.5], r: [0.07, 0.07], color: '#f2e0b0', tipo: 'hueso', espejo: true };
+  const mammoth = leer({ nombre: 'Peluso', que: 'Mamut', piel: { tipo: 'pelo' }, cabeza: { formas: [{ t: 'bola', p: [0, 0, 0], r: [0.5, 0.5, 0.5] }, tusk] } });
+  assert.equal(mammoth.cabezas[0].formas.length, 1);
+  assert.equal(mammoth.extras[0].que, 'colmillos');
+  const town = [{ t: 'bola', p: [0, -0.4, 0], r: [0.9, 0.36, 0.7] }, { t: 'caja', p: [0.6, 0.14, 0], r: [0.1, 0.1, 0.1] }, { t: 'copa', p: [0.6, 0.3, 0], r: [0.14, 0.02], alto: 0.12 }];
+  const turtle = armar({ nombre: 'Lenta', que: 'Tortuga', cuerpo: { forma: 'huevo', postura: 'a cuatro patas' }, cabeza: {}, piernas: { cuantas: 4 }, extras: [{ pieza: 'libre', que: 'pueblo sobre caparazón', en: 'espalda', tamano: 2, formas: town }] }, 'dibujo');
+  assert.ok(turtle.piezas.some(p => p.t === 'formas' && p.formas.length === 3));
+});
+
+test('an elephant that dances in a tutu stands on two legs, and one that walks keeps its four', () => {
+  const elephant = que => leer({ nombre: 'Filo', que, cuerpo: { postura: 'a cuatro patas' }, cabeza: {}, piernas: { cuantas: 4 }, extras: [{ pieza: 'libre', que: 'tutú', en: 'cintura', formas: [{ t: 'copa', p: [0, 0, 0], r: [0.9, 0.5], alto: 0.3 }] }] });
+  const dancer = elephant('Elefante bailarina');
+  assert.deepEqual([dancer.cuerpo.postura, dancer.piernas.cuantas, dancer.brazos[0].pose], ['de pie', 2, 'arriba']);
+  assert.equal(elephant('Elefante de circo').piernas.cuantas, 4);
+});
+
+test('a wide drawn brim tips back and the eyes stay under it', () => {
+  const brim = { t: 'copa', p: [0, -0.5, 0], r: [1, 1], alto: 0.08 }, crown = { t: 'copa', p: [0, -0.1, 0], r: [0.55, 0.3], alto: 0.7 }, band = { t: 'anillo', p: [0, -0.4, 0], R: 0.56, r: 0.06, eje: 'y' };
+  const witch = extras => armar({ nombre: 'Lúa', que: 'Bruja', cabeza: { forma: 'redonda', ojos: { cuantos: 2, tamano: 1.2 } }, extras }, 'dibujo').cabezas[0];
+  const hatted = witch([{ pieza: 'libre', que: 'sombrero de bruja', en: 'cabeza', formas: [brim, crown, band] }]), bare = witch([]);
+  const hat = hatted.piezas.find(p => p.t === 'formas');
+  assert.ok(hat.formas[0].M.R[1][2] < -0.2);
+  assert.ok(hatted.ojos[0].r < bare.ojos[0].r);
+});
+
 test('a cow is not a pipe on legs, and a dachshund is', () => {
   const long = (que, piernas) => leer({ nombre: 'Lola', que, cuerpo: { postura: 'a cuatro patas', largo: 2 }, piernas: { cuantas: 4, largo: piernas } }).cuerpo.largo;
   assert.equal(long('Vaca lechera', 0.8), 1.6);

@@ -7,7 +7,7 @@ import { puppetFromCard, readCard } from './card.js';
 import CARDS from './cards.json';
 import { CAST } from './cast.js';
 import { everybody } from '../characters/company.js';
-import { companyBrief, freshTake, missing, takesBrief, withTake } from '../characters/takes.js';
+import { companyBrief, freshTake, missing, mountBrief, takesBrief, withTake } from '../characters/takes.js';
 import { puppetBrief } from './guide.js';
 import { askCalmly } from './tailor/ask.js';
 import { sheetGuide } from './tailor/guide.js';
@@ -166,7 +166,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     return show(own.list().at(-1)?.id ?? 'all');
   };
   find('[data-guide]').onclick = async () => {
-    const prompt = sheetGuide(lang('Spanish', 'English')) + '\n\n' + takesBrief(puppetBrief(idea.value.trim() || lang('[Describe aquí tu marioneta]', '[Describe your puppet here]'))) + companyBrief(idea.value);
+    const prompt = sheetGuide() + '\n\n' + takesBrief(puppetBrief(idea.value.trim() || lang('[Describe aquí tu marioneta]', '[Describe your puppet here]'))) + companyBrief(idea.value) + mountBrief(idea.value);
     try { await navigator.clipboard.writeText(prompt); note.textContent = lang('Instrucciones copiadas.', 'Instructions copied.'); }
     catch { find('details').open = true; text.value = prompt; text.select(); note.textContent = lang('Copia el texto seleccionado con Ctrl+C.', 'Copy the selected text with Ctrl+C.'); }
   };
@@ -186,7 +186,7 @@ export function openPuppetStudio({ puppet: wanted } = {}) {
     let card, failed;
     try {
       const model = { askModel, canThink }, signal = AbortSignal.any([mine.signal, closed.signal]), brief = puppetBrief(idea.value);
-      card = (await askCalmly(model, { instructions: sheetGuide(lang('Spanish', 'English')), brief: withTake(brief, await freshTake(model, idea.value, { signal })) + companyBrief(idea.value) }, { signal, lacks: made => missing(idea.value, made), onAgain: () => { note.textContent = lang('La respuesta ha llegado a medias: la pido otra vez…', 'The answer came half empty: asking again…'); } })).value;
+      card = (await askCalmly(model, { instructions: sheetGuide(), brief: withTake(brief, await freshTake(model, idea.value, { signal })) + companyBrief(idea.value) + mountBrief(idea.value) }, { signal, lacks: made => missing(idea.value, made), onAgain: () => { note.textContent = lang('La respuesta ha llegado a medias: la pido otra vez…', 'The answer came half empty: asking again…'); } })).value;
     }
     catch (error) { failed = error; }
     request = undefined;
