@@ -1,6 +1,6 @@
 // The points of the joins become places in the scene, and the body adapts to them.
 import { Matrix4, Quaternion, Raycaster, Vector3 } from 'three';
-import { bounds } from './place.js';
+import { bounds, gather, makeRoom } from './place.js';
 import { flat } from './joins.js';
 
 const UP = new Vector3(0, 1, 0), seen = ({ object }) => object.visible && !object.userData.isProxy;
@@ -162,6 +162,37 @@ export function placedAt(group, own, target, points) {
   group.updateMatrixWorld(true);
 }
 
+/** A body that does not bend goes whole to where it was to sit, stand or hold on. */
+export function stiff(group, { touch, matrix, ahead, hangs }, at) {
+  matrix.decompose(group.position, group.quaternion, new Vector3());
+  group.updateMatrixWorld(true);
+  const box = bounds(group), tall = box.max.y - box.min.y, reach = at.hands ?? at['right hand'] ?? at['left hand'];
+  const low = hangs && reach ? reach.y - 0.95 * tall : group.position.y + touch.y - (touch.abraza ? 0.3 * tall : 0);
+  group.position.y += low - box.min.y;
+  group.updateMatrixWorld(true);
+  if (touch.abraza) press(group, at.belly, ahead);
+}
+
+/** Puts all the guests on their hosts, and the assemblies one beside another. */
+export function assemble(guests, free) {
+  // Whoever is on somebody who is on something goes with all of them.
+  const path = part => { const list = [part]; while (list.at(-1).host && list.length < 12) list.push(list.at(-1).host); return list; }, root = part => path(part).at(-1);
+  const hosts = [...new Set(guests.map(part => part.host))].sort((a, b) => path(a).length - path(b).length);
+  for (const host of hosts) {
+    if (host.lifted !== undefined) { host.groups[0].position.y = host.lifted; host.groups[0].updateMatrixWorld(true); }
+    const own = guests.filter(part => part.host === host), loose = own.filter(part => !part.placed);
+    if (loose.length) gather(host.groups[0], loose.flatMap(part => part.groups.map(group => ({ group, within: part.within, ends: part.ends, how: part.how, flies: part.flies }))));
+    for (const part of own) followHost(part);
+  }
+  // One that moves takes everything it carries with it. Of two horses, each has its own rider.
+  const under = new Map(guests.flatMap(part => part.groups.map((group, i) => [group, part.placed?.[i]?.host ?? part.host.groups[0]])));
+  const base = group => { let one = group; for (let left = 12; under.has(one) && left; left--) one = under.get(one); return one; };
+  const clusters = new Map(free.map(group => [group, [group]]));
+  for (const group of under.keys()) clusters.get(base(group))?.push(group);
+  for (const cluster of clusters.values()) if (cluster.length > 1) makeRoom(cluster, [...clusters.values()].filter(other => other !== cluster));
+  return new Set(hosts.map(root));
+}
+
 /** Who hangs is where its hand is. */
 export function hang(group, at) {
   const [body, name] = at['left hand'] && !at['right hand'] ? ['left hand', 'LeftHand'] : [at['right hand'] ? 'right hand' : 'hands', 'RightHand'];
@@ -192,8 +223,13 @@ export function inArms(group, holder, hands) {
 
 // The side of a wall where a point is, seen from outside.
 function outward(host, point) {
-  const box = bounds(host), sides = [[box.max.z - point.z, 0, 1], [box.max.x - point.x, 1, 0], [point.x - box.min.x, -1, 0], [point.z - box.min.z, 0, -1]].sort((a, b) => a[0] - b[0]);
-  return new Vector3(sides[0][1], 0, sides[0][2]);
+  const { max, min } = bounds(host), far = max.clone().sub(min).length() + 1;
+  // A spike somewhere else makes the whole wall look thicker: what counts is its surface in front of the point.
+  const sides = [[max.z - point.z, 0, 1], [max.x - point.x, 1, 0], [point.x - min.x, -1, 0], [point.z - min.z, 0, -1]].map(([edge, x, z]) => {
+    const way = new Vector3(x, 0, z), hit = across(host, point.clone().addScaledVector(way, far), way.clone().negate(), 2 * far)[0];
+    return { way, away: hit ? Math.abs(far - hit.distance) : far + edge };
+  }).sort((a, b) => a.away - b.away);
+  return sides[0].way;
 }
 
 /** Who hangs has room under its feet: the bar of a trapeze is not on the floor. */

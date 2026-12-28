@@ -141,16 +141,15 @@ export function lineUp(groups, { close = false, round = false } = {}) {
   });
 }
 
-// What was put together takes more room than its first piece: the others step aside.
+// What was put together takes more room than its first piece: the others step aside, each a list of what goes together.
 export function makeRoom(cluster, others) {
   const box = bounds(...cluster), middle = (box.min.x + box.max.x) / 2;
   for (const side of [-1, 1]) {
     let edge = side < 0 ? box.min.x : box.max.x;
-    const row = others.map(group => ({ group, own: bounds(group) })).filter(({ own }) => ((own.min.x + own.max.x) / 2 < middle ? -1 : 1) === side).sort((a, b) => side * (a.own.min.x - b.own.min.x));
-    for (const { group, own } of row) {
+    const row = others.map(groups => ({ groups, own: bounds(...groups) })).filter(({ own }) => ((own.min.x + own.max.x) / 2 < middle ? -1 : 1) === side).sort((a, b) => side * (a.own.min.x - b.own.min.x));
+    for (const { groups, own } of row) {
       const gap = 0.12 * (own.max.x - own.min.x), push = side < 0 ? Math.min(0, edge - gap - own.max.x) : Math.max(0, edge + gap - own.min.x);
-      group.position.x += push;
-      group.updateMatrixWorld(true);
+      for (const group of groups) { group.position.x += push; group.updateMatrixWorld(true); }
       edge = side < 0 ? own.min.x + push : own.max.x + push;
     }
   }

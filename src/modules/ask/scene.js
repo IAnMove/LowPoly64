@@ -7,6 +7,7 @@ import { initialFinish } from '../agent/direct-appearance.js';
 import { retroSchemas } from '../retro/contract.js';
 import { frameBounds } from '../viewport/scene-review.js';
 import { sameClay } from './clay-saved.js';
+import { fromBase } from './origin.js';
 import { mendDrawing } from './mend.js';
 import { solids, spread } from './room.js';
 import { sunk } from './surface.js';
@@ -288,11 +289,11 @@ export async function buildScene({ name, args, size, air, floor, models, place, 
       });
     }
     // Whose body has its points in one of the things: that very copy, or one for each.
-    const taken = {};
+    const taken = {}, touched = {};
     for (const spot of spots) if (spot?.touch) {
       const [{ model, copy }] = spot.touch, copies = place.flatMap((one, i) => one.model === model ? [groups[i]] : []), same = spots.filter(other => other?.touch?.some(({ point }) => spot.touch.some(mine => mine.point === point && mine.model === model)));
       const turn = same.length > 1 && !copy ? taken[model] = (taken[model] ?? -1) + 1 : copy;
-      if (copies.length) Object.assign(spot, { thing: copies[Math.min(turn, copies.length - 1)], points: models[model].points });
+      if (copies.length) Object.assign(spot, { thing: copies[Math.min(turn, copies.length - 1)], points: touched[model] ??= fromBase(models[model].points, models[model].design) });
     }
     // Who plays or uses something goes behind it.
     for (const spot of spots) if (spot?.at) {
